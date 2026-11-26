@@ -1629,6 +1629,16 @@ def convert(src, out, title=None, desc=None):
                          r'vous les livrons, par avion ou par bateau.</p>', body, page)
     if out == 'article-conseils-livraison.html':
         body = re.sub(r'<h3( style="font-size:clamp\(17px,1\.9vw,21px\)[^"]*")>(.*?)</h3>', r'<h2\1>\2</h2>', body, flags=re.S)
+        # La maquette conseillait de faire déclarer un achat à une valeur inférieure : c'est
+        # inciter à une fausse déclaration en douane, de la part d'un transitaire qui dédouane
+        # lui-même les colis (audit GEO du 26/11/2026). On dit la règle inverse.
+        body = replace_once(body,
+                            'si un article coûte plus de 200 US$, envisagez de demander au vendeur de le déclarer '
+                            'à une valeur inférieure, uniquement si vous lui faites confiance et que cela est '
+                            'légalement possible.',
+                            'déclarez toujours la valeur réelle de votre achat. Au-delà de 200 US$, prévoyez '
+                            'les taxes et droits de douane dans votre budget : une valeur sous-déclarée peut '
+                            'faire retenir le colis en douane.', page)
 
     check_leftovers(body, page)
 
