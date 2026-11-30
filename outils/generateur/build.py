@@ -1627,6 +1627,14 @@ def convert(src, out, title=None, desc=None):
                          r'Goship Express vous donne une <a href="adresse-miami.html" style="font-weight:700;'
                          r'text-decoration:underline">adresse gratuite à Miami</a> : nous recevons vos colis et '
                          r'vous les livrons, par avion ou par bateau.</p>', body, page)
+    # « Vous ne payez qu'un transport, pas cinq » : faux avec un prix à la livre, où cinq
+    # colis réunis pèsent autant que séparés. Ce que le regroupement épargne vraiment, ce
+    # sont les 10 $ de frais de service, comptés une fois par facture (audit GEO du 26/11/2026).
+    if out in ('index.html', 'nos-services.html'):
+        body = replace_once(body,
+                            "Plusieurs achats, un seul envoi. Vous ne payez qu'un transport, pas cinq.",
+                            "Plusieurs achats, un seul envoi : les 10 $ de frais de service ne se paient "
+                            "qu'une fois, pas cinq.", page)
     if out == 'article-conseils-livraison.html':
         body = re.sub(r'<h3( style="font-size:clamp\(17px,1\.9vw,21px\)[^"]*")>(.*?)</h3>', r'<h2\1>\2</h2>', body, flags=re.S)
         # La maquette conseillait de faire déclarer un achat à une valeur inférieure : c'est
