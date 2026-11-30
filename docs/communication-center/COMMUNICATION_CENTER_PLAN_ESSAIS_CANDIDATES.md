@@ -186,3 +186,28 @@ sources de PostgreSQL) est nécessaire.
 3. E-03, E-08, E-09.
 4. E-04, après la décision sur le retour arrière.
 5. F-K05 et F-K09 sur stack Supabase locale, sur autorisation.
+
+## 7. Essais demandés par l'audit du 26/11/2026 (E-01 à E-14 de l'audit)
+
+**Mis à jour le 30/11/2026, par Claude Code.** L'audit numérote ses essais de E-01 à E-14. Ces
+numéros sont **distincts** de ceux du §4. Tous tournent sur base jetable, sans réseau.
+
+| Audit | Cas | État | Où |
+|---|---|---|---|
+| E-01 | Envoi marketing contre STOP WhatsApp | ✅ par le mécanisme commun : le STOP prend le même verrou de compte (V1) que le retrait e-mail éprouvé en E-02 ; le travailleur n'attend jamais ce verrou | `essai-communication-center.py` C12 ; `essai-communication-concurrence.py` (E-07 du §4 : STOP simultanés) |
+| E-02 | Envoi contre désinscription e-mail | ✅ les deux ordres (le retrait gagne, l'envoi gagne), sessions simultanées | C12, « F-02 » |
+| E-03 | Envoi contre opposition enregistrée par l'équipe | ✅ l'opposition attend l'envoi autorisé, puis exclut le client | C12, « E-03 » |
+| E-04 | Travailleur tenant une ligne contre annulation de la campagne | ✅ les deux ordres | C12, « F-03 » |
+| E-05 | Deux campagnes, canaux en ordres inversés | ✅ canaux triés (F-07) et lancements jamais simultanés (F-06) : aucun croisement possible | C12, « F-06 », « F-07 » |
+| E-06 | Deux lancements qui dépassent presque le plafond e-mail | ✅ le second lancement attend la fin du premier ; le plafond est donc calculé l'un après l'autre (plafond éprouvé en C12) | C12, « F-06 » |
+| E-07 | Retour `unsubscribe` du fournisseur | ✅ accord retiré, contact exclu, rejeu sans second effet | C12, « F-04 » |
+| E-08 | Retour `complaint` du fournisseur | ✅ exclusion définitive ; un nouvel accord ne la lève pas | C12, « F-04 » |
+| E-09 | Adresse de connexion changée sans la fiche client | ✅ ni accord, ni envoi (`contact_non_verifiable`) ; adresse non confirmée refusée | C12, « F-08 » |
+| E-10 | Délai dépassé (57014) dans le traitement P-08 | ⏳ non écrit : la ligne reste en file (transaction annulée), à prouver par un essai dédié | — |
+| E-11 | 40P01, 55P03, 57014 sur les chemins de consentement | ⏳ non écrit : chaque chemin est une seule transaction (rien de partiel), à prouver par un essai dédié | — |
+| E-12 | Requête pg_net partie juste avant un arrêt | 🔒 exige pg_net réel (§5) ; `STOP_PENDING` déjà éprouvé sur les lignes `envoi` et `incertain` | `essai-communication-concurrence.py` |
+| E-13 | Rejeu des migrations et du fichier des textes | ✅ chaîne appliquée deux fois sur l'image Supabase réelle ; textes lancés deux fois : 4 textes, statut inchangé | `outils/essais-supabase-reel/verifier.py` |
+| E-14 | Suppression d'un client qui a une opposition | ⏳ dépend de la règle de conservation (F-11), pas encore décidée | — |
+
+Les messages WhatsApp ambigus (F-01) ont leurs propres essais (parcours « F-01 » du banc) : file « à
+revoir », contact suspendu, décision de l'équipe (désabonner ou écarter).

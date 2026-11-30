@@ -30,6 +30,9 @@ fonctions as (
   select p.oid, p.proname, p.prosecdef, pg_get_function_identity_arguments(p.oid) as args,
          exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%') as search_path_fixe,
          has_function_privilege('anon', p.oid, 'execute') as anon,
+         has_function_privilege('authenticated', p.oid, 'execute') as connecte,
+         -- Le corps vérifie lui-même le droit ou l'identité de l'appelant
+         p.prosrc ~ 'exiger_permission|est_admin\(|peut\(|auth\.uid\(\)' as controle_appelant,
          -- Une fonction de déclencheur (trigger, event_trigger) ne s'appelle pas :
          -- PostgreSQL refuse (« trigger functions can only be called as triggers »),
          -- par l'API comme en SQL. Ex. rls_auto_enable(), posée par Supabase.
@@ -42,6 +45,14 @@ fonctions as (
 -- communication_desabonner_courriel (candidate 012) : le lien de désinscription de chaque
 -- e-mail marketing doit marcher sans connexion ; il n'agit qu'avec un jeton HMAC valide.
 ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel')),
+-- Audit du 26/11/2026 (F-09) : les fonctions privilégiées qu'un compte connecté peut appeler
+-- SANS que leur corps vérifie le droit ou l'identité de l'appelant. Le défaut N-9 (trois
+-- fonctions internes de la 008 ouvertes à authenticated) venait de là. Toute autre est une fuite.
+--   evenement_corrige : utilisée par la règle d'accès de l'historique des colis ; elle ne dit
+--   que si un événement a été corrigé. communication_consentement_texte_actuel : le texte
+--   d'accord validé, que le client lit avant d'accepter.
+connectes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel'),
+  ('communication_consentement_texte_actuel'), ('evenement_corrige')),
 -- Les verrous des règles métier : sans eux, une page pourrait écrire ce que seule
 -- la base doit décider (statut, rôle, montants payés, historique).
 verrous_attendus(nom, role) as (values
@@ -260,6 +271,42 @@ lignes(ordre, controle, verdict, objet, detail) as (
          'fonctions ordinaires (sans privilège, soumises à la RLS) appelables sans compte : '
          || string_agg(proname, ', ' order by proname)
     from fonctions where not prosecdef and anon having count(*) > 0
+  union all
+  -- 6 bis. Ce qu'un compte connecté peut appeler sans contrôle dans la fonction (audit F-09)
+  select 6, 'Ouvert aux comptes connectés', 'ALERTE', proname || '(' || args || ')',
+         'fonction privilégiée appelable par tout compte connecté, sans contrôle du droit ni de l''identité'
+    from fonctions where prosecdef and connecte and not declencheur and not controle_appelant
+     and proname not in (select nom from connectes_attendues)
+  union all
+  select 6, 'Ouvert aux comptes connectés', 'OK', count(*)::text || ' fonctions',
+         'toute fonction privilégiée ouverte aux comptes connectés contrôle l''appelant (hors liste attendue)'
+    from fonctions where prosecdef and connecte and not declencheur
+    having bool_and(controle_appelant or proname in (select nom from connectes_attendues))
+  union all
+  -- 6 ter. Les tables du Centre de communication ne s'ouvrent à aucun rôle d'API (audit F-09)
+  select 6, 'Centre de communication', 'ALERTE', c.relname,
+         'table ouverte à anon ou authenticated : tout doit passer par les fonctions contrôlées'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+     and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')
+          or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete, truncate'))
+  union all
+  select 6, 'Centre de communication', 'OK', count(*)::text || ' tables',
+         'aucune table du Centre de communication n''est ouverte à anon ni à authenticated'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+  having not bool_or(has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')
+                     or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete, truncate'))
+  union all
+  -- Les séquences gardent les droits par défaut de Supabase : l'API n'offre aucun moyen de les
+  -- appeler sans passer par une fonction ; elles ne contiennent aucune donnée de client.
+  select 6, 'Centre de communication', 'INFO', count(*)::text || ' séquences',
+         'séquences ouvertes par les droits par défaut de Supabase, injoignables par l''API (aucune donnée)'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind = 'S'
+     and (has_sequence_privilege('anon', c.oid, 'usage, select, update')
+          or has_sequence_privilege('authenticated', c.oid, 'usage, select, update'))
+  having count(*) > 0
   union all
   -- 7. Les verrous des règles métier sont en place et actifs
   select 7, 'Verrous métier', case when t.tgenabled in ('O', 'A') then 'OK' else 'ALERTE' end,

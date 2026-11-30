@@ -119,7 +119,7 @@ begin
       add constraint communication_consentement_historique_source_c41_check
       check (source in ('compte_web', 'application', 'confirmation_whatsapp',
                         'changement_contact', 'whatsapp_stop', 'desabonnement_courriel',
-                        'opposition_equipe'));
+                        'opposition_equipe', 'desabonnement_fournisseur', 'plainte_fournisseur'));
   end if;
 end
 $source_check$;
@@ -136,7 +136,8 @@ begin
      and new.cible_empreinte is not null then
     update public.communication_contact_suppressions
        set leve_le = clock_timestamp(), levee_par_consentement_id = new.id
-     where canal = 'whatsapp' and cible_empreinte = new.cible_empreinte and leve_le is null;
+     where canal = 'whatsapp' and cible_empreinte = new.cible_empreinte and leve_le is null
+       and raison <> 'plainte';   -- audit F-04 : une plainte n'est jamais levée par un nouvel accord
   end if;
   return new;
 end
@@ -320,6 +321,8 @@ declare
   v_client uuid;
   v_consentement record;
   v_demande record;
+  v_retour record;
+  v_retour_trouve boolean := false;
 begin
   select * into v_file from public.communication_evenements_traitement
    where evenement_id = p_evenement;
@@ -342,6 +345,25 @@ begin
     end loop;
     perform pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtextextended('goship:whatsapp:' || v_file.cible_empreinte, 0));
+  elsif v_evenement.type in ('complaint', 'unsubscribe') and v_evenement.message_id is not null
+        and pg_catalog.to_regclass('public.communication_campagne_destinataires') is not null then
+    -- Audit du 26/11/2026 (F-04) : le retour du fournisseur est rattaché au message
+    -- marketing envoyé (même identifiant que les statuts « envoyé / livré »), puis à son
+    -- destinataire. Verrous V1 (compte) puis V2 (contact), comme les autres retraits.
+    select d.client_id, d.canal, d.cible_empreinte into v_retour
+      from public.notification_envois n
+      join public.communication_campagne_destinataires d on d.id = n.communication_campagne_destinataire_id
+     where n.fournisseur = v_evenement.fournisseur and n.message_id = v_evenement.message_id
+     order by n.id limit 1;
+    v_retour_trouve := found;
+    if v_retour_trouve then
+      perform pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('goship:consent-account:' || v_retour.client_id::text, 0));
+      if v_retour.cible_empreinte is not null then
+        perform pg_catalog.pg_advisory_xact_lock(
+          pg_catalog.hashtextextended('goship:' || v_retour.canal || ':' || v_retour.cible_empreinte, 0));
+      end if;
+    end if;
   end if;
 
   select * into v_file from public.communication_evenements_traitement
@@ -409,9 +431,51 @@ begin
            dernier_code = 'AMBIGU', resultat = 'A_REVOIR_AMBIGU'
      where evenement_id = p_evenement;
     return 'AMBIGU_A_REVOIR';
+  elsif v_evenement.type in ('complaint', 'unsubscribe') and v_retour_trouve then
+    -- F-04 : désinscription du fournisseur → exclusion du contact et retrait de l'accord du
+    -- canal ; plainte (spam) → exclusion définitive, qu'un nouvel accord ne lève pas.
+    if v_retour.cible_empreinte is not null then
+      insert into public.communication_contact_suppressions (canal, cible_empreinte, raison, evenement_id)
+      values (v_retour.canal, v_retour.cible_empreinte,
+              case v_evenement.type when 'complaint' then 'plainte' else 'desabonnement_fournisseur' end,
+              p_evenement)
+      on conflict (canal, cible_empreinte) where leve_le is null do nothing;
+      if v_evenement.type = 'complaint' then
+        update public.communication_contact_suppressions
+           set raison = 'plainte'
+         where canal = v_retour.canal and cible_empreinte = v_retour.cible_empreinte
+           and leve_le is null and raison <> 'plainte';
+      end if;
+    end if;
+    for v_consentement in
+      select c.* from public.communication_consentements_clients c
+       where c.client_id = v_retour.client_id and c.canal = v_retour.canal
+         and c.finalite = 'marketing' and c.etat <> 'retire'
+       for update
+    loop
+      update public.communication_consentements_clients
+         set etat = 'retire', retire_le = clock_timestamp(), maj_le = clock_timestamp()
+       where id = v_consentement.id;
+      insert into public.communication_consentement_historique
+        (consentement_id, demande_id, client_id, canal, finalite, action, source,
+         cible_empreinte, texte_version, texte_empreinte, langue)
+      values (v_consentement.id, v_consentement.demande_id, v_consentement.client_id,
+              v_retour.canal, 'marketing', 'retrait',
+              case v_evenement.type when 'complaint' then 'plainte_fournisseur' else 'desabonnement_fournisseur' end,
+              v_consentement.cible_empreinte, v_consentement.texte_version,
+              v_consentement.texte_empreinte, v_consentement.langue);
+    end loop;
+    update public.communication_evenements_traitement
+       set etat = 'traite', traite_le = clock_timestamp(),
+           resultat = case v_evenement.type when 'complaint' then 'PLAINTE_APPLIQUEE'
+                                            else 'DESABONNEMENT_APPLIQUE' end,
+           cible_empreinte = null, code_confirmation = null
+     where evenement_id = p_evenement;
+    return 'RETOUR_APPLIQUE';
   elsif v_evenement.type in ('complaint', 'unsubscribe') then
-    -- Les candidates présentes ne définissent pas le rapprochement d'un retour
-    -- marketing Email avec une identité GoShip. Garder la priorité bloquante.
+    -- Retour non rattachable à un message marketing (message transactionnel, identifiant
+    -- inconnu) : il reste prioritaire et en échec jusqu'à la clôture motivée d'une personne
+    -- habilitée (communication_c5_retour_clore, candidate 007).
     update public.communication_evenements_traitement
        set etat = 'echec', tentatives = tentatives + 1,
            dernier_code = 'P0901', resultat = 'CORRELATION_REQUISE'
@@ -459,7 +523,7 @@ begin
       v_resultat := public.communication_traiter_evenement(v_evenement);
       if v_resultat in ('CORRELATION_REQUISE', 'AMBIGU_A_REVOIR') then
         v_echecs := v_echecs + 1;
-      elsif v_resultat in ('STOP_APPLIQUE', 'TRAITE_SANS_EFFET') then
+      elsif v_resultat in ('STOP_APPLIQUE', 'TRAITE_SANS_EFFET', 'RETOUR_APPLIQUE') then
         v_traites := v_traites + 1;
       end if;
     exception

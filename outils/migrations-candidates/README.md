@@ -286,3 +286,27 @@ Répétition générale sur un projet Supabase d'essai hébergé (jamais la prod
 `outils/essais-supabase-reel/repetition-generale.sh`, lancé depuis un poste avec `psql`.
 Il refuse l'adresse de la production, fait retaper la référence du projet, applique la
 chaîne deux fois par `postgres`, puis lance `verifier.py` en mode hébergé.
+
+## Audit du 26/11/2026 : corrections appliquées aux candidates (30/11/2026)
+
+L'audit du commit `46543ea` (rédigé par une IA, lecture du code sans exécution) concluait **NO-GO**.
+La CEO a approuvé le lot de corrections ci-dessous le 26/11/2026. Elles sont faites **dans les
+candidates existantes**, qui restent rejouables. Aucune nouvelle migration n'est ajoutée.
+
+| Constat | Correction | Candidate |
+|---|---|---|
+| F-01 | Un message WhatsApp ambigu (« Je veux me désabonner ») n'est plus clôturé sans effet. Il va dans la file « à revoir » de l'Admin, en priorité 1. Le contact est suspendu de toute campagne (`revue_ambigue`) jusqu'à la décision de l'équipe : `communication_c5_entrant_ambigu_decider` (désabonner ou écarter). | 006, 007, 012 |
+| F-02 | Le dernier contrôle avant l'envoi marketing prend les verrous du compte et du contact en mode **partagé, sans attente**. Un retrait en cours bloque l'envoi, qui est remis en file 30 s plus tard. Un envoi déjà autorisé fait attendre le retrait jusqu'à sa validation. | 012 |
+| F-03 | La ligne de campagne est lue `FOR SHARE SKIP LOCKED` : une annulation en cours bloque l'envoi ; l'annulation attend l'envoi déjà autorisé. | 012 |
+| F-04 | Les retours `unsubscribe` et `complaint` de Brevo sont rattachés à l'envoi d'origine, puis au client. Désinscription : accord retiré, contact exclu. Plainte : exclusion **définitive**, qu'un nouvel accord ne lève pas. Un retour non rattaché reste en échec prioritaire ; l'Admin peut le clore avec un motif (`communication_c5_retour_clore`, journalisé). | 006, 007, 012 |
+| F-06 | Verrou global `goship:marketing-lancement` en tête de `communication_campagnes_lancer` : deux lancements ne se croisent jamais. | 012 |
+| F-07 | Canaux d'une campagne parcourus dans l'ordre alphabétique. | 012 |
+| F-08 | L'adresse e-mail n'est retenue que si elle est **exactement** l'adresse de connexion confirmée (`auth.users`). Sinon : ni accord, ni envoi (`contact_non_verifiable`). | 012 |
+| F-09 | `controle-securite.sql` vérifie aussi ce que peut appeler un **compte connecté**, et les droits sur les tables du module. `verifier.py` vérifie les droits effectifs sur l'image Supabase réelle. | `outils/production`, `outils/essais-supabase-reel` |
+| F-10 | Nouveau statut `valide_direction` pour un texte d'accord validé par la direction, distinct de `atteste_juridique`. Les textes e-mail de la CEO l'utilisent. | 003, 012, `outils/production/textes-accord-email-v1.sql` |
+| F-14 | Le jeton de désinscription est comparé par empreintes SHA-256 de longueur fixe. | 012 |
+
+Restent hors de ce lot : F-05 (coût du contrôle « contact partagé », sans effet à 74 clients), F-11
+(conservation et purge), F-13 (pg_net et Brevo réels, sur autorisation) et F-15. Les essais : §7 de
+`docs/communication-center/COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md`. Les verrous : §5 de
+`docs/communication-center/COMMUNICATION_CENTER_VERROUS_CANDIDATES.md`.

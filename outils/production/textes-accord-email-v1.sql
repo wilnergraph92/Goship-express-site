@@ -7,8 +7,10 @@
 --
 -- Décision : la CEO de GoShip Express, le 26/11/2026, valide ces textes (« mon GO
 -- vaut validation des textes d'accord e-mail »), sur l'avis juridique PRÉLIMINAIRE
--- du 25/11/2026. Cet avis a été rédigé avec une IA et n'est pas signé par un avocat :
--- la référence d'attestation le dit, pour que la preuve ne prétende pas plus.
+-- du 25/11/2026. Cet avis a été rédigé avec une IA et n'est pas signé par un avocat.
+-- Statut « valide_direction » (audit du 26/11/2026, F-10, accepté par la CEO) : la base
+-- ne présente pas ces textes comme une attestation d'avocat. Une attestation juridique
+-- ultérieure se fera par une nouvelle version au statut « atteste_juridique ».
 --
 -- Effet : le site propose aussitôt, dans « Mon compte », d'accepter les offres par
 -- e-mail dans ces quatre langues. Rien ne part tant qu'aucune campagne n'est
@@ -32,6 +34,11 @@ begin
                     and pg_catalog.pg_get_constraintdef(oid) like '%email%') then
     raise exception 'La candidate 012 (consentement e-mail) n''est pas appliquée : rien n''est enregistré.';
   end if;
+  if not exists (select 1 from pg_catalog.pg_constraint
+                  where conname = 'communication_consentement_textes_statut_check'
+                    and pg_catalog.pg_get_constraintdef(oid) like '%valide_direction%') then
+    raise exception 'La candidate 003 corrigée (statut valide_direction) n''est pas appliquée : rien n''est enregistré.';
+  end if;
 end
 $verif$;
 
@@ -39,7 +46,7 @@ insert into public.communication_consentement_textes
   (version, canal, langue, texte, empreinte, statut, atteste_le, reference_attestation)
 select t.version, 'email', t.langue, t.texte,
        encode(extensions.digest(t.texte, 'sha256'), 'hex'),
-       'atteste_juridique', clock_timestamp(),
+       'valide_direction', clock_timestamp(),
        'Décision de la CEO du 26/11/2026 sur avis juridique préliminaire du 25/11/2026 (analyse assistée par IA, non signée par un avocat)'
   from (values
     ('email-2026-11-v1', 'fr',

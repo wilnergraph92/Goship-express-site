@@ -1043,6 +1043,12 @@
           p_evenement: Number(id), p_decision: String(decision || '')
         }); }).then(resultat);
       },
+      // Audit F-04 : clôture motivée d'un retour du fournisseur non rattaché.
+      communicationCloreRetour: function (id, motif) {
+        return sb().then(function (c) { return c.rpc('communication_c5_retour_clore', {
+          p_evenement: Number(id), p_motif: String(motif || '')
+        }); }).then(resultat);
+      },
 
       // C6 — les RPC marketing administrent des révisions et des aperçus agrégés.
       // Aucun de ces appels ne crée une transmission ni ne contacte un fournisseur.
@@ -5380,6 +5386,7 @@
       communicationFile: function () { return communicationDemoNonDisponible('communications.view'); },
       communicationReprendreEvenement: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
       communicationDeciderAmbigu: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
+      communicationCloreRetour: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
       communicationCampagnes: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
       communicationCampagneSegments: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
       communicationCampagneSegmentEnregistrer: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },

@@ -407,7 +407,9 @@
       A_REVOIR: 'À examiner', LIMITE_TENTATIVES: 'Limite de tentatives atteinte', REESSAI: 'Nouvel essai planifié',
       REPRISE_ADMIN: 'Reprise administrative demandée', TRAITE_SANS_EFFET: 'Traité sans autre effet',
       A_REVOIR_AMBIGU: 'Demande ambiguë : contact suspendu, à décider', DECISION_RETRAIT: 'Retrait décidé par l’équipe',
-      AMBIGU_ECARTE: 'Écarté par l’équipe (pas une demande de retrait)' }[resultat] || resultat || '—';
+      AMBIGU_ECARTE: 'Écarté par l’équipe (pas une demande de retrait)',
+      DESABONNEMENT_APPLIQUE: 'Désinscription du fournisseur appliquée', PLAINTE_APPLIQUEE: 'Plainte appliquée : contact exclu définitivement',
+      CLOS_ADMIN: 'Clos par l’équipe (motif au journal)' }[resultat] || resultat || '—';
   }
 
   function libelleStatut(statut) {
@@ -680,7 +682,31 @@
           td.appendChild(b);
         });
       }
+      // Audit F-04 : un retour du fournisseur non rattaché se clôt avec un motif écrit.
+      if (e.cloture_possible === true && aPermission('communications.queue.retry')) {
+        vider(td);
+        var clore = element('button', 'gs-bouton gs-bouton--petit gs-bouton--contour', 'Clore avec un motif');
+        clore.type = 'button';
+        clore.addEventListener('click', function () { cloreRetour(e.id, clore); });
+        td.appendChild(clore);
+      }
       corps.appendChild(tr);
+    });
+  }
+
+  function cloreRetour(id, bouton) {
+    if (!aPermission('communications.queue.retry')) return;
+    var motif = window.prompt('Motif de la clôture (vérification faite chez le fournisseur, message transactionnel…) :', '');
+    if (motif === null) return;
+    if (motif.trim().length < 5) { texte($('[data-cc-queue-status]'), 'Le motif doit compter au moins 5 caractères.'); return; }
+    bouton.disabled = true;
+    apiAdmin().communicationCloreRetour(id, motif.trim()).then(function () {
+      texte($('[data-cc-queue-status]'), 'Retour clos ; le motif est gardé au journal.');
+      delete demandes.queue;
+      chargerOnglet('queue', true);
+    }).catch(function (err) {
+      afficherErreur(err, $('[data-cc-queue-status]'));
+      bouton.disabled = false;
     });
   }
 

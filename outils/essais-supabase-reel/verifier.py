@@ -89,6 +89,42 @@ verifier('aucune fonction SECURITY DEFINER du Centre de communication ouverte sa
              "and p.proname not in ('communication_desabonner_courriel', 'communication_consentement_texte_actuel');"),
          'aucune')
 
+# Audit du 26/11/2026 (F-09) : droits EFFECTIFS, sur tout le schéma public et pas seulement le module.
+verifier('aucune fonction SECURITY DEFINER du schéma public ouverte aux comptes connectés sans contrôle',
+         sql('postgres', "select coalesce(string_agg(p.proname, ',' order by p.proname), 'aucune') "
+             "from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
+             "where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype "
+             "and has_function_privilege('authenticated', p.oid, 'execute') "
+             "and p.prosrc !~ 'exiger_permission|est_admin\\(|peut\\(|auth\\.uid\\(\\)' "
+             "and p.proname not in ('suivre_colis', 'sante', 'communication_desabonner_courriel', "
+             "'communication_consentement_texte_actuel', 'evenement_corrige');"),
+         'aucune')
+verifier('aucune table du Centre de communication ouverte à anon ou authenticated',
+         sql('postgres', "select coalesce(string_agg(c.relname, ',' order by c.relname), 'aucune') "
+             "from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+             "where n.nspname = 'public' and c.relname like 'communication%' and c.relkind in ('r','p','v','m','f') "
+             "and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate') "
+             "or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete, truncate'));"),
+         'aucune')
+verifier('outbox notification_envois fermée à anon et authenticated',
+         sql('postgres', "select bool_or(has_table_privilege(r, 'public.notification_envois', "
+             "'select, insert, update, delete, truncate')) from unnest(array['anon','authenticated']) r;"), 'f')
+for f in ('public.expedier_envoi(public.notification_envois)',
+          'public.communication_campagne_expedier_sans_porte(public.notification_envois)',
+          'public.communication_expedier_envoi_sans_porte(public.notification_envois)',
+          'public.communication_traiter_evenement(bigint)',
+          'public.communication_traiter_evenements_prioritaires(integer)',
+          'public.communication_campagnes_lancer(integer)',
+          'public.communication_courriel_empreinte(uuid)',
+          'public.communication_desabonnement_jeton(bigint)',
+          'public.communication_worker_traiter_notifications(integer)'):
+    verifier('%s non exécutable par anon/authenticated/service_role' % f,
+             sql('postgres', "select bool_or(has_function_privilege(r, '%s', 'execute')) "
+                 "from unnest(array['anon','authenticated','service_role']) r;" % f), 'f')
+verifier('traiter_notifications non exécutable par anon/authenticated',
+         sql('postgres', "select bool_or(has_function_privilege(r, 'public.traiter_notifications(integer)', 'execute')) "
+             "from unnest(array['anon','authenticated']) r;"), 'f')
+
 print('P-09 sur PostgreSQL 17 (accents, majuscules réelles)')
 for texte, attendu in [('Stop please', 'stop'), ('Arrêter les promotions', 'stop'), ('DÉSABONNER', 'stop'),
                        ('No más', 'stop'), ("mon colis s'est arrêté", 'autre'), ('Arrêt de bus', 'autre'),
@@ -151,6 +187,30 @@ verifier('aucun texte de message gardé en base',
 if not URL_DISTANTE:
     verifier('aucune réponse HTTP reçue par pg_net (conteneur sans réseau)',
              sql('postgres', "select count(*) filter (where status_code is not null) from net._http_response;"), '0')
+
+if not URL_DISTANTE:
+    # E-13 de l'audit du 26/11/2026 : le fichier des textes d'accord e-mail, lancé deux fois sur la
+    # chaîne complète. Base jetable seulement : il n'est jamais lancé sur un projet hébergé ici.
+    print('Textes d’accord e-mail (outils/production/textes-accord-email-v1.sql), deux passages')
+    chemin_textes = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'production',
+                                 'textes-accord-email-v1.sql')
+    passages = [subprocess.run(['docker', 'exec', '-i', '-e', 'PGPASSWORD=essai-jetable', CONTENEUR, 'psql',
+                                '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-X', '-q',
+                                '-v', 'ON_ERROR_STOP=1', '-f', '-'],
+                               stdin=open(chemin_textes, encoding='utf-8'), capture_output=True, text=True).returncode
+                for _ in range(2)]
+    verifier('les deux passages réussissent', passages, [0, 0])
+    verifier('quatre textes, une seule fois chacun, tous « validés par la direction »',
+             sql('postgres', "select count(*) || '|' || count(distinct langue) || '|' || "
+                 "string_agg(distinct statut, ',') from public.communication_consentement_textes "
+                 "where version = 'email-2026-11-v1' and canal = 'email';"), '4|4|valide_direction')
+    verifier('le texte proposé au client est cette version, dans les quatre langues',
+             sql('postgres', "select count(*) from unnest(array['fr','en','es','ht']) l "
+                 "where public.communication_consentement_texte_actuel('email', l) ->> 'version' = 'email-2026-11-v1';"),
+             '4')
+    verifier('aucun texte n’est présenté comme une attestation d’avocat',
+             sql('postgres', "select count(*) from public.communication_consentement_textes "
+                 "where canal = 'email' and statut = 'atteste_juridique';"), '0')
 
 print('\nRésultat : %d/%d vérifications réussies.' % (sum(R), len(R)))
 raise SystemExit(0 if all(R) else 1)

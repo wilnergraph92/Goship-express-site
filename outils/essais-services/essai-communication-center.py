@@ -3545,6 +3545,189 @@ def tester_c12_envoi_campagnes(db, numero_base):
     verifier('F-03 : l’annulation attend la validation de l’envoi déjà autorisé, puis aboutit',
              (duree > 1.0, annulee.get('etat'), envois_courriel() - avant), (True, 'cancelled', 1))
 
+    # E-03 de l'audit : l'opposition enregistrée par l'équipe pendant un envoi. L'enregistrement
+    # attend la validation de l'envoi déjà autorisé, puis la campagne suivante n'atteint plus le client.
+    cid_e03 = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    avant = envois_courriel()
+    worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
+                                      "select pg_sleep(3); commit;")
+    verifier('E-03 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
+    debut = time.monotonic()
+    S.jsonq(db, EMPLOYEE, opposer % (CLIENT13, "'email'", 'telephone'))
+    duree = time.monotonic() - debut
+    worker.communicate(timeout=20)
+    cid_e03b = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    verifier('E-03 : l’opposition attend l’envoi déjà autorisé, puis exclut le client de la campagne suivante',
+             (duree > 1.0, envois_courriel() - avant, suivi(cid_e03b).get('mis_en_file'),
+              q("select public.communication_campagne_motif_exclusion('%s', 'email');" % CLIENT13)),
+             (True, 1, 0, 'suppression_active'))
+    S.jsonq(db, CLIENT13, "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');")
+
+    # Audit F-04 : désinscriptions et plaintes renvoyées par Brevo, rattachées au message
+    # marketing envoyé, puis appliquées (E-07 et E-08 de l'audit).
+    db.sql("insert into vault.decrypted_secrets(name, decrypted_secret) values "
+           "('communication_cle_webhook', 'synthetic-webhook-secret') "
+           "on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;")
+
+    def retour_brevo(identifiant, type_retour, message_id):
+        charge = json.dumps({'id': identifiant, 'type': type_retour, 'message_id': message_id,
+                             'survenu_le': '2026-11-26T12:00:00Z'}, separators=(',', ':'))
+        signature = q("select encode(extensions.hmac('brevo:' || $f04$%s$f04$, "
+                      "'synthetic-webhook-secret', 'sha256'), 'hex');" % charge)
+        return rpc_json(communication_edge_role_sql(
+            db, 'communication_webhook',
+            "select communication_edge.communication_edge_webhook_recevoir_evenement("
+            "'brevo', $f04$%s$f04$, '%s');" % (charge, signature), 'synthetic-webhook-jti-f04'))
+
+    def resultat_retour(identifiant):
+        return q("select q.etat || '|' || q.resultat || '|' || q.priorite from public.communication_evenements_traitement q "
+                 "join public.communication_evenements_fournisseur e on e.id = q.evenement_id "
+                 "where e.fournisseur = 'brevo' and e.evenement_id = '%s';" % identifiant)
+
+    envoye = q("select n.id from public.notification_envois n join public.communication_campagne_destinataires d "
+               "on d.id = n.communication_campagne_destinataire_id where d.campagne_id = %d;" % cid11)
+    db.sql("update public.notification_envois set fournisseur = 'brevo', message_id = '<f04-1@brevo.test>' "
+           "where id = %s;" % envoye)
+    etat_courriel = lambda: S.jsonq(db, CLIENT13, 'select public.communication_consentement_courriel_etat();').get('etat')
+    suppression = lambda: q("select coalesce(string_agg(raison, ','), 'aucune') from public.communication_contact_suppressions "
+                            "where canal = 'email' and leve_le is null and cible_empreinte = "
+                            "public.communication_courriel_empreinte('%s');" % CLIENT13)
+    verifier('F-04 : avant le retour, accord e-mail confirmé et aucune exclusion', (etat_courriel(), suppression()),
+             ('confirme', 'aucune'))
+    retour_brevo('brevo:f04:desabo-1', 'unsubscribe', '<f04-1@brevo.test>')
+    appeler_worker_p08(db)
+    verifier('F-04 : la désinscription faite dans la messagerie est appliquée (accord retiré, contact exclu)',
+             (resultat_retour('brevo:f04:desabo-1'), etat_courriel(), suppression(),
+              q("select count(*) from public.communication_consentement_historique where client_id = '%s' "
+                "and source = 'desabonnement_fournisseur';" % CLIENT13)),
+             ('traite|DESABONNEMENT_APPLIQUE|1', 'retire', 'desabonnement_fournisseur', '1'))
+    rejeu = retour_brevo('brevo:f04:desabo-1', 'unsubscribe', '<f04-1@brevo.test>')
+    appeler_worker_p08(db)
+    verifier('F-04 : le même retour reçu deux fois n’a qu’un effet',
+             (rejeu.get('rejeu'), q("select count(*) from public.communication_consentement_historique "
+                                    "where client_id = '%s' and source = 'desabonnement_fournisseur';" % CLIENT13)),
+             (True, '1'))
+    S.jsonq(db, CLIENT13, "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');")
+    verifier('F-04 : après une désinscription, le client peut redonner son accord', (etat_courriel(), suppression()),
+             ('confirme', 'aucune'))
+    retour_brevo('brevo:f04:plainte-1', 'complaint', '<f04-1@brevo.test>')
+    appeler_worker_p08(db)
+    verifier('F-04 : une plainte (spam) retire l’accord et exclut le contact',
+             (resultat_retour('brevo:f04:plainte-1'), etat_courriel(), suppression()),
+             ('traite|PLAINTE_APPLIQUEE|1', 'retire', 'plainte'))
+    S.jsonq(db, CLIENT13, "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');")
+    verifier('F-04 : un nouvel accord ne lève jamais l’exclusion d’une plainte',
+             (suppression(), q("select public.communication_campagne_motif_exclusion('%s', 'email');" % CLIENT13)),
+             ('plainte', 'suppression_active'))
+    retour_brevo('brevo:f04:inconnu-1', 'unsubscribe', '<message-inconnu@brevo.test>')
+    appeler_worker_p08(db)
+    verifier('F-04 : un retour non rattaché reste en échec prioritaire, jamais clos sans personne',
+             resultat_retour('brevo:f04:inconnu-1'), 'echec|CORRELATION_REQUISE|1')
+    inconnu = q("select id from public.communication_evenements_fournisseur where fournisseur = 'brevo' "
+                "and evenement_id = 'brevo:f04:inconnu-1';")
+    file_admin = S.jsonq(db, ADMIN, 'select public.communication_c5_file_lister(200);')
+    verifier('F-04 : la clôture est proposée dans la file de l’Admin',
+             [e.get('cloture_possible') for e in file_admin.get('evenements', []) if str(e.get('id')) == inconnu],
+             [True])
+    clore = "select public.communication_c5_retour_clore(%s, '%s');"
+    verifier('F-04 : clôture refusée sans permission ou sans motif suffisant',
+             (db.erreur(EMPLOYEE, clore % (inconnu, 'motif assez long')), db.erreur(ADMIN, clore % (inconnu, 'ok'))),
+             ('PERMISSION_DENIED', 'INVALID_INPUT'))
+    S.jsonq(db, ADMIN, clore % (inconnu, 'Vérifié dans Brevo : message transactionnel, pas une offre'))
+    verifier('F-04 : clôture motivée, journalisée, et non rejouable',
+             (resultat_retour('brevo:f04:inconnu-1'),
+              q("select count(*) from public.communication_interface_audit where action = 'retour_clos';"),
+              db.erreur(ADMIN, clore % (inconnu, 'deuxième clôture'))),
+             ('traite|CLOS_ADMIN|1', '1', 'COMMUNICATION_EVENT_DECISION_NOT_SAFE'))
+
+    # Audit du 26/11/2026, F-08 : seule l'adresse de connexion confirmée compte.
+    accorder12 = "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');"
+    db.sql("update public.clients set email = 'autre-adresse12@goship.test' where id = '%s';" % CLIENT12)
+    verifier('F-08 : adresse du profil différente de l’adresse de connexion — ni empreinte, ni accord',
+             (q("select public.communication_courriel_empreinte('%s') is null;" % CLIENT12),
+              db.erreur(CLIENT12, accorder12),
+              q("select public.communication_campagne_motif_exclusion('%s', 'email');" % CLIENT12)),
+             ('t', 'CONTACT_UNAVAILABLE', 'contact_non_verifiable'))
+    db.sql("update public.clients set email = 'Client12@GoShip.test ' where id = '%s';" % CLIENT12)
+    verifier('F-08 : même adresse à la casse et aux espaces près — reconnue',
+             q("select public.communication_courriel_empreinte('%s') is not null;" % CLIENT12), 't')
+    db.sql("update public.clients set email = 'client12@goship.test' where id = '%s';" % CLIENT12)
+    db.sql("update auth.users set email_confirmed_at = null where id = '%s';" % CLIENT12)
+    verifier('F-08 : adresse de connexion non confirmée — ni empreinte, ni accord',
+             (q("select public.communication_courriel_empreinte('%s') is null;" % CLIENT12),
+              db.erreur(CLIENT12, accorder12)),
+             ('t', 'EMAIL_NOT_CONFIRMED'))
+    db.sql("update auth.users set email_confirmed_at = now() where id = '%s';" % CLIENT12)
+    db.sql("update public.clients set email = 'nouvelle13@goship.test' where id = '%s';" % CLIENT13)
+    verifier('F-08 : un accord déjà donné ne sert plus si le profil change d’adresse sans la connexion',
+             q("select public.communication_campagne_motif_exclusion('%s', 'email');" % CLIENT13),
+             'contact_non_verifiable')
+    db.sql("update public.clients set email = 'client13@goship.test' where id = '%s';" % CLIENT13)
+
+    # Audit du 26/11/2026, F-10 : statut « validé par la direction », distinct d'une attestation.
+    texte_dir = 'Texto sintético validado por la dirección'
+    db.sql("insert into public.communication_consentement_textes "
+           "(version, canal, langue, texte, empreinte, statut, atteste_le, reference_attestation) "
+           "values ('fixture-courriel-v2', 'email', 'es', '%s', encode(extensions.digest('%s', 'sha256'), 'hex'), "
+           "'valide_direction', clock_timestamp() + interval '1 second', 'fixture-decision-direction');"
+           % (texte_dir, texte_dir))
+    verifier('F-10 : un texte « validé par la direction » est proposé au client',
+             S.jsonq(db, CLIENT12, "select public.communication_consentement_texte_actuel('email', 'es');").get('version'),
+             'fixture-courriel-v2')
+    accord_dir = S.jsonq(db, CLIENT12, "select public.communication_consentement_courriel_accorder('fixture-courriel-v2', 'es');")
+    verifier('F-10 : le client peut l’accepter, et la version acceptée est gardée',
+             (accord_dir.get('etat'), q("select texte_version from public.communication_consentements_clients "
+                                        "where client_id = '%s' and canal = 'email';" % CLIENT12)),
+             ('confirme', 'fixture-courriel-v2'))
+    verifier('F-10 : un texte validé ne se modifie ni ne se supprime',
+             (db.erreur('sql', "update public.communication_consentement_textes set texte = 'altéré' "
+                               "where version = 'fixture-courriel-v2';"),
+              db.erreur('sql', "delete from public.communication_consentement_textes where version = 'fixture-courriel-v2';")),
+             ('COMMUNICATION_CONSENT_TEXT_IMMUTABLE', 'COMMUNICATION_CONSENT_TEXT_IMMUTABLE'))
+    verifier('F-10 : statut inconnu refusé, et validation sans référence refusée',
+             ('violates check constraint' in db.erreur(
+                  'sql', "insert into public.communication_consentement_textes "
+                         "(version, canal, langue, texte, empreinte, statut, atteste_le, reference_attestation) "
+                         "values ('fixture-x', 'email', 'fr', 'x', encode(extensions.digest('x', 'sha256'), 'hex'), 'atteste_ia', now(), 'r');"),
+              'communication_consentement_textes_attestation_check' in db.erreur(
+                  'sql', "insert into public.communication_consentement_textes "
+                         "(version, canal, langue, texte, empreinte, statut, atteste_le, reference_attestation) "
+                         "values ('fixture-y', 'email', 'fr', 'y', encode(extensions.digest('y', 'sha256'), 'hex'), 'valide_direction', now(), ' ');")),
+             (True, True))
+    db.sql("insert into public.communication_consentement_textes (version, canal, langue, texte, empreinte, statut) "
+           "values ('fixture-brouillon', 'email', 'es', 'borrador', encode(extensions.digest('borrador', 'sha256'), 'hex'), 'brouillon');")
+    verifier('F-10 : un brouillon n’est jamais proposé ni acceptable',
+             (S.jsonq(db, CLIENT12, "select public.communication_consentement_texte_actuel('email', 'es');").get('version'),
+              db.erreur(CLIENT12, "select public.communication_consentement_courriel_accorder('fixture-brouillon', 'es');")),
+             ('fixture-courriel-v2', 'CONSENT_TEXT_NOT_APPROVED'))
+
+    # Audit du 26/11/2026, F-14 : jeton de désinscription comparé sans fuite ni erreur.
+    desabo = "select public.communication_desabonner_courriel(%d, %s);"
+    verifier('F-14 : jeton vide, trop court, nul ou d’un autre destinataire — refusé sans erreur',
+             [S.jsonq(db, None, desabo % (dest, j)).get('ok')
+              for j in ("''", "'%s'" % jeton[:63], 'null', "'%s'" % jeton.upper())]
+             + [S.jsonq(db, None, desabo % (dest + 1, "'%s'" % jeton)).get('ok')],
+             [False] * 5)
+    verifier('F-14 : la comparaison se fait sur des empreintes de longueur fixe',
+             q("select pg_get_functiondef('public.communication_desabonner_courriel(bigint,text)'::regprocedure) "
+               "~ 'digest\\(p_jeton';"), 't')
+
+    # Audit du 26/11/2026, F-06 et F-07 : deux lancements ne se croisent pas, canaux dans un ordre fixe.
+    tenant = session('postgres', "begin; select pg_catalog.pg_advisory_xact_lock("
+                     "pg_catalog.hashtextextended('goship:marketing-lancement', 0)); select pg_sleep(1.5); commit;")
+    en_pause()
+    debut = time.time()
+    lancer()
+    duree = time.time() - debut
+    tenant.wait(timeout=20)
+    verifier('F-06 : un lancement attend que le lancement en cours se termine, puis aboutit',
+             (duree >= 1.0, tenant.returncode), (True, 0))
+    verifier('F-07 : les canaux d’une campagne sont parcourus dans un ordre fixe',
+             q("select pg_get_functiondef('public.communication_campagnes_lancer(integer)'::regprocedure) "
+               "~ 'unnest\\(v_revision\\.canaux\\) x order by x';"), 't')
+
 def main():
     arguments = sys.argv[1:]
     if arguments not in ([], ['--s1-only']):

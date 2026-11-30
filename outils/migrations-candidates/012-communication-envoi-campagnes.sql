@@ -156,7 +156,7 @@ begin
       ('communication_contact_suppressions', 'communication_contact_suppressions_canal_check',
        'check (canal in (''whatsapp'', ''email''))'),
       ('communication_contact_suppressions', 'communication_contact_suppressions_raison_check',
-       'check (raison in (''stop'', ''desabonnement'', ''opposition_equipe'', ''revue_ambigue''))')) as x(tab, nom, def)
+       'check (raison in (''stop'', ''desabonnement'', ''opposition_equipe'', ''revue_ambigue'', ''plainte'', ''desabonnement_fournisseur''))')) as x(tab, nom, def)
   loop
     execute pg_catalog.format('alter table public.%I drop constraint if exists %I', v.tab, v.nom);
     execute pg_catalog.format('alter table public.%I add constraint %I %s', v.tab, v.nom, v.def);
@@ -177,8 +177,16 @@ declare
   v_email text;
   v_poivre text := public.lire_reglage('communication_poivre');
 begin
+  -- Audit du 26/11/2026 (F-08) : l'adresse du profil n'est retenue que si c'est exactement
+  -- l'adresse de connexion confirmée (auth.users). Si le client a changé d'adresse de
+  -- connexion sans que le profil suive, ou si l'adresse n'est pas confirmée : aucune
+  -- empreinte, donc ni accord possible, ni envoi (motif « contact non vérifiable »).
   select pg_catalog.lower(pg_catalog.btrim(c.email)) into v_email
-    from public.clients c where c.id = p_client and c.role = 'client';
+    from public.clients c
+    join auth.users u on u.id = c.id
+   where c.id = p_client and c.role = 'client'
+     and u.email_confirmed_at is not null
+     and pg_catalog.lower(pg_catalog.btrim(u.email)) = pg_catalog.lower(pg_catalog.btrim(c.email));
   if length(coalesce(v_poivre, '')) < 32 or not public.communication_adresse_courriel_valide(v_email) then
     return null;
   end if;
@@ -355,8 +363,11 @@ declare
   v_dest public.communication_campagne_destinataires;
   v_consent public.communication_consentements_clients;
 begin
+  -- Audit F-14 : le jeton reçu et le jeton attendu sont comparés par leurs empreintes
+  -- SHA-256 (double hachage) : la durée de la comparaison ne révèle rien du jeton attendu.
   if p_destinataire is null or coalesce(p_jeton, '') !~ '^[0-9a-f]{64}$'
-     or p_jeton <> public.communication_desabonnement_jeton(p_destinataire) then
+     or extensions.digest(p_jeton, 'sha256')
+        is distinct from extensions.digest(coalesce(public.communication_desabonnement_jeton(p_destinataire), ''), 'sha256') then
     return pg_catalog.jsonb_build_object('ok', false);
   end if;
   select * into v_dest from public.communication_campagne_destinataires d
@@ -437,7 +448,7 @@ begin
   end if;
   select * into v_texte from public.communication_consentement_textes t
    where t.version = p_texte_version and t.canal = 'email' and t.langue = p_langue
-     and t.statut = 'atteste_juridique';
+     and t.statut in ('atteste_juridique', 'valide_direction');
   if not found then
     raise exception 'CONSENT_TEXT_NOT_APPROVED';
   end if;
@@ -457,7 +468,8 @@ begin
   -- Un nouvel accord explicite du titulaire lève sa désinscription précédente.
   update public.communication_contact_suppressions
      set leve_le = clock_timestamp(), levee_par_consentement_id = v_id
-   where canal = 'email' and cible_empreinte = v_empreinte and leve_le is null;
+   where canal = 'email' and cible_empreinte = v_empreinte and leve_le is null
+     and raison <> 'plainte';   -- audit F-04 : une plainte n'est jamais levée par un nouvel accord
   insert into public.communication_consentement_historique
     (consentement_id, client_id, canal, action, source, cible_empreinte, texte_version, texte_empreinte, langue)
   values (v_id, v_moi, 'email', 'confirme', 'compte_web', v_empreinte, v_texte.version, v_texte.empreinte, p_langue);
@@ -507,7 +519,7 @@ set search_path = ''
 as $fonction$
   select pg_catalog.jsonb_build_object('version', t.version, 'texte', t.texte, 'langue', t.langue)
     from public.communication_consentement_textes t
-   where t.canal = p_canal and t.langue = p_langue and t.statut = 'atteste_juridique'
+   where t.canal = p_canal and t.langue = p_langue and t.statut in ('atteste_juridique', 'valide_direction')
      and p_canal in ('whatsapp', 'email') and p_langue in ('fr', 'en', 'es', 'ht')
    order by t.atteste_le desc, t.version desc
    limit 1
@@ -659,6 +671,10 @@ declare
   v_terminees integer := 0;
   v_acteur uuid;
 begin
+  -- Audit F-06 : un seul lancement à la fois. Le plafond d'e-mails sur 24 heures et la
+  -- fréquence se comptent donc sans course entre deux lancements ; pris en tout premier,
+  -- ce verrou ne peut entrer dans aucun cycle.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('goship:marketing-lancement', 0));
   select * into v_reg from public.communication_marketing_reglages where id is true;
 
   for v_campagne in
@@ -684,7 +700,8 @@ begin
      where id = v_campagne.id;
     v_total_en_file := 0;
 
-    foreach v_canal in array v_revision.canaux loop
+    -- Audit F-07 : canaux dans un ordre fixe (alphabétique), quel que soit l'ordre saisi.
+    for v_canal in select x from pg_catalog.unnest(v_revision.canaux) x order by x loop
       v_quota := nullif(v_revision.quotas_par_canal ->> v_canal, '')::bigint;
       v_en_file := 0;
       -- Ordre croissant des empreintes : deux lancements simultanés prennent les verrous

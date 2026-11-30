@@ -81,7 +81,7 @@ alter table public.communication_interface_audit
   drop constraint if exists communication_interface_audit_action_check;
 alter table public.communication_interface_audit
   add constraint communication_interface_audit_action_check
-  check (action in ('modele_version_creee', 'evenement_repris', 'entrant_ambigu_decide'));
+  check (action in ('modele_version_creee', 'evenement_repris', 'entrant_ambigu_decide', 'retour_clos'));
 
 create or replace function public.communication_c5_audit_immuable()
 returns trigger
@@ -508,6 +508,8 @@ begin
         and q.classe = 'stop' and q.resultat in ('A_REVOIR', 'LIMITE_TENTATIVES'),
       'decision_ambigu_possible', q.etat = 'echec' and e.type = 'inbound'
         and q.classe = 'ambigu' and q.resultat = 'A_REVOIR_AMBIGU',
+      'cloture_possible', q.etat = 'echec' and e.type in ('complaint', 'unsubscribe')
+        and q.resultat = 'CORRELATION_REQUISE',
       'historique', coalesce((
         select jsonb_agg(pg_catalog.jsonb_build_object(
           'etat', h.nouvel_etat, 'tentatives', h.tentatives,
@@ -649,6 +651,44 @@ begin
 end
 $fonction$;
 
+-- Audit du 26/11/2026 (F-04) : un retour du fournisseur (plainte, désinscription) qui ne se
+-- rattache à aucun message marketing reste prioritaire et en échec. Seule une personne
+-- habilitée le clôt, avec un motif écrit (vérifié chez le fournisseur, message
+-- transactionnel…) ; la clôture est journalisée.
+create or replace function public.communication_c5_retour_clore(p_evenement bigint, p_motif text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set lock_timeout = '3s'
+as $fonction$
+declare
+  v_traitement public.communication_evenements_traitement;
+  v_type text;
+  v_motif text := pg_catalog.btrim(coalesce(p_motif, ''));
+begin
+  perform public.exiger_permission('communications.queue.retry');
+  if pg_catalog.length(v_motif) not between 5 and 300 then
+    raise exception 'INVALID_INPUT';
+  end if;
+  select q.* into v_traitement from public.communication_evenements_traitement q
+   where q.evenement_id = p_evenement for update;
+  select e.type into v_type from public.communication_evenements_fournisseur e
+   where e.id = p_evenement;
+  if not found or v_traitement.etat <> 'echec' or v_type not in ('complaint', 'unsubscribe')
+     or v_traitement.resultat <> 'CORRELATION_REQUISE' then
+    raise exception 'COMMUNICATION_EVENT_DECISION_NOT_SAFE';
+  end if;
+  update public.communication_evenements_traitement
+     set etat = 'traite', traite_le = clock_timestamp(), resultat = 'CLOS_ADMIN',
+         cible_empreinte = null, code_confirmation = null
+   where evenement_id = p_evenement;
+  insert into public.communication_interface_audit(action, acteur, type, reference, details)
+  values ('retour_clos', auth.uid(), v_type, p_evenement, pg_catalog.jsonb_build_object('motif', v_motif));
+  return pg_catalog.jsonb_build_object('ok', true, 'evenement_id', p_evenement, 'etat', 'traite');
+end
+$fonction$;
+
 -- Consultation des consentements marketing, réservée à l'Admin. Les empreintes,
 -- coordonnées, codes et contenus juridiques ne quittent jamais les tables.
 create or replace function public.communication_c5_consentements_lister(p_limite integer default 200)
@@ -715,6 +755,7 @@ revoke all on function public.communication_c5_modele_nouvelle_version(text,json
 revoke all on function public.communication_c5_file_lister(integer) from public, anon, service_role;
 revoke all on function public.communication_c5_evenement_reprendre(bigint) from public, anon, service_role;
 revoke all on function public.communication_c5_entrant_ambigu_decider(bigint, text) from public, anon, service_role;
+revoke all on function public.communication_c5_retour_clore(bigint, text) from public, anon, service_role;
 revoke all on function public.communication_c5_consentements_lister(integer) from public, anon, service_role;
 grant execute on function public.communication_c5_sante() to authenticated;
 grant execute on function public.communication_c5_historique(timestamptz,timestamptz,text,text,text,text,integer,integer) to authenticated;
@@ -724,6 +765,7 @@ grant execute on function public.communication_c5_modele_nouvelle_version(text,j
 grant execute on function public.communication_c5_file_lister(integer) to authenticated;
 grant execute on function public.communication_c5_evenement_reprendre(bigint) to authenticated;
 grant execute on function public.communication_c5_entrant_ambigu_decider(bigint, text) to authenticated;
+grant execute on function public.communication_c5_retour_clore(bigint, text) to authenticated;
 grant execute on function public.communication_c5_consentements_lister(integer) to authenticated;
 
 commit;

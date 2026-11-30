@@ -13,6 +13,8 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Hiérarchie des verrous des candidates | ✅ `COMMUNICATION_CENTER_VERROUS_CANDIDATES.md` |
 | Questions Q1–Q7 adaptées aux candidates, version figée par empreinte | ✅ `COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md` (11 empreintes SHA-256, points R-1 à R-8 à examiner en priorité) ; commit de la version figée : **`c7702cb5afa4f4fde14500072b5c4762619606ae`** (23/11/2026) |
 | Revue indépendante humaine PostgreSQL | 🔒 la CEO envoie la demande de devis (D5 §6) |
+| Audit du commit `46543ea` (26/11/2026, rédigé par une IA) : NO-GO, 4 blocages critiques | ✅ lot approuvé par la CEO et corrigé le 30/11/2026 : F-01 à F-04, F-06 à F-10, F-14 (`outils/migrations-candidates/README.md`) ; banc 760/760, image Supabase réelle 51/51 |
+| Nouvelle revue du commit corrigé | 🔒 la revue humaine reste demandée par l'audit lui-même |
 | Validations juridiques (D2, STOP, conservation) | 🔒 juriste |
 
 ## Phase 2 — Database & backend (local)
@@ -38,7 +40,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Consentement marketing e-mail et lien de désinscription | ✅ candidate 012 ; `desabonnement.html` (4 langues), en-tête `List-Unsubscribe` |
 | Refus des offres reçu par l'équipe (téléphone, comptoir) | ✅ candidate 012 (25/11/2026, avis juridique) : fiche client, journal immuable, banc 670/670 |
 | Politique de confidentialité : section « Offres et nouvelles » | ✅ `confidentialite.html` (25/11/2026, 4 langues) |
-| Purge et conservation | ⏳ |
+| Purge et conservation (F-11 de l'audit) | ⏳ |
 | Offres côté client : accord e-mail et WhatsApp depuis « Mon compte » | ✅ `offres.js`, panneau « Offres et nouvelles » (4 langues) |
 | Compte WhatsApp Business, modèles Meta, domaine d'envoi e-mail | 🔒 la CEO, auprès des fournisseurs |
 

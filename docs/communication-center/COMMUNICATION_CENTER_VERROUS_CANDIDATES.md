@@ -53,3 +53,25 @@ Une transaction peut sauter des niveaux, mais **jamais revenir à un niveau inf�
   partagé) avant tout autre verrou. Elle refuse de commencer avec `raison = ARRET_URGENCE`. Essai
   ajouté au parcours C7.3 du banc.
 - **010** : la levée de l'arrêt et l'accès Admin suivent V0 → V0a.
+
+## 5. Ajouts des candidates 011–012 et de l'audit du 26/11/2026 (F-01 à F-07)
+
+**Mis à jour le 30/11/2026, par Claude Code.** Ces ajouts gardent l'ordre du §1. Aucun chemin ne revient
+à un niveau inférieur.
+
+| Verrou | Mode | Fonctions | Règle |
+|---|---|---|---|
+| consultatif `goship:marketing-lancement` | exclusif, **en premier** | 012 `communication_campagnes_lancer` | Deux lancements (pg_cron et un lancement manuel) ne se croisent jamais (F-06). Le verrou est pris avant toute ligne, donc il ne peut faire partie d'aucun cycle. |
+| ligne `communication_campagnes_marketing` | `FOR UPDATE SKIP LOCKED` (lancement) | 012 lancement | Une campagne déjà tenue est laissée au tour suivant. |
+| consultatif `goship:marketing-frequence:<canal>:<empreinte>` (**V3b**) | exclusif | 012 lancement | Pris après la ligne de campagne. Canaux parcourus **dans l'ordre alphabétique** (`order by x`, F-07), contacts dans un ordre fixe. |
+| V1 et V2 dans le travailleur marketing | **partagé, sans attente** (`pg_try_advisory_xact_lock_shared`) | 012 `communication_campagne_expedier_sans_porte` | Le travailleur ne **attend jamais** V1 ni V2 (F-02). S'il ne les obtient pas, il lève `COMMUNICATION_OUTPUT_BLOCKED` (détail `MARKETING_VERROU_OCCUPE`) : la ligne repasse en `attente` 30 s plus tard et rien n'est transmis. |
+| ligne de campagne dans le travailleur | `FOR SHARE SKIP LOCKED` | 012 même fonction | Une annulation en cours tient la ligne : le travailleur ne l'attend pas, il remet la ligne en attente (F-03). Une fois l'annulation validée, l'envoi est annulé (`MARKETING_CAMPAGNE_ANNULEE`). |
+| V1 puis V2 avant la ligne de retour | exclusif | 006 `communication_traiter_evenement`, retours `unsubscribe` / `complaint` (F-04) et messages ambigus (F-01) | Le client est retrouvé **sans verrou** par l'envoi d'origine, puis V1 → V2 → V3, comme pour un STOP. |
+| V2 puis ligne d'événement | exclusif | 007 `communication_c5_entrant_ambigu_decider` | Décision de l'équipe sur un message ambigu. |
+
+**Pourquoi le travailleur n'attend pas.** L'audit proposait de faire attendre V1 et V2 au travailleur.
+Ce choix crée un cycle : le travailleur garde ses verrous d'un envoi à l'autre dans le même lot, alors
+qu'un STOP prend plusieurs V1 de suite. Avec un essai sans attente, un retrait ou une annulation attend
+la fin du lot du travailleur ; le travailleur, lui, n'attend personne. Le cycle est impossible. Les essais
+E-01 à E-04 du banc le vérifient avec de vraies sessions simultanées (`essai-communication-center.py`,
+parcours C12).

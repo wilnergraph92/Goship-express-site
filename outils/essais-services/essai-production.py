@@ -222,6 +222,9 @@ def main():
     verifier('il voit une table sans RLS, une fonction sans search_path, une fonction ouverte, un verrou coupé',
              vues, sorted([('RLS activée', 'essai_sans_rls'), ('Fonctions privilégiées', 'essai_sans_chemin'),
                            ('Ouvert aux visiteurs', 'essai_ouverte'), ('Ouvert aux visiteurs', 'essai_sans_chemin'),
+                           # Audit du 26/11/2026 (F-09) : vue aussi du côté des comptes connectés
+                           ('Ouvert aux comptes connectés', 'essai_ouverte'),
+                           ('Ouvert aux comptes connectés', 'essai_sans_chemin'),
                            ('Verrous métier', 'verrou_statut')]))
     db.sql("""drop table public.essai_sans_rls; drop function public.essai_sans_chemin();
               drop function public.essai_ouverte(); alter table public.colis enable trigger verrou_statut;""")

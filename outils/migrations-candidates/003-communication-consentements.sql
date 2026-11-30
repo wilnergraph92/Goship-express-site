@@ -67,15 +67,39 @@ create table if not exists public.communication_consentement_textes (
   langue        text not null check (langue in ('fr', 'en', 'es', 'ht')),
   texte         text not null check (length(texte) > 0),
   empreinte     text not null check (empreinte = encode(extensions.digest(texte, 'sha256'), 'hex')),
-  statut        text not null default 'brouillon' check (statut in ('brouillon', 'atteste_juridique')),
+  statut        text not null default 'brouillon',
   cree_le       timestamptz not null default clock_timestamp(),
   atteste_le    timestamptz,
   reference_attestation text,
-  primary key (version, canal, langue),
-  check ((statut = 'brouillon' and atteste_le is null and reference_attestation is null)
-      or (statut = 'atteste_juridique' and atteste_le is not null
-          and nullif(btrim(reference_attestation), '') is not null))
+  primary key (version, canal, langue)
 );
+
+-- Statut d'un texte d'accord. Audit du 26/11/2026 (F-10) : « valide_direction » distingue la
+-- validation de la direction (décision de la CEO, sans avocat) de « atteste_juridique »
+-- (attestation d'un professionnel du droit). Les deux rendent le texte proposable et
+-- immuable ; la base ne présente jamais l'un pour l'autre. Contraintes refaites à chaque
+-- passage (les anciennes, sans nom, sont retrouvées par leur définition).
+do $statut_texte$
+declare
+  v_contrainte text;
+begin
+  for v_contrainte in
+    select c.conname from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.communication_consentement_textes'::regclass and c.contype = 'c'
+       and pg_catalog.pg_get_constraintdef(c.oid) ilike '%statut%'
+  loop
+    execute pg_catalog.format('alter table public.communication_consentement_textes drop constraint %I', v_contrainte);
+  end loop;
+  alter table public.communication_consentement_textes
+    add constraint communication_consentement_textes_statut_check
+    check (statut in ('brouillon', 'atteste_juridique', 'valide_direction'));
+  alter table public.communication_consentement_textes
+    add constraint communication_consentement_textes_attestation_check
+    check ((statut = 'brouillon' and atteste_le is null and reference_attestation is null)
+        or (statut in ('atteste_juridique', 'valide_direction') and atteste_le is not null
+            and nullif(btrim(reference_attestation), '') is not null));
+end
+$statut_texte$;
 
 create or replace function public.communication_consentement_proteger_textes()
 returns trigger
@@ -87,12 +111,12 @@ begin
     raise exception 'COMMUNICATION_CONSENT_TEXT_IMMUTABLE';
   end if;
   if tg_op = 'DELETE' then
-    if old.statut = 'atteste_juridique' then
+    if old.statut <> 'brouillon' then
       raise exception 'COMMUNICATION_CONSENT_TEXT_IMMUTABLE';
     end if;
     return old;
   end if;
-  if old.statut = 'atteste_juridique' then
+  if old.statut <> 'brouillon' then
     raise exception 'COMMUNICATION_CONSENT_TEXT_IMMUTABLE';
   end if;
   return new;
@@ -360,7 +384,8 @@ begin
   end if;
 
   select * into v_texte from public.communication_consentement_textes
-   where version = p_version and canal = 'whatsapp' and langue = p_langue and statut = 'atteste_juridique';
+   where version = p_version and canal = 'whatsapp' and langue = p_langue
+     and statut in ('atteste_juridique', 'valide_direction');
   if not found then
     raise exception 'CONSENT_TEXT_NOT_APPROVED';
   end if;
