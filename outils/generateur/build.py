@@ -1648,6 +1648,17 @@ def convert(src, out, title=None, desc=None):
                             'les taxes et droits de douane dans votre budget : une valeur sous-déclarée peut '
                             'faire retenir le colis en douane.', page)
 
+    if out == 'a-propos.html':
+        # Les deux photos de « Nous » sont des photos Unsplash : un entrepôt automatisé sans
+        # personne et la remorque d'un autre transporteur. Leur texte de remplacement les
+        # présentait comme « l'équipe » et « le camion » de Goship Express, ce que lisent les
+        # lecteurs d'écran, Google Images et les robots d'IA. On dit ce qu'elles montrent,
+        # avec les textes déjà traduits ailleurs sur le site (audit GEO du 26/11/2026).
+        body = replace_once(body, 'alt="Équipe Goship Express en entrepôt"',
+                            'alt="Entrepôt de consolidation"', page)
+        body = replace_once(body, 'alt="Camion Goship Express en route"',
+                            'alt="Camion de fret blanc sur la route"', page)
+
     check_leftovers(body, page)
 
     h1 = re.search(r'<h1[^>]*>(.*?)</h1>', body, re.S)
