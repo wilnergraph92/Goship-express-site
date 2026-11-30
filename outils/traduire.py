@@ -489,6 +489,86 @@ def poser_canonique(src, langue, page):
     return src
 
 
+def texte_brut(fragment):
+    """Le texte d'un fragment HTML tel qu'on le lit à l'écran : balises retirées
+    (un lien devient son texte), entités décodées, espaces resserrés."""
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', fragment))).strip()
+
+
+def poser_donnees_structurees(src, langue, page):
+    """Les données structurées (JSON-LD) qu'il faut l'adresse du site pour écrire.
+
+    Audit GEO du 26/11/2026 : l'entreprise n'était décrite que sur l'accueil et
+    Contacts, sans identifiant, sans adresse de site ni logo, et les 14 réponses de
+    la FAQ n'étaient balisées nulle part. Les moteurs d'IA cherchent d'abord qui
+    publie une page et sous quelle forme est la réponse.
+
+    - Le bloc LocalBusiness que build.py écrit (accueil, Contacts) reçoit son
+      identifiant (`@id`), l'adresse du site, son nom de marque, son logo et son
+      service client. Les faits (téléphone, adresse, horaires, réseaux) restent ceux de
+      LOCAL_BUSINESS dans build.py : rien n'est recopié ici.
+    - Toute page publique reçoit un bloc WebSite qui désigne l'entreprise par son
+      identifiant : les quatre langues, un seul site, un seul éditeur.
+    - La FAQ reçoit un FAQPage lu dans la page elle-même, déjà traduite : chaque
+      question (`h3`) et sa réponse (`p`) mot pour mot, jamais un texte qui ne serait
+      pas affiché.
+
+    Une page « noindex » (espace client) n'en reçoit pas, comme pour canonical.
+    Rejouable : le bloc ajouté vit entre ses repères, l'enrichissement ne fait que
+    poser des clés.
+    """
+    src = re.sub(r'\n?<!--donnees-structurees-->.*?<!--/donnees-structurees-->', '', src, flags=re.S)
+    if not SITE_URL or 'name="robots" content="noindex' in src:
+        return src
+    racine = SITE_URL + '/'
+    entreprise = {'@id': racine + '#entreprise'}
+    logo = racine + 'assets/img/logo-goship-grand.png'
+
+    def enrichir(m):
+        try:
+            donnees = json.loads(m.group(2))
+        except ValueError:
+            return m.group(0)
+        if donnees.get('@type') != 'LocalBusiness':
+            return m.group(0)
+        faits = {k: v for k, v in donnees.items() if not k.startswith('@')}
+        service = {'@type': 'ContactPoint', 'contactType': 'customer service'}
+        service.update({k: faits[k] for k in ('telephone', 'email') if k in faits})
+        if faits.get('openingHoursSpecification'):
+            service['hoursAvailable'] = faits['openingHoursSpecification']
+        nouveau = {'@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': entreprise['@id'],
+                   'name': faits.pop('name', 'Goship Express LLC'), 'alternateName': 'Goship Express',
+                   'url': racine,
+                   'logo': {'@type': 'ImageObject', 'url': logo, 'width': 640, 'height': 214},
+                   'image': logo}
+        for cle in ('alternateName', 'url', 'logo', 'image', 'contactPoint'):
+            faits.pop(cle, None)
+        nouveau.update(faits)
+        nouveau['contactPoint'] = [service]
+        return m.group(1) + json.dumps(nouveau, ensure_ascii=False) + m.group(3)
+
+    src = re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', enrichir, src, flags=re.S)
+
+    graphe = [{'@type': 'WebSite', '@id': racine + '#site', 'url': racine, 'name': 'Goship Express',
+               'alternateName': 'Goship Express LLC', 'inLanguage': ORDRE_MENU, 'publisher': entreprise}]
+    if page == 'faq.html':
+        questions = []
+        for carte in re.findall(r'<div class="gs-guide-carte">(.*?)</div>', src, re.S):
+            for q, r in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', carte, re.S):
+                questions.append({'@type': 'Question', 'name': texte_brut(q),
+                                  'acceptedAnswer': {'@type': 'Answer', 'text': texte_brut(r)}})
+        if not questions:
+            sys.exit(f'faq.html ({langue}) : aucune question trouvée pour le FAQPage')
+        adresse = adresse_publique(langue, page)
+        graphe.append({'@type': 'FAQPage', '@id': adresse + '#faq', 'url': adresse, 'inLanguage': langue,
+                       'isPartOf': {'@id': racine + '#site'}, 'publisher': entreprise,
+                       'mainEntity': questions})
+    bloc = ('<script type="application/ld+json">'
+            + json.dumps({'@context': 'https://schema.org', '@graph': graphe}, ensure_ascii=False)
+            + '</script>')
+    return src.replace('</head>', f'<!--donnees-structurees-->\n{bloc}\n<!--/donnees-structurees-->\n</head>', 1)
+
+
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
     src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
@@ -576,6 +656,7 @@ def main():
     for p in pages:
         src = poser_alternates(poser_selecteurs(sources[p], 'fr', p), p)
         src = poser_canonique(src, 'fr', p)
+        src = poser_donnees_structurees(src, 'fr', p)
         ecrire_si_change(os.path.join(RACINE, p), src)
         sources[p] = src
     chemin_404 = os.path.join(RACINE, '404.html')
@@ -592,6 +673,7 @@ def main():
             src = Page(p, sources[p]).traduire(dico, manquants)
             src = adapter_sous_dossier(poser_selecteurs(src, langue, p), langue)
             src = poser_canonique(src, langue, p)
+            src = poser_donnees_structurees(src, langue, p)
             ecrire_si_change(os.path.join(RACINE, LANGUES[langue]['dossier'], p), src)
         rapport[langue] = manquants
 
