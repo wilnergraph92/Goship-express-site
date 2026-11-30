@@ -91,3 +91,8 @@ geo-work/
 /GEO-*
 #  Leurs scripts Python laissent un cache compilé à côté d'eux en tournant.
 __pycache__/
+
+# --- Graphify (skill .claude/skills/graphify) : le graphe du code naît dans
+#     graphify-out/ à la racine, donc dans le site publié, et il contient de quoi
+#     reconstituer le code (config.js compris). Il reste sur la machine qui l'a fait.
+graphify-out/
