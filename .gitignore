@@ -82,3 +82,17 @@ search-work/
 finder-out/
 leads-out/
 /queue/
+
+# --- GEO, visibilité dans les moteurs d'IA (skills .claude/skills/geo, geo-*) :
+#     les rapports naissent dans le dossier courant, donc à la racine du site
+#     publié. On les fait dans geo-work/, et ceux qui tomberaient à la racine
+#     ne partent pas non plus.
+geo-work/
+/GEO-*
+#  Leurs scripts Python laissent un cache compilé à côté d'eux en tournant.
+__pycache__/
+
+# --- Graphify (skill .claude/skills/graphify) : le graphe du code naît dans
+#     graphify-out/ à la racine, donc dans le site publié, et il contient de quoi
+#     reconstituer le code (config.js compris). Il reste sur la machine qui l'a fait.
+graphify-out/
