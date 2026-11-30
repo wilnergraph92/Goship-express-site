@@ -12,6 +12,18 @@
 # n'importe quelle profondeur (/en/…, /ht/…).
 ErrorDocument 404 /404.html
 
+# --- Encodage : UTF-8, dit aussi dans l'en-tête ----------------------------
+#  Les pages sont en UTF-8 et le disent dans <meta charset>, mais le serveur
+#  répondait « Content-Type: text/html » sans encodage. Un navigateur lit la
+#  balise ; un robot qui ne lit que l'en-tête (robots d'IA en Python, outils
+#  de résumé) décodait en Latin-1 et lisait « HaÃ¯ti » (audit GEO du
+#  26/11/2026). Les pages et le texte d'abord, puis les feuilles de style, les
+#  scripts, le plan du site, robots.txt, le manifeste et les images SVG.
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .css .js .xml .txt .webmanifest .svg
+</IfModule>
+
 # --- Une seule adresse : goshipexpress.net, sans « www » --------------------
 #  www.goshipexpress.net servait les mêmes pages : pour Google, deux sites en
 #  double ; pour le client, deux sessions (connecté sur l'un, pas sur l'autre).
