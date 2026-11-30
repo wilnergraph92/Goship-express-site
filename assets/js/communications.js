@@ -191,6 +191,7 @@
       : code === 'absent' ? 'Le service du Communication Center n’est pas installé dans cette base.'
         : code === 'reseau' ? 'Service indisponible. Vérifiez la connexion et réessayez.'
           : code === 'COMMUNICATION_EVENT_RETRY_NOT_SAFE' ? 'Aucune reprise sûre n’est autorisée pour cet événement.'
+          : code === 'COMMUNICATION_EVENT_DECISION_NOT_SAFE' ? 'Ce message a déjà été décidé ou n’attend plus de décision.'
           : code === 'COMMUNICATION_TEMPLATE_VARIABLE_MISSING' ? 'Une variable requise manque dans cette notification réelle.'
             : code === 'COMMUNICATION_TEMPLATE_LANGUAGES_REQUIRED' ? 'Les quatre traductions sont requises.'
               : code === 'COMMUNICATION_TEMPLATE_VARIABLES_MISMATCH' ? 'Les mêmes variables doivent être présentes dans les quatre langues.'
@@ -404,7 +405,9 @@
     return { STOP_APPLIQUE: 'Retrait STOP appliqué', ENTRANT_SANS_ACTION_AUTOMATIQUE: 'Message entrant sans action automatique',
       RETOUR_INFORMATIF: 'Retour fournisseur informatif', CORRELATION_REQUISE: 'Rapprochement requis',
       A_REVOIR: 'À examiner', LIMITE_TENTATIVES: 'Limite de tentatives atteinte', REESSAI: 'Nouvel essai planifié',
-      REPRISE_ADMIN: 'Reprise administrative demandée', TRAITE_SANS_EFFET: 'Traité sans autre effet' }[resultat] || resultat || '—';
+      REPRISE_ADMIN: 'Reprise administrative demandée', TRAITE_SANS_EFFET: 'Traité sans autre effet',
+      A_REVOIR_AMBIGU: 'Demande ambiguë : contact suspendu, à décider', DECISION_RETRAIT: 'Retrait décidé par l’équipe',
+      AMBIGU_ECARTE: 'Écarté par l’équipe (pas une demande de retrait)' }[resultat] || resultat || '—';
   }
 
   function libelleStatut(statut) {
@@ -667,7 +670,36 @@
         bouton.addEventListener('click', function () { reprendreEvenement(e.id, bouton); });
         td.appendChild(bouton);
       }
+      // Audit F-01 : un message « ambigu » attend une décision ; le contact est suspendu d'ici là.
+      if (e.decision_ambigu_possible === true && aPermission('communications.queue.retry')) {
+        vider(td);
+        [['retrait', 'Désabonner'], ['ecarter', 'Écarter']].forEach(function (d) {
+          var b = element('button', 'gs-bouton gs-bouton--petit ' + (d[0] === 'retrait' ? 'gs-bouton--plein' : 'gs-bouton--contour'), d[1]);
+          b.type = 'button';
+          b.addEventListener('click', function () { deciderAmbigu(e.id, d[0], td); });
+          td.appendChild(b);
+        });
+      }
       corps.appendChild(tr);
+    });
+  }
+
+  function deciderAmbigu(id, decision, td) {
+    if (!aPermission('communications.queue.retry')) return;
+    var question = decision === 'retrait'
+      ? 'Désabonner ce contact de toutes les offres WhatsApp ?\nTous les comptes de ce numéro perdront leur accord.'
+      : 'Écarter ce message ? Ce n’était pas une demande de désinscription : le contact pourra de nouveau recevoir des offres.';
+    if (!window.confirm(question)) return;
+    Array.prototype.forEach.call(td.querySelectorAll('button'), function (b) { b.disabled = true; });
+    apiAdmin().communicationDeciderAmbigu(id, decision).then(function () {
+      texte($('[data-cc-queue-status]'), decision === 'retrait'
+        ? 'Retrait enregistré : le STOP est appliqué au prochain passage du worker.'
+        : 'Message écarté.');
+      delete demandes.queue;
+      chargerOnglet('queue', true);
+    }).catch(function (err) {
+      afficherErreur(err, $('[data-cc-queue-status]'));
+      Array.prototype.forEach.call(td.querySelectorAll('button'), function (b) { b.disabled = false; });
     });
   }
 

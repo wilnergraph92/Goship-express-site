@@ -1037,6 +1037,12 @@
           p_evenement: Number(id)
         }); }).then(resultat);
       },
+      // Audit F-01 : décision de l'équipe sur un message entrant ambigu (« retrait » ou « ecarter »).
+      communicationDeciderAmbigu: function (id, decision) {
+        return sb().then(function (c) { return c.rpc('communication_c5_entrant_ambigu_decider', {
+          p_evenement: Number(id), p_decision: String(decision || '')
+        }); }).then(resultat);
+      },
 
       // C6 — les RPC marketing administrent des révisions et des aperçus agrégés.
       // Aucun de ces appels ne crée une transmission ni ne contacte un fournisseur.
@@ -5373,6 +5379,7 @@
       communicationConsentements: function () { return communicationDemoNonDisponible('communications.consents.view'); },
       communicationFile: function () { return communicationDemoNonDisponible('communications.view'); },
       communicationReprendreEvenement: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
+      communicationDeciderAmbigu: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
       communicationCampagnes: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
       communicationCampagneSegments: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
       communicationCampagneSegmentEnregistrer: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },

@@ -258,9 +258,12 @@ begin
     if v_empreinte is null then
       raise exception 'COMMUNICATION_CONTACT_FINGERPRINT_UNAVAILABLE';
     end if;
-    -- P-09 : classe calculée ici (le texte n'est jamais gardé) ; seul « stop » retire
+    -- P-09 : classe calculée ici (le texte n'est jamais gardé) ; seul « stop » retire.
+    -- Audit du 26/11/2026 (F-01) : un message « ambigu » (« Je veux me désabonner »)
+    -- est aussi prioritaire : il suspend les campagnes vers ce contact jusqu'à la
+    -- décision de l'équipe, au lieu d'être clôturé sans effet.
     v_classe := public.communication_classer_entrant(v_charge ->> 'texte', v_charge ->> 'bouton');
-    if v_classe = 'stop' then
+    if v_classe in ('stop', 'ambigu') then
       v_priorite := 1;
     end if;
     v_id_stocke := 'in:' || pg_catalog.encode(extensions.digest(v_id, 'sha256'), 'hex');
@@ -325,7 +328,7 @@ begin
    where id = p_evenement;
   if not found then return 'EVENEMENT_ABSENT'; end if;
 
-  if v_evenement.type = 'inbound' and v_file.classe = 'stop'
+  if v_evenement.type = 'inbound' and v_file.classe in ('stop', 'ambigu')
      and v_file.cible_empreinte is not null then
     for v_client in
       select c.id from public.clients c
@@ -391,6 +394,21 @@ begin
            cible_empreinte = null, code_confirmation = null
      where evenement_id = p_evenement;
     return 'STOP_APPLIQUE';
+  elsif v_evenement.type = 'inbound' and v_file.classe = 'ambigu'
+        and v_file.cible_empreinte is not null then
+    -- Audit F-01 : une demande peut-être de désinscription n'est jamais perdue. Le
+    -- contact est suspendu de toute campagne (raison revue_ambigue, même liste que les
+    -- STOP) et l'événement reste en échec, empreinte gardée, jusqu'à la décision de
+    -- l'équipe (communication_c5_entrant_ambigu_decider, candidate 007).
+    insert into public.communication_contact_suppressions
+      (canal, cible_empreinte, raison, evenement_id)
+    values ('whatsapp', v_file.cible_empreinte, 'revue_ambigue', p_evenement)
+    on conflict (canal, cible_empreinte) where leve_le is null do nothing;
+    update public.communication_evenements_traitement
+       set etat = 'echec', tentatives = tentatives + 1, priorite = 1,
+           dernier_code = 'AMBIGU', resultat = 'A_REVOIR_AMBIGU'
+     where evenement_id = p_evenement;
+    return 'AMBIGU_A_REVOIR';
   elsif v_evenement.type in ('complaint', 'unsubscribe') then
     -- Les candidates présentes ne définissent pas le rapprochement d'un retour
     -- marketing Email avec une identité GoShip. Garder la priorité bloquante.
@@ -439,7 +457,7 @@ begin
   loop
     begin
       v_resultat := public.communication_traiter_evenement(v_evenement);
-      if v_resultat = 'CORRELATION_REQUISE' then
+      if v_resultat in ('CORRELATION_REQUISE', 'AMBIGU_A_REVOIR') then
         v_echecs := v_echecs + 1;
       elsif v_resultat in ('STOP_APPLIQUE', 'TRAITE_SANS_EFFET') then
         v_traites := v_traites + 1;

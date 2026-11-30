@@ -156,7 +156,7 @@ begin
       ('communication_contact_suppressions', 'communication_contact_suppressions_canal_check',
        'check (canal in (''whatsapp'', ''email''))'),
       ('communication_contact_suppressions', 'communication_contact_suppressions_raison_check',
-       'check (raison in (''stop'', ''desabonnement'', ''opposition_equipe''))')) as x(tab, nom, def)
+       'check (raison in (''stop'', ''desabonnement'', ''opposition_equipe'', ''revue_ambigue''))')) as x(tab, nom, def)
   loop
     execute pg_catalog.format('alter table public.%I drop constraint if exists %I', v.tab, v.nom);
     execute pg_catalog.format('alter table public.%I add constraint %I %s', v.tab, v.nom, v.def);
@@ -866,10 +866,33 @@ begin
   if not found or v_dest.etat <> 'en_file' then
     raise exception 'MARKETING_DESTINATAIRE_INCONNU';
   end if;
+  -- Audit du 26/11/2026 (F-02, F-03) : la vérification finale et la soumission à pg_net
+  -- sont synchronisées avec les retraits et l'annulation, sans que le worker n'attende
+  -- jamais personne (il traite un lot dans une seule transaction : attendre un verrou de
+  -- compte pourrait former un cycle avec un STOP qui verrouille plusieurs comptes).
+  --   - campagne : verrou de PARTAGE sur sa ligne (SKIP LOCKED). Une annulation en cours
+  --     la tient : la ligne repart en attente, sans rien envoyer, et sera annulée.
+  --     Une annulation qui arrive après attend la fin de cette transaction.
+  --   - accord : verrous consultatifs PARTAGÉS V1 (compte) et V2 (contact), pris sans
+  --     attendre. Un retrait (STOP, lien, compte, équipe) les tient en EXCLUSIF : la
+  --     ligne repart en attente. Un retrait qui arrive après attend la fin de cette
+  --     transaction ; il n'est validé qu'une fois la soumission déjà autorisée faite.
+  -- « COMMUNICATION_OUTPUT_BLOCKED » remet la ligne en attente (nouvel essai dans 30 s).
   select * into v_campagne from public.communication_campagnes_marketing c
-   where c.id = v_dest.campagne_id;
+   where c.id = v_dest.campagne_id
+   for share skip locked;
+  if not found then
+    raise exception 'COMMUNICATION_OUTPUT_BLOCKED' using detail = 'MARKETING_VERROU_OCCUPE';
+  end if;
   if v_campagne.etat <> 'sending' then
     raise exception 'MARKETING_CAMPAGNE_ANNULEE';
+  end if;
+  if not pg_catalog.pg_try_advisory_xact_lock_shared(
+           pg_catalog.hashtextextended('goship:consent-account:' || v_dest.client_id::text, 0))
+     or (v_dest.cible_empreinte is not null
+         and not pg_catalog.pg_try_advisory_xact_lock_shared(
+               pg_catalog.hashtextextended('goship:' || p_envoi.canal || ':' || v_dest.cible_empreinte, 0))) then
+    raise exception 'COMMUNICATION_OUTPUT_BLOCKED' using detail = 'MARKETING_VERROU_OCCUPE';
   end if;
   -- Revérification au moment de transmettre : consentement, STOP, contact, partage.
   v_motif := public.communication_campagne_motif_exclusion(v_dest.client_id, p_envoi.canal);

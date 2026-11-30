@@ -2104,7 +2104,7 @@ def tester_p09_classification(db, numero_base):
     attendus = [('meta:p09-stop-please', 'Stop please', 'stop', '1'),
                 ('meta:p09-arreter', 'Arrêter les promotions', 'stop', '1'),
                 ('meta:p09-colis', "mon colis s'est arrêté", 'autre', '2'),
-                ('meta:p09-mention', 'Le livreur a dit stop au portail hier soir', 'ambigu', '2')]
+                ('meta:p09-mention', 'Le livreur a dit stop au portail hier soir', 'ambigu', '1')]
     for identifiant, texte, classe, priorite in attendus:
         _, reception = recevoir_p08(db, identifiant, '+17865550199', texte)
         ligne = db.sql("select q.classe || '|' || q.priorite from public.communication_evenements_traitement q "
@@ -2124,6 +2124,78 @@ def tester_p09_classification(db, numero_base):
            "from public.communication_evenements_fournisseur e where e.id=q.evenement_id "
            "and e.evenement_id in (%s);" % ','.join(
                "'%s'" % identifiant_evenement_p08(db, i) for i, _, _, _ in attendus))
+
+
+def tester_f01_ambigu(db, numero_base):
+    """Audit du 26/11/2026, F-01 : un message « ambigu » n'est jamais clôturé sans effet."""
+    print('\nF-01 — messages entrants ambigus : suspension et décision de l’équipe — base neuve %d' % numero_base)
+    empreinte = preparer_consentements_stop(db)
+    db.sql("update public.communication_contact_suppressions set leve_le = now() "
+           "where cible_empreinte = '%s' and leve_le is null;" % empreinte)
+    q = lambda s: db.sql(s).splitlines()[-1].strip()
+    evt = lambda i: q("select id from public.communication_evenements_fournisseur where evenement_id = '%s';"
+                      % identifiant_evenement_p08(db, i))
+    recevoir_p08(db, 'meta:f01-ambigu-1', '+17865550105', 'Je veux me désabonner')
+    verifier('F-01 : « Je veux me désabonner » reçu comme ambigu et prioritaire',
+             q("select classe || '|' || priorite from public.communication_evenements_traitement "
+               "where evenement_id = %s;" % evt('meta:f01-ambigu-1')), 'ambigu|1')
+    appeler_worker_p08(db)
+    verifier('F-01 : le worker ne le clôt pas — en échec « à revoir », empreinte gardée',
+             q("select etat || '|' || resultat || '|' || (cible_empreinte = '%s')::text "
+               "from public.communication_evenements_traitement where evenement_id = %s;"
+               % (empreinte, evt('meta:f01-ambigu-1'))), 'echec|A_REVOIR_AMBIGU|true')
+    verifier('F-01 : le contact est suspendu de toute campagne, les accords restent en place',
+             (q("select count(*) from public.communication_contact_suppressions where canal = 'whatsapp' "
+                "and cible_empreinte = '%s' and raison = 'revue_ambigue' and leve_le is null;" % empreinte),
+              q("select public.communication_campagne_motif_exclusion('%s', 'whatsapp');" % CLIENT5),
+              q("select count(*) from public.communication_consentements_clients where client_id in ('%s','%s') "
+                "and canal = 'whatsapp' and etat = 'confirme';" % (CLIENT5, CLIENT6))),
+             ('1', 'suppression_active', '2'))
+    file_admin = S.jsonq(db, ADMIN, 'select public.communication_c5_file_lister(200);')
+    ligne = [e for e in file_admin.get('evenements', []) if e.get('resultat') == 'A_REVOIR_AMBIGU']
+    verifier('F-01 : visible dans la file de l’Admin, décision proposée',
+             (len(ligne) >= 1, all(e.get('decision_ambigu_possible') for e in ligne)), (True, True))
+    decider = "select public.communication_c5_entrant_ambigu_decider(%s, '%s');"
+    verifier('F-01 : décision refusée sans la permission, ou inconnue',
+             (db.erreur(EMPLOYEE, decider % (evt('meta:f01-ambigu-1'), 'ecarter')),
+              db.erreur(ADMIN, decider % (evt('meta:f01-ambigu-1'), 'oublier'))),
+             ('PERMISSION_DENIED', 'INVALID_INPUT'))
+    recevoir_p08(db, 'meta:f01-ambigu-2', '+17865550105', 'Please stop sending me ads')
+    appeler_worker_p08(db)
+    S.jsonq(db, ADMIN, decider % (evt('meta:f01-ambigu-1'), 'ecarter'))
+    verifier('F-01 : écarter un message ne lève pas la suspension tant qu’un autre attend',
+             (q("select etat || '|' || resultat || '|' || (cible_empreinte is null)::text "
+                "from public.communication_evenements_traitement where evenement_id = %s;" % evt('meta:f01-ambigu-1')),
+              q("select count(*) from public.communication_contact_suppressions where cible_empreinte = '%s' "
+                "and raison = 'revue_ambigue' and leve_le is null;" % empreinte)),
+             ('traite|AMBIGU_ECARTE|true', '1'))
+    S.jsonq(db, ADMIN, decider % (evt('meta:f01-ambigu-2'), 'ecarter'))
+    verifier('F-01 : le dernier message écarté lève la suspension, accords intacts',
+             (q("select count(*) from public.communication_contact_suppressions where cible_empreinte = '%s' "
+                "and leve_le is null;" % empreinte),
+              q("select count(*) from public.communication_consentements_clients where client_id in ('%s','%s') "
+                "and canal = 'whatsapp' and etat = 'confirme';" % (CLIENT5, CLIENT6))),
+             ('0', '2'))
+    recevoir_p08(db, 'meta:f01-ambigu-3', '+17865550105', 'Quiero darme de baja por favor')
+    appeler_worker_p08(db)
+    S.jsonq(db, ADMIN, decider % (evt('meta:f01-ambigu-3'), 'retrait'))
+    verifier('F-01 : « Désabonner » transforme la suspension en STOP et renvoie l’événement au worker',
+             (q("select classe || '|' || etat || '|' || resultat from public.communication_evenements_traitement "
+                "where evenement_id = %s;" % evt('meta:f01-ambigu-3')),
+              q("select raison from public.communication_contact_suppressions where cible_empreinte = '%s' "
+                "and leve_le is null;" % empreinte)),
+             ('stop|a_traiter|DECISION_RETRAIT', 'stop'))
+    appeler_worker_p08(db)
+    verifier('F-01 : le worker applique le STOP à tous les comptes du numéro',
+             (q("select resultat from public.communication_evenements_traitement where evenement_id = %s;"
+                % evt('meta:f01-ambigu-3')),
+              q("select count(*) from public.communication_consentements_clients where client_id in ('%s','%s') "
+                "and canal = 'whatsapp' and etat = 'retire';" % (CLIENT5, CLIENT6))),
+             ('STOP_APPLIQUE', '2'))
+    verifier('F-01 : une décision déjà prise ne se rejoue pas, et chaque décision est journalisée',
+             (db.erreur(ADMIN, decider % (evt('meta:f01-ambigu-3'), 'ecarter')),
+              q("select count(*) from public.communication_interface_audit where action = 'entrant_ambigu_decide';")),
+             ('COMMUNICATION_EVENT_DECISION_NOT_SAFE', '3'))
 
 
 def tester_p08_worker_et_recus(db, numero_base):
@@ -3378,6 +3450,101 @@ def tester_c12_envoi_campagnes(db, numero_base):
                 "and raison = 'opposition_equipe' and leve_le is null;")),
              ('confirme', '0'))
 
+    # Audit du 26/11/2026, F-02 et F-03 : courses entre l'envoi et un retrait ou une
+    # annulation, avec de vraies sessions PostgreSQL simultanées (E-01 à E-04 de l'audit).
+    def session(compte, sql):
+        return subprocess.Popen([str(S.PSQL), '-U', compte, '-h', db.socket, '-d', S.BASE, '-X', '-q',
+                                 '-v', 'ON_ERROR_STOP=1', '-c', sql],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    def en_pause(nombre=1, delai=10):
+        limite = time.time() + delai
+        while time.time() < limite:
+            if int(q("select count(*) from pg_catalog.pg_stat_activity where datname = current_database() "
+                     "and pid <> pg_catalog.pg_backend_pid() and wait_event = 'PgSleep';")) >= nombre:
+                return True
+            time.sleep(0.05)
+        return False
+
+    def ligne_campagne(cid_x):
+        return q("select n.statut || '|' || coalesce(n.code_erreur, '') from public.notification_envois n "
+                 "join public.communication_campagne_destinataires d "
+                 "on d.id = n.communication_campagne_destinataire_id where d.campagne_id = %d;" % cid_x)
+
+    def relancer_maintenant(cid_x):
+        db.sql("update public.notification_envois n set prochain_essai_le = now() "
+               "from public.communication_campagne_destinataires d "
+               "where d.id = n.communication_campagne_destinataire_id and d.campagne_id = %d "
+               "and n.statut = 'attente';" % cid_x)
+
+    travailler = lambda: service_sql(db, 'select public.traiter_notifications(20);')
+    v1_client13 = "hashtextextended('goship:consent-account:%s', 0)" % CLIENT13
+
+    # E-02 (le retrait gagne) : un retrait est en cours ; le worker n'attend pas, n'envoie rien.
+    cid8 = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    avant = envois_courriel()
+    retrait = session(db.su, "begin; select pg_advisory_xact_lock(%s); select pg_sleep(3); commit;" % v1_client13)
+    verifier('F-02 : un retrait est en cours (verrou du compte tenu)', en_pause(), True)
+    debut = time.monotonic(); travailler(); duree = time.monotonic() - debut
+    verifier('F-02 : le worker n’attend pas le retrait et n’envoie rien ; la ligne repart en attente',
+             (duree < 2, envois_courriel() - avant, ligne_campagne(cid8)),
+             (True, 0, 'attente|MARKETING_VERROU_OCCUPE'))
+    retrait.communicate(timeout=20)
+    S.jsonq(db, CLIENT13, 'select public.communication_consentement_courriel_retirer();')
+    relancer_maintenant(cid8); travailler()
+    verifier('F-02 : le retrait validé, la ligne est annulée au passage suivant, rien n’est parti',
+             (envois_courriel() - avant, ligne_campagne(cid8).split('|')[0]), (0, 'annule'))
+
+    # E-02 (l'envoi gagne) : le worker a soumis l'envoi et n'a pas encore validé ; le
+    # retrait attend la fin de sa transaction, puis passe.
+    S.jsonq(db, CLIENT13, "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');")
+    cid9 = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    avant = envois_courriel()
+    worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
+                                      "select pg_sleep(3); commit;")
+    verifier('F-02 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
+    debut = time.monotonic()
+    etat_retrait = S.jsonq(db, CLIENT13, 'select public.communication_consentement_courriel_retirer();').get('etat')
+    duree = time.monotonic() - debut
+    worker.communicate(timeout=20)
+    verifier('F-02 : le retrait attend la validation de l’envoi déjà autorisé, puis aboutit',
+             (duree > 1.0, etat_retrait, envois_courriel() - avant, ligne_campagne(cid9).split('|')[0]),
+             (True, 'retire', 1, 'envoi'))
+
+    # E-04 (l'annulation gagne) : une annulation est en cours ; le worker n'envoie rien.
+    S.jsonq(db, CLIENT13, "select public.communication_consentement_courriel_accorder('fixture-courriel-v1', 'es');")
+    cid10 = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    avant = envois_courriel()
+    annulation = session(db.su, "begin; select id from public.communication_campagnes_marketing "
+                                "where id = %d for update; select pg_sleep(3); commit;" % cid10)
+    verifier('F-03 : une annulation est en cours (ligne de campagne verrouillée)', en_pause(), True)
+    debut = time.monotonic(); travailler(); duree = time.monotonic() - debut
+    verifier('F-03 : le worker n’attend pas l’annulation et n’envoie rien ; la ligne repart en attente',
+             (duree < 2, envois_courriel() - avant, ligne_campagne(cid10)),
+             (True, 0, 'attente|MARKETING_VERROU_OCCUPE'))
+    annulation.communicate(timeout=20)
+    S.jsonq(db, ADMIN, 'select public.communication_campagne_annuler(%d);' % cid10)
+    relancer_maintenant(cid10); travailler()
+    verifier('F-03 : campagne annulée — la ligne est annulée, rien n’est parti',
+             (envois_courriel() - avant, ligne_campagne(cid10).split('|')[0]), (0, 'annule'))
+
+    # E-04 (l'envoi gagne) : l'annulation attend la fin de l'envoi déjà autorisé.
+    cid11 = nouvelle_campagne_echue(cid, 'email')
+    lancer()
+    avant = envois_courriel()
+    worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
+                                      "select pg_sleep(3); commit;")
+    verifier('F-03 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
+    debut = time.monotonic()
+    annulee = S.jsonq(db, ADMIN, 'select public.communication_campagne_annuler(%d);' % cid11)
+    duree = time.monotonic() - debut
+    worker.communicate(timeout=20)
+    verifier('F-03 : l’annulation attend la validation de l’envoi déjà autorisé, puis aboutit',
+             (duree > 1.0, annulee.get('etat'), envois_courriel() - avant), (True, 'cancelled', 1))
+
 def main():
     arguments = sys.argv[1:]
     if arguments not in ([], ['--s1-only']):
@@ -3423,6 +3590,7 @@ def main():
                 tester_consentements(db, numero)
                 tester_p08_worker_et_recus(db, numero)
                 tester_p09_classification(db, numero)
+                tester_f01_ambigu(db, numero)
                 tester_c5_interface(db, numero, ids_transactionnels)
                 tester_c6_campagnes(db, numero)
                 tester_c10_arret_admin(db, numero)

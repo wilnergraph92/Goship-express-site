@@ -75,6 +75,13 @@ create table if not exists public.communication_interface_audit (
 );
 alter table public.communication_interface_audit enable row level security;
 revoke all on public.communication_interface_audit from public, anon, authenticated, service_role;
+-- Audit du 26/11/2026 (F-01) : la décision de l'équipe sur un message ambigu est journalisée.
+-- Contrainte refaite à chaque passage, pour que la chaîne reste rejouable.
+alter table public.communication_interface_audit
+  drop constraint if exists communication_interface_audit_action_check;
+alter table public.communication_interface_audit
+  add constraint communication_interface_audit_action_check
+  check (action in ('modele_version_creee', 'evenement_repris', 'entrant_ambigu_decide'));
 
 create or replace function public.communication_c5_audit_immuable()
 returns trigger
@@ -499,6 +506,8 @@ begin
       'traite_le', q.traite_le,
       'reprise_possible', q.etat = 'echec' and e.type = 'inbound'
         and q.classe = 'stop' and q.resultat in ('A_REVOIR', 'LIMITE_TENTATIVES'),
+      'decision_ambigu_possible', q.etat = 'echec' and e.type = 'inbound'
+        and q.classe = 'ambigu' and q.resultat = 'A_REVOIR_AMBIGU',
       'historique', coalesce((
         select jsonb_agg(pg_catalog.jsonb_build_object(
           'etat', h.nouvel_etat, 'tentatives', h.tentatives,
@@ -570,6 +579,76 @@ begin
 end
 $fonction$;
 
+-- Audit du 26/11/2026 (F-01) : un message entrant « ambigu » (« Je veux me désabonner »)
+-- attend la décision d'une personne habilitée ; pendant ce temps, le contact est suspendu
+-- de toute campagne (suppression revue_ambigue, posée par communication_traiter_evenement).
+--   « retrait » : l'événement devient un STOP et repasse au worker, qui retire les accords
+--                 de tous les comptes de ce numéro (chemin STOP de 006, mêmes verrous) ;
+--   « ecarter » : ce n'était pas une demande de retrait ; la suspension est levée si aucun
+--                 autre message ambigu de ce contact n'attend encore.
+-- Verrous : V2 (contact) d'abord, puis la ligne de l'événement, comme le worker.
+create or replace function public.communication_c5_entrant_ambigu_decider(
+  p_evenement bigint, p_decision text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set lock_timeout = '3s'
+as $fonction$
+declare
+  v_traitement public.communication_evenements_traitement;
+  v_type text;
+  v_empreinte text;
+begin
+  perform public.exiger_permission('communications.queue.retry');
+  if p_decision is null or p_decision not in ('retrait', 'ecarter') then
+    raise exception 'INVALID_INPUT';
+  end if;
+  select q.cible_empreinte into v_empreinte from public.communication_evenements_traitement q
+   where q.evenement_id = p_evenement;
+  if v_empreinte is null then raise exception 'COMMUNICATION_EVENT_DECISION_NOT_SAFE'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('goship:whatsapp:' || v_empreinte, 0));
+  select q.* into v_traitement from public.communication_evenements_traitement q
+   where q.evenement_id = p_evenement for update;
+  select e.type into v_type from public.communication_evenements_fournisseur e
+   where e.id = p_evenement;
+  if not found or v_traitement.etat <> 'echec' or v_type <> 'inbound'
+     or v_traitement.classe <> 'ambigu' or v_traitement.resultat <> 'A_REVOIR_AMBIGU'
+     or v_traitement.cible_empreinte is distinct from v_empreinte then
+    raise exception 'COMMUNICATION_EVENT_DECISION_NOT_SAFE';
+  end if;
+
+  if p_decision = 'retrait' then
+    -- La suspension devient un STOP définitif ; le worker applique ensuite le retrait.
+    update public.communication_contact_suppressions
+       set raison = 'stop'
+     where canal = 'whatsapp' and cible_empreinte = v_empreinte and leve_le is null
+       and raison = 'revue_ambigue';
+    update public.communication_evenements_traitement
+       set classe = 'stop', etat = 'a_traiter', prochain_essai_le = clock_timestamp(),
+           resultat = 'DECISION_RETRAIT'
+     where evenement_id = p_evenement;
+  else
+    if not exists (select 1 from public.communication_evenements_traitement q
+                    where q.cible_empreinte = v_empreinte and q.classe = 'ambigu'
+                      and q.resultat = 'A_REVOIR_AMBIGU' and q.evenement_id <> p_evenement) then
+      update public.communication_contact_suppressions
+         set leve_le = clock_timestamp()
+       where canal = 'whatsapp' and cible_empreinte = v_empreinte and leve_le is null
+         and raison = 'revue_ambigue';
+    end if;
+    update public.communication_evenements_traitement
+       set etat = 'traite', traite_le = clock_timestamp(), resultat = 'AMBIGU_ECARTE',
+           cible_empreinte = null, code_confirmation = null
+     where evenement_id = p_evenement;
+  end if;
+  insert into public.communication_interface_audit(action, acteur, type, reference, details)
+  values ('entrant_ambigu_decide', auth.uid(), v_type, p_evenement,
+          pg_catalog.jsonb_build_object('decision', p_decision));
+  return pg_catalog.jsonb_build_object('ok', true, 'evenement_id', p_evenement, 'decision', p_decision);
+end
+$fonction$;
+
 -- Consultation des consentements marketing, réservée à l'Admin. Les empreintes,
 -- coordonnées, codes et contenus juridiques ne quittent jamais les tables.
 create or replace function public.communication_c5_consentements_lister(p_limite integer default 200)
@@ -635,6 +714,7 @@ revoke all on function public.communication_c5_modele_nouvelle_version(text,json
   from public, anon, service_role;
 revoke all on function public.communication_c5_file_lister(integer) from public, anon, service_role;
 revoke all on function public.communication_c5_evenement_reprendre(bigint) from public, anon, service_role;
+revoke all on function public.communication_c5_entrant_ambigu_decider(bigint, text) from public, anon, service_role;
 revoke all on function public.communication_c5_consentements_lister(integer) from public, anon, service_role;
 grant execute on function public.communication_c5_sante() to authenticated;
 grant execute on function public.communication_c5_historique(timestamptz,timestamptz,text,text,text,text,integer,integer) to authenticated;
@@ -643,6 +723,7 @@ grant execute on function public.communication_c5_previsualiser_brouillon(bigint
 grant execute on function public.communication_c5_modele_nouvelle_version(text,jsonb,text[],text[],text) to authenticated;
 grant execute on function public.communication_c5_file_lister(integer) to authenticated;
 grant execute on function public.communication_c5_evenement_reprendre(bigint) to authenticated;
+grant execute on function public.communication_c5_entrant_ambigu_decider(bigint, text) to authenticated;
 grant execute on function public.communication_c5_consentements_lister(integer) to authenticated;
 
 commit;
