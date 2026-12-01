@@ -1,0 +1,931 @@
+/* ==========================================================================
+   Goship Express — le centre comptable (onglet « Comptabilité »)
+   --------------------------------------------------------------------------
+   Cahier des charges du propriétaire (docs/accounting-center/), Phase 5 : rendre
+   visible et utilisable ce que la base tient déjà (outils/supabase-compta*.sql).
+
+   Cette page ne calcule RIEN : chaque chiffre, chaque total, chaque solde vient
+   d'une fonction de la base (API.admin.compta, voir COMPTA_FONCTIONS dans api.js),
+   qui vérifie aussi chaque permission. Masquer un bouton ici n'est qu'un confort.
+   Les montants s'affichent toujours avec leur devise ; la comptabilité tient en
+   pesos (DOP) ; la marge brute n'est jamais appelée bénéfice net.
+
+   Le mode démonstration n'a pas de copie de la comptabilité (aucun chiffre inventé) :
+   l'onglet le dit et s'arrête là.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var API = window.GoshipAPI;
+  var vue = document.querySelector('[data-vue="comptabilite"]');
+  if (!API || !vue || !API.admin || !API.admin.compta) return;
+  var C = API.admin.compta;
+
+  function $(sel, scope) { return (scope || document).querySelector(sel); }
+  function $$(sel, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(sel)); }
+  function el(balise, classe, texte) {
+    var n = document.createElement(balise);
+    if (classe) n.className = classe;
+    if (texte !== undefined && texte !== null) n.textContent = texte;
+    return n;
+  }
+  // Un texte fait de morceaux : chaque phrase fixe est un nœud à elle (la langue du tableau de
+  // bord, tableau-langue.js, traduit un nœud entier) ; nombres, dates et noms à part
+  function ecrire(noeud, morceaux) {
+    noeud.textContent = '';
+    (Array.isArray(morceaux) ? morceaux : [morceaux]).forEach(function (m) {
+      if (m === null || m === undefined || m === '') return;
+      noeud.appendChild(m.nodeType ? m : document.createTextNode(String(m)));
+    });
+    return noeud;
+  }
+  function toast(message, erreur) {
+    document.dispatchEvent(new CustomEvent('goship:toast', { detail: { message: message, erreur: !!erreur } }));
+  }
+
+  /* ---- Les mots de la base, en phrases --------------------------------------- */
+  var STATUTS = { brouillon: 'Brouillon', publiee: 'Publiée' };
+  var ORIGINES = { manuelle: 'Saisie', automatique: 'Automatique', ouverture: 'Ouverture', extourne: 'Extourne' };
+  var CLASSES = { actif: 'Actif', passif: 'Passif', capitaux: 'Capitaux', produit: 'Produit', charge: 'Charge' };
+  var STATUTS_TAUX = { a_verifier: 'À vérifier', verifie: 'Vérifié', retire: 'Retiré' };
+  var SOURCES_TAUX = { manuel: 'Manuel', banque_centrale: 'Banque centrale', banque: 'Banque', fournisseur: 'Fournisseur' };
+  var STATUTS_DEPENSE = { soumise: 'Soumise', approuvee: 'Approuvée', rejetee: 'Rejetée', annulee: 'Annulée' };
+  var STATUTS_FF = { a_payer: 'À payer', payee: 'Payée', annulee: 'Annulée' };
+  var STATUTS_PERIODE = { ouverte: 'Ouverte', cloturee: 'Clôturée' };
+  var TYPES_FOURNISSEUR = { transporteur: 'Transporteur', autre: 'Autre' };
+  var STATUTS_FACTURE = { a_payer: 'À payer', payee: 'Payée', annulee: 'Annulée' };
+  var COULEURS = { publiee: 'gs-badge--facture-payee', brouillon: 'gs-badge--facture-partielle',
+                   verifie: 'gs-badge--facture-payee', a_verifier: 'gs-badge--facture-partielle', retire: 'gs-badge--facture-annulee',
+                   approuvee: 'gs-badge--facture-payee', soumise: 'gs-badge--facture-partielle', rejetee: 'gs-badge--incident',
+                   annulee: 'gs-badge--facture-annulee', a_payer: 'gs-badge--facture-partielle', payee: 'gs-badge--facture-payee',
+                   ouverte: 'gs-badge--facture-payee', cloturee: 'gs-badge--facture-annulee' };
+
+  var MESSAGES = {
+    DEMO_COMPTA: 'La comptabilité ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.',
+    absent: 'La base n’a pas encore le centre comptable : installez les migrations supabase-compta (outils/migrations.txt).',
+    'non-autorise': 'Action réservée : votre rôle ne le permet pas, ou la session a expiré.',
+    reseau: 'Connexion impossible. Vérifiez la connexion Internet, puis réessayez.'
+  };
+  function messageErreur(err) {
+    if (err && err.metier && err.detail) return err.detail;
+    return MESSAGES[err && err.code] || 'Une erreur est survenue. Réessayez.';
+  }
+
+  /* ---- Mise en forme ----------------------------------------------------------- */
+  // 1234.5 → « 1 234,50 DOP » : la devise toujours écrite
+  function montant(n, devise) {
+    if (n === null || n === undefined || n === '') return '—';
+    var x = Number(n);
+    var p = Math.abs(x).toFixed(2).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (x < 0 ? '−' : '') + p[0] + ',' + p[1] + (devise ? ' ' + devise : '');
+  }
+  // { DOP: 10, USD: 5 } → « 10,00 DOP · 5,00 USD »
+  function parDevise(o) {
+    var cles = Object.keys(o || {});
+    return cles.length ? cles.map(function (d) { return montant(o[d], d); }).join(' · ') : '—';
+  }
+  function jour(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '—';
+  }
+  // Aujourd'hui, en jours de Santo Domingo (UTC−4, sans heure d'été)
+  function aujourdhui() { return new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10); }
+  function debutMois() { return aujourdhui().slice(0, 8) + '01'; }
+  function badge(code, mots) { return el('span', 'gs-badge ' + (COULEURS[code] || ''), (mots && mots[code]) || code || '—'); }
+  function nouvelleCle() {
+    var o = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(o);
+    else for (var i = 0; i < 12; i++) o[i] = Math.floor(Math.random() * 256);
+    return Array.prototype.map.call(o, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  }
+
+  /* ---- Briques d'affichage ------------------------------------------------------ */
+  function bloc(titre, actions, compte) {
+    var s = el('section', 'gs-sv__bloc');
+    var tete = el('div', 'gs-sv__tete');
+    tete.appendChild(ecrire(el('h2'), compte === undefined ? [titre] : [titre, ' (' + compte + ')']));
+    var a = el('div', 'gs-sv__actions');
+    (actions || []).forEach(function (b) { if (b) a.appendChild(b); });
+    if (a.childNodes.length) tete.appendChild(a);
+    s.appendChild(tete);
+    return s;
+  }
+  function bouton(texte, action, plein) {
+    var b = el('button', 'gs-bouton gs-bouton--petit ' + (plein ? 'gs-bouton--plein' : 'gs-bouton--contour'), texte);
+    b.type = 'button';
+    b.addEventListener('click', function (e) { e.stopPropagation(); action(b); });
+    return b;
+  }
+  function aide(morceaux) { return ecrire(el('p', 'gs-champ__aide'), morceaux); }
+  // Des chiffres : [{ titre, valeur, detail, alerte }]
+  function chiffres(liste) {
+    var dl = el('dl', 'gs-sv__chiffres');
+    liste.forEach(function (c) {
+      var d = el('div', 'gs-sv__chiffre' + (c.alerte ? ' is-alerte' : ''));
+      d.appendChild(el('dt', null, c.titre));
+      var dd = el('dd');
+      dd.appendChild(el('span', 'gs-sv__valeur', c.valeur));
+      if (c.detail) dd.appendChild(ecrire(el('span', 'gs-sv__detail'), c.detail));
+      if (c.action) dd.appendChild(c.action);
+      d.appendChild(dd);
+      dl.appendChild(d);
+    });
+    return dl;
+  }
+  // Un tableau : colonnes [titre], lignes [[cellule]] (texte ou nœud) ; surLigne(i) ouvre
+  // Un montant (« 1 089,00 DOP »), un taux (« 60,5 ») ou un nombre : pas un texte
+  function estNombre(v) {
+    return typeof v === 'number' || (typeof v === 'string' && /^[-−]?[\d\s\u00a0\u202f.,]+( [A-Z]{3})?$/.test(v));
+  }
+
+  function tableau(colonnes, lignes, surLigne, pied) {
+    var cadre = el('div', 'gs-tableau-cadre');
+    var t = el('table', 'gs-tableau gs-cpt__tableau');
+    var tr = el('tr');
+    colonnes.forEach(function (c) { var th = el('th', null, c); th.scope = 'col'; tr.appendChild(th); });
+    var thead = el('thead');
+    thead.appendChild(tr);
+    t.appendChild(thead);
+    var tb = el('tbody');
+    lignes.forEach(function (l, i) {
+      var r = el('tr');
+      l.forEach(function (v, j) {
+        var td = el('td');
+        td.setAttribute('data-libelle', colonnes[j]);
+        if (v && v.nodeType) td.appendChild(v);
+        else if (Array.isArray(v)) ecrire(td, v);
+        else td.textContent = v === null || v === undefined ? '—' : String(v);
+        // Un montant ou un taux ne se coupe pas en deux lignes (« 3,00 » puis « USD ») :
+        // il reste d'un bloc, aligné à droite pour que les chiffres se lisent en colonne
+        if (estNombre(v)) td.className = 'gs-cpt__nombre';
+        r.appendChild(td);
+      });
+      if (surLigne) {
+        // Une ligne qui ouvre sa propre fenêtre : la fiche générique du tableau de bord
+        // (admin.js, ligneCliquable) ne s'ouvre pas en plus
+        r.tabIndex = 0;
+        r.className = 'gs-cpt__ligne';
+        r.setAttribute('data-fiche-ignorer', '');
+        r.addEventListener('click', function () { surLigne(i); });
+        r.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          e.stopPropagation();
+          surLigne(i);
+        });
+      }
+      tb.appendChild(r);
+    });
+    t.appendChild(tb);
+    if (pied) {
+      var tf = el('tfoot');
+      var rp = el('tr');
+      pied.forEach(function (v) {
+        var td = el('td', null, v === null || v === undefined ? '' : String(v));
+        if (estNombre(v)) td.className = 'gs-cpt__nombre';
+        rp.appendChild(td);
+      });
+      tf.appendChild(rp);
+      t.appendChild(tf);
+    }
+    cadre.appendChild(t);
+    return cadre;
+  }
+  function vide(texte) { return el('p', 'gs-admin-vide', texte); }
+  function actionsLigne(boutons) {
+    var d = el('div', 'gs-cpt__gestes');
+    boutons.forEach(function (b) { if (b) d.appendChild(b); });
+    return d;
+  }
+
+  // Une période (du … au), appliquée à la demande
+  function barrePeriode(du, au, appliquer, plus) {
+    var barre = el('div', 'gs-apercu__barre');
+    function champ(libelle, valeur) {
+      var l = el('label', 'gs-apercu__choix');
+      l.appendChild(el('span', null, libelle));
+      var i = el('input', 'gs-admin-date');
+      i.type = 'date';
+      i.value = valeur;
+      l.appendChild(i);
+      barre.appendChild(l);
+      return i;
+    }
+    var iDu = champ('Du', du), iAu = champ('Au', au);
+    barre.appendChild(bouton('Appliquer', function () { appliquer(iDu.value, iAu.value); }, true));
+    (plus || []).forEach(function (b) { barre.appendChild(b); });
+    return barre;
+  }
+
+  // Un fichier CSV des lignes déjà lues dans la base (rien n'est recalculé)
+  function telechargerCsv(nom, entetes, lignes) {
+    function cellule(v) {
+      var t = typeof v === 'number' ? String(v).replace('.', ',') : String(v == null ? '' : v);
+      return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }
+    var texte = '﻿' + [entetes].concat(lignes).map(function (l) { return l.map(cellule).join(';'); }).join('\r\n');
+    var a = el('a');
+    a.href = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'goship-comptabilite-' + nom + '-' + aujourdhui() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* ---- La fenêtre des formulaires ---------------------------------------------- */
+  var dlgForm = $('[data-dialogue="compta-formulaire"]');
+  var form = $('form[data-form="compta"]', dlgForm);
+  var formEnCours = null;
+  function erreurForm(texte) {
+    var p = $('[data-form-erreur]', form);
+    p.textContent = texte || '';
+    p.hidden = !texte;
+  }
+  // o : { titre, sousTitre, aide, bouton, champs: [{ nom, libelle, type, options, valeur, requis, aide }],
+  //       envoyer(valeurs) → Promise du message de réussite }
+  function formulaire(o) {
+    formEnCours = o;
+    form.reset();
+    erreurForm('');
+    ecrire($('[data-cpt-titre]', dlgForm), o.titre);
+    ecrire($('[data-cpt-sous-titre]', dlgForm), o.sousTitre || '');
+    ecrire($('[data-cpt-aide]', dlgForm), o.aide || '');
+    $('[data-cpt-aide]', dlgForm).hidden = !o.aide;
+    $('[data-cpt-valider]', dlgForm).textContent = o.bouton;
+    var zone = $('[data-cpt-champs]', dlgForm);
+    zone.textContent = '';
+    o.champs.forEach(function (c, i) {
+      var id = 'cpt-champ-' + i;
+      var bloc = el('div', c.type === 'case' ? 'gs-case' : 'gs-champ');
+      var champ;
+      if (c.type === 'select') {
+        champ = el('select');
+        (c.options || []).forEach(function (op) {
+          var opt = el('option', null, op[1]);
+          opt.value = op[0];
+          champ.appendChild(opt);
+        });
+      } else if (c.type === 'texte-long') {
+        champ = el('textarea');
+        champ.rows = 3;
+        champ.maxLength = 300;
+      } else {
+        champ = el('input');
+        champ.type = c.type === 'case' ? 'checkbox' : (c.type || 'text');
+        if (c.type === 'montant') { champ.type = 'text'; champ.inputMode = 'decimal'; champ.autocomplete = 'off'; }
+      }
+      champ.id = id;
+      champ.name = c.nom;
+      if (c.valeur !== undefined && c.valeur !== null) {
+        if (c.type === 'case') champ.checked = !!c.valeur; else champ.value = c.valeur;
+      }
+      if (c.type === 'case') {
+        bloc.appendChild(champ);
+        bloc.appendChild(el('span', null, c.libelle));
+      } else {
+        var lab = el('label', null, c.libelle);
+        lab.htmlFor = id;
+        if (!c.requis) { lab.appendChild(document.createTextNode(' ')); lab.appendChild(el('span', 'gs-facultatif', '(facultatif)')); }
+        bloc.appendChild(lab);
+        bloc.appendChild(champ);
+      }
+      if (c.aide) bloc.appendChild(aide(c.aide));
+      zone.appendChild(bloc);
+    });
+    dlgForm.showModal();
+    var premier = $('input, select, textarea', zone);
+    if (premier) premier.focus();
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!formEnCours) return;
+    erreurForm('');
+    var valeurs = {}, manque = null;
+    formEnCours.champs.forEach(function (c) {
+      var champ = form.elements[c.nom];
+      var v = c.type === 'case' ? champ.checked : String(champ.value || '').trim();
+      if (c.type === 'montant' && v) v = v.replace(/\s/g, '').replace(',', '.');
+      if (c.requis && v === '' && !manque) manque = c.libelle;
+      valeurs[c.nom] = v;
+    });
+    if (manque) { erreurForm('Remplissez tous les champs obligatoires.'); return; }
+    var b = $('[data-cpt-valider]', dlgForm);
+    b.disabled = true;
+    formEnCours.envoyer(valeurs).then(function (message) {
+      dlgForm.close();
+      if (message) toast(message);
+      afficher();
+    }).catch(function (err) {
+      erreurForm(messageErreur(err));
+    }).then(function () { b.disabled = false; });
+  });
+  // Un motif seul (clôturer, extourner, rejeter…)
+  function demanderMotif(titre, aideTexte, boutonTexte, envoyer, avecDate) {
+    var champs = [{ nom: 'motif', libelle: 'Motif', type: 'texte-long', requis: true, aide: 'Au moins 5 caractères, gardé au journal.' }];
+    if (avecDate) champs.push({ nom: 'date', libelle: 'Date', type: 'date', aide: 'Vide : aujourd’hui.' });
+    formulaire({ titre: titre, aide: aideTexte, bouton: boutonTexte, champs: champs, envoyer: envoyer });
+  }
+
+  /* ---- Une écriture -------------------------------------------------------------- */
+  var dlgEcr = $('[data-dialogue="compta-ecriture"]');
+  function ouvrirEcriture(id) {
+    C.ecriture(id).then(function (e) {
+      if (!e) { toast('Écriture introuvable.', true); return; }
+      ecrire($('[data-cpt-ecriture-titre]', dlgEcr), e.numero ? ['Écriture n°', ' ' + e.numero] : 'Brouillon');
+      ecrire($('[data-cpt-ecriture-sous-titre]', dlgEcr),
+        [jour(e.date), ' · ', ORIGINES[e.origine] || e.origine, ' · ', STATUTS[e.statut] || e.statut]);
+      var corps = $('[data-cpt-ecriture-corps]', dlgEcr);
+      corps.textContent = '';
+      corps.appendChild(el('p', 'gs-cpt__libelle', e.libelle));
+      if (e.motif) corps.appendChild(aide(['Motif :', ' ', e.motif]));
+      if (e.extourne_de) corps.appendChild(aide('Extourne d’une écriture précédente.'));
+      if (e.extournee_par) corps.appendChild(aide('Cette écriture a été extournée.'));
+      corps.appendChild(tableau(
+        ['Compte', 'Libellé', 'Devise', 'Débit', 'Crédit', 'Taux (DOP pour 1)', 'Débit DOP', 'Crédit DOP'],
+        (e.lignes || []).map(function (l) {
+          return [[l.compte, ' · ', l.compte_nom], l.libelle || '', l.devise,
+                  Number(l.debit) ? montant(l.debit, l.devise) : '', Number(l.credit) ? montant(l.credit, l.devise) : '',
+                  l.dop_par_unite === null || l.dop_par_unite === undefined ? '—' : String(l.dop_par_unite).replace('.', ','),
+                  l.debit_dop === null ? '—' : (Number(l.debit_dop) ? montant(l.debit_dop) : ''),
+                  l.credit_dop === null ? '—' : (Number(l.credit_dop) ? montant(l.credit_dop) : '')];
+        }), null, e.total_dop !== null ? ['', '', '', '', '', 'Total', montant(e.total_dop), montant(e.total_dop)] : null));
+      if (e.statut === 'brouillon') corps.appendChild(aide('Un brouillon n’entre dans aucun total. Il se publie quand son taux de change vérifié existe et que sa période est ouverte.'));
+      var actions = $('[data-cpt-ecriture-actions]', dlgEcr);
+      actions.textContent = '';
+      if (peut('accounting.post') && e.statut === 'brouillon') {
+        actions.appendChild(bouton('Publier', function (b) {
+          b.disabled = true;
+          C.publier(e.id).then(function () { toast('Écriture publiée.'); dlgEcr.close(); afficher(); })
+            .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+        }, true));
+      }
+      if (peut('accounting.post') && e.statut === 'publiee' && e.origine !== 'extourne' && !e.extournee_par) {
+        actions.appendChild(bouton('Extourner', function () {
+          dlgEcr.close();
+          demanderMotif(['Extourner l’écriture n°', ' ' + e.numero],
+            'Une écriture publiée ne se modifie pas : son extourne passe l’écriture inverse, aux mêmes taux. Corrigez ensuite par une nouvelle écriture.',
+            'Extourner', function (v) {
+              return C.extourner(e.id, v.motif, v.date || undefined).then(function () { return 'Écriture extournée.'; });
+            }, true);
+        }));
+      }
+      // Créé ici, après le chargement : admin.js n'a pas branché ce bouton, il ferme lui-même
+      // (rien n'est saisi dans cette fenêtre, aucune question à poser)
+      var fermer = el('button', 'gs-bouton gs-bouton--contour', 'Fermer');
+      fermer.type = 'button';
+      fermer.setAttribute('data-cpt-fermer', '');
+      fermer.addEventListener('click', function () { dlgEcr.close(); });
+      actions.appendChild(fermer);
+      if (!dlgEcr.open) dlgEcr.showModal();
+    }).catch(function (err) { toast(messageErreur(err), true); });
+  }
+
+  /* ---- L'état de l'onglet ------------------------------------------------------- */
+  var droits = [];
+  function peut(p) { return droits.indexOf(p) >= 0; }
+  var etat = { onglet: 'synthese', du: debutMois(), au: aujourdhui(), filtres: { statut: '', texte: '' }, page: 1,
+               pageFF: 1, statutDepense: '', annee: Number(aujourdhui().slice(0, 4)), client: null, requete: 0 };
+  var corps = $('[data-cpt-corps]', vue);
+  var message = $('[data-cpt-message]', vue);
+  var plan = null;   // le plan comptable, lu une fois par ouverture (listes des formulaires)
+
+  function dire(texte) { message.textContent = texte || ''; message.hidden = !texte; }
+
+  function comptesDe(filtre) {
+    return (plan || []).filter(function (c) { return c.actif && filtre(c); })
+      .map(function (c) { return [c.code, c.code + ' · ' + c.nom + (c.devise ? ' (' + c.devise + ')' : '')]; });
+  }
+  function lirePlan() {
+    return plan ? Promise.resolve(plan) : C.plan().then(function (p) { plan = p || []; return plan; });
+  }
+
+  var ONGLETS = {};
+  function afficher() {
+    var n = ++etat.requete;
+    dire('');
+    vue.setAttribute('aria-busy', 'true');
+    return (ONGLETS[etat.onglet] || ONGLETS.synthese)().then(function (noeuds) {
+      if (n !== etat.requete) return;
+      corps.textContent = '';
+      noeuds.forEach(function (x) { if (x) corps.appendChild(x); });
+    }).catch(function (err) {
+      if (n !== etat.requete) return;
+      corps.textContent = '';
+      dire(messageErreur(err));
+    }).then(function () { if (n === etat.requete) vue.removeAttribute('aria-busy'); });
+  }
+
+  /* ---- Vue d'ensemble ------------------------------------------------------------ */
+  ONGLETS.synthese = function () {
+    return C.etat().then(function (s) {
+      if (s && s.demo) throw { code: 'DEMO_COMPTA' };
+      var noeuds = [barrePeriode(etat.du, etat.au, function (du, au) { etat.du = du; etat.au = au; afficher(); })];
+      if (!s.demarre_le) {
+        var b = bloc('La comptabilité n’est pas démarrée', [peut('accounting.manage') ? bouton('Démarrer la comptabilité', function () {
+          formulaire({
+            titre: 'Démarrer la comptabilité',
+            aide: 'À partir de cette date, chaque facture et chaque paiement passent leurs écritures d’eux-mêmes. Les factures encore dues à cette date entrent pour leur reste dû. La date se fixe une fois pour toutes.',
+            bouton: 'Démarrer',
+            champs: [{ nom: 'date', libelle: 'Date de démarrage', type: 'date', requis: true, valeur: aujourdhui() },
+                     { nom: 'motif', libelle: 'Motif', type: 'texte-long', requis: true }],
+            envoyer: function (v) { return C.demarrer(v.date, v.motif).then(function () { return 'Comptabilité démarrée.'; }); }
+          });
+        }, true) : null]);
+        b.appendChild(aide('Tant qu’elle n’est pas démarrée, aucune écriture automatique n’est passée : factures et paiements continuent sans rien changer.'));
+        noeuds.push(b);
+        return noeuds;
+      }
+      return Promise.all([C.margeBrute(etat.du, etat.au), C.changeRealise(etat.du, etat.au), C.creances(), C.dettes(), C.tresorerie()])
+        .then(function (r) {
+          var mb = r[0], ch = r[1], cr = r[2], de = r[3], tr = r[4], k = mb.comptabilisee, env = mb.envois;
+          var etatB = bloc('État', [
+            s.en_attente && peut('accounting.post') ? bouton('Publier ce qui attend', function (b) {
+              b.disabled = true;
+              C.publierEnAttente().then(function () { toast('Publication terminée.'); afficher(); })
+                .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+            }) : null,
+            peut('accounting.manage') ? bouton('Rattraper', function (b) {
+              b.disabled = true;
+              C.rattraper().then(function () { toast('Rattrapage terminé.'); afficher(); })
+                .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+            }) : null]);
+          etatB.appendChild(chiffres([
+            { titre: 'Démarrée le', valeur: jour(s.demarre_le), detail: ['Devise de la comptabilité :', ' ' + s.devise] },
+            { titre: 'En attente', valeur: String(s.en_attente), detail: 'Écritures en brouillon (taux de change ou période)', alerte: s.en_attente > 0 },
+            { titre: 'Anomalies notées', valeur: String(s.anomalies), detail: 'Rien n’a bloqué une facture ni un paiement', alerte: s.anomalies > 0 }
+          ]));
+          var resB = bloc(mb.libelle);
+          resB.appendChild(aide(['Du', ' ' + jour(mb.du) + ' ', 'au', ' ' + jour(mb.au) + ' · ' + mb.devise + ' · ', 'Écritures publiées.', ' ',
+                                 'Revenu compté à l’encaissement, coût du transporteur au paiement.', ' ',
+                                 'Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.']));
+          resB.appendChild(chiffres([
+            { titre: 'Produits', valeur: montant(k.produits, 'DOP'),
+              detail: ['Transport', ' ' + montant(k.produits_transport, 'DOP') + ' · ', 'Frais de service', ' ' + montant(k.produits_frais_service, 'DOP')] },
+            { titre: 'Coût du transporteur', valeur: montant(k.cout_transporteur, 'DOP') },
+            { titre: 'Marge brute', valeur: montant(k.marge_brute, 'DOP'), detail: k.marge_pct === null ? '' : String(k.marge_pct).replace('.', ',') + ' %' },
+            { titre: 'Change réalisé', valeur: montant(ch.net, 'DOP'),
+              detail: ['Gains', ' ' + montant(ch.gains, 'DOP') + ' · ', 'Pertes', ' ' + montant(ch.pertes, 'DOP')] }
+          ]));
+          var estB = bloc('Estimation par colis facturés');
+          estB.appendChild(aide('Une estimation, pas une écriture : produit des colis facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le transporteur.'));
+          estB.appendChild(chiffres([
+            { titre: 'Colis', valeur: String(env.colis),
+              detail: env.cout_a_saisir ? ['Coûts à saisir (maritime…) :', ' ' + env.cout_a_saisir] : '', alerte: env.cout_a_saisir > 0 },
+            { titre: 'Produit', valeur: montant(env.produit_usd, 'USD'),
+              detail: env.sans_taux ? [montant(env.produit_dop, 'DOP') + ' · ', 'Sans taux :', ' ' + env.sans_taux] : montant(env.produit_dop, 'DOP') },
+            { titre: 'Coût calculé', valeur: montant(env.cout_dop, 'DOP') },
+            { titre: 'Marge brute estimée', valeur: montant(env.marge_brute_estimee_dop, 'DOP') }
+          ]));
+          var argentB = bloc('Argent et dettes');
+          argentB.appendChild(chiffres([
+            { titre: 'Trésorerie disponible', valeur: montant(tr.total_dop, 'DOP'), detail: 'Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.' },
+            { titre: 'Les clients doivent', valeur: montant(cr.total, 'USD'), detail: cr.concorde ? 'Concorde avec le compte Clients' : 'Ne concorde pas avec le compte Clients', alerte: !cr.concorde },
+            { titre: 'Dû aux fournisseurs', valeur: parDevise(de.totaux) }
+          ]));
+          return noeuds.concat([etatB, resB, estB, argentB]);
+        });
+    });
+  };
+
+  /* ---- Écritures ----------------------------------------------------------------- */
+  ONGLETS.ecritures = function () {
+    var f = { statut: etat.filtres.statut, texte: etat.filtres.texte, du: etat.du, au: etat.au };
+    return C.ecritures(f, etat.page).then(function (r) {
+      var barre = barrePeriode(etat.du, etat.au, function (du, au) { etat.du = du; etat.au = au; etat.page = 1; afficher(); });
+      var sel = el('select', 'gs-admin-filtre');
+      sel.setAttribute('aria-label', 'Statut');
+      [['', 'Tous les statuts'], ['publiee', 'Publiées'], ['brouillon', 'Brouillons']].forEach(function (o) {
+        var opt = el('option', null, o[1]); opt.value = o[0]; sel.appendChild(opt);
+      });
+      sel.value = etat.filtres.statut;
+      sel.addEventListener('change', function () { etat.filtres.statut = sel.value; etat.page = 1; afficher(); });
+      barre.insertBefore(sel, barre.lastChild);
+      var cherche = el('input', 'gs-admin-filtre');
+      cherche.type = 'search';
+      cherche.placeholder = 'Libellé ou numéro';
+      cherche.value = etat.filtres.texte;
+      cherche.addEventListener('change', function () { etat.filtres.texte = cherche.value; etat.page = 1; afficher(); });
+      barre.insertBefore(cherche, barre.lastChild);
+      var lignes = r.ecritures || [];
+      var b = bloc('Écritures', [bouton('CSV / Excel', function () {
+        telechargerCsv('ecritures', ['Numéro', 'Date', 'Libellé', 'Origine', 'Statut', 'Total DOP'],
+          lignes.map(function (e) { return [e.numero || '', e.date, e.libelle, ORIGINES[e.origine] || e.origine, STATUTS[e.statut] || e.statut, e.total_dop]; }));
+      })], r.total);
+      b.appendChild(aide(['Devise :', ' ' + r.devise_comptable + ' · ', 'Cliquez une écriture pour voir ses lignes dans leur devise et en DOP.']));
+      if (!lignes.length) b.appendChild(vide('Aucune écriture pour ces critères.'));
+      else b.appendChild(tableau(['N°', 'Date', 'Libellé', 'Origine', 'Statut', 'Total DOP'], lignes.map(function (e) {
+        var st = badge(e.statut, STATUTS);
+        if (e.extournee) { var d = el('span'); d.appendChild(st); d.appendChild(document.createTextNode(' ')); d.appendChild(el('span', 'gs-badge gs-badge--facture-annulee', 'Extournée')); st = d; }
+        return [e.numero || '—', jour(e.date), e.libelle, ORIGINES[e.origine] || e.origine, st, montant(e.total_dop)];
+      }), function (i) { ouvrirEcriture(lignes[i].id); }));
+      var pages = Math.max(1, Math.ceil(r.total / r.par_page));
+      if (pages > 1) {
+        b.appendChild(actionsLigne([
+          etat.page > 1 ? bouton('Précédente', function () { etat.page--; afficher(); }) : null,
+          ecrire(el('span', 'gs-champ__aide'), ['Page', ' ' + etat.page + ' / ' + pages]),
+          etat.page < pages ? bouton('Suivante', function () { etat.page++; afficher(); }) : null]));
+      }
+      return [barre, b];
+    });
+  };
+
+  /* ---- Balance -------------------------------------------------------------------- */
+  ONGLETS.balance = function () {
+    return C.balance(etat.du, etat.au).then(function (r) {
+      var lignes = r.comptes || [];
+      var b = bloc('Balance de vérification', [bouton('CSV / Excel', function () {
+        telechargerCsv('balance', ['Compte', 'Intitulé', 'Classe', 'Débit DOP', 'Crédit DOP', 'Solde DOP'],
+          lignes.map(function (c) { return [c.code, c.nom, CLASSES[c.classe] || c.classe, c.debit, c.credit, c.solde]; }));
+      })]);
+      var et = el('span', 'gs-badge ' + (r.equilibree ? 'gs-badge--facture-payee' : 'gs-badge--incident'), r.equilibree ? 'Équilibrée' : 'Déséquilibrée');
+      var p = aide(['Du', ' ' + jour(r.du) + ' ', 'au', ' ' + jour(r.au) + ' · ' + r.devise + ' · ', 'Écritures publiées seulement.', ' ']);
+      p.appendChild(et);
+      b.appendChild(p);
+      if (!lignes.length) b.appendChild(vide('Aucune écriture publiée sur cette période.'));
+      else b.appendChild(tableau(['Compte', 'Intitulé', 'Classe', 'Débit', 'Crédit', 'Solde'], lignes.map(function (c) {
+        return [c.code, c.nom, CLASSES[c.classe] || c.classe, montant(c.debit), montant(c.credit), montant(c.solde)];
+      }), null, ['', 'Total', '', montant(r.total_debit), montant(r.total_credit), '']));
+      return [barrePeriode(etat.du, etat.au, function (du, au) { etat.du = du; etat.au = au; afficher(); }), b];
+    });
+  };
+
+  /* ---- Clients -------------------------------------------------------------------- */
+  function compteClient(id) {
+    return C.compteClient(id).then(function (r) {
+      var b = bloc('Compte du client');
+      b.appendChild(el('p', 'gs-cpt__libelle', (r.client && ((r.client.code ? r.client.code + ' · ' : '') + (r.client.nom || ''))) || '—'));
+      b.appendChild(chiffres([
+        { titre: 'Reste dû (factures)', valeur: montant(r.reste_du_usd, 'USD') },
+        { titre: 'Solde du compte Clients', valeur: montant(r.solde_comptable_usd, 'USD'),
+          detail: r.concorde ? 'Concorde avec les factures' : 'Ne concorde pas avec les factures', alerte: !r.concorde }
+      ]));
+      b.appendChild(el('h3', 'gs-cpt__sous-titre', 'Factures'));
+      b.appendChild((r.factures || []).length ? tableau(['Facture', 'Date', 'Montant', 'Payé', 'Reste dû', 'Statut'],
+        r.factures.map(function (f) { return [f.numero || '—', jour(f.date), montant(f.montant_usd, 'USD'), montant(f.paye_usd, 'USD'), montant(f.reste_usd, 'USD'), STATUTS_FACTURE[f.statut] || f.statut]; }))
+        : vide('Aucune facture.'));
+      b.appendChild(el('h3', 'gs-cpt__sous-titre', 'Paiements'));
+      b.appendChild(aide('Un paiement MonCash, NatCash ou Azul reçu en gourdes ou en pesos : notez la devise réellement reçue, l’écriture est refaite (gain ou perte de change à part).'));
+      b.appendChild((r.paiements || []).length ? tableau(['Date', 'Montant', 'Moyen', 'Annulé', ''],
+        r.paiements.map(function (p) {
+          return [jour(p.date), montant(p.montant_usd, 'USD'), p.moyen, p.annule ? 'Oui' : 'Non',
+                  !p.annule && peut('payments.create') ? bouton('Devise reçue', function () {
+                    formulaire({
+                      titre: 'Devise reçue', sousTitre: [montant(p.montant_usd, 'USD') + ' · ', p.moyen],
+                      aide: 'Ce qui est vraiment entré en caisse. Une seule fois par paiement ; pour corriger, annulez le paiement et enregistrez-le de nouveau.',
+                      bouton: 'Enregistrer',
+                      champs: [{ nom: 'devise', libelle: 'Devise', type: 'select', requis: true, options: [['HTG', 'HTG — gourde'], ['DOP', 'DOP — peso']] },
+                               { nom: 'montant', libelle: 'Montant reçu', type: 'montant', requis: true },
+                               { nom: 'note', libelle: 'Note', type: 'text' }],
+                      envoyer: function (v) {
+                        return C.noterDeviseRecue(p.id, v.devise, Number(v.montant), v.note).then(function () { etat.client = id; return 'Devise reçue notée.'; });
+                      }
+                    });
+                  }) : ''];
+        })) : vide('Aucun paiement.'));
+      return b;
+    });
+  }
+  ONGLETS.clients = function () {
+    return C.creances().then(function (r) {
+      var b = bloc('Ce que doivent les clients');
+      var et = el('span', 'gs-badge ' + (r.concorde ? 'gs-badge--facture-payee' : 'gs-badge--incident'), r.concorde ? 'Concorde avec le compte Clients' : 'Ne concorde pas avec le compte Clients');
+      var p = aide(['Au', ' ' + jour(r.au) + ' · ' + r.devise + ' · ', 'Par ancienneté de la facture.', ' ',
+                    'Total :', ' ' + montant(r.total, 'USD') + ' · ', 'Compte Clients :', ' ' + montant(r.compte_clients_usd, 'USD') + ' ']);
+      p.appendChild(et);
+      b.appendChild(p);
+      var lignes = r.clients || [];
+      b.appendChild(lignes.length ? tableau(['Client', '0–30 j', '31–60 j', '61–90 j', 'Plus de 90 j', 'Total'], lignes.map(function (c) {
+        return [(c.code ? c.code + ' · ' : '') + (c.nom || ''), montant(c.j0_30), montant(c.j31_60), montant(c.j61_90), montant(c.j90_plus), montant(c.total, 'USD')];
+      }), function (i) { etat.client = lignes[i].client_id; afficher(); }) : vide('Aucune créance.'));
+      var noeuds = [b];
+      // Un client précis : par sa ligne ci-dessus, ou par une recherche
+      var rech = bloc('Le compte d’un client');
+      var ligne = el('div', 'gs-apercu__barre');
+      var champ = el('input', 'gs-admin-filtre');
+      champ.type = 'search';
+      champ.placeholder = 'Code GSE, nom, téléphone…';
+      ligne.appendChild(champ);
+      var choix = el('div', 'gs-cpt__gestes');
+      ligne.appendChild(bouton('Chercher', function () {
+        API.admin.clients({ recherche: champ.value, parPage: 8 }).then(function (x) {
+          choix.textContent = '';
+          (x.lignes || []).forEach(function (c) {
+            choix.appendChild(bouton((c.code || '') + ' · ' + (c.nom_complet || ''), function () { etat.client = c.id; afficher(); }));
+          });
+          if (!(x.lignes || []).length) choix.appendChild(el('span', 'gs-champ__aide', 'Aucun client trouvé.'));
+        }).catch(function (err) { toast(messageErreur(err), true); });
+      }, true));
+      rech.appendChild(ligne);
+      rech.appendChild(choix);
+      noeuds.push(rech);
+      if (!etat.client) return noeuds;
+      return compteClient(etat.client).then(function (x) { return noeuds.concat([x]); });
+    });
+  };
+
+  /* ---- Fournisseurs --------------------------------------------------------------- */
+  function nouvelleFacture(fournisseurs) {
+    lirePlan().then(function () {
+      formulaire({
+        titre: 'Nouvelle facture fournisseur',
+        aide: 'La dette est notée maintenant ; la charge le sera au paiement. Le même numéro chez le même fournisseur est refusé (doublon).',
+        bouton: 'Enregistrer la facture',
+        champs: [
+          { nom: 'fournisseur', libelle: 'Fournisseur', type: 'select', requis: true,
+            options: fournisseurs.filter(function (s) { return s.actif; }).map(function (s) { return [s.id, s.nom + ' · ' + s.devise]; }) },
+          { nom: 'numero', libelle: 'Numéro de la facture du fournisseur', requis: true },
+          { nom: 'date', libelle: 'Date de la facture', type: 'date', requis: true, valeur: aujourdhui() },
+          { nom: 'echeance', libelle: 'Échéance', type: 'date' },
+          { nom: 'devise', libelle: 'Devise', type: 'select', options: [['', 'Celle du fournisseur'], ['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']] },
+          { nom: 'montant', libelle: 'Montant', type: 'montant', requis: true },
+          { nom: 'compte_charge', libelle: 'Compte de charge', type: 'select',
+            options: [['', 'Celui du fournisseur']].concat(comptesDe(function (c) { return c.classe === 'charge'; })) },
+          { nom: 'description', libelle: 'Description' },
+          { nom: 'piece', libelle: 'Pièce jointe (lien ou nom du fichier)' }
+        ],
+        envoyer: function (v) {
+          var cle = nouvelleCle();
+          return C.enregistrerFactureFournisseur(v, cle).then(function () { return 'Facture enregistrée.'; });
+        }
+      });
+    });
+  }
+  ONGLETS.fournisseurs = function () {
+    return Promise.all([C.fournisseurs(), C.facturesFournisseurs({}, etat.pageFF), C.dettes()]).then(function (r) {
+      var fournisseurs = r[0] || [], ff = r[1], de = r[2];
+      var b1 = bloc('Fournisseurs', [
+        peut('accounting.post') ? bouton('Nouveau fournisseur', function () {
+          lirePlan().then(function () {
+            formulaire({
+              titre: 'Nouveau fournisseur', bouton: 'Créer',
+              champs: [{ nom: 'nom', libelle: 'Nom', requis: true },
+                       { nom: 'type', libelle: 'Type', type: 'select', options: [['autre', 'Autre'], ['transporteur', 'Transporteur']] },
+                       { nom: 'devise', libelle: 'Devise de ses factures', type: 'select', options: [['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']] },
+                       { nom: 'identifiant_fiscal', libelle: 'RNC ou identifiant fiscal', aide: 'Tel qu’il figure sur ses factures : jamais inventé.' },
+                       { nom: 'compte_charge', libelle: 'Compte de charge par défaut', type: 'select',
+                         options: [['', 'Automatique (transporteur : 5100)']].concat(comptesDe(function (c) { return c.classe === 'charge'; })) }],
+              envoyer: function (v) { return C.creerFournisseur(v).then(function () { return 'Fournisseur créé.'; }); }
+            });
+          });
+        }) : null,
+        peut('accounting.post') && fournisseurs.length ? bouton('Nouvelle facture', function () { nouvelleFacture(fournisseurs); }, true) : null]);
+      b1.appendChild(fournisseurs.length ? tableau(['Fournisseur', 'Type', 'Devise', 'Factures à payer', 'Reste dû'], fournisseurs.map(function (s) {
+        return [s.nom, TYPES_FOURNISSEUR[s.type] || s.type, s.devise, String(s.factures_a_payer), parDevise(s.reste_du)];
+      })) : vide('Aucun fournisseur.'));
+      var lignes = ff.factures || [];
+      var b2 = bloc('Factures fournisseurs', [], ff.total);
+      b2.appendChild(lignes.length ? tableau(['Fournisseur', 'Numéro', 'Date', 'Montant', 'Payé', 'Reste', 'Statut', ''], lignes.map(function (f) {
+        var gestes = [];
+        if (peut('accounting.post') && f.statut === 'a_payer') {
+          gestes.push(bouton('Payer', function () {
+            lirePlan().then(function () {
+              formulaire({
+                titre: ['Payer la facture', ' ' + f.numero], sousTitre: [f.fournisseur + ' · ', 'Reste :', ' ' + montant(f.reste, f.devise)],
+                aide: 'La charge est comptée au paiement. Jamais plus que le reste dû.',
+                bouton: 'Enregistrer le paiement',
+                champs: [{ nom: 'montant', libelle: 'Montant', type: 'montant', requis: true, valeur: String(f.reste).replace('.', ','),
+                           aide: f.devise },
+                         { nom: 'compte_tresorerie', libelle: 'Payé depuis', type: 'select', requis: true,
+                           options: comptesDe(function (c) { return c.classe === 'actif' && /^11/.test(c.code) && (!c.devise || c.devise === f.devise); }) },
+                         { nom: 'paye_le', libelle: 'Date du paiement', type: 'date', requis: true, valeur: aujourdhui() },
+                         { nom: 'reference', libelle: 'Référence (virement, chèque…)' }],
+                envoyer: function (v) {
+                  return C.payerFactureFournisseur(f.id, v, nouvelleCle()).then(function () { return 'Paiement enregistré.'; });
+                }
+              });
+            });
+          }, true));
+        }
+        if (peut('accounting.post') && f.statut === 'a_payer' && !Number(f.paye)) {
+          gestes.push(bouton('Annuler', function () {
+            demanderMotif(['Annuler la facture', ' ' + f.numero], 'Sa dette est extournée. Une facture qui a reçu un paiement ne s’annule pas.',
+              'Annuler la facture', function (v) { return C.annulerFactureFournisseur(f.id, v.motif).then(function () { return 'Facture annulée.'; }); });
+          }));
+        }
+        return [f.fournisseur, f.numero, jour(f.date), montant(f.montant, f.devise), montant(f.paye, f.devise),
+                montant(f.reste, f.devise), badge(f.statut, STATUTS_FF), actionsLigne(gestes)];
+      })) : vide('Aucune facture fournisseur.'));
+      var pages = Math.max(1, Math.ceil(ff.total / ff.par_page));
+      if (pages > 1) {
+        b2.appendChild(actionsLigne([
+          etat.pageFF > 1 ? bouton('Précédente', function () { etat.pageFF--; afficher(); }) : null,
+          ecrire(el('span', 'gs-champ__aide'), ['Page', ' ' + etat.pageFF + ' / ' + pages]),
+          etat.pageFF < pages ? bouton('Suivante', function () { etat.pageFF++; afficher(); }) : null]));
+      }
+      var b3 = bloc('Dettes par ancienneté');
+      b3.appendChild(aide(['Au', ' ' + jour(de.au) + ' · ', 'Total dû :', ' ' + parDevise(de.totaux)]));
+      b3.appendChild((de.lignes || []).length ? tableau(['Fournisseur', 'Devise', '0–30 j', '31–60 j', '61–90 j', 'Plus de 90 j', 'Total'],
+        de.lignes.map(function (x) {
+          return [x.fournisseur, x.devise, montant(x.j0_30), montant(x.j31_60), montant(x.j61_90), montant(x.j90_plus), montant(x.total, x.devise)];
+        })) : vide('Aucune dette.'));
+      return [b1, b2, b3];
+    });
+  };
+
+  /* ---- Dépenses ------------------------------------------------------------------- */
+  ONGLETS.depenses = function () {
+    return C.depenses({ statut: etat.statutDepense }, 1).then(function (r) {
+      var lignes = r.depenses || [];
+      var sel = el('select', 'gs-admin-filtre');
+      sel.setAttribute('aria-label', 'Statut');
+      [['', 'Tous les statuts'], ['soumise', 'Soumises'], ['approuvee', 'Approuvées'], ['rejetee', 'Rejetées'], ['annulee', 'Annulées']]
+        .forEach(function (o) { var opt = el('option', null, o[1]); opt.value = o[0]; sel.appendChild(opt); });
+      sel.value = etat.statutDepense;
+      sel.addEventListener('change', function () { etat.statutDepense = sel.value; afficher(); });
+      var b = bloc('Dépenses', [sel,
+        peut('expenses.create') ? bouton('Nouvelle dépense', function () {
+          lirePlan().then(function () {
+            formulaire({
+              titre: 'Nouvelle dépense',
+              aide: 'Une dépense déjà payée. Elle est comptée quand l’administrateur l’approuve. La même dépense (bénéficiaire, référence, montant, date) n’entre pas deux fois.',
+              bouton: 'Soumettre',
+              champs: [{ nom: 'date', libelle: 'Date', type: 'date', requis: true, valeur: aujourdhui() },
+                       { nom: 'beneficiaire', libelle: 'Bénéficiaire', requis: true },
+                       { nom: 'montant', libelle: 'Montant', type: 'montant', requis: true },
+                       { nom: 'devise', libelle: 'Devise', type: 'select', options: [['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']] },
+                       { nom: 'compte_charge', libelle: 'Catégorie', type: 'select', requis: true, options: comptesDe(function (c) { return c.classe === 'charge'; }) },
+                       { nom: 'compte_tresorerie', libelle: 'Payée depuis', type: 'select', requis: true,
+                         options: comptesDe(function (c) { return c.classe === 'actif' && /^11/.test(c.code); }) },
+                       { nom: 'reference', libelle: 'Référence (NCF, reçu…)' },
+                       { nom: 'description', libelle: 'Description' },
+                       { nom: 'piece', libelle: 'Pièce jointe (lien ou nom du fichier)' }],
+              envoyer: function (v) { return C.soumettreDepense(v, nouvelleCle()).then(function () { return 'Dépense soumise.'; }); }
+            });
+          });
+        }, true) : null], r.total);
+      b.appendChild(lignes.length ? tableau(['Date', 'Bénéficiaire', 'Catégorie', 'Montant', 'Statut', 'Référence', ''], lignes.map(function (d) {
+        var gestes = [];
+        if (peut('expenses.approve') && d.statut === 'soumise') {
+          gestes.push(bouton('Approuver', function (bt) {
+            bt.disabled = true;
+            C.deciderDepense(d.id, true, '').then(function () { toast('Dépense approuvée.'); afficher(); })
+              .catch(function (err) { toast(messageErreur(err), true); bt.disabled = false; });
+          }, true));
+          gestes.push(bouton('Rejeter', function () {
+            demanderMotif('Rejeter la dépense', [d.beneficiaire + ' · ' + montant(d.montant, d.devise)], 'Rejeter',
+              function (v) { return C.deciderDepense(d.id, false, v.motif).then(function () { return 'Dépense rejetée.'; }); });
+          }));
+        }
+        if (peut('expenses.approve') && (d.statut === 'soumise' || d.statut === 'approuvee')) {
+          gestes.push(bouton('Annuler', function () {
+            demanderMotif('Annuler la dépense', 'Une dépense approuvée est extournée.', 'Annuler la dépense',
+              function (v) { return C.annulerDepense(d.id, v.motif).then(function () { return 'Dépense annulée.'; }); });
+          }));
+        }
+        return [jour(d.date_depense), d.beneficiaire, d.compte_charge, montant(d.montant, d.devise), badge(d.statut, STATUTS_DEPENSE),
+                d.reference || '', actionsLigne(gestes)];
+      })) : vide('Aucune dépense.'));
+      var b2 = bloc('Dépenses approuvées par catégorie');
+      b2.appendChild((r.par_categorie || []).length ? tableau(['Catégorie', 'Devise', 'Montant'], r.par_categorie.map(function (x) {
+        return [[x.compte, ' · ', x.nom], x.devise, montant(x.montant, x.devise)];
+      })) : vide('Aucune dépense approuvée.'));
+      return [b, b2];
+    });
+  };
+
+  /* ---- Trésorerie ------------------------------------------------------------------ */
+  ONGLETS.tresorerie = function () {
+    return C.tresorerie().then(function (r) {
+      var b = bloc('Trésorerie');
+      b.appendChild(aide(['Au', ' ' + jour(r.au) + ' · ', 'Écritures publiées.', ' ', 'Chaque compte dans ses devises et en DOP.', ' ',
+                          'Ce que doivent les clients n’est pas de la trésorerie.']));
+      b.appendChild(chiffres([{ titre: 'Disponible', valeur: montant(r.total_dop, r.devise_comptable) }]));
+      var lignes = r.comptes || [];
+      b.appendChild(lignes.length ? tableau(['Compte', 'Intitulé', 'Soldes', 'Solde DOP', 'En attente'], lignes.map(function (c) {
+        return [c.code, c.nom, parDevise(c.soldes), montant(c.solde_dop), c.en_attente ? String(c.en_attente) : ''];
+      })) : vide('Aucun compte de trésorerie.'));
+      return [b];
+    });
+  };
+
+  /* ---- Taux de change -------------------------------------------------------------- */
+  ONGLETS.taux = function () {
+    return C.taux(null, 200).then(function (lignes) {
+      lignes = lignes || [];
+      var b = bloc('Taux de change', [peut('accounting.manage') ? bouton('Nouveau taux', function () {
+        formulaire({
+          titre: 'Nouveau taux de change',
+          aide: 'Combien de pesos vaut une unité de la devise. Un taux « à vérifier » ne sert jamais : vérifié, il cite sa source. Un taux ne se modifie pas : on le retire (s’il n’a jamais servi) et on en saisit un autre.',
+          bouton: 'Enregistrer',
+          champs: [{ nom: 'devise', libelle: 'Devise', type: 'select', requis: true, options: [['USD', 'USD'], ['HTG', 'HTG']] },
+                   { nom: 'taux', libelle: 'DOP pour 1 unité', type: 'montant', requis: true },
+                   { nom: 'effet', libelle: 'En vigueur à partir du', type: 'date', requis: true, valeur: aujourdhui() },
+                   { nom: 'source', libelle: 'Source', type: 'select', options: [['banque_centrale', 'Banque centrale'], ['banque', 'Banque'], ['manuel', 'Manuel']] },
+                   { nom: 'reference', libelle: 'Référence de la source', aide: 'Obligatoire pour un taux vérifié (par exemple « BCRD, taux du jour »).' },
+                   { nom: 'verifie', libelle: 'Je l’ai vérifié contre cette source', type: 'case' }],
+          envoyer: function (v) {
+            // Le jour d'effet commence à minuit à Santo Domingo
+            return C.saisirTaux(v.devise, Number(v.taux), v.effet + 'T00:00:00-04:00', v.source, v.reference, !!v.verifie, nouvelleCle())
+              .then(function () { return 'Taux enregistré.'; });
+          }
+        });
+      }, true) : null]);
+      b.appendChild(lignes.length ? tableau(['Devise', 'DOP pour 1 unité', 'En vigueur le', 'Source', 'Référence', 'Statut', 'A servi', ''], lignes.map(function (t) {
+        var gestes = [];
+        if (peut('accounting.manage') && t.statut === 'a_verifier') {
+          gestes.push(bouton('Vérifier', function () {
+            formulaire({ titre: 'Vérifier le taux', sousTitre: [t.devise + ' · ' + String(t.dop_par_unite).replace('.', ',')],
+                         bouton: 'Vérifier', champs: [{ nom: 'reference', libelle: 'Source qui confirme ce taux', requis: true, valeur: t.reference }],
+                         envoyer: function (v) { return C.verifierTaux(t.id, v.reference).then(function () { return 'Taux vérifié.'; }); } });
+          }, true));
+        }
+        if (peut('accounting.manage') && t.statut !== 'retire' && !t.utilise) {
+          gestes.push(bouton('Retirer', function () {
+            demanderMotif('Retirer le taux', 'Un taux qui a servi ne se retire pas.', 'Retirer',
+              function (v) { return C.retirerTaux(t.id, v.motif).then(function () { return 'Taux retiré.'; }); });
+          }));
+        }
+        return [t.devise, String(t.dop_par_unite).replace('.', ','), jour(t.effectif_le),
+                SOURCES_TAUX[t.source] || t.source, t.reference || '', badge(t.statut, STATUTS_TAUX), t.utilise ? 'Oui' : 'Non', actionsLigne(gestes)];
+      })) : vide('Aucun taux de change : les écritures en dollars ou en gourdes attendront en brouillon.'));
+      return [b];
+    });
+  };
+
+  /* ---- Périodes -------------------------------------------------------------------- */
+  ONGLETS.periodes = function () {
+    return C.periodes(etat.annee).then(function (mois) {
+      var sel = el('select', 'gs-admin-filtre');
+      sel.setAttribute('aria-label', 'Année');
+      var a = Number(aujourdhui().slice(0, 4));
+      [a, a - 1, a - 2].forEach(function (x) { var o = el('option', null, String(x)); o.value = String(x); sel.appendChild(o); });
+      sel.value = String(etat.annee);
+      sel.addEventListener('change', function () { etat.annee = Number(sel.value); afficher(); });
+      var b = bloc('Périodes', [sel]);
+      b.appendChild(aide('Un mois clôturé ne reçoit plus aucune écriture. Clôturez vers le 30 de chaque mois, une fois les écritures du mois vérifiées.'));
+      b.appendChild(tableau(['Mois', 'Statut', 'Brouillons', 'Publiées', 'Motif', ''], (mois || []).map(function (m) {
+        var g = [];
+        if (peut('accounting.close') && m.mois <= aujourdhui()) {
+          var clore = m.statut !== 'cloturee';
+          g.push(bouton(clore ? 'Clôturer' : 'Rouvrir', function () {
+            demanderMotif([clore ? 'Clôturer' : 'Rouvrir', ' ' + m.mois.slice(5, 7) + '/' + m.mois.slice(0, 4)],
+              clore ? (m.brouillons ? ['Brouillons de ce mois qui ne pourront plus être publiés :', ' ' + m.brouillons]
+                                    : 'Plus aucune écriture ne pourra être datée de ce mois.')
+                    : 'Le mois rouvert reçoit de nouveau des écritures.',
+              clore ? 'Clôturer' : 'Rouvrir',
+              function (v) { return C.changerPeriode(m.mois, clore ? 'cloturee' : 'ouverte', v.motif).then(function () { return clore ? 'Mois clôturé.' : 'Mois rouvert.'; }); });
+          }));
+        }
+        return [m.mois.slice(5, 7) + '/' + m.mois.slice(0, 4), badge(m.statut, STATUTS_PERIODE), String(m.brouillons), String(m.publiees),
+                m.motif || '', actionsLigne(g)];
+      })));
+      return [b];
+    });
+  };
+
+  /* ---- Plan comptable -------------------------------------------------------------- */
+  ONGLETS.plan = function () {
+    plan = null;
+    return lirePlan().then(function (comptes) {
+      var b = bloc('Plan comptable', [peut('accounting.manage') ? bouton('Nouveau compte', function () {
+        formulaire({
+          titre: 'Nouveau compte', bouton: 'Créer',
+          aide: 'Un compte qui a servi garde son numéro, sa classe et sa devise. Un compte ne s’efface pas : on le désactive.',
+          champs: [{ nom: 'code', libelle: 'Numéro (3 à 8 chiffres)', requis: true },
+                   { nom: 'nom', libelle: 'Intitulé', requis: true },
+                   { nom: 'classe', libelle: 'Classe', type: 'select', requis: true,
+                     options: [['actif', 'Actif'], ['passif', 'Passif'], ['capitaux', 'Capitaux'], ['produit', 'Produit'], ['charge', 'Charge']] },
+                   { nom: 'devise', libelle: 'Réservé à une devise', type: 'select', options: [['', 'Toute devise'], ['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']] },
+                   { nom: 'parent', libelle: 'Compte parent (numéro)' }],
+          envoyer: function (v) { return C.creerCompte(v).then(function () { return 'Compte créé.'; }); }
+        });
+      }, true) : null]);
+      b.appendChild(aide('Plan de départ à faire valider par le comptable. Soldes en DOP, écritures publiées.'));
+      b.appendChild(tableau(['Compte', 'Intitulé', 'Classe', 'Devise', 'Actif', 'Solde DOP'], comptes.map(function (c) {
+        return [c.code, c.nom, CLASSES[c.classe] || c.classe, c.devise || 'Toutes', c.actif ? 'Oui' : 'Non', montant(c.solde_dop)];
+      })));
+      return [b];
+    });
+  };
+
+  /* ---- Les rubriques --------------------------------------------------------------- */
+  var boutonsOnglets = $$('[data-cpt-onglet]', vue);
+  function choisir(nom) {
+    etat.onglet = nom;
+    boutonsOnglets.forEach(function (b) {
+      var oui = b.getAttribute('data-cpt-onglet') === nom;
+      b.setAttribute('aria-selected', oui ? 'true' : 'false');
+      b.tabIndex = oui ? 0 : -1;
+    });
+    afficher();
+  }
+  boutonsOnglets.forEach(function (b, i) {
+    b.addEventListener('click', function () { choisir(b.getAttribute('data-cpt-onglet')); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var n = boutonsOnglets[(i + d + boutonsOnglets.length) % boutonsOnglets.length];
+      n.focus();
+      choisir(n.getAttribute('data-cpt-onglet'));
+    });
+  });
+
+  // L'onglet s'ouvre (admin.js, choisirVue) : les droits, puis la rubrique, relus à chaque fois
+  window.addEventListener('goship:vue', function (e) {
+    if (e.detail !== 'comptabilite') return;
+    plan = null;
+    API.permissions().then(function (p) { droits = (p && p.permissions) || []; }, function () { droits = []; })
+      .then(afficher);
+  });
+})();

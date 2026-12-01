@@ -119,3 +119,20 @@ Relancés après la Phase 4 (qui redéfinit des fonctions des Phases 1 à 3) : `
 54/54, `-compta-clients` 40/40, `-compta-fournisseurs` 43/43, `-permissions` 114/114, `-finances` 151/151, `-frais`
 72/72, `-production` 79/80 (rclone absent du conteneur ; la liste des colonnes de `controle-securite.sql` a été
 complétée des deux colonnes ajoutées).
+
+## 01/12/2026 — Phase 5 (onglet « Comptabilité » du tableau de bord)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-navigateur.mjs` (Chromium contre la base d'essai locale de `essai-mobile.py --serveur` et PostgREST, `config.js` remplacé, `*.supabase.co` bloqué : l'administrateur ouvre l'onglet ; taux saisi et vérifié ; démarrage ; écritures publiées et leur fiche ; balance équilibrée ; créances = compte Clients ; compte d'un client ; trésorerie ; 12 périodes ; 21 comptes ; dépense soumise puis approuvée, doublon refusé par la base ; fournisseur, facture, paiement en entier ; anglais et téléphone sans défilement horizontal ; employé : onglet caché et base qui refuse ; mode démo : message, aucun chiffre ; aucune requête de production ; aucune erreur JavaScript) | local | **32 / 32** |
+
+Relancés après la Phase 5 : `essai-compta-fournisseurs` 43/43 (lectures complétées), `-compta-devises` 39/39,
+`-compta-clients` 40/40, `-permissions` 114/114, `-production` 79/80 (rclone absent du conteneur). Démo (Node) :
+`demo` 80, `permissions` 38, `compta-tarifs` 16, `tableau` 54, `finances` 76, `rapports` 34, `programmes` 106,
+`prealertes` 73. Navigateur : `compta-tarifs` 16/16, `supervision` 45/45, `prealertes` 45/45 ;
+`essai-programmes-navigateur.mjs` non lancé (il demande les dépendances de l'application mobile, absentes du
+conteneur). Traductions du tableau de bord : complètes dans les trois langues (`traduire.py`).
+
+Défauts trouvés pendant la phase et corrigés : un montant se coupait sur deux lignes dans la fiche d'une écriture
+(« 3,00 » puis « USD ») et la dernière colonne était tronquée — montants d'un bloc, alignés à droite, fiche plus
+large ; des phrases faites de plusieurs morceaux n'étaient pas traduites — écrites en morceaux séparés.

@@ -7,6 +7,15 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 5 : l'onglet « Comptabilité » (01/12/2026)
+
+L'administrateur et le gérant ont un onglet « Comptabilité » dans le tableau de bord : vue d'ensemble (marge brute,
+trésorerie, ce que doivent les clients et ce qui est dû aux fournisseurs), écritures et leur détail, balance,
+créances, fournisseurs et leurs factures, dépenses à approuver, taux de change, clôture des mois et plan comptable,
+dans les quatre langues. Chaque geste dépend de la permission du compte ; en mode démonstration, l'onglet dit qu'il
+n'a pas de données. Rien à exécuter en base de plus que les migrations 40 à 44 (**non exécutées en production**) ;
+`supabase-compta-fournisseurs.sql` a deux lectures complétées. Banc : `essai-compta-navigateur.mjs`.
+
 ## Non publié — centre comptable, Phase 4 : multi-devise (01/12/2026)
 
 Une facture en dollars reste en comptabilité au taux du jour où elle a été émise ; quand elle est payée, l'argent

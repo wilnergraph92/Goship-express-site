@@ -47,6 +47,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `scan-parser.js` | Lecture d'un code scanné (étiquette, QR, suivi vendeur) — aucune requête. **Copié à l'identique** dans l'application mobile (`lib/scan-parser.js`), dont les essais comparent les deux : n'y ajoute rien que l'application n'ait pas |
 | `transporteur.js` | Le transporteur d'un suivi de vendeur (UPS, USPS, Amazon Logistics), nommé seulement quand la forme et la clé de contrôle le prouvent — tableau de bord seulement |
 | `scanner.js` | Onglet « Scanner » du tableau de bord (`admin.html#scanner`) |
+| `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
@@ -454,8 +455,7 @@ et **ne se modifie ni ne s'efface** (déclencheurs, même depuis le SQL Editor) 
 rejouée, elle rend la même. Les références vers colis, factures, paiements et clients n'ont **pas de clé
 étrangère** (ces tables suivent les comptes en cascade). Tables fermées ; fonctions `compta_*` sous
 `accounting.view` / `.post` / `.manage` / `.close` ; les aides `*_interne` ne sont ouvertes à personne.
-Le plan comptable posé est un plan de départ, à valider par un comptable. Pas encore d'écran comptable ni de
-copie démo de la comptabilité. Banc : `essai-compta.py`.
+Le plan comptable posé est un plan de départ, à valider par un comptable. Pas de copie démo de la comptabilité. Banc : `essai-compta.py`.
 Phase 2 (`supabase-compta-tarifs.sql`) : `tarifs_livre` (promotions et tarif du transporteur, 169 DOP/lb HT et DO
 en aérien ; maritime sur devis = coût « à saisir ») ; à la **première facture** d'un colis, le déclencheur
 `compta_envoi_facture` (sur `facture_lignes`) note son **instantané** dans `compta_envois` (poids exact, tarif,
@@ -482,6 +482,11 @@ la ligne qui la solde la porte (`compta_lignes.dop_fixe`, seulement pour les éc
 non fait. Ce fichier **redéfinit sept fonctions** des fichiers 40, 42 et 43 : les relancer impose de le relancer.
 Lectures `compta_convertir`, `compta_change_realise`, `compta_marge_brute` (« Marge brute (pas le bénéfice net) »).
 Points à valider : `docs/accounting-center/ACCOUNTANT_REVIEW.md`. Banc : `essai-compta-devises.py`.
+Phase 5 (`assets/js/compta.js`, onglet `admin.html#comptabilite`, `accounting.view`) : dix rubriques (vue d'ensemble,
+écritures et leur fiche `data-dialogue="compta-ecriture"`, balance, clients, fournisseurs, dépenses, trésorerie, taux,
+périodes, plan) et une fenêtre de saisie commune (`compta-formulaire`). `API.admin.compta` (table `COMPTA_FONCTIONS` →
+fonctions `compta_*`) ; **la copie démo refuse tout (`DEMO_COMPTA`)** et l'onglet le dit : aucun chiffre inventé.
+Aucun total dans la page. Banc : `essai-compta-navigateur.mjs` (base d'essai `essai-mobile.py --serveur`).
 
 ### Analytics
 

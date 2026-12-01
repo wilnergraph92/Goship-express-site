@@ -31,6 +31,7 @@
 <script src="assets/js/programmes.js" defer></script>
 <script src="assets/js/prealertes.js" defer></script>
 <script src="assets/js/supervision.js" defer></script>
+<script src="assets/js/compta.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -63,6 +64,7 @@
       <p class="gs-td__rubrique" id="menu-finance">Finance</p>
       <div class="gs-td__nav" role="tablist" aria-labelledby="menu-finance" aria-orientation="vertical">
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="factures" data-permission="invoices.view" tabindex="-1" title="Factures">[[ico:file-text]]<span class="gs-td__libelle">Factures</span><span class="gs-admin-onglets__total" data-total="factures"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="comptabilite" data-permission="accounting.view" tabindex="-1" title="Comptabilité">[[ico:card]]<span class="gs-td__libelle">Comptabilité</span></button>
       </div>
       <!-- Encaissements et créances : le module « Finances » des Analytics, ouvert directement -->
       <div class="gs-td__nav">
@@ -837,6 +839,33 @@
       <div class="gs-analytics__corps" data-analytics-corps aria-live="polite"></div>
     </div>
 
+    <!-- Le centre comptable (assets/js/compta.js, docs/accounting-center/) : partie double en DOP,
+         créances et revenu à l'encaissement, fournisseurs, dépenses, trésorerie, taux, périodes.
+         Tout vient des fonctions de la base (outils/supabase-compta*.sql) ; cette page ne calcule
+         aucun total. Lecture : accounting.view ; les gestes demandent chacun leur permission. -->
+    <div class="gs-admin-vue gs-cpt" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Comptabilité</h2>
+          <p class="gs-rapports__intro">Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.</p>
+        </div>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques de la comptabilité">
+        <button type="button" role="tab" aria-selected="true" data-cpt-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="ecritures">Écritures</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="balance">Balance</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="clients">Clients</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fournisseurs">Fournisseurs</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="depenses">Dépenses</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="tresorerie">Trésorerie</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="taux">Taux de change</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="periodes">Périodes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="plan">Plan comptable</button>
+      </div>
+      <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
+      <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
     <!-- Les programmes (assets/js/programmes.js) : anniversaires, offre de bienvenue, parrainage,
          GOPOINTS et avantages accordés. Tout est lu et réglé par les fonctions de la base
          (outils/supabase-fidelite.sql, -anniversaires.sql, -campagnes.sql) ; cette page n'en calcule rien. -->
@@ -1397,6 +1426,42 @@
       <button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer le paiement</button>
     </div>
   </form>
+</dialog>
+
+<!-- Les formulaires du centre comptable (compta.js) : une seule fenêtre, remplie par la page
+     selon le geste (démarrer, taux, dépense, facture fournisseur…) ; la base contrôle tout -->
+<dialog class="gs-dialogue" data-dialogue="compta-formulaire" aria-labelledby="dlg-cpt-titre">
+  <form class="gs-form" data-form="compta" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cpt-titre" data-cpt-titre></h2>
+        <p class="gs-dialogue__sous-titre" data-cpt-sous-titre></p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide" data-cpt-aide></p>
+      <div class="gs-cpt__champs" data-cpt-champs></div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-cpt-valider></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Une écriture comptable (compta.js) : en-tête, lignes dans leur devise et en DOP, et ses gestes -->
+<dialog class="gs-dialogue gs-dialogue--large gs-cpt__fenetre-ecriture" data-dialogue="compta-ecriture" aria-labelledby="dlg-cpt-ecriture-titre">
+  <div class="gs-dialogue__tete">
+    <div>
+      <h2 id="dlg-cpt-ecriture-titre" data-cpt-ecriture-titre></h2>
+      <p class="gs-dialogue__sous-titre" data-cpt-ecriture-sous-titre></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+  </div>
+  <div class="gs-dialogue__corps" data-cpt-ecriture-corps></div>
+  <div class="gs-dialogue__pied" data-cpt-ecriture-actions></div>
 </dialog>
 
 <!-- Allumer ou changer la promotion sur le transport (regler_promotion, settings.manage) -->

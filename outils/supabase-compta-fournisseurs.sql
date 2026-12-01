@@ -906,7 +906,12 @@ set search_path = ''
 as $$
 begin
   perform public.exiger_permission('accounting.view');
-  return jsonb_build_object('au', public.compta_aujourdhui(), 'lignes', coalesce((
+  return jsonb_build_object('au', public.compta_aujourdhui(),
+    -- Le total dû, par devise (les devises ne s'additionnent jamais entre elles)
+    'totaux', coalesce((select jsonb_object_agg(x.devise, x.total) from (
+                 select f.devise, sum(f.montant - f.paye) as total from public.factures_fournisseurs f
+                  where f.statut = 'a_payer' group by f.devise) x), '{}'::jsonb),
+    'lignes', coalesce((
     select jsonb_agg(jsonb_build_object('fournisseur', s.nom, 'devise', x.devise,
              'j0_30', x.j0_30, 'j31_60', x.j31_60, 'j61_90', x.j61_90, 'j90_plus', x.j90_plus, 'total', x.total)
            order by s.nom, x.devise)
@@ -968,6 +973,12 @@ as $$
 begin
   perform public.exiger_permission('accounting.view');
   return jsonb_build_object('au', public.compta_aujourdhui(), 'devise_comptable', public.compta_devise_fonctionnelle(),
+    -- Le total disponible en DOP (publié) : la caisse, les banques, les portefeuilles. Les
+    -- créances des clients n'en font jamais partie.
+    'total_dop', coalesce((select sum(l.debit_dop - l.credit_dop) from public.compta_lignes l
+                             join public.compta_ecritures e on e.id = l.ecriture_id
+                             join public.compta_comptes c on c.id = l.compte_id
+                            where c.classe = 'actif' and c.code like '11%' and e.statut = 'publiee'), 0),
     'comptes', coalesce((select jsonb_agg(jsonb_build_object(
         'code', c.code, 'nom', c.nom, 'devise', c.devise, 'actif', c.actif,
         'soldes', coalesce((select jsonb_object_agg(x.devise, x.solde) from (

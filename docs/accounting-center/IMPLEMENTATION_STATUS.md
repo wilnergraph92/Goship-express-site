@@ -11,7 +11,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 3a — Clients : créances, encaissements, revenu | **faite, éprouvée en local** (`essai-compta-clients.py`, 40/40) | 01/12/2026 |
 | 3b — Fournisseurs, transporteur, dépenses, trésorerie | **faite, éprouvée en local** (`essai-compta-fournisseurs.py`, 43/43) | 01/12/2026 |
 | 4 — Multi-devise complet (devise reçue, change réalisé, marge brute) | **faite, éprouvée en local** (`essai-compta-devises.py`, 39/39) | 01/12/2026 |
-| 5 — Interface du tableau de bord | à faire | |
+| 5 — Interface du tableau de bord | **faite, éprouvée en local** (`essai-compta-navigateur.mjs`, 32/32) | 01/12/2026 |
 | 6 — Centre fiscal | à faire | |
 | 7 — Rapprochement, clôture, contrôles | à faire | |
 | 8 — Recette complète | à faire | |
@@ -174,5 +174,33 @@ estimation par colis facturés, dite comme telle).
 `compta_comptabiliser_paiement` (42), `compta_ecrire_paiement_fournisseur` (43). Relancer 40, 42 ou 43 impose de
 relancer 44.
 
-**Prochaine étape** : Phase 5 (onglet « Comptabilité » du tableau de bord), puis 6 (centre fiscal), 7
-(rapprochement bancaire, clôture), 8 (recette).
+## Phase 5 — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `assets/js/compta.js` (nouveau), onglet et deux fenêtres dans `outils/generateur/pages/admin.html`
+(→ `admin.html`), styles `gs-cpt__*` dans `tableau.css` (clair et sombre), `API.admin.compta` dans `api.js` (les deux
+côtés), textes dans `outils/traductions/tableau.txt` et leurs trois traductions ; banc `essai-compta-navigateur.mjs`.
+
+**L'onglet « Comptabilité »** (`admin.html#comptabilite`, groupe Finance, `accounting.view` : administrateur et
+gérant) : dix rubriques.
+- *Vue d'ensemble* : démarrage (date fixée une fois, `compta_demarrer`), écritures en attente (« Publier ce qui
+  attend »), anomalies (« Rattraper »), marge brute « pas le bénéfice net » (comptabilisée et estimation par colis
+  facturés, dite comme telle), change réalisé, trésorerie disponible, ce que doivent les clients (avec la
+  concordance du compte 1200), ce qui est dû aux fournisseurs.
+- *Écritures* : période, statut, recherche, export CSV ; la fiche d'une écriture montre ses lignes dans leur devise,
+  le taux et les montants en DOP ; « Publier » (brouillon) ou « Extourner » (motif) selon le statut.
+- *Balance* (équilibrée ou non, en DOP), *Clients* (créances par ancienneté, compte d'un client, « devise reçue »
+  d'un paiement MonCash / Azul), *Fournisseurs* (fournisseurs, leurs factures, payer, annuler, dettes par
+  ancienneté), *Dépenses* (soumettre, approuver, rejeter, annuler ; par catégorie), *Trésorerie*, *Taux de change*
+  (saisir, vérifier, retirer), *Périodes* (clôturer, rouvrir), *Plan comptable* (créer un compte).
+- Chaque bouton n'apparaît qu'avec sa permission (`accounting.post`, `.manage`, `.close`, `expenses.*`,
+  `payments.create`) ; la base refuse d'elle-même de toute façon (vérifié avec le compte employé).
+- **Aucun chiffre ne se calcule dans la page** : tout vient des fonctions `compta_*`. Deux lectures ont été
+  complétées pour cela dans `supabase-compta-fournisseurs.sql` : `compta_dettes_agees` rend ses `totaux` par devise,
+  `compta_tresorerie` son `total_dop`.
+- **Mode démonstration : aucune copie** de la comptabilité. L'onglet le dit (« le mode démonstration n'en a pas de
+  copie, pour ne jamais montrer de chiffres inventés ») ; toutes les méthodes démo refusent avec `DEMO_COMPTA`.
+  `API.admin.compta` existe bien des deux côtés.
+- Traduit en anglais, espagnol et créole par `tableau-langue.js` ; utilisable sur téléphone (aucun défilement
+  horizontal de la page, les tableaux défilent dans leur cadre).
+
+**Prochaine étape** : Phase 6 (centre fiscal), puis 7 (rapprochement bancaire, clôture), 8 (recette).

@@ -171,6 +171,77 @@
     return isFinite(t) && t >= 0 ? t : TARIF_LB_DEFAUT;
   }
 
+  /* ---- Le centre comptable (outils/supabase-compta*.sql) ----------------------
+     Chaque méthode de API.admin.compta est une fonction de la base, ses paramètres
+     dans l'ordre : la base contrôle, calcule et journalise tout ; la page ne fait que
+     lire et transmettre. Le mode démonstration n'a PAS de copie de la comptabilité :
+     des chiffres comptables inventés dans un navigateur seraient trompeurs (cahier des
+     charges : « no fabricated financial data »). Ses méthodes existent quand même
+     (règle des deux implémentations) : etat() dit { demo: true }, les autres refusent
+     avec DEMO_COMPTA, et l'onglet l'explique. */
+  var COMPTA_FONCTIONS = {
+    etat: ['compta_etat', []],
+    demarrer: ['compta_demarrer', ['p_date', 'p_motif']],
+    publierEnAttente: ['compta_publier_en_attente', []],
+    rattraper: ['compta_rattraper', []],
+    anomalies: ['compta_anomalies_liste', ['p_limite']],
+    margeBrute: ['compta_marge_brute', ['p_du', 'p_au']],
+    changeRealise: ['compta_change_realise', ['p_du', 'p_au']],
+    ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
+    ecriture: ['compta_ecriture', ['p_ecriture']],
+    publier: ['compta_publier_ecriture', ['p_ecriture']],
+    extourner: ['compta_extourner_ecriture', ['p_ecriture', 'p_motif', 'p_date']],
+    balance: ['compta_balance', ['p_du', 'p_au']],
+    plan: ['compta_plan_comptable', []],
+    creerCompte: ['compta_creer_compte', ['p_compte']],
+    taux: ['compta_taux_change', ['p_devise', 'p_limite']],
+    saisirTaux: ['compta_saisir_taux', ['p_devise', 'p_dop_par_unite', 'p_effectif_le', 'p_source', 'p_reference', 'p_verifie', 'p_cle']],
+    verifierTaux: ['compta_verifier_taux', ['p_taux', 'p_reference']],
+    retirerTaux: ['compta_retirer_taux', ['p_taux', 'p_motif']],
+    periodes: ['compta_periodes', ['p_annee']],
+    changerPeriode: ['compta_changer_periode', ['p_mois', 'p_statut', 'p_motif']],
+    creances: ['compta_creances_agees', []],
+    compteClient: ['compta_compte_client', ['p_client']],
+    noterDeviseRecue: ['noter_devise_recue', ['p_paiement', 'p_devise', 'p_montant', 'p_note']],
+    dettes: ['compta_dettes_agees', []],
+    fournisseurs: ['fournisseurs_liste', []],
+    creerFournisseur: ['creer_fournisseur', ['p_fournisseur']],
+    facturesFournisseurs: ['factures_fournisseurs_liste', ['p_filtres', 'p_page']],
+    enregistrerFactureFournisseur: ['enregistrer_facture_fournisseur', ['p_facture', 'p_cle']],
+    payerFactureFournisseur: ['payer_facture_fournisseur', ['p_facture', 'p_paiement', 'p_cle']],
+    annulerFactureFournisseur: ['annuler_facture_fournisseur', ['p_facture', 'p_motif']],
+    depenses: ['depenses_liste', ['p_filtres', 'p_page']],
+    soumettreDepense: ['soumettre_depense', ['p_depense', 'p_cle']],
+    deciderDepense: ['decider_depense', ['p_depense', 'p_approuver', 'p_motif']],
+    annulerDepense: ['annuler_depense', ['p_depense', 'p_motif']],
+    tresorerie: ['compta_tresorerie', []]
+  };
+
+  // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base
+  // prend alors sa valeur par défaut
+  function comptaBase(appeler) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      var def = COMPTA_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  // La version « démonstration » : aucune donnée comptable inventée
+  function comptaDemo(plusTardDemo, echecDemo) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_COMPTA'); };
+    });
+    o.etat = function () { return plusTardDemo({ demo: true }); };
+    return o;
+  }
+
   // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
   // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
   // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
@@ -1251,6 +1322,9 @@
       arreterPromotion: function (motif) {
         return appelBase('arreter_promotion', { p_motif: String(motif || '') });
       },
+
+      // Le centre comptable : voir COMPTA_FONCTIONS
+      compta: comptaBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -5598,6 +5672,9 @@
         ecrireDonnees(d);
         return plusTard(tarifEnVigueurDemo(d));
       },
+
+      // Le centre comptable n'a pas de copie démo (voir COMPTA_FONCTIONS) : il le dit
+      compta: comptaDemo(plusTard, echec),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus
