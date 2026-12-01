@@ -3627,5 +3627,10 @@
   "Contrôle": "Check",
   "États financiers": "Financial statements",
   "Rapprochement": "Reconciliation",
-  "Déséquilibré": "Unbalanced"
+  "Déséquilibré": "Unbalanced",
+  "Nouvelle écriture": "New entry",
+  "Ligne": "Line",
+  "Publier tout de suite (sinon : brouillon)": "Post now (otherwise: draft)",
+  "Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.": "Each line has a debit OR a credit. Total debits must equal total credits in DOP, at the verified rate of the day. A posted entry no longer changes: it is reversed.",
+  "Brouillon enregistré.": "Draft saved."
 }

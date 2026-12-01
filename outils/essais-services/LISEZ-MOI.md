@@ -30,7 +30,8 @@ python3 outils/essais-services/essai-compta-fournisseurs.py # centre comptable, 
 python3 outils/essais-services/essai-compta-devises.py # centre comptable, Phase 4 : valeur historique, devise reçue, change réalisé, marge brute
 python3 outils/essais-services/essai-compta-fiscal.py  # centre comptable, Phase 6 : règles datées, NCF jamais inventés, 606 à 609, revue, export journalisé
 python3 outils/essais-services/essai-compta-rapprochement.py # centre comptable, Phase 7 : relevés, rapprochement, résultat, bilan, flux, grand livre, contrôles
-node outils/essais-services/essai-compta-navigateur.mjs # centre comptable, Phases 5, 6 et 7 : l'onglet, contre « essai-mobile.py --serveur » (port 54321) et le site servi sur 8765
+python3 outils/essais-services/essai-compta-recette.py  # centre comptable, Phase 8 : les 17 parcours de bout en bout, aucune requête sortante
+node outils/essais-services/essai-compta-navigateur.mjs # centre comptable, Phases 5 à 8 : l'onglet, contre « essai-mobile.py --serveur » (port 54321) et le site servi sur 8765
 node outils/essais-services/essai-demo.js            # le mode démonstration seul
 node outils/essais-services/essai-scanner.js         # le lecteur de codes et le poste en démonstration
 node outils/essais-services/essai-finances.js        # les finances en démonstration

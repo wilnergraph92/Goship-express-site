@@ -14,7 +14,102 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 5 — Interface du tableau de bord | **faite, éprouvée en local** (`essai-compta-navigateur.mjs`, 32/32) | 01/12/2026 |
 | 6 — Centre fiscal (préparation pour le comptable) | **faite, éprouvée en local** (`essai-compta-fiscal.py`, 55/55 ; navigateur 45/45) | 01/12/2026 |
 | 7 — Rapprochement, états financiers, contrôles, clôture | **faite, éprouvée en local** (`essai-compta-rapprochement.py`, 43/43 ; navigateur 60/60 ; sauvegarde et restauration avec comptabilité) | 01/12/2026 |
-| 8 — Recette complète | à faire | |
+| 8 — Recette complète, rapport de préparation | **faite, éprouvée en local** (`essai-compta-recette.py`, 32/32 ; toute la suite du dépôt, voir `TEST_RESULTS.md`) | 01/12/2026 |
+
+## Rapport de préparation (Phase 8, 01/12/2026)
+
+Tout ce qui suit a été vérifié sur des **bases jetables** (locales, et la CI de GitHub). **Aucune migration n'a été
+exécutée sur la base de production, rien n'a été publié, aucun paiement, remboursement, message ni déclaration
+fiscale n'a été envoyé** : la recette le vérifie (aucune requête HTTP sortante pendant tout le parcours).
+
+### Fait
+- Comptabilité en partie double en DOP, devises d'origine USD / DOP / HTG, taux vérifiés et figés à la publication,
+  écritures immuables, extourne, périodes, idempotence (Phase 1).
+- Promotion réglable, coût du transporteur 169 DOP/lb, instantané par colis au poids exact (Phase 2).
+- Créances dès la facture, revenu à l'encaissement ; fournisseurs, transporteur, dépenses, trésorerie (Phase 3).
+- Valeur historique, devise reçue, change réalisé, marge brute (« pas le bénéfice net ») (Phase 4).
+- Onglet Comptabilité du tableau de bord, en quatre langues, sur téléphone ; démonstration sans aucun chiffre (Phase 5).
+- Centre fiscal : préparation pour le comptable, jamais transmise (Phase 6).
+- Rapprochement bancaire, compte de résultat, bilan, flux de trésorerie, grand livre, contrôles, avant clôture ;
+  sauvegarde et restauration avec la comptabilité (Phase 7).
+- Recette de bout en bout, « Nouvelle écriture » à l'écran (manque trouvé par la recette), guide d'exploitation (Phase 8).
+
+### Éprouvé (bases jetables)
+Les 17 parcours du cahier : `essai-compta-recette.py` (32/32) ; chaque phase a son banc ; tous les bancs du dépôt
+relancés (`TEST_RESULTS.md`, 01/12/2026). Sauvegarde chiffrée → restauration d'une base qui contient de la
+comptabilité : identique, équilibrée, toujours verrouillée (`essai-production.py`, et la CI avec rclone).
+
+### Non éprouvé
+- Rien sur la vraie base Supabase (volumes réels, temps de réponse, PostgREST de production, double authentification réelle).
+- Un vrai relevé de banque dominicaine (Banco Popular, BHD…) : le lecteur CSV est éprouvé sur un fichier d'essai ;
+  les colonnes d'une vraie banque sont à vérifier sur un premier export.
+- `essai-programmes-navigateur.mjs` (il demande les dépendances de l'application mobile, absentes du conteneur ;
+  sans lien avec la comptabilité).
+
+### À faire valider par le comptable (`ACCOUNTANT_REVIEW.md`, 21 points + la liste fiscale)
+Plan comptable ; revenu à l'encaissement et charge au paiement ; valeur historique et change réalisé (change latent
+non fait) ; présentation du gain de change dans 6900 ; résultat non affecté (pas de clôture d'exercice vers 3200) ;
+classement des flux ; séparation des tâches ; tout le centre fiscal (NCF émis ou non, ITBIS, 606 à 609, 612 / 613).
+
+### À autoriser par le propriétaire (porte d'approbation du cahier, § 10)
+1. Exécuter les migrations 40 à 46 sur la base de production (après une sauvegarde à la demande).
+2. Publier le site (fusionner la branche sur `main`).
+3. Fixer la date de démarrage de la comptabilité et saisir les soldes d'ouverture avec le comptable.
+
+### Ce qui bloque la mise en production
+- **L'accord écrit du propriétaire** pour les trois points ci-dessus (aucun blocage technique connu).
+- **Avant de se fier aux chiffres** : la validation du plan comptable et des règles de constatation par un comptable,
+  et un taux USD vérifié chaque jour (sans lui, les écritures en dollars attendent en brouillon — c'est voulu).
+- **Avant tout usage fiscal** : la revue d'un comptable dominicain ; le logiciel ne déclare rien.
+
+### Liste du propriétaire (« must-haves »)
+
+| Exigence | État | Preuve |
+|---|---|---|
+| Livres et journaux | fait, éprouvé | `essai-compta.py`, grand livre (`essai-compta-rapprochement.py`) |
+| Toutes les opérations enregistrées | fait, éprouvé | `essai-compta-clients.py`, `-fournisseurs.py`, recette |
+| Revenus et dépenses | fait, éprouvé | recette (parcours 3, 6, 8) |
+| Entrées et sorties d'argent | fait, éprouvé | flux de trésorerie (recette 11) |
+| Compte de résultat | fait, éprouvé | `compta_resultat` = somme directe du grand livre |
+| Flux de trésorerie | fait, éprouvé | ouverture + variation = clôture ; distinct du résultat |
+| Trésorerie disponible par compte | fait, éprouvé | `compta_tresorerie_rapprochee` (sans créances, non rapproché visible) |
+| Comptes clients, soldes, dettes | fait, éprouvé | créances par ancienneté, compte d'un client, concordance |
+| Rapprochement bancaire | fait, éprouvé | rapproché, non rapproché, écart (recette 13) |
+| Rapports fiscaux pour le comptable | fait, éprouvé (brouillon) | `essai-compta-fiscal.py` ; revue du comptable à faire |
+| Journal d'audit (qui, quoi, quand) | fait, éprouvé | chaque geste au journal avec son auteur (recette 17) |
+| Sécurité des données financières | fait, éprouvé | tables fermées, permissions, accès croisés refusés |
+| Sauvegarde et restauration éprouvées | fait, éprouvé | `essai-production.py` (section F) |
+
+### Liste croisée du cahier (§ 6)
+
+| Point | Preuve |
+|---|---|
+| Poids exact, aucun arrondi à la livre | recette 1 (10,3 lb → 10,30 lb, 51,50 $) ; `essai-compta-tarifs.py` (aucun `ceil`) |
+| 5,00 $/lb ; promotion 4,90 $/lb | recette 1 et 2 |
+| Fin de promotion incluse le 31/12/2026 | recette 2 (23:59:59 → 4,90 ; 01/01/2027 → 5,00) |
+| Coût transporteur 169 DOP/lb | recette 4 |
+| Calculs décimaux | `numeric` partout ; montants au centime vérifiés dans chaque banc |
+| DOP devise de la comptabilité ; USD, DOP, HTG gardés | `essai-compta.py`, `essai-compta-devises.py` |
+| Sens et instantané du taux | recette 5 (62, taux vérifié référencé) |
+| Un nouveau taux ne change pas le passé | recette 5 (empreinte identique après un taux à 65) |
+| Chaque écriture publiée équilibrée | recette 17 ; contrôle `ECRITURES_DESEQUILIBREES` |
+| Écriture publiée intouchable ; extourne | recette 9 et 17 ; `essai-compta.py` |
+| Reprises sans doublon | recette 16 |
+| Paiements partiels | recette 6 |
+| Remboursement / annulation journalisés | recette 9 |
+| Créances et dettes justes | recette 3, 6, 7 ; concordance |
+| Marge brute après conversion, jamais « bénéfice net » | recette 11 |
+| Résultat = grand livre de la période | `essai-compta-rapprochement.py` (somme directe) |
+| Flux distincts du résultat | recette 11 |
+| Trésorerie sans créances, non rapproché identifié | `essai-compta-rapprochement.py` (F) |
+| Soldes clients = factures, paiements, annulations | concordance (recette 17) |
+| Rapprochement : rapproché, non rapproché, écart | `essai-compta-rapprochement.py` (D, E) |
+| Journal : auteur, date, action, changements | recette 17 ; `journal_audit` |
+| Sauvegarde et restauration | `essai-production.py` |
+| Fiscal réglable, marqué pour le comptable | `essai-compta-fiscal.py` |
+| Autorisation côté base | chaque banc (section droits) ; recette 15 |
+| Opérations GoShip intactes | toute la suite des bancs du dépôt |
+| Aucune modification de production | aucun accès aux clés ; bases jetables ; aucune requête sortante |
 
 ## Phase 1 — ce qui a été fait (01/12/2026)
 

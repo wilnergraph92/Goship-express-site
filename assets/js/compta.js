@@ -287,9 +287,9 @@
       }
       if (c.type === 'case') {
         bloc.appendChild(champ);
-        bloc.appendChild(el('span', null, c.libelle));
+        bloc.appendChild(ecrire(el('span'), c.libelle));
       } else {
-        var lab = el('label', null, c.libelle);
+        var lab = ecrire(el('label'), c.libelle);
         lab.htmlFor = id;
         if (!c.requis) { lab.appendChild(document.createTextNode(' ')); lab.appendChild(el('span', 'gs-facultatif', '(facultatif)')); }
         bloc.appendChild(lab);
@@ -494,6 +494,43 @@
   };
 
   /* ---- Écritures ----------------------------------------------------------------- */
+  // Une écriture saisie à la main : frais bancaires, correction, soldes d'ouverture… Quatre lignes au
+  // plus ici (une écriture plus longue se fait en deux). L'équilibre, les comptes et le taux de change sont
+  // vérifiés par la base ; sans taux vérifié, l'écriture reste en brouillon.
+  function formulaireEcriture() {
+    var comptes = [['', '—']].concat(comptesDe(function () { return true; }));
+    var devises = [['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']];
+    var champs = [
+      { nom: 'date', libelle: 'Date', type: 'date', requis: true, valeur: aujourdhui() },
+      { nom: 'libelle', libelle: 'Libellé', requis: true },
+      { nom: 'origine', libelle: 'Nature', type: 'select', valeur: 'manuelle',
+        options: peut('accounting.manage') ? [['manuelle', 'Saisie'], ['ouverture', 'Ouverture']] : [['manuelle', 'Saisie']] }];
+    [1, 2, 3, 4].forEach(function (n) {
+      champs.push({ nom: 'l' + n + '_compte', libelle: ['Ligne', ' ' + n + ' · ', 'Compte'], type: 'select', options: comptes, requis: n <= 2 });
+      champs.push({ nom: 'l' + n + '_devise', libelle: ['Ligne', ' ' + n + ' · ', 'Devise'], type: 'select', options: devises });
+      champs.push({ nom: 'l' + n + '_debit', libelle: ['Ligne', ' ' + n + ' · ', 'Débit'], type: 'montant' });
+      champs.push({ nom: 'l' + n + '_credit', libelle: ['Ligne', ' ' + n + ' · ', 'Crédit'], type: 'montant' });
+    });
+    champs.push({ nom: 'publier', libelle: 'Publier tout de suite (sinon : brouillon)', type: 'case', valeur: true });
+    formulaire({
+      titre: 'Nouvelle écriture',
+      aide: 'Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.',
+      bouton: 'Enregistrer', champs: champs,
+      envoyer: function (v) {
+        var lignesE = [];
+        [1, 2, 3, 4].forEach(function (n) {
+          if (!v['l' + n + '_compte']) return;
+          var l = { compte: v['l' + n + '_compte'], devise: v['l' + n + '_devise'] || 'DOP' };
+          if (v['l' + n + '_debit']) l.debit = v['l' + n + '_debit'];
+          if (v['l' + n + '_credit']) l.credit = v['l' + n + '_credit'];
+          lignesE.push(l);
+        });
+        return C.creerEcriture({ date: v.date, libelle: v.libelle, origine: v.origine, lignes: lignesE }, !!v.publier, nouvelleCle())
+          .then(function (e) { return e && e.statut === 'publiee' ? 'Écriture publiée.' : 'Brouillon enregistré.'; });
+      }
+    });
+  }
+
   ONGLETS.ecritures = function () {
     var f = { statut: etat.filtres.statut, texte: etat.filtres.texte, du: etat.du, au: etat.au };
     return C.ecritures(f, etat.page).then(function (r) {
@@ -513,7 +550,9 @@
       cherche.addEventListener('change', function () { etat.filtres.texte = cherche.value; etat.page = 1; afficher(); });
       barre.insertBefore(cherche, barre.lastChild);
       var lignes = r.ecritures || [];
-      var b = bloc('Écritures', [bouton('CSV / Excel', function () {
+      var b = bloc('Écritures', [peut('accounting.post') ? bouton('Nouvelle écriture', function () {
+        lirePlan().then(formulaireEcriture);
+      }, true) : null, bouton('CSV / Excel', function () {
         telechargerCsv('ecritures', ['Numéro', 'Date', 'Libellé', 'Origine', 'Statut', 'Total DOP'],
           lignes.map(function (e) { return [e.numero || '', e.date, e.libelle, ORIGINES[e.origine] || e.origine, STATUTS[e.statut] || e.statut, e.total_dop]; }));
       })], r.total);

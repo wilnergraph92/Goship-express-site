@@ -3627,5 +3627,10 @@
   "Contrôle": "Kontwòl",
   "États financiers": "Eta finansye",
   "Rapprochement": "Rapwochman",
-  "Déséquilibré": "Pa balanse"
+  "Déséquilibré": "Pa balanse",
+  "Nouvelle écriture": "Nouvo ekriti",
+  "Ligne": "Liy",
+  "Publier tout de suite (sinon : brouillon)": "Pibliye kounye a (sinon : bouyon)",
+  "Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.": "Chak liy gen yon debi OSWA yon kredi. Total debi yo dwe egal total kredi yo an DOP, ak to verifye jou a. Yon ekriti pibliye pa chanje ankò : yo kontrepase l.",
+  "Brouillon enregistré.": "Bouyon anrejistre."
 }

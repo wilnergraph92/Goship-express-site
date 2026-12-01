@@ -501,6 +501,10 @@ jamais absorbé), **sans toucher aucune écriture ni ligne du relevé** ; défai
 `compta_resultat`, `compta_bilan`, `compta_flux_tresorerie`, `compta_grand_livre` : écritures publiées, DOP, brouillons
 comptés à part. `compta_controles`, `compta_avant_cloture`. Écrire `bank.reconcile`, lire `accounting.view`. Bancs :
 `essai-compta-rapprochement.py` ; `essai-production.py` sauvegarde et restaure une base avec de la comptabilité.
+Phase 8 : recette des 17 parcours du cahier sur toute la chaîne (`essai-compta-recette.py` : aucun doublon, tout
+équilibré, instantanés figés, **aucune requête sortante**), « Nouvelle écriture » à l'écran (`compta_creer_ecriture`,
+`accounting.post` ; ouverture avec `accounting.manage`). Exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md` ;
+rapport de préparation (fait, éprouvé, non éprouvé, à valider, à autoriser) en tête de `IMPLEMENTATION_STATUS.md`.
 
 ### Analytics
 

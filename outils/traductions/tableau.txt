@@ -2181,3 +2181,8 @@ Contrôle
 États financiers
 Rapprochement
 Déséquilibré
+Nouvelle écriture
+Ligne
+Publier tout de suite (sinon : brouillon)
+Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.
+Brouillon enregistré.

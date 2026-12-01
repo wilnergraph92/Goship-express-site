@@ -3627,5 +3627,10 @@
   "Contrôle": "Control",
   "États financiers": "Estados financieros",
   "Rapprochement": "Conciliación",
-  "Déséquilibré": "Descuadrado"
+  "Déséquilibré": "Descuadrado",
+  "Nouvelle écriture": "Nuevo asiento",
+  "Ligne": "Línea",
+  "Publier tout de suite (sinon : brouillon)": "Contabilizar ahora (si no: borrador)",
+  "Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.": "Cada línea tiene un débito O un crédito. El total de débitos debe igualar el de créditos en DOP, a la tasa verificada del día. Un asiento contabilizado ya no se modifica: se revierte.",
+  "Brouillon enregistré.": "Borrador guardado."
 }

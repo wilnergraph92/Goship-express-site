@@ -281,6 +281,18 @@ try {
   await remplir(page, { motif: 'Finalement à passer en frais' });
   await envoyer(page);
   verifier('… puis défaite : de nouveau à rapprocher', (await texte(page, '[data-cpt-corps] tbody tr:has-text("Comisión")')).includes('Non rapprochée'), true);
+  // L'écart s'explique par une écriture saisie à la main (« Nouvelle écriture »), puis se rapproche
+  await rubrique(page, 'ecritures');
+  await page.click('[data-cpt-corps] button >> text="Nouvelle écriture"');
+  await remplir(page, { libelle: 'Commission bancaire', l1_compte: '6100', l1_devise: 'DOP', l1_debit: '150',
+                        l2_compte: '1110', l2_devise: 'DOP', l2_credit: '150' });
+  verifier('« Nouvelle écriture » : la commission bancaire est publiée', await envoyer(page), '');
+  await rubrique(page, 'rapprochement');
+  await page.click('[data-cpt-corps] tbody tr:has-text("Comisión") button >> text="Rapprocher"');
+  await page.waitForSelector('[data-dialogue="compta-formulaire"][open]');
+  verifier('… et se rapproche de la commission du relevé : écart 0, rapproché',
+    [await envoyer(page), await chiffre('Écart inexpliqué'), await chiffre('À la banque, pas encore en comptabilité')],
+    ['', '0,00 DOP', '0,00 DOP']);
   await capture(page, '9-rapprochement', true);
 
   await rubrique(page, 'etats');

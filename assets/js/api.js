@@ -190,6 +190,7 @@
     ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
     ecriture: ['compta_ecriture', ['p_ecriture']],
     publier: ['compta_publier_ecriture', ['p_ecriture']],
+    creerEcriture: ['compta_creer_ecriture', ['p_ecriture', 'p_publier', 'p_cle']],
     extourner: ['compta_extourner_ecriture', ['p_ecriture', 'p_motif', 'p_date']],
     balance: ['compta_balance', ['p_du', 'p_au']],
     plan: ['compta_plan_comptable', []],

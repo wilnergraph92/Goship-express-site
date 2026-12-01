@@ -26,6 +26,8 @@ aujourd'hui, en local seulement (rien n'est en production).
 | 19 | Bilan | Résultat non affecté montré à part (aucune écriture de clôture d'exercice vers 3200 : à définir) | 7 |
 | 20 | Flux de trésorerie | Méthode directe, classés par la contrepartie de l'écriture (clients avant fournisseurs, puis dépenses, virements, capitaux) ; gains et pertes de change classés avec leur paiement | 7 |
 | 21 | Séparation des tâches | Une personne peut approuver sa propre dépense : signalé par les contrôles, pas interdit | 7 |
+| 22 | Gains de change au compte de résultat | Le compte 6900 « Pertes et gains de change » est de classe charge : un gain y apparaît en charge négative (la recette le montre : charges 3 137,70 = 1 740,70 + 1 500 − 103 de gain). Un compte de produit séparé pour les gains est peut-être préférable | 8 |
+| 23 | Écritures saisies à la main | Quatre lignes au plus par écriture depuis l'écran ; « ouverture » réservée à `accounting.manage` | 8 |
 
 ## Centre fiscal (Phase 6) — liste de contrôle du comptable
 

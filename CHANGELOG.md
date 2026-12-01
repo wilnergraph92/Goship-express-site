@@ -7,6 +7,13 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 8 : recette complète (01/12/2026)
+
+Le centre comptable est éprouvé de bout en bout (les 17 parcours du cahier des charges, sur une base jetable) et toute
+la suite d'essais du site est relancée. L'onglet Comptabilité gagne « Nouvelle écriture » (frais bancaires, soldes
+d'ouverture, corrections). Guide d'exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md`. Rien n'est en
+production : les migrations 40 à 46 attendent l'accord écrit du propriétaire. Banc : `essai-compta-recette.py`.
+
 ## Non publié — centre comptable, Phase 7 : rapprochement bancaire, états financiers, contrôles (01/12/2026)
 
 L'administrateur importe le relevé de la banque (fichier CSV) et le rapproche des écritures : suggestions, rapprochement
