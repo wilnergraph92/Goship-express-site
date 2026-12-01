@@ -30,6 +30,9 @@ fonctions as (
   select p.oid, p.proname, p.prosecdef, pg_get_function_identity_arguments(p.oid) as args,
          exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%') as search_path_fixe,
          has_function_privilege('anon', p.oid, 'execute') as anon,
+         has_function_privilege('authenticated', p.oid, 'execute') as connecte,
+         -- Le corps vérifie lui-même le droit ou l'identité de l'appelant
+         p.prosrc ~ 'exiger_permission|est_admin\(|peut\(|auth\.uid\(\)' as controle_appelant,
          -- Une fonction de déclencheur (trigger, event_trigger) ne s'appelle pas :
          -- PostgreSQL refuse (« trigger functions can only be called as triggers »),
          -- par l'API comme en SQL. Ex. rls_auto_enable(), posée par Supabase.
@@ -39,7 +42,17 @@ fonctions as (
 ),
 -- Les seules fonctions privilégiées qu'un visiteur sans compte peut appeler :
 -- le suivi public d'un colis et la santé du service. Toute autre est une fuite.
-ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante')),
+-- communication_desabonner_courriel (candidate 012) : le lien de désinscription de chaque
+-- e-mail marketing doit marcher sans connexion ; il n'agit qu'avec un jeton HMAC valide.
+ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel')),
+-- Audit du 26/11/2026 (F-09) : les fonctions privilégiées qu'un compte connecté peut appeler
+-- SANS que leur corps vérifie le droit ou l'identité de l'appelant. Le défaut N-9 (trois
+-- fonctions internes de la 008 ouvertes à authenticated) venait de là. Toute autre est une fuite.
+--   evenement_corrige : utilisée par la règle d'accès de l'historique des colis ; elle ne dit
+--   que si un événement a été corrigé. communication_consentement_texte_actuel : le texte
+--   d'accord validé, que le client lit avant d'accepter.
+connectes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel'),
+  ('communication_consentement_texte_actuel'), ('evenement_corrige')),
 -- Les verrous des règles métier : sans eux, une page pourrait écrire ce que seule
 -- la base doit décider (statut, rôle, montants payés, historique).
 verrous_attendus(nom, role) as (values
@@ -169,7 +182,24 @@ migrations(ordre, fichier, present) as (values
   (36, 'supabase-double-auth.sql',     exists (select 1 from pg_proc where proname = 'ma_double_auth')),
   (37, 'supabase-battement.sql',       exists (select 1 from pg_proc where proname = 'battement')),
   (38, 'supabase-prealertes-equipe.sql', exists (select 1 from pg_proc where proname = 'modifier_prealerte')),
-  (39, 'supabase-index-cles.sql',      exists (select 1 from pg_indexes where indexname = 'suivis_externes_journal_suivi_idx'))),
+  (39, 'supabase-index-cles.sql',      exists (select 1 from pg_indexes where indexname = 'suivis_externes_journal_suivi_idx')),
+  -- Communication Center (étape C11, 23/11/2026) : ces onze fichiers ferment la chaîne pour
+  -- les essais et la CI. Absents de la production tant que la garde d'appliquer-chaine.sh
+  -- n'est pas levée par une autorisation écrite : leur absence y est une INFO, pas une alerte.
+  (40, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
+  (41, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
+  (42, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
+  (43, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
+  (44, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
+  (45, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
+  (46, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
+  (47, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
+  (48, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
+  (49, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
+  (50, 'migrations-candidates/011-communication-reglages-decides.sql',
+       exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
+                where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
+  (51, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,
@@ -226,7 +256,7 @@ lignes(ordre, controle, verdict, objet, detail) as (
   union all
   -- 6. Ce qu'un visiteur sans compte peut appeler
   select 6, 'Ouvert aux visiteurs', 'ALERTE', proname || '(' || args || ')',
-         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante)'
+         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante, communication_desabonner_courriel)'
     from fonctions where prosecdef and anon and not declencheur and proname not in (select nom from ouvertes_attendues)
   union all
   select 6, 'Ouvert aux visiteurs', 'INFO', string_agg(proname || '()', ', ' order by proname),
@@ -241,6 +271,42 @@ lignes(ordre, controle, verdict, objet, detail) as (
          'fonctions ordinaires (sans privilège, soumises à la RLS) appelables sans compte : '
          || string_agg(proname, ', ' order by proname)
     from fonctions where not prosecdef and anon having count(*) > 0
+  union all
+  -- 6 bis. Ce qu'un compte connecté peut appeler sans contrôle dans la fonction (audit F-09)
+  select 6, 'Ouvert aux comptes connectés', 'ALERTE', proname || '(' || args || ')',
+         'fonction privilégiée appelable par tout compte connecté, sans contrôle du droit ni de l''identité'
+    from fonctions where prosecdef and connecte and not declencheur and not controle_appelant
+     and proname not in (select nom from connectes_attendues)
+  union all
+  select 6, 'Ouvert aux comptes connectés', 'OK', count(*)::text || ' fonctions',
+         'toute fonction privilégiée ouverte aux comptes connectés contrôle l''appelant (hors liste attendue)'
+    from fonctions where prosecdef and connecte and not declencheur
+    having bool_and(controle_appelant or proname in (select nom from connectes_attendues))
+  union all
+  -- 6 ter. Les tables du Centre de communication ne s'ouvrent à aucun rôle d'API (audit F-09)
+  select 6, 'Centre de communication', 'ALERTE', c.relname,
+         'table ouverte à anon ou authenticated : tout doit passer par les fonctions contrôlées'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+     and (has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')
+          or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete, truncate'))
+  union all
+  select 6, 'Centre de communication', 'OK', count(*)::text || ' tables',
+         'aucune table du Centre de communication n''est ouverte à anon ni à authenticated'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+  having not bool_or(has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate')
+                     or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete, truncate'))
+  union all
+  -- Les séquences gardent les droits par défaut de Supabase : l'API n'offre aucun moyen de les
+  -- appeler sans passer par une fonction ; elles ne contiennent aucune donnée de client.
+  select 6, 'Centre de communication', 'INFO', count(*)::text || ' séquences',
+         'séquences ouvertes par les droits par défaut de Supabase, injoignables par l''API (aucune donnée)'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relname like 'communication%' and c.relkind = 'S'
+     and (has_sequence_privilege('anon', c.oid, 'usage, select, update')
+          or has_sequence_privilege('authenticated', c.oid, 'usage, select, update'))
+  having count(*) > 0
   union all
   -- 7. Les verrous des règles métier sont en place et actifs
   select 7, 'Verrous métier', case when t.tgenabled in ('O', 'A') then 'OK' else 'ALERTE' end,
@@ -298,8 +364,12 @@ lignes(ordre, controle, verdict, objet, detail) as (
     from pg_publication_tables where pubname = 'supabase_realtime' having count(*) > 0
   union all
   -- 12. La chaîne de migrations : chaque fichier a laissé son empreinte
-  select 12, 'Migrations', case when present then 'OK' else 'ALERTE' end, lpad(ordre::text, 2, '0') || ' ' || fichier,
-         case when present then 'installée' else 'ABSENTE : exécutez ce fichier, puis tous ceux qui le suivent' end
+  select 12, 'Migrations', case when present then 'OK' when fichier like 'migrations-candidates/%' then 'INFO' else 'ALERTE' end,
+         lpad(ordre::text, 2, '0') || ' ' || fichier,
+         case when present then 'installée'
+              when fichier like 'migrations-candidates/%'
+                then 'absente : Communication Center réservé aux essais (garde de l''étape C11, docs/production/go-no-go.md)'
+              else 'ABSENTE : exécutez ce fichier, puis tous ceux qui le suivent' end
     from migrations
   union all
   -- 12 bis. Les colonnes ajoutées par la chaîne : une manquante = un fichier passé dans
