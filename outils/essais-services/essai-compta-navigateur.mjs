@@ -237,6 +237,82 @@ try {
   verifier('rouvert avec un motif : redevenu un brouillon', [await envoyer(page),
     await page.$eval('[data-cpt-corps] [data-cpt-mention]', (n) => n.getAttribute('data-cpt-mention'))], ['', 'brouillon']);
 
+  console.log('\n6c. Rapprochement bancaire, états financiers, contrôles, avant clôture');
+  await rubrique(page, 'rapprochement');
+  if ((await page.$$eval('[data-cpt-rap-compte] option', (o) => o.map((x) => x.value))).includes('1110|DOP')) {
+    await page.selectOption('[data-cpt-rap-compte]', '1110|DOP');
+    await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  }
+  const fs = await import('node:fs');
+  const csvBanque = '/tmp/goship-releve-essai.csv';
+  const j = jour(0).split('-').reverse().join('/');
+  fs.writeFileSync(csvBanque, `Fecha;Descripción;Referencia;Monto\n${j};Pago suplidor;TC-001;-3.440,70\n${j};Comisión bancaria;;-150,00\n`);
+  await page.setInputFiles('[data-cpt-fichier-releve]', csvBanque);
+  await page.waitForSelector('[data-dialogue="compta-formulaire"][open]');
+  verifier('le CSV de la banque est lu : 2 opérations annoncées avant l\'import',
+    (await texte(page, '[data-dialogue="compta-formulaire"] [data-cpt-aide]')).startsWith('2 opérations'), true);
+  await remplir(page, { compte: '1110', devise: 'DOP', solde_cloture: '-3 590,70' });
+  verifier('relevé importé', await envoyer(page), '');
+  verifier('deux lignes au relevé, non rapprochées',
+    await page.$$eval('[data-cpt-corps] tbody tr', (t) => t.filter((r) => /Pago suplidor|Comisión/.test(r.innerText)
+      && r.innerText.includes('Non rapprochée')).length), 2);
+  await page.click('[data-cpt-corps] tbody tr:has-text("Pago suplidor") button >> text="Rapprocher"');
+  await page.waitForSelector('[data-dialogue="compta-formulaire"][open]');
+  verifier('la suggestion de même montant est cochée d\'office',
+    await page.$$eval('[data-form="compta"] input[type="checkbox"]', (c) => c.filter((x) => x.checked).length), 1);
+  verifier('rapprochée', await envoyer(page), '');
+  const chiffre = (titre) => page.$$eval('[data-cpt-corps] .gs-sv__chiffre', (d, t) => {
+    const x = d.find((n) => n.querySelector('dt').innerText.trim() === t);
+    return x ? x.querySelector('.gs-sv__valeur').innerText.trim() : null;
+  }, titre);
+  verifier('écart inexpliqué 0 : la commission est « à la banque, pas encore en comptabilité »',
+    [await chiffre('Écart inexpliqué'), await chiffre('À la banque, pas encore en comptabilité')], ['0,00 DOP', '−150,00 DOP']);
+  await page.setInputFiles('[data-cpt-fichier-releve]', csvBanque);
+  await page.waitForSelector('[data-dialogue="compta-formulaire"][open]');
+  await remplir(page, { compte: '1110', devise: 'DOP' });
+  await envoyer(page);
+  verifier('le même relevé une seconde fois : 0 ligne, 2 doublons écartés',
+    (await texte(page, '[data-cpt-corps]')).includes('Dernier import : 0 lignes · doublons écartés : 2'), true);
+  await page.click('[data-cpt-corps] tbody tr:has-text("Comisión") button >> text="Écarter"');
+  await remplir(page, { motif: 'Commission à vérifier avec la banque' });
+  await envoyer(page);
+  verifier('écartée avec un motif', (await texte(page, '[data-cpt-corps] tbody tr:has-text("Comisión")')).includes('Écartée'), true);
+  await page.click('[data-cpt-corps] tbody tr:has-text("Comisión") button >> text="Défaire"');
+  await remplir(page, { motif: 'Finalement à passer en frais' });
+  await envoyer(page);
+  verifier('… puis défaite : de nouveau à rapprocher', (await texte(page, '[data-cpt-corps] tbody tr:has-text("Comisión")')).includes('Non rapprochée'), true);
+  await capture(page, '9-rapprochement', true);
+
+  await rubrique(page, 'etats');
+  verifier('compte de résultat : « écritures publiées, DOP », produits, charges, bénéfice ou perte',
+    [(await texte(page, '[data-cpt-corps] [data-cpt-mention]')).startsWith('Écritures publiées'),
+     (await chiffre('Produits')) !== null, (await chiffre('Charges')) !== null], [true, true, true]);
+  await page.selectOption('[data-cpt-etat]', 'bilan');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  verifier('bilan : équilibré', await chiffre('Équilibre'), 'Équilibré');
+  await page.selectOption('[data-cpt-etat]', 'flux');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  verifier('flux de trésorerie : début + variation = fin, vérifié par la base',
+    (await texte(page, '[data-cpt-corps]')).includes('Vérifié : début + variation = fin.'), true);
+  await page.selectOption('[data-cpt-etat]', 'grand_livre');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  verifier('grand livre du compte 1110 : ses lignes et leur solde', (await page.$$('[data-cpt-corps] tbody tr')).length > 0, true);
+  await capture(page, '10-etats', true);
+
+  await rubrique(page, 'controles');
+  verifier('contrôles : 11 lignes, aucune écriture déséquilibrée',
+    [await page.$$eval('[data-cpt-corps] tbody tr', (t) => t.length),
+     (await texte(page, '[data-cpt-corps] tbody tr:has-text("déséquilibrées")')).includes('Rien à signaler')], [11, true]);
+  await rubrique(page, 'periodes');
+  await page.click('[data-cpt-corps] tbody button >> text="Clôturer"');
+  await page.waitForSelector('[data-dialogue="compta-formulaire"][open]');
+  const avantClore = await texte(page, '[data-dialogue="compta-formulaire"] [data-cpt-aide]');
+  verifier('avant de clôturer, la fenêtre dit ce qui reste (brouillons, banque, dépenses, anomalies)',
+    ['Brouillons :', 'Lignes de banque non rapprochées :', 'Dépenses en attente :', 'Anomalies :'].map((m) => avantClore.includes(m)),
+    [true, true, true, true]);
+  await page.click('[data-dialogue="compta-formulaire"] .gs-dialogue__pied [data-action="fermer"]');
+  if (await page.$('[data-dialogue="abandon"][open]')) await page.click('[data-abandon-confirmer]');
+
   console.log('\n7. En anglais, sur téléphone');
   await page.selectOption('[data-langue-tableau]', 'en');
   await rubrique(page, 'synthese');

@@ -2060,3 +2060,124 @@ Aucune séquence enregistrée.
 Non préparés
 contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.
 Fiscalité
+Brouillons :
+Lignes de banque non rapprochées :
+Dépenses en attente :
+Anomalies :
+Écritures déséquilibrées :
+Non rapprochée
+Rapprochée
+Écartée
+Le fichier doit avoir une ligne d’en-tête et au moins une opération.
+Colonnes introuvables : il faut au moins « date » et « montant » (ou « débit » et « crédit »).
+Lignes illisibles (date ou montant) :
+Importer un relevé
+opérations
+Une ligne déjà importée est reconnue et écartée.
+Importer
+Compte de trésorerie
+Devise du relevé
+Solde de fin du relevé
+Tel que la banque le donne : il sert à mesurer l’écart.
+Relevé importé.
+Rapprocher une ligne du relevé
+Cochez les lignes comptables qui font ensemble exactement ce montant. Un écart est refusé : corrigez-le d’abord par une écriture (frais bancaires…).
+Aucune ligne comptable libre sur ce compte : passez d’abord l’écriture qui manque (frais bancaires…).
+Rapprocher
+Choisissez au moins une ligne comptable.
+Ligne rapprochée.
+Importer un relevé (CSV)
+Rapprocher automatiquement
+Rapprochement automatique terminé.
+Rien d’évident à rapprocher automatiquement.
+État du rapprochement
+Solde comptable
+Solde du relevé
+Aucun relevé avec son solde de fin.
+En comptabilité, pas encore à la banque
+À la banque, pas encore en comptabilité
+Écart inexpliqué
+À mesurer avec le solde du relevé du jour.
+Rapproché.
+À rapprocher.
+Solde du relevé = solde comptable − ce qui n’est pas encore à la banque + ce que la banque a passé et que la comptabilité n’a pas encore. Ce qui reste est l’écart : il se corrige par une écriture, jamais tout seul.
+Dernier import :
+doublons écartés :
+Non rapprochées
+Rapprochées
+Écartées
+Lignes du relevé
+Rapprochée avec
+Écarter
+Écarter la ligne du relevé
+Une opération qui ne concerne pas la comptabilité de Goship. Elle reste au relevé et au journal.
+Ligne écartée.
+Défaire
+Le lien est annulé (il reste au journal) ; la ligne redevient à rapprocher.
+Rapprochement défait.
+Doublon possible
+Aucune ligne de relevé : importez un relevé de la banque (CSV).
+Tout ce qui est en comptabilité sur ce compte est rapproché.
+Compte de résultat
+Bilan
+Flux de trésorerie
+Grand livre
+Encaissements des clients
+Paiements aux fournisseurs
+Virements entre comptes
+Apports et retraits de capital
+Autres mouvements
+Écritures publiées
+Brouillons non comptés :
+Montant DOP
+État financier
+Charges
+Bénéfice de la période
+Perte de la période
+Revenu compté à l’encaissement (décision du propriétaire). Le résultat n’est ni la marge brute ni l’argent disponible. À faire valider par le comptable.
+Total des produits
+Total des charges
+Passif et capitaux
+Équilibre
+Équilibré
+Total de l’actif
+Total du passif
+Résultat non affecté
+Total des capitaux
+Les créances des clients sont à l’actif, pas dans la trésorerie. Plan de départ à faire valider par le comptable.
+Total du passif et des capitaux
+Trésorerie au début
+Variation
+Trésorerie à la fin
+Vérifié : début + variation = fin.
+Ne concorde pas.
+Caisse, banques et portefeuilles seulement. Un bénéfice ne veut pas dire de l’argent disponible ; les créances ne sont pas de la trésorerie.
+Entrées
+Sorties
+Net
+Aucun mouvement de trésorerie sur la période.
+Solde au début
+Débits
+Crédits
+Solde à la fin
+Aucune écriture publiée sur ce compte pendant la période.
+Page précédente
+Page suivante
+Écritures publiées déséquilibrées en DOP
+Brouillons de plus de 30 jours
+Anomalies notées ces 30 derniers jours
+Paiements de clients sans écriture depuis le démarrage
+Le compte Clients ne concorde pas avec le reste dû des factures
+Mois passés pas encore clôturés
+Dépenses approuvées par la personne qui les a soumises
+Colis facturés par le transporteur à un autre montant que le coût calculé
+Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur
+Lignes de relevé de plus de 30 jours non rapprochées
+Lignes de relevé de même date et même montant (doublons possibles)
+Rien à signaler
+Contrôles
+Ce que la comptabilité doit vérifier régulièrement. Rien n’est corrigé tout seul : chaque correction passe par une écriture, une extourne ou un rapprochement, au journal.
+Contrôle
+États financiers
+Rapprochement
+Déséquilibré

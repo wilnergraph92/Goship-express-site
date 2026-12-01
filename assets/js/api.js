@@ -231,7 +231,23 @@
     fiscalMarquerRevu: ['fiscal_marquer_revu', ['p_mois', 'p_comptable', 'p_revu_le', 'p_note']],
     fiscalRouvrirMois: ['fiscal_rouvrir_mois', ['p_mois', 'p_motif']],
     fiscalRapport: ['fiscal_rapport', ['p_format', 'p_mois']],
-    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']]
+    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']],
+    // Rapprochement bancaire, états financiers, contrôles (supabase-compta-rapprochement.sql)
+    banqueImporter: ['banque_importer', ['p_compte', 'p_releve', 'p_cle']],
+    banqueRapprocher: ['banque_rapprocher', ['p_ligne', 'p_lignes_compta', 'p_note']],
+    banqueRapprocherAuto: ['banque_rapprocher_auto', ['p_compte', 'p_devise', 'p_jours']],
+    banqueIgnorer: ['banque_ignorer', ['p_ligne', 'p_motif']],
+    banqueDefaire: ['banque_defaire', ['p_ligne', 'p_motif']],
+    banqueLignes: ['banque_lignes_liste', ['p_filtres', 'p_page']],
+    banqueCandidats: ['banque_candidats', ['p_compte', 'p_devise', 'p_ligne', 'p_limite']],
+    banqueEtat: ['banque_etat', ['p_compte', 'p_devise', 'p_au']],
+    tresorerieRapprochee: ['compta_tresorerie_rapprochee', []],
+    resultat: ['compta_resultat', ['p_du', 'p_au']],
+    bilan: ['compta_bilan', ['p_au']],
+    flux: ['compta_flux_tresorerie', ['p_du', 'p_au']],
+    grandLivre: ['compta_grand_livre', ['p_compte', 'p_du', 'p_au', 'p_page']],
+    controles: ['compta_controles', []],
+    avantCloture: ['compta_avant_cloture', ['p_mois']]
   };
 
   // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base

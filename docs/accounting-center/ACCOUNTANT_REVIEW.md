@@ -21,6 +21,11 @@ aujourd'hui, en local seulement (rien n'est en production).
 | 14 | Coût du transporteur | 169 DOP/lb (HT, DO, aérien), maritime sur devis ; instantané à la facture du client | 2 |
 | 15 | Soldes d'ouverture | Une écriture « ouverture » à saisir au démarrage réel (caisse, banques, capital) | 3 |
 | 16 | Fiscalité (ITBIS, NCF, 606/607…) | Centre fiscal en **préparation pour le comptable** (Phase 6) : voir la liste ci-dessous | 6 |
+| 17 | Rapprochement bancaire | Une ligne de banque = une ou plusieurs lignes comptables de somme exacte ; aucun écart absorbé ; automatique pour le candidat unique (même montant, 3 jours) | 7 |
+| 18 | Compte de résultat | Produits et charges des écritures publiées de la période (revenu à l'encaissement) ; « bénéfice / perte de la période » | 7 |
+| 19 | Bilan | Résultat non affecté montré à part (aucune écriture de clôture d'exercice vers 3200 : à définir) | 7 |
+| 20 | Flux de trésorerie | Méthode directe, classés par la contrepartie de l'écriture (clients avant fournisseurs, puis dépenses, virements, capitaux) ; gains et pertes de change classés avec leur paiement | 7 |
+| 21 | Séparation des tâches | Une personne peut approuver sa propre dépense : signalé par les contrôles, pas interdit | 7 |
 
 ## Centre fiscal (Phase 6) — liste de contrôle du comptable
 

@@ -33,10 +33,13 @@
   // bord, tableau-langue.js, traduit un nœud entier) ; nombres, dates et noms à part
   function ecrire(noeud, morceaux) {
     noeud.textContent = '';
-    (Array.isArray(morceaux) ? morceaux : [morceaux]).forEach(function (m) {
-      if (m === null || m === undefined || m === '') return;
-      noeud.appendChild(m.nodeType ? m : document.createTextNode(String(m)));
-    });
+    (function ajouter(liste) {
+      (Array.isArray(liste) ? liste : [liste]).forEach(function (m) {
+        if (m === null || m === undefined || m === '') return;
+        if (Array.isArray(m)) { ajouter(m); return; }   // des morceaux dans des morceaux : aplatis, jamais « a,b »
+        noeud.appendChild(m.nodeType ? m : document.createTextNode(String(m)));
+      });
+    })(morceaux);
     return noeud;
   }
   function toast(message, erreur) {
@@ -104,7 +107,9 @@
   function bloc(titre, actions, compte) {
     var s = el('section', 'gs-sv__bloc');
     var tete = el('div', 'gs-sv__tete');
-    tete.appendChild(ecrire(el('h2'), compte === undefined ? [titre] : [titre, ' (' + compte + ')']));
+    var morceaux = Array.isArray(titre) ? titre.slice() : [titre];
+    if (compte !== undefined) morceaux.push(' (' + compte + ')');
+    tete.appendChild(ecrire(el('h2'), morceaux));
     var a = el('div', 'gs-sv__actions');
     (actions || []).forEach(function (b) { if (b) a.appendChild(b); });
     if (a.childNodes.length) tete.appendChild(a);
@@ -859,12 +864,18 @@
         if (peut('accounting.close') && m.mois <= aujourdhui()) {
           var clore = m.statut !== 'cloturee';
           g.push(bouton(clore ? 'Clôturer' : 'Rouvrir', function () {
-            demanderMotif([clore ? 'Clôturer' : 'Rouvrir', ' ' + m.mois.slice(5, 7) + '/' + m.mois.slice(0, 4)],
-              clore ? (m.brouillons ? ['Brouillons de ce mois qui ne pourront plus être publiés :', ' ' + m.brouillons]
-                                    : 'Plus aucune écriture ne pourra être datée de ce mois.')
-                    : 'Le mois rouvert reçoit de nouveau des écritures.',
-              clore ? 'Clôturer' : 'Rouvrir',
-              function (v) { return C.changerPeriode(m.mois, clore ? 'cloturee' : 'ouverte', v.motif).then(function () { return clore ? 'Mois clôturé.' : 'Mois rouvert.'; }); });
+            var envoyer = function (v) {
+              return C.changerPeriode(m.mois, clore ? 'cloturee' : 'ouverte', v.motif).then(function () { return clore ? 'Mois clôturé.' : 'Mois rouvert.'; });
+            };
+            var titre = [clore ? 'Clôturer' : 'Rouvrir', ' ' + m.mois.slice(5, 7) + '/' + m.mois.slice(0, 4)];
+            if (!clore) { demanderMotif(titre, 'Le mois rouvert reçoit de nouveau des écritures.', 'Rouvrir', envoyer); return; }
+            // Avant de clôturer : ce qui reste à faire dans ce mois (la base le compte ; la personne décide)
+            C.avantCloture(m.mois).then(function (ac) {
+              demanderMotif(titre, ['Plus aucune écriture ne pourra être datée de ce mois.', ' ',
+                                    'Brouillons :', ' ' + ac.brouillons + ' · ', 'Lignes de banque non rapprochées :', ' ' + ac.banque_non_rapprochees + ' · ',
+                                    'Dépenses en attente :', ' ' + ac.depenses_soumises + ' · ', 'Anomalies :', ' ' + ac.anomalies + ' · ',
+                                    'Écritures déséquilibrées :', ' ' + ac.desequilibrees], 'Clôturer', envoyer);
+            }).catch(function (err) { toast(messageErreur(err), true); });
           }));
         }
         return [m.mois.slice(5, 7) + '/' + m.mois.slice(0, 4), badge(m.statut, STATUTS_PERIODE), String(m.brouillons), String(m.publiees),
@@ -1226,6 +1237,411 @@
       bNon.appendChild(aide(['612, 613 : ', 'contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.']));
       noeuds.push(bNon);
       return noeuds;
+    });
+  };
+
+  /* ---- Rapprochement bancaire (Phase 7) --------------------------------------------- */
+  // La page lit le fichier CSV de la banque et envoie ses lignes ; la base les vérifie, écarte
+  // les doublons, et seule décide d'un rapprochement (somme exacte, sinon refus). Rien ici ne
+  // modifie une écriture ni une ligne du relevé.
+  var STATUTS_BANQUE = { non_rapprochee: 'Non rapprochée', rapprochee: 'Rapprochée', ignoree: 'Écartée' };
+  COULEURS.non_rapprochee = 'gs-badge--facture-partielle';
+  COULEURS.rapprochee = 'gs-badge--facture-payee';
+  COULEURS.ignoree = 'gs-badge--facture-annulee';
+  COULEURS.ok = 'gs-badge--facture-payee';
+  COULEURS.alerte = 'gs-badge--incident';
+
+  function sansAccents(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+  // « 1.234,56 », « 1,234.56 », « (12,50) », « -12.5 USD » → nombre ; null si illisible
+  function lireMontantBanque(t) {
+    var s = String(t || '').trim();
+    if (!s) return null;
+    var negatif = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s);
+    s = s.replace(/[^\d.,]/g, '');
+    if (!s) return null;
+    var p = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+    if (p >= 0 && s.length - p - 1 <= 2) s = s.slice(0, p).replace(/[.,]/g, '') + '.' + s.slice(p + 1);
+    else s = s.replace(/[.,]/g, '');
+    var n = Number(s);
+    return isFinite(n) ? (negatif ? -n : n) : null;
+  }
+  // « 30/11/2026 », « 2026-11-30 », « 30-11-2026 » → « 2026-11-30 » ; null si illisible
+  function lireDateBanque(t) {
+    var s = String(t || '').trim(), m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return m[1] + '-' + m[2] + '-' + m[3];
+    if ((m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/.exec(s))) {
+      return m[3] + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1];
+    }
+    return null;
+  }
+  function decouperCsv(ligne, sep) {
+    var cases = [], cur = '', guillemets = false;
+    for (var i = 0; i < ligne.length; i++) {
+      var c = ligne[i];
+      if (c === '"') { if (guillemets && ligne[i + 1] === '"') { cur += '"'; i++; } else guillemets = !guillemets; }
+      else if (c === sep && !guillemets) { cases.push(cur); cur = ''; }
+      else cur += c;
+    }
+    cases.push(cur);
+    return cases;
+  }
+  // Un relevé CSV : une ligne d'en-tête (date, libellé, référence, montant — ou débit et crédit)
+  function lireReleveCsv(texte) {
+    var lignes = String(texte || '').replace(/^﻿/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (lignes.length < 2) return { erreur: 'Le fichier doit avoir une ligne d’en-tête et au moins une opération.' };
+    var sep = [';', '\t', ','].sort(function (a, b) { return lignes[0].split(b).length - lignes[0].split(a).length; })[0];
+    var tete = decouperCsv(lignes[0], sep).map(sansAccents);
+    function col(noms) {
+      for (var i = 0; i < tete.length; i++) for (var j = 0; j < noms.length; j++) if (tete[i].indexOf(noms[j]) === 0) return i;
+      return -1;
+    }
+    var cDate = col(['date', 'fecha']), cLib = col(['libelle', 'description', 'descripcion', 'concepto', 'detalle']);
+    var cRef = col(['reference', 'referencia', 'ref', 'numero', 'no.']), cMt = col(['montant', 'monto', 'amount', 'importe', 'valor']);
+    var cDeb = col(['debit', 'debito', 'retiro', 'sortie']), cCre = col(['credit', 'credito', 'deposito', 'entree']);
+    if (cDate < 0 || (cMt < 0 && cDeb < 0 && cCre < 0)) {
+      return { erreur: 'Colonnes introuvables : il faut au moins « date » et « montant » (ou « débit » et « crédit »).' };
+    }
+    var sortie = [], mauvaises = [];
+    lignes.slice(1).forEach(function (l, i) {
+      var c = decouperCsv(l, sep);
+      var d = lireDateBanque(c[cDate]);
+      var m = cMt >= 0 ? lireMontantBanque(c[cMt])
+            : (lireMontantBanque(c[cCre]) || 0) - Math.abs(lireMontantBanque(c[cDeb]) || 0);
+      if (!d || m === null || m === 0) { mauvaises.push(i + 2); return; }
+      sortie.push({ date: d, libelle: cLib >= 0 ? (c[cLib] || '').trim() : '', reference: cRef >= 0 ? (c[cRef] || '').trim() : '',
+                    montant: m.toFixed(2) });
+    });
+    if (mauvaises.length) return { erreur: 'Lignes illisibles (date ou montant) : ' + mauvaises.slice(0, 8).join(', ') + (mauvaises.length > 8 ? '…' : '') };
+    return { lignes: sortie };
+  }
+
+  var fichierReleve = el('input');
+  fichierReleve.type = 'file';
+  fichierReleve.accept = '.csv,text/csv,text/plain';
+  fichierReleve.hidden = true;
+  fichierReleve.setAttribute('data-cpt-fichier-releve', '');
+  vue.appendChild(fichierReleve);
+  fichierReleve.addEventListener('change', function () {
+    var f = fichierReleve.files && fichierReleve.files[0];
+    if (!f) return;
+    var lecteur = new FileReader();
+    lecteur.onload = function () {
+      fichierReleve.value = '';
+      var lu = lireReleveCsv(lecteur.result);
+      if (lu.erreur) { toast(lu.erreur, true); return; }
+      var dates = lu.lignes.map(function (x) { return x.date; }).sort();
+      var r = etat.rap || {};
+      lirePlan().then(function () {
+        formulaire({
+          titre: 'Importer un relevé',
+          sousTitre: [f.name],
+          aide: [String(lu.lignes.length), ' ', 'opérations', ' · ', jour(dates[0]), ' → ', jour(dates[dates.length - 1]), ' · ',
+                 'Une ligne déjà importée est reconnue et écartée.'],
+          bouton: 'Importer',
+          champs: [{ nom: 'compte', libelle: 'Compte de trésorerie', type: 'select', requis: true, valeur: r.compte,
+                     options: comptesDe(function (c) { return c.classe === 'actif' && /^11/.test(c.code); }) },
+                   { nom: 'devise', libelle: 'Devise du relevé', type: 'select', requis: true, valeur: r.devise,
+                     options: [['DOP', 'DOP'], ['USD', 'USD'], ['HTG', 'HTG']] },
+                   { nom: 'solde_cloture', libelle: 'Solde de fin du relevé', type: 'montant',
+                     aide: 'Tel que la banque le donne : il sert à mesurer l’écart.' }],
+          envoyer: function (v) {
+            return C.banqueImporter(v.compte, { devise: v.devise, fichier: f.name, solde_cloture: v.solde_cloture || null, au: dates[dates.length - 1],
+                                                lignes: lu.lignes }, nouvelleCle())
+              .then(function (x) {
+                etat.rap = { compte: v.compte, devise: v.devise };
+                etat.dernierImport = x;
+                return 'Relevé importé.';
+              });
+          }
+        });
+      });
+    };
+    lecteur.readAsText(f);
+  });
+
+  function formulaireRapprocher(b) {
+    var r = etat.rap;
+    C.banqueCandidats(r.compte, r.devise, b.id, 30).then(function (cands) {
+      cands = cands || [];
+      var memes = cands.filter(function (c) { return c.meme_montant; });
+      var champs = cands.map(function (c) {
+        return { nom: 'l' + c.id, type: 'case', valeur: memes.length === 1 && memes[0].id === c.id,
+                 libelle: jour(c.date) + ' · n° ' + (c.numero || '—') + ' · ' + c.libelle + ' · ' + montant(c.montant, r.devise) };
+      });
+      champs.push({ nom: 'note', libelle: 'Note', type: 'texte-long' });
+      formulaire({
+        titre: 'Rapprocher une ligne du relevé',
+        sousTitre: [jour(b.date), ' · ', b.libelle || '', ' · ', montant(b.montant, b.devise)],
+        aide: cands.length ? 'Cochez les lignes comptables qui font ensemble exactement ce montant. Un écart est refusé : corrigez-le d’abord par une écriture (frais bancaires…).'
+                           : 'Aucune ligne comptable libre sur ce compte : passez d’abord l’écriture qui manque (frais bancaires…).',
+        bouton: 'Rapprocher', champs: champs,
+        envoyer: function (v) {
+          var ids = cands.filter(function (c) { return v['l' + c.id]; }).map(function (c) { return c.id; });
+          if (!ids.length) return Promise.reject({ metier: true, detail: 'Choisissez au moins une ligne comptable.' });
+          return C.banqueRapprocher(b.id, ids, v.note || '').then(function () { return 'Ligne rapprochée.'; });
+        }
+      });
+    }).catch(function (err) { toast(messageErreur(err), true); });
+  }
+
+  ONGLETS.rapprochement = function () {
+    return C.tresorerieRapprochee().then(function (t) {
+      var comptes = (t && t.comptes) || [];
+      if (!etat.rap || !comptes.some(function (c) { return c.code === etat.rap.compte && c.devise === etat.rap.devise; })) {
+        var avecReleve = comptes.filter(function (c) { return c.etat && (c.etat.releve || c.etat.banque_non_rapprochees.nombre); })[0];
+        var premier = avecReleve || comptes.filter(function (c) { return c.code !== '1100'; })[0] || comptes[0];
+        etat.rap = etat.rap || (premier ? { compte: premier.code, devise: premier.devise } : { compte: '1110', devise: 'DOP' });
+      }
+      var r = etat.rap;
+      return Promise.all([C.banqueEtat(r.compte, r.devise, aujourdhui()),
+                          C.banqueLignes({ compte: r.compte, devise: r.devise, statut: etat.statutBanque || '' }, 1),
+                          C.banqueCandidats(r.compte, r.devise, null, 100)]).then(function (x) {
+        var e = x[0], lb = x[1], libres = x[2] || [];
+        var gerer = peut('bank.reconcile');
+        var noeuds = [];
+        var barre = el('div', 'gs-apercu__barre');
+        var lc = el('label', 'gs-apercu__choix');
+        lc.appendChild(el('span', null, 'Compte'));
+        var sc = el('select', 'gs-admin-filtre');
+        sc.setAttribute('data-cpt-rap-compte', '');
+        comptes.forEach(function (c) {
+          var o = el('option', null, c.code + ' · ' + c.nom + ' · ' + c.devise);
+          o.value = c.code + '|' + c.devise;
+          sc.appendChild(o);
+        });
+        sc.value = r.compte + '|' + r.devise;
+        sc.addEventListener('change', function () {
+          var p = sc.value.split('|');
+          etat.rap = { compte: p[0], devise: p[1] };
+          afficher();
+        });
+        lc.appendChild(sc);
+        barre.appendChild(lc);
+        if (gerer) {
+          barre.appendChild(bouton('Importer un relevé (CSV)', function () { fichierReleve.click(); }, true));
+          barre.appendChild(bouton('Rapprocher automatiquement', function (b) {
+            b.disabled = true;
+            C.banqueRapprocherAuto(r.compte, r.devise, 3).then(function (a) {
+              toast(a.rapprochees ? 'Rapprochement automatique terminé.' : 'Rien d’évident à rapprocher automatiquement.');
+              afficher();
+            }).catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+          }));
+        }
+        noeuds.push(barre);
+
+        var be = bloc('État du rapprochement');
+        var ecart = e.ecart;
+        be.appendChild(chiffres([
+          { titre: 'Solde comptable', valeur: montant(e.solde_comptable, e.devise), detail: 'Écritures publiées.' },
+          { titre: 'Solde du relevé', valeur: e.releve ? montant(e.releve.solde_cloture, e.devise) : '—',
+            detail: e.releve ? ['Au', ' ' + jour(e.releve.au)] : 'Aucun relevé avec son solde de fin.' },
+          { titre: 'En comptabilité, pas encore à la banque', valeur: montant(e.compta_non_rapprochees.montant, e.devise),
+            detail: [String(e.compta_non_rapprochees.nombre), ' ', 'lignes'] },
+          { titre: 'À la banque, pas encore en comptabilité', valeur: montant(e.banque_non_rapprochees.montant, e.devise),
+            detail: [String(e.banque_non_rapprochees.nombre), ' ', 'lignes'], alerte: e.banque_non_rapprochees.nombre > 0 },
+          { titre: 'Écart inexpliqué', valeur: ecart === null || ecart === undefined ? '—' : montant(ecart, e.devise),
+            detail: ecart === null || ecart === undefined ? 'À mesurer avec le solde du relevé du jour.' : (e.rapproche ? 'Rapproché.' : 'À rapprocher.'),
+            alerte: !!ecart }]));
+        be.appendChild(aide('Solde du relevé = solde comptable − ce qui n’est pas encore à la banque + ce que la banque a passé et que la comptabilité n’a pas encore. Ce qui reste est l’écart : il se corrige par une écriture, jamais tout seul.'));
+        if (etat.dernierImport) {
+          be.appendChild(aide(['Dernier import :', ' ' + etat.dernierImport.importees + ' ', 'lignes', ' · ', 'doublons écartés :',
+                               ' ' + etat.dernierImport.doublons]));
+        }
+        noeuds.push(be);
+
+        var sel = el('select', 'gs-admin-filtre');
+        sel.setAttribute('aria-label', 'Statut');
+        [['', 'Toutes'], ['non_rapprochee', 'Non rapprochées'], ['rapprochee', 'Rapprochées'], ['ignoree', 'Écartées']].forEach(function (o) {
+          var op = el('option', null, o[1]); op.value = o[0]; sel.appendChild(op);
+        });
+        sel.value = etat.statutBanque || '';
+        sel.addEventListener('change', function () { etat.statutBanque = sel.value; afficher(); });
+        var bl = bloc('Lignes du relevé', [sel], lb.total);
+        bl.appendChild(lb.lignes.length ? tableau(['Date', 'Libellé', 'Référence', 'Montant', 'Statut', 'Rapprochée avec', ''],
+          lb.lignes.map(function (b) {
+            var g = [];
+            if (gerer && b.statut === 'non_rapprochee') {
+              g.push(bouton('Rapprocher', function () { formulaireRapprocher(b); }, true));
+              g.push(bouton('Écarter', function () {
+                demanderMotif('Écarter la ligne du relevé', 'Une opération qui ne concerne pas la comptabilité de Goship. Elle reste au relevé et au journal.',
+                  'Écarter', function (v) { return C.banqueIgnorer(b.id, v.motif).then(function () { return 'Ligne écartée.'; }); });
+              }));
+            }
+            if (gerer && b.statut !== 'non_rapprochee') {
+              g.push(bouton('Défaire', function () {
+                demanderMotif('Défaire', 'Le lien est annulé (il reste au journal) ; la ligne redevient à rapprocher.', 'Défaire',
+                  function (v) { return C.banqueDefaire(b.id, v.motif).then(function () { return 'Rapprochement défait.'; }); });
+              }));
+            }
+            var statut = el('span');
+            statut.appendChild(badge(b.statut, STATUTS_BANQUE));
+            if (b.doublon_possible) { statut.appendChild(document.createTextNode(' ')); statut.appendChild(badge('alerte', { alerte: 'Doublon possible' })); }
+            var lien = b.rapprochement ? (b.rapprochement.lignes || []).map(function (l) { return 'n° ' + l.numero; }).join(', ')
+                     : (b.statut === 'ignoree' ? b.motif : (b.candidats ? b.candidats + ' ' : ''));
+            return [jour(b.date), b.libelle || '', b.reference || '', montant(b.montant, b.devise), statut,
+                    b.statut === 'non_rapprochee' && b.candidats ? [String(b.candidats), ' ', 'suggestions'] : lien, actionsLigne(g)];
+          })) : vide('Aucune ligne de relevé : importez un relevé de la banque (CSV).'));
+        noeuds.push(bl);
+
+        var bc = bloc('En comptabilité, pas encore à la banque', null, libres.length);
+        bc.appendChild(libres.length ? tableau(['Date', 'N°', 'Libellé', 'Montant'], libres.map(function (l) {
+          return [jour(l.date), String(l.numero || '—'), l.libelle, montant(l.montant, r.devise)];
+        })) : vide('Tout ce qui est en comptabilité sur ce compte est rapproché.'));
+        noeuds.push(bc);
+        return noeuds;
+      });
+    });
+  };
+
+  /* ---- États financiers (Phase 7) ---------------------------------------------------- */
+  var ETATS = { resultat: 'Compte de résultat', bilan: 'Bilan', flux: 'Flux de trésorerie', grand_livre: 'Grand livre' };
+  var CATEGORIES_FLUX = { clients: 'Encaissements des clients', fournisseurs: 'Paiements aux fournisseurs', depenses: 'Dépenses',
+                          virements_internes: 'Virements entre comptes', capitaux: 'Apports et retraits de capital', autres: 'Autres mouvements' };
+  function mentionEtat(x, periode) {
+    var p = el('p', 'gs-cpt__mention');
+    p.setAttribute('data-cpt-mention', 'etat');
+    return ecrire(p, ['Écritures publiées', ' · DOP · '].concat(periode, [
+                      x.brouillons_en_attente ? ' · ' : '', x.brouillons_en_attente ? 'Brouillons non comptés :' : '',
+                      x.brouillons_en_attente ? ' ' + x.brouillons_en_attente : '']));
+  }
+  function tableauComptes(titre, lignes, total, libelleTotal) {
+    var b = el('div');
+    b.appendChild(el('h3', 'gs-cpt__sous-titre', titre));
+    b.appendChild(lignes.length ? tableau(['Compte', 'Intitulé', 'Montant DOP'], lignes.map(function (l) {
+      return [l.code, l.nom, montant(l.montant)];
+    }), null, ['', libelleTotal || 'Total', montant(total)]) : vide('Aucun mouvement.'));
+    return b;
+  }
+
+  ONGLETS.etats = function () {
+    var quoi = etat.etatFinancier || 'resultat';
+    var promesse = quoi === 'resultat' ? C.resultat(etat.du, etat.au)
+                 : quoi === 'bilan' ? C.bilan(etat.au)
+                 : quoi === 'flux' ? C.flux(etat.du, etat.au)
+                 : lirePlan().then(function () { return C.grandLivre(etat.compteGL || '1110', etat.du, etat.au, etat.pageGL || 1); });
+    return promesse.then(function (x) {
+      var choix = el('select', 'gs-admin-filtre');
+      choix.setAttribute('data-cpt-etat', '');
+      choix.setAttribute('aria-label', 'État financier');
+      Object.keys(ETATS).forEach(function (k) { var o = el('option', null, ETATS[k]); o.value = k; choix.appendChild(o); });
+      choix.value = quoi;
+      choix.addEventListener('change', function () { etat.etatFinancier = choix.value; etat.pageGL = 1; afficher(); });
+      var plus = [choix];
+      if (quoi === 'grand_livre') {
+        var sc = el('select', 'gs-admin-filtre');
+        sc.setAttribute('aria-label', 'Compte');
+        comptesDe(function () { return true; }).forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; sc.appendChild(op); });
+        sc.value = x.compte;
+        sc.addEventListener('change', function () { etat.compteGL = sc.value; etat.pageGL = 1; afficher(); });
+        plus.push(sc);
+      }
+      var noeuds = [barrePeriode(etat.du, etat.au, function (du, au) { etat.du = du; etat.au = au; etat.pageGL = 1; afficher(); }, plus)];
+      var periode = quoi === 'bilan' ? ['Au', ' ' + jour(x.au)] : [jour(x.du), ' → ', jour(x.au)];
+      var b, csv;
+      if (quoi === 'resultat') {
+        b = bloc(ETATS.resultat);
+        b.appendChild(mentionEtat(x, periode));
+        b.appendChild(chiffres([
+          { titre: 'Produits', valeur: montant(x.total_produits, 'DOP') },
+          { titre: 'Charges', valeur: montant(x.total_charges, 'DOP') },
+          { titre: x.resultat >= 0 ? 'Bénéfice de la période' : 'Perte de la période', valeur: montant(x.resultat, 'DOP'), alerte: x.resultat < 0 }]));
+        b.appendChild(aide('Revenu compté à l’encaissement (décision du propriétaire). Le résultat n’est ni la marge brute ni l’argent disponible. À faire valider par le comptable.'));
+        b.appendChild(tableauComptes('Produits', x.produits, x.total_produits, 'Total des produits'));
+        b.appendChild(tableauComptes('Charges', x.charges, x.total_charges, 'Total des charges'));
+        csv = [['Produits']].concat(x.produits.map(function (l) { return [l.code, l.nom, l.montant]; }))
+          .concat([['', 'Total des produits', x.total_produits], ['Charges']])
+          .concat(x.charges.map(function (l) { return [l.code, l.nom, l.montant]; }))
+          .concat([['', 'Total des charges', x.total_charges], ['', 'Résultat', x.resultat]]);
+      } else if (quoi === 'bilan') {
+        b = bloc(ETATS.bilan);
+        b.appendChild(mentionEtat(x, periode));
+        b.appendChild(chiffres([
+          { titre: 'Actif', valeur: montant(x.total_actif, 'DOP') },
+          { titre: 'Passif et capitaux', valeur: montant(x.total_passif_capitaux, 'DOP') },
+          { titre: 'Équilibre', valeur: x.equilibre ? 'Équilibré' : 'Déséquilibré', alerte: !x.equilibre }]));
+        b.appendChild(tableauComptes('Actif', x.actif, x.total_actif, 'Total de l’actif'));
+        b.appendChild(tableauComptes('Passif', x.passif, x.total_passif, 'Total du passif'));
+        b.appendChild(tableauComptes('Capitaux', x.capitaux.concat([{ code: '', nom: 'Résultat non affecté', montant: x.resultat_non_affecte }]),
+                                     x.total_capitaux + x.resultat_non_affecte, 'Total des capitaux'));
+        b.appendChild(aide('Les créances des clients sont à l’actif, pas dans la trésorerie. Plan de départ à faire valider par le comptable.'));
+        csv = [['Actif']].concat(x.actif.map(function (l) { return [l.code, l.nom, l.montant]; }))
+          .concat([['', 'Total de l’actif', x.total_actif], ['Passif']]).concat(x.passif.map(function (l) { return [l.code, l.nom, l.montant]; }))
+          .concat([['Capitaux']]).concat(x.capitaux.map(function (l) { return [l.code, l.nom, l.montant]; }))
+          .concat([['', 'Résultat non affecté', x.resultat_non_affecte], ['', 'Total du passif et des capitaux', x.total_passif_capitaux]]);
+      } else if (quoi === 'flux') {
+        b = bloc(ETATS.flux);
+        b.appendChild(mentionEtat(x, periode));
+        b.appendChild(chiffres([
+          { titre: 'Trésorerie au début', valeur: montant(x.ouverture, 'DOP') },
+          { titre: 'Variation', valeur: montant(x.variation, 'DOP') },
+          { titre: 'Trésorerie à la fin', valeur: montant(x.cloture, 'DOP'), detail: x.verifie ? 'Vérifié : début + variation = fin.' : 'Ne concorde pas.',
+            alerte: !x.verifie }]));
+        b.appendChild(aide('Caisse, banques et portefeuilles seulement. Un bénéfice ne veut pas dire de l’argent disponible ; les créances ne sont pas de la trésorerie.'));
+        b.appendChild(x.categories.length ? tableau(['Catégorie', 'Entrées', 'Sorties', 'Net'], x.categories.map(function (c) {
+          return [CATEGORIES_FLUX[c.categorie] || c.categorie, montant(c.entrees), montant(c.sorties), montant(c.net)];
+        }), null, ['Total', '', '', montant(x.variation)]) : vide('Aucun mouvement de trésorerie sur la période.'));
+        csv = [['Trésorerie au début', x.ouverture]].concat(x.categories.map(function (c) {
+          return [CATEGORIES_FLUX[c.categorie] || c.categorie, c.entrees, c.sorties, c.net];
+        })).concat([['Variation', x.variation], ['Trésorerie à la fin', x.cloture]]);
+      } else {
+        b = bloc([ETATS.grand_livre, ' · ' + x.compte + ' · ' + x.nom]);
+        b.appendChild(mentionEtat(x, periode));
+        b.appendChild(chiffres([
+          { titre: 'Solde au début', valeur: montant(x.solde_ouverture, 'DOP') },
+          { titre: 'Débits', valeur: montant(x.total_debit, 'DOP') },
+          { titre: 'Crédits', valeur: montant(x.total_credit, 'DOP') },
+          { titre: 'Solde à la fin', valeur: montant(x.solde_cloture, 'DOP') }]));
+        b.appendChild(x.lignes.length ? tableau(['Date', 'N°', 'Libellé', 'Devise', 'Débit', 'Crédit', 'Débit DOP', 'Crédit DOP', 'Solde DOP'],
+          x.lignes.map(function (l) {
+            return [jour(l.date), String(l.numero), l.libelle, l.devise, Number(l.debit) ? montant(l.debit, l.devise) : '',
+                    Number(l.credit) ? montant(l.credit, l.devise) : '', Number(l.debit_dop) ? montant(l.debit_dop) : '',
+                    Number(l.credit_dop) ? montant(l.credit_dop) : '', montant(l.solde)];
+          })) : vide('Aucune écriture publiée sur ce compte pendant la période.'));
+        if (x.pages > 1) {
+          b.appendChild(actionsLigne([
+            x.page > 1 ? bouton('Page précédente', function () { etat.pageGL = x.page - 1; afficher(); }) : null,
+            el('span', 'gs-cpt__reference', x.page + ' / ' + x.pages),
+            x.page < x.pages ? bouton('Page suivante', function () { etat.pageGL = x.page + 1; afficher(); }) : null]));
+        }
+        csv = [['Solde au début', x.solde_ouverture]].concat(x.lignes.map(function (l) {
+          return [l.date, l.numero, l.libelle, l.devise, l.debit, l.credit, l.debit_dop, l.credit_dop, l.solde];
+        })).concat([['Solde à la fin', x.solde_cloture]]);
+      }
+      var tete = $('.gs-sv__tete', b);
+      var exp = bouton('CSV / Excel', function () {
+        telechargerCsv(quoi + '-' + (x.du || x.au) + (x.du ? '-' + x.au : ''), [ETATS[quoi], 'DOP', 'Écritures publiées'], csv);
+      });
+      var actions = $('.gs-sv__actions', tete);
+      if (!actions) { actions = el('div', 'gs-sv__actions'); tete.appendChild(actions); }
+      actions.appendChild(exp);
+      noeuds.push(b);
+      return noeuds;
+    });
+  };
+
+  /* ---- Contrôles (Phase 7) ----------------------------------------------------------- */
+  var CONTROLES = {
+    ECRITURES_DESEQUILIBREES: 'Écritures publiées déséquilibrées en DOP',
+    BROUILLONS_ANCIENS: 'Brouillons de plus de 30 jours',
+    ANOMALIES: 'Anomalies notées ces 30 derniers jours',
+    PAIEMENTS_SANS_ECRITURE: 'Paiements de clients sans écriture depuis le démarrage',
+    CREANCES_CONCORDANCE: 'Le compte Clients ne concorde pas avec le reste dû des factures',
+    MOIS_NON_CLOTURES: 'Mois passés pas encore clôturés',
+    DEPENSES_AUTO_APPROUVEES: 'Dépenses approuvées par la personne qui les a soumises',
+    TRANSPORTEUR_ECARTS: 'Colis facturés par le transporteur à un autre montant que le coût calculé',
+    TRANSPORTEUR_NON_FACTURE: 'Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur',
+    BANQUE_NON_RAPPROCHEES: 'Lignes de relevé de plus de 30 jours non rapprochées',
+    BANQUE_DOUBLONS_POSSIBLES: 'Lignes de relevé de même date et même montant (doublons possibles)'
+  };
+  var STATUTS_CONTROLE = { ok: 'Rien à signaler', alerte: 'À corriger', info: 'À vérifier' };
+  ONGLETS.controles = function () {
+    return C.controles().then(function (x) {
+      var b = bloc('Contrôles', null, (x.controles || []).length);
+      b.appendChild(aide('Ce que la comptabilité doit vérifier régulièrement. Rien n’est corrigé tout seul : chaque correction passe par une écriture, une extourne ou un rapprochement, au journal.'));
+      b.appendChild(tableau(['Contrôle', 'Nombre', 'Statut'], (x.controles || []).map(function (c) {
+        return [CONTROLES[c.code] || c.code, String(c.nombre), badge(c.statut, STATUTS_CONTROLE)];
+      })));
+      return [b];
     });
   };
 

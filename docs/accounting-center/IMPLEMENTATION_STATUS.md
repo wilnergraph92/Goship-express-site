@@ -13,7 +13,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 4 — Multi-devise complet (devise reçue, change réalisé, marge brute) | **faite, éprouvée en local** (`essai-compta-devises.py`, 39/39) | 01/12/2026 |
 | 5 — Interface du tableau de bord | **faite, éprouvée en local** (`essai-compta-navigateur.mjs`, 32/32) | 01/12/2026 |
 | 6 — Centre fiscal (préparation pour le comptable) | **faite, éprouvée en local** (`essai-compta-fiscal.py`, 55/55 ; navigateur 45/45) | 01/12/2026 |
-| 7 — Rapprochement, clôture, contrôles | à faire | |
+| 7 — Rapprochement, états financiers, contrôles, clôture | **faite, éprouvée en local** (`essai-compta-rapprochement.py`, 43/43 ; navigateur 60/60 ; sauvegarde et restauration avec comptabilité) | 01/12/2026 |
 | 8 — Recette complète | à faire | |
 
 ## Phase 1 — ce qui a été fait (01/12/2026)
@@ -230,4 +230,39 @@ traductions ; bancs `essai-compta-fiscal.py` et section 6b de `essai-compta-navi
   avec un motif. La mention dit toujours « non transmise à la DGII ».
 - Permissions `tax.view` / `tax.manage` : administrateur seulement. Aucune écriture comptable, aucun appel extérieur.
 
-**Prochaine étape** : Phase 7 (rapprochement bancaire, clôture, contrôles), puis 8 (recette).
+## Phase 7 — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-rapprochement.sql` (46e de la chaîne) ; rubriques « Rapprochement », « États
+financiers » et « Contrôles » de l'onglet Comptabilité, et la liste « avant clôture » dans « Périodes » (`compta.js`) ;
+`API.admin.compta.*` (les deux côtés : la démo refuse) ; textes et traductions ; bancs `essai-compta-rapprochement.py`,
+section 6c de `essai-compta-navigateur.mjs`, et `essai-production.py` (section F : la sauvegarde contient de la
+comptabilité) ; témoins de production (`controle-securite.sql` 46, `sonder.sh`, `docs/production/database.md`) ; job CI ;
+`outils/README-backup.md` (la comptabilité dans la sauvegarde).
+
+**Rapprochement bancaire** (`bank.reconcile` pour agir, `accounting.view` pour lire)
+- Relevé CSV lu par la page (date, libellé, référence, montant — ou débit et crédit ; séparateur `;` `,` ou tabulation ;
+  dates `jj/mm/aaaa` ou `aaaa-mm-jj`), vérifié par la base : une ligne illisible et rien n'entre. Une ligne de relevé
+  **ne se modifie ni ne s'efface** ; un même relevé importé deux fois n'ajoute rien (empreinte) ; deux lignes identiques
+  d'un même fichier restent deux.
+- Rapprocher = lier une ligne de banque à des lignes comptables **publiées** du même compte et de la même devise, dont
+  la somme est **exactement** le montant : un écart est refusé, jamais absorbé ; il se corrige par une écriture ordinaire.
+  Une ligne comptable n'est rapprochée qu'une fois. Automatique : seulement le candidat unique de même montant, à 3 jours
+  près, dans les deux sens. Défaire et écarter demandent un motif ; rien ne s'efface ; tout est au journal.
+- Le rapprochement **ne touche aucune écriture ni aucune ligne du relevé** (vérifié par empreintes).
+- État du compte : solde comptable, solde du relevé, ce qui est en comptabilité et pas encore à la banque, ce qui est à
+  la banque et pas encore en comptabilité, **écart inexpliqué**. Trésorerie rapprochée compte par compte.
+
+**États financiers** (écritures publiées, DOP ; brouillons comptés à part, jamais additionnés ; export CSV)
+- Compte de résultat (produits, charges, bénéfice ou perte de la période) ; bilan (actif, passif, capitaux, résultat
+  non affecté ; équilibre vérifié) ; flux de trésorerie (méthode directe, classés par la contrepartie : clients,
+  fournisseurs, dépenses, virements, capitaux ; ouverture + variation = clôture vérifié) ; grand livre d'un compte (solde
+  courant calculé par la base, 100 lignes par page).
+
+**Contrôles et clôture**
+- `compta_controles()` : écritures déséquilibrées, brouillons anciens, anomalies, paiements sans écriture, concordance
+  des créances, mois non clôturés, dépenses approuvées par la personne qui les a soumises, écarts et retards du
+  transporteur, lignes de banque anciennes, doublons possibles. Rien n'est corrigé tout seul.
+- `compta_avant_cloture(mois)` : la fenêtre « Clôturer » dit ce qui reste (brouillons, banque, dépenses, anomalies,
+  écritures déséquilibrées). Mois clôturé : aucune écriture (inchangé) ; le rapprochement reste possible (il n'écrit rien).
+
+**Prochaine étape** : Phase 8 (recette complète et rapport de préparation).

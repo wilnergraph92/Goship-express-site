@@ -7,6 +7,15 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 7 : rapprochement bancaire, états financiers, contrôles (01/12/2026)
+
+L'administrateur importe le relevé de la banque (fichier CSV) et le rapproche des écritures : suggestions, rapprochement
+automatique de l'évidence, écart toujours visible jusqu'à l'écriture qui l'explique, rien n'est modifié ni effacé. Le
+gérant et l'administrateur lisent le compte de résultat, le bilan, les flux de trésorerie et le grand livre, une liste
+de contrôles, et ce qui reste à faire avant de clôturer un mois. La sauvegarde quotidienne contient la comptabilité, et
+sa restauration est éprouvée. Migration `outils/supabase-compta-rapprochement.sql` (46e, **non exécutée en
+production**). Bancs : `essai-compta-rapprochement.py`, `essai-compta-navigateur.mjs`, `essai-production.py`.
+
 ## Non publié — centre comptable, Phase 6 : centre fiscal, préparation pour le comptable (01/12/2026)
 
 Une rubrique « Fiscalité » dans l'onglet Comptabilité (administrateur seulement) : règles fiscales datées, saisies avec

@@ -152,3 +152,21 @@ Relancés après la Phase 6 : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-co
 conteneur ; la chaîne complète avec la migration 45, le contrôle de sécurité, la sauvegarde et la restauration passent).
 Démo (Node) : `demo` 80, `permissions` 38, `compta-tarifs` 16, `tableau` 54, `finances` 76. Traductions du tableau de
 bord : complètes dans les trois langues.
+
+## 01/12/2026 — Phase 7 (rapprochement bancaire, états financiers, contrôles, clôture)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-rapprochement.py` (installation sans changer une donnée ; droits : rapprocher administrateur seul, lire gérant compris, ni employé ni client ni visiteur, tables fermées ; import : refus sans rien importer, doublons écartés, lignes identiques gardées, relevé immuable même en SQL ; rapprocher : suggestions, écart refusé, lien exact, automatique pour l'évidence, rien deux fois, autre compte ou devise refusés, **aucune écriture ni ligne du relevé touchée** (empreintes), défaire et écarter motivés, journal ; écart du relevé visible puis expliqué par l'écriture des commissions ; trésorerie rapprochée ; résultat = somme directe, brouillon compté à part, bilan équilibré, flux ouverture + variation = clôture = trésorerie, grand livre ; contrôles ; avant clôture ; mois clôturé fermé aux écritures mais pas au rapprochement ; écriture publiée immuable, extourne journalisée ; accès croisés) | local | **43 / 43** |
+| `essai-compta-navigateur.mjs` (section 6c : CSV de banque lu et importé, suggestion cochée d'office, écart 0, réimport = doublons, écarter puis défaire ; résultat, bilan équilibré, flux vérifié, grand livre ; 11 contrôles ; la fenêtre « Clôturer » dit ce qui reste) | local | **60 / 60** |
+| `essai-production.py` (section F : la base sauvegardée contient des écritures publiées, un relevé et un rapprochement ; restaurée : mêmes écritures, mêmes totaux, équilibrée, toujours verrouillée) | local | **82 / 83** — seul raté : « rclone installé », absent du conteneur |
+
+Défauts trouvés et corrigés pendant la phase : une lecture créait une table temporaire (interdit dans une fonction de
+lecture) ; le relevé posait ses compteurs en désactivant son déclencheur (remplacé par une règle du déclencheur) ; à
+l'écran, un titre et une période faits de morceaux imbriqués s'affichaient avec des virgules (« Grand livre, · 1110 ») —
+l'aide d'écriture aplatit désormais les morceaux. Le banc de production ajoutait d'abord la comptabilité **après** la
+sauvegarde : déplacée avant, la restauration est éprouvée pour de bon.
+
+Relancés après la Phase 7 : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-compta-clients` 40/40,
+`-compta-fournisseurs` 43/43, `-compta-devises` 39/39, `-compta-fiscal` 55/55, `-permissions` 114/114. Démo (Node) :
+`demo` 80, `permissions` 38, `compta-tarifs` 16, `tableau` 54, `finances` 76. Traductions : complètes.
