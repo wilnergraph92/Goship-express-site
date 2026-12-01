@@ -214,7 +214,24 @@
     soumettreDepense: ['soumettre_depense', ['p_depense', 'p_cle']],
     deciderDepense: ['decider_depense', ['p_depense', 'p_approuver', 'p_motif']],
     annulerDepense: ['annuler_depense', ['p_depense', 'p_motif']],
-    tresorerie: ['compta_tresorerie', []]
+    tresorerie: ['compta_tresorerie', []],
+    // Le centre fiscal (supabase-compta-fiscal.sql) : préparation pour le comptable, rien n'est transmis
+    fiscalEtat: ['fiscal_etat', []],
+    fiscalRegles: ['fiscal_regles_liste', []],
+    fiscalSaisirRegle: ['fiscal_saisir_regle', ['p_regle']],
+    fiscalVerifierRegle: ['fiscal_verifier_regle', ['p_regle', 'p_reference']],
+    fiscalRetirerRegle: ['fiscal_retirer_regle', ['p_regle', 'p_motif']],
+    fiscalSequences: ['fiscal_sequences', []],
+    fiscalAjouterSequence: ['fiscal_ajouter_sequence', ['p_sequence']],
+    fiscalRetirerSequence: ['fiscal_retirer_sequence', ['p_sequence', 'p_motif']],
+    fiscalNoterAchat: ['fiscal_noter_achat', ['p_source_type', 'p_source_id', 'p_champs', 'p_motif']],
+    fiscalNoterVente: ['fiscal_noter_vente', ['p_facture', 'p_champs', 'p_motif']],
+    fiscalAnnulerNcf: ['fiscal_annuler_ncf', ['p_annulation']],
+    fiscalMois: ['fiscal_mois_liste', ['p_annee']],
+    fiscalMarquerRevu: ['fiscal_marquer_revu', ['p_mois', 'p_comptable', 'p_revu_le', 'p_note']],
+    fiscalRouvrirMois: ['fiscal_rouvrir_mois', ['p_mois', 'p_motif']],
+    fiscalRapport: ['fiscal_rapport', ['p_format', 'p_mois']],
+    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']]
   };
 
   // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base

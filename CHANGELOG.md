@@ -7,6 +7,16 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 6 : centre fiscal, préparation pour le comptable (01/12/2026)
+
+Une rubrique « Fiscalité » dans l'onglet Comptabilité (administrateur seulement) : règles fiscales datées, saisies avec
+leur source et vérifiées (aucun taux n'est écrit dans le logiciel), séquences de NCF autorisées par la DGII, NCF et
+données fiscales des achats et des ventes, NCF annulés, formulaires 606, 607, 608 et 609 préparés avec leurs
+avertissements, export CSV noté au journal, revue du comptable mois par mois. Tout porte la mention « Brouillon —
+préparation pour le comptable, non transmise à la DGII » : rien n'est déclaré ni transmis, aucun NCF n'est attribué.
+Migration `outils/supabase-compta-fiscal.sql` (45e, **non exécutée en production**). Bancs : `essai-compta-fiscal.py`,
+`essai-compta-navigateur.mjs`.
+
 ## Non publié — centre comptable, Phase 5 : l'onglet « Comptabilité » (01/12/2026)
 
 L'administrateur et le gérant ont un onglet « Comptabilité » dans le tableau de bord : vue d'ensemble (marge brute,

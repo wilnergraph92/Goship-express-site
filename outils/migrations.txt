@@ -51,3 +51,4 @@ supabase-compta-tarifs.sql
 supabase-compta-clients.sql
 supabase-compta-fournisseurs.sql
 supabase-compta-devises.sql
+supabase-compta-fiscal.sql

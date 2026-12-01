@@ -487,6 +487,13 @@ Phase 5 (`assets/js/compta.js`, onglet `admin.html#comptabilite`, `accounting.vi
 périodes, plan) et une fenêtre de saisie commune (`compta-formulaire`). `API.admin.compta` (table `COMPTA_FONCTIONS` →
 fonctions `compta_*`) ; **la copie démo refuse tout (`DEMO_COMPTA`)** et l'onglet le dit : aucun chiffre inventé.
 Aucun total dans la page. Banc : `essai-compta-navigateur.mjs` (base d'essai `essai-mobile.py --serveur`).
+Phase 6 (`supabase-compta-fiscal.sql`, rubrique « Fiscalité », `tax.view` / `tax.manage`) : **préparation pour le
+comptable, rien n'est transmis à la DGII**. Règles fiscales datées et vérifiées avec leur source (`fiscal_regles`,
+**aucune valeur dans le code ni posée par la migration**), séquences NCF autorisées saisies pour contrôler (**aucune
+fonction ne tire ni n'invente un NCF**), données fiscales des achats et des ventes, NCF annulés (immuables), rapports
+606 / 607 / 608 / 609 avec avertissements (`fiscal_rapport`), export journalisé (`fiscal_exporter`), revue du comptable
+par mois (`fiscal_mois` : un mois revu est fermé aux saisies). 612 et 613 non préparés. Mention « Brouillon —
+préparation pour le comptable, non transmise à la DGII » partout. Banc : `essai-compta-fiscal.py`.
 
 ### Analytics
 
@@ -686,7 +693,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

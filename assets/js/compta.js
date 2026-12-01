@@ -899,6 +899,336 @@
     });
   };
 
+  /* ---- Fiscalité (Phase 6) --------------------------------------------------------- */
+  // Préparation des données fiscales POUR LE COMPTABLE : rien n'est transmis à la DGII, aucun
+  // NCF n'est tiré d'une séquence, aucun taux n'est connu de la page. Les avertissements et
+  // les montants viennent de la base (fiscal_rapport) ; la page ne fait que les montrer.
+  var FORMATS_FISCAUX = { '606': 'Formulaire 606 — achats', '607': 'Formulaire 607 — ventes',
+                          '608': 'Formulaire 608 — NCF annulés', '609': 'Formulaire 609 — paiements à l’étranger' };
+  // Les colonnes, dans l'ordre que donne la base (clés) ; les libellés vivent ici pour être traduits
+  var COLONNES_FISCALES = {
+    rnc_fournisseur: 'RNC ou cédula', identifiant_client: 'RNC ou cédula du client', type_identifiant: 'Type d’identifiant',
+    type_bien_service: 'Type de bien ou service', ncf: 'NCF', ncf_modifie: 'NCF modifié', date_comprobante: 'Date du comprobante',
+    date_paiement: 'Date du paiement', date_annulation: 'Date d’annulation', type_annulation: 'Type d’annulation',
+    montant_services_dop: 'Services (DOP)', montant_biens_dop: 'Biens (DOP)', total_dop: 'Total (DOP)',
+    montant_facture_dop: 'Montant facturé (DOP)', itbis_facture_dop: 'ITBIS facturé (DOP)', itbis_retenu_dop: 'ITBIS retenu (DOP)',
+    isr_type: 'Type de retenue ISR', isr_retenu_dop: 'ISR retenu (DOP)', forme_paiement: 'Forme de paiement',
+    fournisseur: 'Fournisseur', pays: 'Pays', document: 'Document', devise: 'Devise', montant: 'Montant', facture: 'Facture',
+    client: 'Client', montant_usd: 'Total (USD)', classification: 'Classement', note: 'Note'
+  };
+  var CLASSEMENTS = { gravable: 'Taxable', exonere: 'Exonéré', non_assujetti: 'Non assujetti' };
+  var AVERTISSEMENTS = {
+    DATA_MISSING: 'Données fiscales pas encore notées', RATE_MISSING: 'Pas de taux de change vérifié : montants en DOP vides',
+    NCF_MISSING: 'NCF non noté', NCF_FORMAT: 'NCF de forme inattendue', TAX_ID_MISSING: 'RNC ou cédula manquant',
+    TAX_ID_FORMAT: 'RNC ou cédula de forme inattendue', CODE_MISSING: 'Type de bien ou service non noté',
+    AMOUNT_MISMATCH: 'Services + biens + ITBIS ne font pas le total du document',
+    ITBIS_DIFFERS: 'ITBIS différent de la règle vérifiée', COUNTRY_MISSING: 'Pays du fournisseur étranger non noté',
+    NCF_OUT_OF_SEQUENCE: 'NCF hors de toute séquence autorisée enregistrée', NCF_SEQUENCE_EXPIRED: 'NCF émis après l’échéance de sa séquence',
+    ITBIS_ZERO: 'Facture taxable sans ITBIS noté', NCF_GAP: 'Numéros de la séquence sautés (ni vendus ni annulés)',
+    NCF_ANNULATION_MISSING: 'Facture annulée : l’annulation de son NCF n’est pas notée',
+    ITBIS_RULE_MISSING: 'Aucune règle « ITBIS » vérifiée pour ce mois : l’ITBIS n’est pas contrôlé',
+    NOT_REVIEWED: 'Ce mois n’a pas encore été revu par le comptable'
+  };
+  var GRAVITES = { bloquant: 'À corriger', attention: 'À vérifier', info: 'Information' };
+  var STATUTS_REGLE = { a_verifier: 'À vérifier', verifiee: 'Vérifiée', retiree: 'Retirée' };
+  var STATUTS_FISCAUX = { brouillon: 'Brouillon', revu: 'Revu par le comptable' };
+  COULEURS.verifiee = 'gs-badge--facture-payee';
+  COULEURS.retiree = 'gs-badge--facture-annulee';
+  COULEURS.revu = 'gs-badge--facture-payee';
+  COULEURS.active = 'gs-badge--facture-payee';
+  COULEURS.bloquant = 'gs-badge--incident';
+  COULEURS.attention = 'gs-badge--facture-partielle';
+  COULEURS.info = '';
+  var BROUILLON_FISCAL = 'Brouillon — préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.';
+  var NON_TRANSMIS = 'Préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.';
+
+  // La mention d'un mois : jamais « officiel », même revu
+  function mentionFiscale(m) {
+    var p = el('p', 'gs-cpt__mention');
+    p.setAttribute('data-cpt-mention', m && m.statut === 'revu' ? 'revu' : 'brouillon');
+    if (m && m.statut === 'revu') return ecrire(p, ['Revu par', ' ' + m.comptable + ' · ' + jour(m.revu_le) + ' · ', NON_TRANSMIS]);
+    return ecrire(p, BROUILLON_FISCAL);
+  }
+  function valeurFiscale(cle, v) {
+    if (v === null || v === undefined || v === '') return /_dop$/.test(cle) ? '—' : '';
+    if (/_dop$/.test(cle) || cle === 'montant_usd') return montant(v);
+    if (cle === 'montant') return montant(v);
+    if (/^date_/.test(cle)) return jour(v);
+    if (cle === 'classification') return CLASSEMENTS[v] || v;
+    return String(v);
+  }
+  function moisFiscal() { return (etat.moisFiscal || aujourdhui().slice(0, 7)) + '-01'; }
+
+  function formulaireAchat(l) {
+    var deja = !!l.saisie;
+    var champs = [
+      { nom: 'ncf', libelle: 'NCF du fournisseur', valeur: l.ncf, aide: 'Tel qu’il figure sur le document : jamais inventé.' },
+      { nom: 'ncf_modifie', libelle: 'NCF modifié', valeur: l.ncf_modifie, aide: 'Pour une note de crédit ou de débit.' },
+      { nom: 'rnc_fournisseur', libelle: 'RNC ou cédula du fournisseur', valeur: l.rnc_fournisseur },
+      { nom: 'type_bien_service', libelle: 'Type de bien ou service', valeur: l.type_bien_service,
+        aide: 'Code à 2 chiffres du formulaire, à confirmer avec le comptable.' },
+      { nom: 'montant_services', libelle: 'Services', type: 'montant', valeur: l.montant_services ? String(l.montant_services) : '' },
+      { nom: 'montant_biens', libelle: 'Biens', type: 'montant', valeur: l.montant_biens ? String(l.montant_biens) : '' },
+      { nom: 'itbis_facture', libelle: 'ITBIS facturé', type: 'montant', valeur: l.itbis_facture ? String(l.itbis_facture) : '' },
+      { nom: 'itbis_retenu', libelle: 'ITBIS retenu', type: 'montant', valeur: l.itbis_retenu ? String(l.itbis_retenu) : '' },
+      { nom: 'isr_type', libelle: 'Type de retenue ISR', valeur: l.isr_type },
+      { nom: 'isr_retenu', libelle: 'ISR retenu', type: 'montant', valeur: l.isr_retenu ? String(l.isr_retenu) : '' },
+      { nom: 'forme_paiement', libelle: 'Forme de paiement', valeur: l.forme_paiement, aide: 'Code à 2 chiffres du formulaire.' },
+      { nom: 'classification', libelle: 'Classement', type: 'select', valeur: l.classification || 'gravable',
+        options: [['gravable', 'Taxable'], ['exonere', 'Exonéré'], ['non_assujetti', 'Non assujetti']] },
+      { nom: 'exterieur', libelle: 'Fournisseur à l’étranger (609, pas 606)', type: 'case', valeur: l.exterieur },
+      { nom: 'pays', libelle: 'Pays du fournisseur', valeur: l.pays },
+      { nom: 'note', libelle: 'Note', type: 'texte-long' }];
+    if (deja) champs.push({ nom: 'motif', libelle: 'Motif de la correction', type: 'texte-long', requis: true,
+                            aide: 'Au moins 5 caractères, gardé au journal.' });
+    formulaire({
+      titre: 'Données fiscales de l’achat', sousTitre: [l.fournisseur, ' · ', l.document || '', ' · ', montant(l.montant, l.devise)],
+      aide: ['Montants dans la devise du document', ' (' + l.devise + '). ', 'La base les convertit en DOP au taux vérifié du jour du document.'],
+      bouton: 'Enregistrer', champs: champs,
+      envoyer: function (v) {
+        var motif = v.motif; delete v.motif;
+        return C.fiscalNoterAchat(l.source_type, l.source_id, v, motif || null).then(function () { return 'Données fiscales enregistrées.'; });
+      }
+    });
+  }
+  function formulaireVente(l) {
+    var deja = !!l.saisie;
+    var champs = [
+      { nom: 'ncf', libelle: 'NCF émis pour cette facture', valeur: l.ncf,
+        aide: 'Celui qui a vraiment été émis : la page n’en attribue jamais.' },
+      { nom: 'ncf_modifie', libelle: 'NCF modifié', valeur: l.ncf_modifie },
+      { nom: 'type_identifiant', libelle: 'Type d’identifiant du client', type: 'select', valeur: l.type_identifiant_nom || '',
+        options: [['', 'Aucun'], ['rnc', 'RNC'], ['cedula', 'Cédula'], ['passeport', 'Passeport']] },
+      { nom: 'identifiant_client', libelle: 'RNC ou cédula du client', valeur: l.identifiant_client,
+        aide: 'Obligatoire pour un NCF de crédit fiscal.' },
+      { nom: 'itbis_facture', libelle: 'ITBIS facturé (USD)', type: 'montant', valeur: l.itbis_facture ? String(l.itbis_facture) : '' },
+      { nom: 'classification', libelle: 'Classement', type: 'select', valeur: l.classification || 'gravable',
+        options: [['gravable', 'Taxable'], ['exonere', 'Exonéré'], ['non_assujetti', 'Non assujetti']] },
+      { nom: 'note', libelle: 'Note', type: 'texte-long' }];
+    if (deja) champs.push({ nom: 'motif', libelle: 'Motif de la correction', type: 'texte-long', requis: true,
+                            aide: 'Au moins 5 caractères, gardé au journal.' });
+    formulaire({
+      titre: 'Données fiscales de la facture', sousTitre: [l.facture || '', ' · ', l.client || '', ' · ', montant(l.montant_usd, 'USD')],
+      bouton: 'Enregistrer', champs: champs,
+      envoyer: function (v) {
+        var motif = v.motif; delete v.motif;
+        return C.fiscalNoterVente(l.source_id, v, motif || null).then(function () { return 'Données fiscales enregistrées.'; });
+      }
+    });
+  }
+
+  ONGLETS.fiscal = function () {
+    var fmt = etat.formatFiscal || '606';
+    var mois = moisFiscal();
+    return Promise.all([C.fiscalEtat(), C.fiscalRapport(fmt, mois), C.fiscalMois(Number(mois.slice(0, 4))),
+                        C.fiscalRegles(), C.fiscalSequences()]).then(function (r) {
+      var fe = r[0], rap = r[1], lesMois = r[2] || [], regles = r[3] || [], seqs = r[4] || [];
+      var gerer = peut('tax.manage');
+      var leMois = lesMois.filter(function (m) { return m.mois === mois; })[0] || { statut: rap.statut };
+      var noeuds = [];
+
+      // Le choix : mois et formulaire, et l'export
+      var barre = el('div', 'gs-apercu__barre');
+      var lm = el('label', 'gs-apercu__choix');
+      lm.appendChild(el('span', null, 'Mois'));
+      var iMois = el('input', 'gs-admin-date');
+      iMois.type = 'month';
+      iMois.value = mois.slice(0, 7);
+      iMois.setAttribute('data-cpt-fiscal-mois', '');
+      lm.appendChild(iMois);
+      barre.appendChild(lm);
+      var lf = el('label', 'gs-apercu__choix');
+      lf.appendChild(el('span', null, 'Formulaire'));
+      var sf = el('select', 'gs-admin-filtre');
+      sf.setAttribute('data-cpt-fiscal-format', '');
+      Object.keys(FORMATS_FISCAUX).forEach(function (k) { var o = el('option', null, FORMATS_FISCAUX[k]); o.value = k; sf.appendChild(o); });
+      sf.value = fmt;
+      lf.appendChild(sf);
+      barre.appendChild(lf);
+      barre.appendChild(bouton('Appliquer', function () {
+        if (iMois.value) etat.moisFiscal = iMois.value;
+        etat.formatFiscal = sf.value;
+        afficher();
+      }, true));
+      barre.appendChild(bouton('Exporter (CSV)', function (b) {
+        b.disabled = true;
+        // L'export passe par la base : elle note qui a exporté quoi, et quand
+        C.fiscalExporter(fmt, mois).then(function (x) {
+          var cles = (x.colonnes || []).map(function (c) { return c[0]; });
+          var lignes = [[], cles.map(function (k) { return COLONNES_FISCALES[k] || k; })];
+          (x.lignes || []).forEach(function (l) { lignes.push(cles.map(function (k) { return l[k] === null || l[k] === undefined ? '' : l[k]; })); });
+          lignes.push([], ['Avertissements', String((x.avertissements || []).length)]);
+          (x.avertissements || []).forEach(function (a) { lignes.push([GRAVITES[a.gravite] || a.gravite, a.code, a.message]); });
+          telechargerCsv('fiscal-' + fmt + '-' + mois.slice(0, 7), [x.mention], lignes);
+          toast('Export enregistré au journal.');
+        }).catch(function (err) { toast(messageErreur(err), true); }).then(function () { b.disabled = false; });
+      }));
+      noeuds.push(barre);
+
+      // Le mois et sa revue
+      var bm = bloc('Revue du comptable', [
+        gerer && leMois.statut !== 'revu' ? bouton('Noter la revue du comptable', function () {
+          formulaire({
+            titre: ['Revue du comptable', ' · ' + mois.slice(5, 7) + '/' + mois.slice(0, 4)],
+            aide: 'Notez ici que le comptable a revu ce mois. Le mois ne reçoit plus de données fiscales ; rien n’est transmis à la DGII.',
+            bouton: 'Noter la revue',
+            champs: [{ nom: 'comptable', libelle: 'Nom du comptable', requis: true },
+                     { nom: 'revu_le', libelle: 'Date de la revue', type: 'date', valeur: aujourdhui() },
+                     { nom: 'note', libelle: 'Note', type: 'texte-long' }],
+            envoyer: function (v) {
+              return C.fiscalMarquerRevu(mois, v.comptable, v.revu_le || null, v.note || '').then(function () { return 'Revue notée.'; });
+            }
+          });
+        }, true) : null,
+        gerer && leMois.statut === 'revu' ? bouton('Rouvrir', function () {
+          demanderMotif(['Rouvrir', ' ' + mois.slice(5, 7) + '/' + mois.slice(0, 4)],
+            'Le mois redevient un brouillon et reçoit de nouveau des données fiscales.', 'Rouvrir',
+            function (v) { return C.fiscalRouvrirMois(mois, v.motif).then(function () { return 'Mois rouvert.'; }); });
+        }) : null]);
+      bm.appendChild(chiffres([
+        { titre: 'Statut du mois', valeur: STATUTS_FISCAUX[leMois.statut] || leMois.statut },
+        { titre: 'Règles vérifiées', valeur: String(fe.regles_verifiees) },
+        { titre: 'Séquences NCF actives', valeur: String(fe.sequences_actives) }]));
+      noeuds.push(bm);
+
+      // Le rapport du formulaire choisi
+      var avert = rap.avertissements || [];
+      var br = bloc(FORMATS_FISCAUX[fmt], [gerer && fmt === '608' ? bouton('Noter un NCF annulé', function () {
+        formulaire({
+          titre: 'Noter un NCF annulé',
+          aide: 'Un NCF annulé ne se modifie ni ne s’efface. Un NCF encore porté par une facture active ne s’annule pas.',
+          bouton: 'Enregistrer',
+          champs: [{ nom: 'ncf', libelle: 'NCF', requis: true },
+                   { nom: 'date_annulation', libelle: 'Date d’annulation', type: 'date', valeur: aujourdhui() },
+                   { nom: 'type_annulation', libelle: 'Type d’annulation', requis: true, aide: 'Code à 2 chiffres du formulaire 608.' },
+                   { nom: 'note', libelle: 'Note', type: 'texte-long' }],
+          envoyer: function (v) { return C.fiscalAnnulerNcf(v).then(function () { return 'NCF annulé noté.'; }); }
+        });
+      }, true) : null], rap.nb_lignes);
+      br.appendChild(mentionFiscale(leMois));
+      var bloquants = avert.filter(function (a) { return a.gravite === 'bloquant'; }).length;
+      br.appendChild(chiffres([
+        { titre: 'Lignes', valeur: String(rap.nb_lignes) },
+        { titre: 'À corriger', valeur: String(bloquants), alerte: bloquants > 0 },
+        { titre: 'À vérifier', valeur: String(avert.length - bloquants - avert.filter(function (a) { return a.gravite === 'info'; }).length) }]));
+      if (avert.length) {
+        var ul = el('ul', 'gs-cpt__avertissements');
+        ul.setAttribute('data-cpt-avertissements', '');
+        avert.slice(0, 40).forEach(function (a) {
+          var li = el('li');
+          li.setAttribute('data-code', a.code);
+          li.title = a.message || '';
+          li.appendChild(badge(a.gravite, GRAVITES));
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(el('span', null, AVERTISSEMENTS[a.code] || a.code));
+          if (a.reference) li.appendChild(el('span', 'gs-cpt__reference', ' · ' + a.reference));
+          ul.appendChild(li);
+        });
+        br.appendChild(ul);
+        if (avert.length > 40) br.appendChild(aide(['Et', ' ' + (avert.length - 40) + ' ', 'autres : l’export les contient tous.']));
+      }
+      // À l'écran, d'abord ce qui reconnaît la ligne (fournisseur, document, montant) ; l'export garde
+      // l'ordre du formulaire
+      var DEVANT = ['fournisseur', 'document', 'facture', 'client', 'devise', 'montant', 'montant_usd'];
+      var toutes = (rap.colonnes || []).map(function (c) { return c[0]; });
+      var cles = DEVANT.filter(function (k) { return toutes.indexOf(k) >= 0; })
+        .concat(toutes.filter(function (k) { return DEVANT.indexOf(k) < 0; }));
+      var lignes = rap.lignes || [];
+      var avecGeste = gerer && fmt !== '608' && leMois.statut !== 'revu';
+      br.appendChild(lignes.length ? tableau(
+        cles.map(function (k) { return COLONNES_FISCALES[k] || k; }).concat(avecGeste ? [''] : []),
+        lignes.map(function (l) {
+          var cells = cles.map(function (k) { return valeurFiscale(k, l[k]); });
+          if (avecGeste) {
+            cells.push(actionsLigne([bouton(l.saisie ? 'Corriger' : 'Compléter', function () {
+              if (fmt === '607') formulaireVente(l); else formulaireAchat(l);
+            }, !l.saisie)]));
+          }
+          return cells;
+        }), null,
+        cles.map(function (k, i) {
+          if (i === 0) return 'Total';
+          return rap.totaux && rap.totaux[k] !== undefined ? montant(rap.totaux[k]) : '';
+        }).concat(avecGeste ? [''] : [])) : vide('Rien pour ce mois.'));
+      noeuds.push(br);
+
+      // Les règles fiscales
+      var codes = (fe.codes || []).map(function (c) { return [c.code, c.code + ' · ' + c.libelle]; });
+      var bRegles = bloc('Règles fiscales', [gerer ? bouton('Nouvelle règle', function () {
+        formulaire({
+          titre: 'Nouvelle règle fiscale',
+          aide: 'Aucun taux n’est écrit dans le logiciel : chaque règle est saisie avec sa source et sa période, puis vérifiée. Une règle ne se modifie pas : on la retire et on en saisit une autre.',
+          bouton: 'Enregistrer',
+          champs: [{ nom: 'code', libelle: 'Code', type: 'select', requis: true, options: codes },
+                   { nom: 'libelle', libelle: 'Libellé', requis: true },
+                   { nom: 'nature', libelle: 'Nature', type: 'select', options: [['pourcent', 'Pourcentage'], ['montant_dop', 'Montant en DOP']] },
+                   { nom: 'valeur', libelle: 'Valeur', type: 'montant', requis: true },
+                   { nom: 'du', libelle: 'En vigueur à partir du', type: 'date', requis: true, valeur: aujourdhui() },
+                   { nom: 'au', libelle: 'Jusqu’au', type: 'date' },
+                   { nom: 'source', libelle: 'Source (loi, norme, avis de la DGII…)', requis: true },
+                   { nom: 'reference', libelle: 'Où elle a été vérifiée', aide: 'Obligatoire pour une règle vérifiée.' },
+                   { nom: 'verifiee', libelle: 'Je l’ai vérifiée contre cette source', type: 'case' }],
+          envoyer: function (v) { return C.fiscalSaisirRegle(v).then(function () { return 'Règle enregistrée.'; }); }
+        });
+      }, true) : null], regles.length);
+      bRegles.appendChild(aide('Seule la règle « ITBIS » sert aux contrôles des formulaires. Sans règle vérifiée, le contrôle le dit au lieu de deviner.'));
+      bRegles.appendChild(regles.length ? tableau(['Code', 'Libellé', 'Valeur', 'Du', 'Au', 'Source', 'Statut', ''], regles.map(function (x) {
+        var g = [];
+        if (gerer && x.statut === 'a_verifier') {
+          g.push(bouton('Vérifier', function () {
+            formulaire({ titre: 'Vérifier la règle', sousTitre: [x.code], bouton: 'Vérifier',
+                         champs: [{ nom: 'reference', libelle: 'Où elle a été vérifiée', requis: true, valeur: x.reference }],
+                         envoyer: function (v) { return C.fiscalVerifierRegle(x.id, v.reference).then(function () { return 'Règle vérifiée.'; }); } });
+          }, true));
+        }
+        if (gerer && x.statut !== 'retiree') {
+          g.push(bouton('Retirer', function () {
+            demanderMotif(['Retirer la règle', ' ' + x.code], 'Retirée, elle reste lisible mais ne sert plus aux contrôles.', 'Retirer',
+              function (v) { return C.fiscalRetirerRegle(x.id, v.motif).then(function () { return 'Règle retirée.'; }); });
+          }));
+        }
+        return [x.code, x.libelle, x.nature === 'pourcent' ? String(x.valeur).replace('.', ',') + ' %' : montant(x.valeur, 'DOP'),
+                jour(x.du), x.au ? jour(x.au) : '—', x.source, badge(x.statut, STATUTS_REGLE), actionsLigne(g)];
+      })) : vide('Aucune règle fiscale : l’ITBIS n’est pas contrôlé tant qu’aucune n’est saisie et vérifiée.'));
+      noeuds.push(bRegles);
+
+      // Les séquences NCF autorisées
+      var bSeq = bloc('Séquences NCF autorisées', [gerer ? bouton('Nouvelle séquence', function () {
+        formulaire({
+          titre: 'Nouvelle séquence NCF',
+          aide: 'Telle que l’autorisation de la DGII la donne. Elle sert à contrôler les NCF notés ; la page n’en tire jamais.',
+          bouton: 'Enregistrer',
+          champs: [{ nom: 'type_ncf', libelle: 'Type (par exemple B01)', requis: true },
+                   { nom: 'debut', libelle: 'Premier numéro', requis: true },
+                   { nom: 'fin', libelle: 'Dernier numéro', requis: true },
+                   { nom: 'expire_le', libelle: 'Échéance', type: 'date' },
+                   { nom: 'autorisation', libelle: 'Référence de l’autorisation', requis: true },
+                   { nom: 'note', libelle: 'Note', type: 'texte-long' }],
+          envoyer: function (v) { return C.fiscalAjouterSequence(v).then(function () { return 'Séquence enregistrée.'; }); }
+        });
+      }, true) : null], seqs.length);
+      bSeq.appendChild(seqs.length ? tableau(['Type', 'Premier NCF', 'Dernier NCF', 'Échéance', 'Employés', 'Restants', 'Sautés', 'Dernier employé', 'Autorisation', 'Statut', ''],
+        seqs.map(function (s) {
+          var g = [];
+          if (gerer && s.statut === 'active') {
+            g.push(bouton('Retirer', function () {
+              demanderMotif(['Retirer la séquence', ' ' + s.premier_ncf], 'Retirée, elle ne sert plus aux contrôles.', 'Retirer',
+                function (v) { return C.fiscalRetirerSequence(s.id, v.motif).then(function () { return 'Séquence retirée.'; }); });
+            }));
+          }
+          return [s.type_ncf, s.premier_ncf, s.dernier_ncf_autorise, s.expire_le ? jour(s.expire_le) : '—', String(s.utilises),
+                  String(s.restants), String(s.sautes), s.dernier_utilise || '—', s.autorisation, badge(s.statut, { active: 'Active', retiree: 'Retirée' }),
+                  actionsLigne(g)];
+        })) : vide('Aucune séquence enregistrée.'));
+      noeuds.push(bSeq);
+
+      var bNon = bloc('Non préparés');
+      bNon.appendChild(aide(['612, 613 : ', 'contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.']));
+      noeuds.push(bNon);
+      return noeuds;
+    });
+  };
+
   /* ---- Les rubriques --------------------------------------------------------------- */
   var boutonsOnglets = $$('[data-cpt-onglet]', vue);
   function choisir(nom) {

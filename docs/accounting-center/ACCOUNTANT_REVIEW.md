@@ -20,4 +20,40 @@ aujourd'hui, en local seulement (rien n'est en production).
 | 13 | Revenu en DOP | À la valeur historique de la facture (taux du jour de la facture), pas du paiement | 4 |
 | 14 | Coût du transporteur | 169 DOP/lb (HT, DO, aérien), maritime sur devis ; instantané à la facture du client | 2 |
 | 15 | Soldes d'ouverture | Une écriture « ouverture » à saisir au démarrage réel (caisse, banques, capital) | 3 |
-| 16 | Fiscalité (ITBIS, NCF, 606/607…) | Pas encore fait : Phase 6, en brouillon pour le comptable | 6 |
+| 16 | Fiscalité (ITBIS, NCF, 606/607…) | Centre fiscal en **préparation pour le comptable** (Phase 6) : voir la liste ci-dessous | 6 |
+
+## Centre fiscal (Phase 6) — liste de contrôle du comptable
+
+Rien ici n'a été revu par un comptable dominicain. Le module **prépare et organise** ; il ne transmet rien à la DGII,
+n'émet aucun comprobante, ne tire aucun NCF et ne connaît aucun taux tant qu'on ne l'a pas saisi et vérifié. Chaque
+écran et chaque export portent « Brouillon — préparation pour le comptable, non transmise à la DGII ».
+
+**À confirmer d'abord**
+- [ ] Goship Express SRL émet-il des NCF (ou des e-CF) pour ses factures clients ? Lesquels (B01, B02, E31, E32…) ?
+  Sans NCF émis, le 607 signale chaque facture « NCF non noté » : c'est la situation actuelle, pas une erreur du module.
+- [ ] Les formulaires qui s'appliquent à Goship : 606, 607, 608, 609 sont préparés ; **612 et 613 ne le sont pas**
+  (contenu et applicabilité à confirmer).
+- [ ] Le classement des ventes de transport (taxable, exonéré, non assujetti) et le traitement de l'ITBIS sur le fret
+  international.
+
+**Règles à saisir et vérifier dans l'écran « Fiscalité »** (aucune n'est posée par le logiciel)
+- [ ] ITBIS — taux général, avec sa source et sa date de début (seule règle utilisée par les contrôles).
+- [ ] Retenues d'ITBIS et d'ISR qui s'appliquent (codes ITBIS_RETENU, ISR_RETENU, ISR_EXTERIEUR) : notées pour
+  référence ; les contrôles ne les emploient pas encore.
+
+**Hypothèses du module, à confirmer** (toutes donnent un avertissement, jamais un refus)
+- [ ] Forme d'un NCF : B + 2 chiffres de type + 8 chiffres ; e-CF : E + 2 + 10 chiffres.
+- [ ] RNC : 9 chiffres ; cédula : 11 chiffres.
+- [ ] Le montant d'une facture fournisseur ou d'une dépense est son total ITBIS compris (services + biens + ITBIS).
+- [ ] Le montant facturé du 607 est le total de la facture moins l'ITBIS noté.
+- [ ] Conversion en DOP au taux de change vérifié de la fin du jour du document.
+- [ ] Un NCF de crédit fiscal (B01, E31) demande l'identifiant du client.
+- [ ] Un fournisseur noté « à l'étranger » va au 609, pas au 606.
+- [ ] Les codes saisis tels quels (type de bien ou service, forme de paiement, type de retenue ISR, type d'annulation)
+  sont ceux des formulaires de la DGII : le module ne vérifie que leur forme (2 chiffres).
+
+**L'export** est un CSV (séparateur « ; ») pour travailler et vérifier, **pas** le fichier au format officiel de la
+DGII ; son format officiel, s'il faut le produire, est à fournir par le comptable.
+
+**La revue** : quand le comptable a revu un mois, l'administrateur le note (nom du comptable, date) ; le mois ne reçoit
+plus de données fiscales et la mention devient « Revu par … — non transmise à la DGII ». Rien n'est déclaré pour autant.

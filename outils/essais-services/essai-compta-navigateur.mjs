@@ -26,8 +26,8 @@ function verifier(titre, obtenu, attendu) {
   if (!bon) console.log('       attendu : ' + JSON.stringify(attendu));
   resultats.push(bon);
 }
-async function capture(page, nom) {
-  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${nom}.png`, fullPage: false });
+async function capture(page, nom, pleinePage = false) {
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${nom}.png`, fullPage: pleinePage });
 }
 // Le jour de Santo Domingo dans n jours (AAAA-MM-JJ) et son affichage JJ/MM/AAAA
 function jour(n) { return new Date(Date.now() - 4 * 36e5 + (n || 0) * 864e5).toISOString().slice(0, 10); }
@@ -189,12 +189,64 @@ try {
   verifier('la facture dit « Payée »', (await texte(page, '[data-cpt-corps]')).includes('Payée'), true);
   await capture(page, '5-fournisseurs');
 
+  console.log('\n6b. Fiscalité (préparation pour le comptable)');
+  await rubrique(page, 'fiscal');
+  verifier('la mention « brouillon, non transmise à la DGII » est affichée',
+    [await page.$eval('[data-cpt-corps] [data-cpt-mention]', (n) => n.getAttribute('data-cpt-mention')),
+     (await texte(page, '[data-cpt-corps] [data-cpt-mention]')).includes('non transmise à la DGII')], ['brouillon', true]);
+  verifier('aucune règle fiscale au départ : la page le dit', (await texte(page, '[data-cpt-corps]')).includes('Aucune règle fiscale'), true);
+  await page.click('text=Nouvelle règle');
+  await remplir(page, { code: 'ITBIS', libelle: 'ITBIS — taux général', valeur: '18', du: '2026-01-01',
+                        source: 'Code fiscal (valeur de l’essai)', reference: 'Vérifié par l’essai', verifiee: true });
+  verifier('une règle saisie avec sa source, vérifiée', await envoyer(page), '');
+  await page.click('text=Nouvelle séquence');
+  await remplir(page, { type_ncf: 'B01', debut: '1', fin: '100', autorisation: 'Autorisation d’essai n° 1' });
+  verifier('une séquence NCF autorisée, saisie telle quelle', await envoyer(page), '');
+  await page.selectOption('[data-cpt-fiscal-format]', '607');
+  await page.click('[data-cpt-corps] .gs-apercu__barre >> text=Appliquer');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  const manquants = async () => page.$$eval('[data-cpt-avertissements] li[data-code="NCF_MISSING"]', (l) => l.length);
+  const avant607 = await manquants();
+  verifier('607 : les factures du mois, chacune « NCF non noté »', avant607 > 0, true);
+  await page.click('[data-cpt-corps] tbody button >> text="Compléter"');
+  await remplir(page, { ncf: 'B0100000001', type_identifiant: 'rnc', identifiant_client: '131-12345-6' });
+  verifier('un NCF émis est noté (jamais tiré par la page)', await envoyer(page), '');
+  verifier('… un avertissement de moins, le NCF dans le tableau',
+    [await manquants(), (await texte(page, '[data-cpt-corps] tbody')).includes('B0100000001')], [avant607 - 1, true]);
+  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.click('text=Exporter (CSV)')]);
+  const csv = (await import('node:fs')).readFileSync(await telechargement.path(), 'utf8');
+  verifier('l\'export CSV porte la mention « brouillon » et les colonnes du 607',
+    [csv.includes('Brouillon') && csv.includes('non transmis'), csv.includes('NCF'), telechargement.suggestedFilename().includes('fiscal-607')],
+    [true, true, true]);
+  await page.selectOption('[data-cpt-fiscal-format]', '606');
+  await page.click('[data-cpt-corps] .gs-apercu__barre >> text=Appliquer');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  verifier('606 : la facture du transporteur attend ses données fiscales',
+    (await page.$$('[data-cpt-avertissements] li[data-code="DATA_MISSING"]')).length > 0, true);
+  await page.click('text=Noter la revue du comptable');
+  await remplir(page, { comptable: 'Lic. Ana Pérez' });
+  verifier('la revue du comptable se note', await envoyer(page), '');
+  verifier('mois revu : la mention nomme le comptable, dit toujours « non transmise », plus de saisie',
+    [await page.$eval('[data-cpt-corps] [data-cpt-mention]', (n) => n.getAttribute('data-cpt-mention')),
+     (await texte(page, '[data-cpt-corps] [data-cpt-mention]')).includes('Lic. Ana Pérez'),
+     (await texte(page, '[data-cpt-corps] [data-cpt-mention]')).includes('non transmise'),
+     (await page.$$('[data-cpt-corps] tbody button >> text="Compléter"')).length], ['revu', true, true, 0]);
+  await capture(page, '8-fiscal', true);
+  await page.click('[data-cpt-corps] button >> text="Rouvrir"');
+  await remplir(page, { motif: 'Une facture à compléter' });
+  verifier('rouvert avec un motif : redevenu un brouillon', [await envoyer(page),
+    await page.$eval('[data-cpt-corps] [data-cpt-mention]', (n) => n.getAttribute('data-cpt-mention'))], ['', 'brouillon']);
+
   console.log('\n7. En anglais, sur téléphone');
   await page.selectOption('[data-langue-tableau]', 'en');
   await rubrique(page, 'synthese');
   const en = await texte(page, '[data-vue="comptabilite"]');
   verifier('les textes de l\'onglet sont traduits', ['Accounting', 'Overview', 'Gross margin (not net profit)', 'Available cash']
     .map((m) => en.includes(m)), [true, true, true, true]);
+  await rubrique(page, 'fiscal');
+  const enFiscal = await texte(page, '[data-vue="comptabilite"]');
+  verifier('la rubrique fiscale aussi (mention « not sent to the DGII »)',
+    ['Taxes', 'Accountant review', 'not sent to the DGII'].map((m) => enFiscal.includes(m)), [true, true, true]);
   await page.selectOption('[data-langue-tableau]', 'fr');
   await page.setViewportSize({ width: 390, height: 844 });
   await rubrique(page, 'ecritures');

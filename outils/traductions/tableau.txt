@@ -1921,3 +1921,142 @@ Balance
 Rubriques de la comptabilité
 Marge brute (pas le bénéfice net)
 Taux (DOP pour 1)
+Formulaire 606 — achats
+Formulaire 607 — ventes
+Formulaire 608 — NCF annulés
+Formulaire 609 — paiements à l’étranger
+RNC ou cédula
+RNC ou cédula du client
+Type d’identifiant
+Type de bien ou service
+NCF modifié
+Date du comprobante
+Date d’annulation
+Type d’annulation
+Services (DOP)
+Biens (DOP)
+Total (DOP)
+Montant facturé (DOP)
+ITBIS facturé (DOP)
+ITBIS retenu (DOP)
+Type de retenue ISR
+ISR retenu (DOP)
+Forme de paiement
+Total (USD)
+Classement
+Taxable
+Exonéré
+Non assujetti
+Données fiscales pas encore notées
+Pas de taux de change vérifié : montants en DOP vides
+NCF non noté
+NCF de forme inattendue
+RNC ou cédula manquant
+RNC ou cédula de forme inattendue
+Type de bien ou service non noté
+Services + biens + ITBIS ne font pas le total du document
+ITBIS différent de la règle vérifiée
+Pays du fournisseur étranger non noté
+NCF hors de toute séquence autorisée enregistrée
+NCF émis après l’échéance de sa séquence
+Facture taxable sans ITBIS noté
+Numéros de la séquence sautés (ni vendus ni annulés)
+Facture annulée : l’annulation de son NCF n’est pas notée
+Aucune règle « ITBIS » vérifiée pour ce mois : l’ITBIS n’est pas contrôlé
+Ce mois n’a pas encore été revu par le comptable
+À corriger
+Information
+Vérifiée
+Retirée
+Revu par le comptable
+Brouillon — préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Revu par
+NCF du fournisseur
+Tel qu’il figure sur le document : jamais inventé.
+Pour une note de crédit ou de débit.
+RNC ou cédula du fournisseur
+Code à 2 chiffres du formulaire, à confirmer avec le comptable.
+Services
+Biens
+ITBIS facturé
+ITBIS retenu
+ISR retenu
+Code à 2 chiffres du formulaire.
+Fournisseur à l’étranger (609, pas 606)
+Pays du fournisseur
+Données fiscales de l’achat
+Montants dans la devise du document
+La base les convertit en DOP au taux vérifié du jour du document.
+Données fiscales enregistrées.
+NCF émis pour cette facture
+Celui qui a vraiment été émis : la page n’en attribue jamais.
+Type d’identifiant du client
+Obligatoire pour un NCF de crédit fiscal.
+ITBIS facturé (USD)
+Données fiscales de la facture
+Formulaire
+Exporter (CSV)
+Avertissements
+Export enregistré au journal.
+Revue du comptable
+Noter la revue du comptable
+Notez ici que le comptable a revu ce mois. Le mois ne reçoit plus de données fiscales ; rien n’est transmis à la DGII.
+Noter la revue
+Nom du comptable
+Date de la revue
+Revue notée.
+Le mois redevient un brouillon et reçoit de nouveau des données fiscales.
+Statut du mois
+Règles vérifiées
+Séquences NCF actives
+Noter un NCF annulé
+Un NCF annulé ne se modifie ni ne s’efface. Un NCF encore porté par une facture active ne s’annule pas.
+Code à 2 chiffres du formulaire 608.
+NCF annulé noté.
+Lignes
+Et
+autres : l’export les contient tous.
+Compléter
+Rien pour ce mois.
+Règles fiscales
+Nouvelle règle
+Nouvelle règle fiscale
+Aucun taux n’est écrit dans le logiciel : chaque règle est saisie avec sa source et sa période, puis vérifiée. Une règle ne se modifie pas : on la retire et on en saisit une autre.
+Nature
+Montant en DOP
+Jusqu’au
+Source (loi, norme, avis de la DGII…)
+Où elle a été vérifiée
+Obligatoire pour une règle vérifiée.
+Je l’ai vérifiée contre cette source
+Seule la règle « ITBIS » sert aux contrôles des formulaires. Sans règle vérifiée, le contrôle le dit au lieu de deviner.
+Vérifier la règle
+Règle vérifiée.
+Retirer la règle
+Retirée, elle reste lisible mais ne sert plus aux contrôles.
+Règle retirée.
+Aucune règle fiscale : l’ITBIS n’est pas contrôlé tant qu’aucune n’est saisie et vérifiée.
+Séquences NCF autorisées
+Nouvelle séquence
+Nouvelle séquence NCF
+Telle que l’autorisation de la DGII la donne. Elle sert à contrôler les NCF notés ; la page n’en tire jamais.
+Type (par exemple B01)
+Premier numéro
+Dernier numéro
+Référence de l’autorisation
+Séquence enregistrée.
+Premier NCF
+Dernier NCF
+Employés
+Restants
+Sautés
+Dernier employé
+Autorisation
+Retirer la séquence
+Retirée, elle ne sert plus aux contrôles.
+Séquence retirée.
+Aucune séquence enregistrée.
+Non préparés
+contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.
+Fiscalité

@@ -12,7 +12,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 3b — Fournisseurs, transporteur, dépenses, trésorerie | **faite, éprouvée en local** (`essai-compta-fournisseurs.py`, 43/43) | 01/12/2026 |
 | 4 — Multi-devise complet (devise reçue, change réalisé, marge brute) | **faite, éprouvée en local** (`essai-compta-devises.py`, 39/39) | 01/12/2026 |
 | 5 — Interface du tableau de bord | **faite, éprouvée en local** (`essai-compta-navigateur.mjs`, 32/32) | 01/12/2026 |
-| 6 — Centre fiscal | à faire | |
+| 6 — Centre fiscal (préparation pour le comptable) | **faite, éprouvée en local** (`essai-compta-fiscal.py`, 55/55 ; navigateur 45/45) | 01/12/2026 |
 | 7 — Rapprochement, clôture, contrôles | à faire | |
 | 8 — Recette complète | à faire | |
 
@@ -203,4 +203,31 @@ gérant) : dix rubriques.
 - Traduit en anglais, espagnol et créole par `tableau-langue.js` ; utilisable sur téléphone (aucun défilement
   horizontal de la page, les tableaux défilent dans leur cadre).
 
-**Prochaine étape** : Phase 6 (centre fiscal), puis 7 (rapprochement bancaire, clôture), 8 (recette).
+## Phase 6 — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-fiscal.sql` (45e de la chaîne) ; rubrique « Fiscalité » de l'onglet Comptabilité
+(`compta.js`, `admin.html`, `tax.view`) ; `API.admin.compta.fiscal*` (les deux côtés : la démo refuse) ; textes et
+traductions ; bancs `essai-compta-fiscal.py` et section 6b de `essai-compta-navigateur.mjs` ; témoins de production
+(`controle-securite.sql` 45, `sonder.sh`, `docs/production/database.md`) ; job CI ; liste de contrôle du comptable dans
+`ACCOUNTANT_REVIEW.md`.
+
+**Ce que fait le centre fiscal** (préparation pour le comptable, jamais une déclaration)
+- **Règles fiscales datées** (`fiscal_regles`) : code, valeur, période, **source** ; vérifiées avec une référence ;
+  deux règles vérifiées du même code ne se chevauchent pas ; retirées avec un motif, jamais effacées. **Aucune règle
+  posée par le fichier** (le banc le vérifie). Seule « ITBIS » sert aux contrôles ; sans elle, le rapport le dit.
+- **Séquences NCF autorisées** (`fiscal_sequences_ncf`) : saisies telles que l'autorisation de la DGII les donne,
+  pour contrôler (hors séquence, échue, numéros sautés) ; **aucune fonction ne tire un NCF**.
+- **Données fiscales des achats** (`fiscal_achats`, factures fournisseurs et dépenses approuvées : NCF du fournisseur,
+  RNC repris de sa fiche, type de bien ou service, services, biens, ITBIS facturé et retenu, ISR, forme de paiement,
+  étranger → 609) et **des ventes** (`fiscal_ventes` : NCF réellement émis, identifiant du client, ITBIS, classement).
+  Corriger demande un motif ; l'identifiant du client n'entre au journal que masqué.
+- **NCF annulés** (`fiscal_ncf_annules`, 608) : un NCF encore porté par une facture active ne s'annule pas ; rien ne se
+  modifie ni ne s'efface.
+- **Rapports** `fiscal_rapport(format, mois)` : 606, 607, 608, 609, montants convertis en DOP au taux vérifié du jour
+  du document, totaux, **avertissements** (à corriger / à vérifier / information) ; 612 et 613 refusés
+  (`FORMAT_NOT_PREPARED`). **Export** `fiscal_exporter` : même rapport, journalisé (auteur, format, mois, lignes).
+- **Revue du comptable** (`fiscal_mois`) : un mois revu (nom du comptable, date) ne reçoit plus rien ; il se rouvre
+  avec un motif. La mention dit toujours « non transmise à la DGII ».
+- Permissions `tax.view` / `tax.manage` : administrateur seulement. Aucune écriture comptable, aucun appel extérieur.
+
+**Prochaine étape** : Phase 7 (rapprochement bancaire, clôture, contrôles), puis 8 (recette).

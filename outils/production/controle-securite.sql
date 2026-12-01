@@ -176,7 +176,8 @@ migrations(ordre, fichier, present) as (values
   (41, 'supabase-compta-tarifs.sql',   exists (select 1 from pg_proc where proname = 'regler_promotion')),
   (42, 'supabase-compta-clients.sql',  exists (select 1 from pg_proc where proname = 'compta_demarrer')),
   (43, 'supabase-compta-fournisseurs.sql', exists (select 1 from pg_proc where proname = 'soumettre_depense')),
-  (44, 'supabase-compta-devises.sql',  exists (select 1 from pg_proc where proname = 'noter_devise_recue'))),
+  (44, 'supabase-compta-devises.sql',  exists (select 1 from pg_proc where proname = 'noter_devise_recue')),
+  (45, 'supabase-compta-fiscal.sql',   exists (select 1 from pg_proc where proname = 'fiscal_rapport'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,
