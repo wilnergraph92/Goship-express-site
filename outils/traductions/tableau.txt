@@ -1667,3 +1667,25 @@ Sans activité, vous serez déconnecté dans une minute.
 Vous avez été déconnecté après un moment sans activité, pour protéger les données. Reconnectez-vous pour continuer.
 Déconnecté
 Vous avez été déconnecté après un moment sans activité.
+Tarif du transport :
+(tarif normal)
+Aucune promotion
+Promotion
+jusqu’au
+inclus
+sans date de fin
+Allumer ou changer la promotion
+Éteindre la promotion
+Promotion en cours :
+Promotion sur le transport
+Tarif normal : 5 $/lb
+Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.
+Tarif de la promotion (US $ / lb)
+Dernier jour
+Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.
+Allumer la promotion
+Les nouveaux colis reprendront le tarif normal. Les colis déjà enregistrés gardent leur prix.
+Promotion allumée : les nouveaux colis prennent ce tarif.
+Promotion éteinte : tarif normal pour les nouveaux colis.
+Indiquez le tarif de la promotion, en dollars la livre (par exemple 4,90).
+Aucune promotion n’est allumée.

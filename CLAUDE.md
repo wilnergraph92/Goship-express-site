@@ -149,6 +149,17 @@ gelées via `API.tarifs` (`Object.freeze`) : aucune page ne peut les
 modifier. Le tarif se remplace colis par colis depuis le formulaire
 admin ; le montant des frais, jamais.
 
+**La promotion sur le transport** (`outils/supabase-compta-tarifs.sql`, décision du propriétaire du
+01/12/2026) : l'administrateur (`settings.manage`) l'allume, la change ou l'éteint quand il veut
+(`regler_promotion(tarif, dernier_jour, motif)`, `arreter_promotion`, onglet Équipe, fenêtre
+`data-dialogue="promotion"`) ; tant qu'elle est allumée, **`tarifs()` rend son tarif** (`par_livre`), donc
+tout nouveau colis le prend (`regles_colis` inchangée) ; sans promotion, `tarifs()` rend 5 comme avant (plus
+`normal` et `promotion`). Le formulaire colis préremplit le tarif en vigueur (`API.admin.tarifEnVigueur`) : un
+autre serait un « tarif particulier » (`invoices.edit`). Les colis déjà enregistrés gardent leur prix. **Relancer
+`supabase-services.sql` remet `tarifs()` à 5 $ fixes : relancer ensuite `supabase-compta-tarifs.sql`.** Copie démo :
+`promotionDemo`, `tarifEnVigueurDemo` (dans `reglesColis`). Bancs : `essai-compta-tarifs.py` / `.js` /
+`-navigateur.mjs`.
+
 **Les frais de service ne naissent pas avec le colis** (`outils/supabase-frais-service.sql`,
 depuis le 30/09/2026) : la facture créée à l'enregistrement (`facturer_colis_interne`)
 et celle de « Nouvelle facture » (`creer_facture` sans `frais_service: true`) en ont
@@ -443,8 +454,14 @@ et **ne se modifie ni ne s'efface** (déclencheurs, même depuis le SQL Editor) 
 rejouée, elle rend la même. Les références vers colis, factures, paiements et clients n'ont **pas de clé
 étrangère** (ces tables suivent les comptes en cascade). Tables fermées ; fonctions `compta_*` sous
 `accounting.view` / `.post` / `.manage` / `.close` ; les aides `*_interne` ne sont ouvertes à personne.
-Le plan comptable posé est un plan de départ, à valider par un comptable. Pas encore d'écran ni de copie
-démo (aucune méthode `API.admin`). Banc : `essai-compta.py`.
+Le plan comptable posé est un plan de départ, à valider par un comptable. Pas encore d'écran comptable ni de
+copie démo de la comptabilité. Banc : `essai-compta.py`.
+Phase 2 (`supabase-compta-tarifs.sql`) : `tarifs_livre` (promotions et tarif du transporteur, 169 DOP/lb HT et DO
+en aérien ; maritime sur devis = coût « à saisir ») ; à la **première facture** d'un colis, le déclencheur
+`compta_envoi_facture` (sur `facture_lignes`) note son **instantané** dans `compta_envois` (poids exact, tarif,
+promotion, produit USD, coût DOP), immuable sauf la facture qui le porte (regroupements) ; il ne fait **jamais**
+échouer une facture (`compta_anomalies`). Pas de rattrapage des colis facturés avant. Aucune écriture publiée
+avant la Phase 3. Banc : `essai-compta-tarifs.py`.
 
 ### Analytics
 
@@ -644,7 +661,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

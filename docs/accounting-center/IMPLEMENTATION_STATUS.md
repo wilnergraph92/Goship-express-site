@@ -7,7 +7,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 |---|---|---|
 | 0 — Carte d'intégration | **faite** (`INTEGRATION_MAP.md`) | 01/12/2026 |
 | 1 — Fondation comptable (+ taux de change) | **faite, éprouvée en local** (`essai-compta.py`, 85/85) | 01/12/2026 |
-| 2 — Moteur produit / coût transporteur | à faire — la promotion 4,90 $ attend l'accord écrit du propriétaire | |
+| 2 — Moteur produit / coût transporteur (+ promotion réglable) | **faite, éprouvée en local** (`essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`) | 01/12/2026 |
 | 3 — Factures, encaissements, fournisseurs, dépenses | à faire | |
 | 4 — Multi-devise complet (devise d'origine des paiements) | à faire | |
 | 5 — Interface du tableau de bord | à faire | |
@@ -51,6 +51,40 @@ n'a été exécuté sur la base de production, rien n'est publié.
   numéro). À signaler au comptable ; une numérotation sans trou demanderait un compteur verrouillé.
 - La date d'une écriture doit être aujourd'hui ou avant (jours de Santo Domingo).
 
-**Prochaine étape** : Phase 2. Décisions attendues du propriétaire (voir `PLAN_DE_TRAVAIL.md` § 2) :
-promotion 4,90 $ (accord, date qui compte, destinations), coût 169 DOP/lb (Haïti, maritime, mode de
-facturation du transporteur), moment de constatation du produit, date de bascule.
+## Décisions du propriétaire (01/12/2026)
+
+1. Tarif normal 5 $/lb. La promotion (4,90 $/lb ou autre) **n'a pas de date fixée** : l'administrateur
+   l'allume, la change ou l'éteint quand c'est nécessaire, réglage global (choisi parmi deux options).
+2. Transporteur : 169 DOP/lb, **Haïti et République dominicaine**, colis par colis. Maritime : sur demande
+   ou devis (aucun coût automatique).
+3. Revenu compté **à la facture** (à confirmer par le comptable). Le reste du point 3 de son message a été
+   coupé : la date de bascule de la comptabilité reste à fixer.
+
+## Phase 2 — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-tarifs.sql` (41e de la chaîne) ; `assets/js/api.js`
+(`tarifEnVigueur`, `reglerPromotion`, `arreterPromotion` des deux côtés ; `reglesColis` démo prend le tarif
+en vigueur) ; `assets/js/admin.js` (formulaire colis prérempli, aide « Promotion en cours », bloc « Tarif du
+transport » de l'onglet Équipe, fenêtre `promotion`) ; `outils/generateur/pages/admin.html` → `admin.html` ;
+22 textes dans `outils/traductions/` (en, es, ht) → `assets/js/tableau-textes.js` ; témoins de production
+(`controle-securite.sql` 41, `sonder.sh`, `docs/production/database.md`) ; CI (jobs `compta-tarifs` et démo).
+
+**Ce que fait la base**
+- `tarifs_livre` : promotions (USD, globales) et tarifs du transporteur (DOP, par destination et mode),
+  datés, jamais modifiés ni effacés (on arrête et on recrée), sans chevauchement.
+- `tarifs()` rend le tarif en vigueur : la promotion allumée, sinon 5 $. `regles_colis` n'a pas changé.
+- `calcul_envoi(poids, tarif client, tarif transporteur)` : produit et coût au poids exact.
+- `compta_envois` : à la première facture d'un colis, instantané (poids, tarif, promotion, produit USD,
+  tarif et coût du transporteur en DOP, date de facturation) ; regroupement = seule la facture suit ;
+  immuable ; jamais d'échec de facture (`compta_anomalies`).
+- Lectures : `historique_tarifs`, `compta_envois_liste` (accounting.view).
+
+**Limites connues**
+- Pas de rattrapage : les colis facturés avant l'installation n'ont pas d'instantané (date de bascule à fixer).
+- Coût « à saisir » (maritime, destination sans tarif, poids absent) : sa saisie arrive en Phase 3.
+- Aucune écriture comptable publiée encore : c'est la Phase 3 (produit, créance, coût, frais de service,
+  annulations, regroupements, paiements).
+- La page publique « Tarifs » dit toujours 5 $/lb : l'annonce d'une promotion sur le site est une décision
+  du propriétaire, non faite ici.
+
+**Prochaine étape** : Phase 3 (écritures nées des factures, paiements, fournisseurs, dépenses).

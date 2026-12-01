@@ -7,6 +7,16 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 2 : promotion et coût du transporteur (01/12/2026)
+
+L'administrateur allume, change ou éteint une **promotion sur le transport** depuis l'onglet Équipe
+(« Tarif du transport ») : tant qu'elle est allumée, chaque nouveau colis prend son tarif (par exemple
+4,90 $/lb) au lieu de 5 $/lb ; le formulaire « Enregistrer un colis » le préremplit et le dit. Les colis
+déjà enregistrés gardent leur prix. Migration `outils/supabase-compta-tarifs.sql` (41e, **non exécutée en
+production**) : `tarifs()` rend le tarif en vigueur, tarif du transporteur 169 DOP/lb (Haïti et République
+dominicaine, aérien ; maritime sur devis), instantané comptable de chaque colis à sa facture. Textes dans les
+quatre langues. Bancs : `essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`.
+
 ## Non publié — centre comptable, Phase 1 : la fondation (01/12/2026)
 
 Base d'une comptabilité en partie double dans la base de GoShip (cahier des charges :

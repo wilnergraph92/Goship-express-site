@@ -171,6 +171,27 @@
     return isFinite(t) && t >= 0 ? t : TARIF_LB_DEFAUT;
   }
 
+  // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
+  // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
+  // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
+  // tarif_client_en_vigueur (début inclus, fin exclue, dernier jour en jours de Santo Domingo).
+  function promotionDemo(d, moment) {
+    var t = (moment ? new Date(moment) : new Date()).getTime();
+    return ((d && d.promotions) || []).filter(function (p) {
+      return new Date(p.debut).getTime() <= t && (!p.fin || new Date(p.fin).getTime() > t);
+    }).sort(function (a, b) { return new Date(b.debut) - new Date(a.debut); })[0] || null;
+  }
+
+  function tarifEnVigueurDemo(d, moment) {
+    var p = promotionDemo(d, moment);
+    return {
+      par_livre: p ? p.par_livre : TARIF_LB_DEFAUT,
+      normal: TARIF_LB_DEFAUT,
+      promotion: p ? { id: p.id, par_livre: p.par_livre, debut: p.debut, fin: p.fin || null,
+                       dernier_jour: p.fin ? jourSD(new Date(new Date(p.fin).getTime() - 1).toISOString()) : null } : null
+    };
+  }
+
   // Poids × tarif. Même calcul que public.prix_transport dans la base, qui
   // seule fait foi : ici, ce n'est qu'un aperçu (et le mode démonstration).
   function prixTransport(poids, tarif) {
@@ -1205,6 +1226,30 @@
 
       supprimerPrealerte: function (id, motif) {
         return appelBase('supprimer_prealerte', { p_prealerte: id, p_motif: String(motif || '') });
+      },
+
+      // Le tarif du transport en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) :
+      // { par_livre, normal, promotion: { par_livre, debut, fin, dernier_jour } | null }.
+      // Une base d'avant ce fichier ne dit que par_livre : ni promotion, ni réglage.
+      tarifEnVigueur: function () {
+        return appelBase('tarifs', {}).then(function (t) {
+          t = t || {};
+          return { par_livre: Number(t.par_livre != null ? t.par_livre : TARIF_LB_DEFAUT),
+                   normal: Number(t.normal != null ? t.normal : TARIF_LB_DEFAUT),
+                   promotion: t.promotion || null, reglable: 'normal' in t };
+        });
+      },
+
+      // Allumer (ou changer) la promotion à partir de maintenant ; dernierJour 'AAAA-MM-JJ'
+      // facultatif, inclus. L'éteindre : le tarif normal revient. Administrateur
+      // (settings.manage), journalisé. Les colis déjà enregistrés gardent leur prix.
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        return appelBase('regler_promotion', { p_par_livre: Number(parLivre), p_dernier_jour: dernierJour || null,
+                                               p_motif: String(motif || '') });
+      },
+
+      arreterPromotion: function (motif) {
+        return appelBase('arreter_promotion', { p_motif: String(motif || '') });
       },
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
@@ -2492,13 +2537,14 @@
       if (etaitFixe && !factureur) {
         throw Erreur('non-autorise', 'Un prix fixé à la main est réservé à qui peut modifier les factures.');
       }
-      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? TARIF_LB_DEFAUT : avant.tarif_lb_usd;
+      var tarifMaison = tarifEnVigueurDemo(d).par_livre;   // 5 $, ou la promotion allumée
+      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? tarifMaison : avant.tarif_lb_usd;
       if (change('tarif_lb_usd') && (c.tarif_lb_usd < 0 || c.tarif_lb_usd > 1000)) {
         throw Erreur('INVALID_RATE', 'Le tarif doit être compris entre 0 et 1 000 $ la livre.');
       }
       // Un tarif autre que celui de la maison est un geste de facturation
       if (!factureur &&
-          ((nouveau && c.tarif_lb_usd !== TARIF_LB_DEFAUT) ||
+          ((nouveau && c.tarif_lb_usd !== tarifMaison) ||
            (!nouveau && !etaitFixe && c.tarif_lb_usd !== avant.tarif_lb_usd))) {
         throw Erreur('non-autorise', 'Un tarif particulier est réservé à qui peut modifier les factures.');
       }
@@ -5506,6 +5552,51 @@
         ecrireDonnees(d);
         prevenir('colis');
         return plusTard({ id: p.id, supprimee: true });
+      },
+
+      // Les copies démo de tarifs(), regler_promotion et arreter_promotion
+      // (outils/supabase-compta-tarifs.sql) : mêmes refus, même journal, même réponse
+      tarifEnVigueur: function () {
+        var t = tarifEnVigueurDemo(lireDonnees());
+        t.reglable = true;
+        return plusTard(t);
+      },
+
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var tarif = Number(parLivre);
+        if (!isFinite(tarif) || tarif <= 0 || tarif > 1000 || arrondi(tarif) !== tarif) return echec('INVALID_RATE');
+        var maintenant = new Date(), fin = null;
+        if (dernierJour) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dernierJour)) || String(dernierJour) < jourSD(maintenant.toISOString())) {
+            return echec('INVALID_DATE');
+          }
+          fin = new Date(new Date(dernierJour + 'T00:00:00-04:00').getTime() + 864e5).toISOString();
+        }
+        d.promotions = d.promotions || [];
+        var avant = promotionDemo(d, maintenant);
+        if (avant) avant.fin = maintenant.toISOString();
+        var p = { id: identifiant(), par_livre: tarif, debut: maintenant.toISOString(), fin: fin,
+                  motif: String(motif || '').trim().slice(0, 300) };
+        d.promotions.push(p);
+        journaliser(d, moi, 'tarif.promotion', 'tarif', p.id, avant ? JSON.parse(JSON.stringify(avant)) : null,
+                    JSON.parse(JSON.stringify(p)), p.motif);
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      arreterPromotion: function (motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var avant = promotionDemo(d);
+        if (!avant) return echec('NO_PROMOTION');
+        var copie = JSON.parse(JSON.stringify(avant));
+        avant.fin = new Date().toISOString();
+        journaliser(d, moi, 'tarif.promotion_arret', 'tarif', avant.id, copie, JSON.parse(JSON.stringify(avant)),
+                    String(motif || '').trim().slice(0, 300));
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
       },
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
