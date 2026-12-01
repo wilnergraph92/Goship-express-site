@@ -661,6 +661,7 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-achats__ou{margin-top:12px;font-size:14px;line-height:1.5;color:#55627e}
 .gs-achats__ou summary{cursor:pointer;font-weight:700;color:#10308f}
 .gs-achats__ou ul{margin:8px 0 0;padding-left:18px}
+.gs-achats__autre .gs-achats__champs{margin-top:8px}
 .gs-achats__ou li+li{margin-top:4px}
 .gs-achats__ou p{margin-top:8px}
 .gs-achats__form .gs-form__boutons{margin-top:16px}

@@ -14,24 +14,24 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2026-09-28">
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=d0a89a7acc">
-<link rel="stylesheet" href="assets/css/tableau.css?v=b05e5c7108">
+<link rel="stylesheet" href="assets/css/site.css?v=41a1d19665">
+<link rel="stylesheet" href="assets/css/tableau.css?v=5356d28b25">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=d530ba7a99" defer></script>
-<script src="assets/js/api.js?v=7cb36968de" defer></script>
+<script src="assets/js/api.js?v=061337949c" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
-<script src="assets/js/impression.js?v=a28e0ccd7d" defer></script>
-<script src="assets/js/tableau-textes.js?v=674bf101c6" defer></script>
+<script src="assets/js/impression.js?v=b1429c5807" defer></script>
+<script src="assets/js/tableau-textes.js?v=760f585237" defer></script>
 <script src="assets/js/tableau-langue.js?v=bd1a1a3d9b" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/admin.js?v=95994983b2" defer></script>
+<script src="assets/js/admin.js?v=3577c063bf" defer></script>
 <script src="assets/js/scan-parser.js?v=565184704d" defer></script>
 <script src="assets/js/transporteur.js?v=ed84673528" defer></script>
-<script src="assets/js/scanner.js?v=f41473b791" defer></script>
+<script src="assets/js/scanner.js?v=5b6ba01fe6" defer></script>
 <script src="assets/js/programmes.js?v=6a5fe1ab2a" defer></script>
-<script src="assets/js/prealertes.js?v=09c11a7b01" defer></script>
+<script src="assets/js/prealertes.js?v=ec6f865924" defer></script>
 <script src="assets/js/supervision.js?v=0471e5eebc" defer></script>
 <script src="assets/js/compta.js?v=c524be5aa6" defer></script>
 </head>
@@ -1209,6 +1209,20 @@
         <div class="gs-champ">
           <label for="col-suivi">N° de suivi du vendeur <span class="gs-facultatif">(facultatif)</span></label>
           <input id="col-suivi" name="suivi_transporteur" maxlength="60" placeholder="Ex. TBA304918577000" autocomplete="off" spellcheck="false">
+          <p class="gs-champ__aide">Le numéro principal : celui qu'on lit sur le carton à la réception.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="col-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="col-commande" name="numero_commande" maxlength="60" placeholder="Ex. TMSC26111503190730" autocomplete="off" spellcheck="false" data-numero-commande>
+          <p class="gs-champ__aide">La commande SHEIN, Amazon… : ce n'est pas un numéro de suivi.</p>
+        </div>
+        <!-- Les autres numéros de suivi du colis (supabase-suivis-associes.sql) : facultatifs ;
+             ajoutés après l'enregistrement, chacun contrôlé par la base -->
+        <div class="gs-champ gs-champ--large gs-suivis-autres" data-suivis-autres hidden>
+          <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+          <p class="gs-champ__aide">Quand le colis a changé de transporteur en route (par exemple Yun Express, puis GOFO pour le dernier kilomètre). Le numéro ci-dessus reste le numéro principal. Les numéros déjà associés se gèrent depuis la fiche du colis.</p>
+          <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+          <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
         </div>
         <div class="gs-champ">
           <label for="col-poids">Poids (lb)</label>
@@ -1942,9 +1956,18 @@
           <input id="pa-suivi" name="suivi_transporteur" type="text" maxlength="60" autocomplete="off" spellcheck="false">
         </div>
         <div class="gs-champ">
+          <label for="pa-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="pa-commande" name="numero_commande" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="gs-champ">
           <label for="pa-valeur">Valeur (US $)</label>
           <input id="pa-valeur" name="valeur_usd" type="number" min="0" max="100000" step="0.01" inputmode="decimal">
         </div>
+      </div>
+      <div class="gs-champ gs-suivis-autres" data-suivis-autres hidden>
+        <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+        <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+        <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
       </div>
       <div class="gs-champ">
         <label for="pa-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
@@ -1981,6 +2004,54 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--danger" data-envoyer>Supprimer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Un numéro de suivi d'un colis (supabase-suivis-associes.sql) : l'ajouter, changer son
+     transporteur ou son type, ou le retirer (motif). La base contrôle tout et journalise. -->
+<dialog class="gs-dialogue gs-dialogue--confirmation" data-dialogue="suivi-colis" aria-labelledby="dlg-suivi-colis-titre">
+  <form class="gs-form" data-form="suivi-colis" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-suivi-colis-titre" data-suivi-titre>Ajouter un numéro de suivi</h2>
+        <p class="gs-dialogue__sous-titre" data-suivi-colis></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-champ" data-suivi-champ="numero">
+        <label for="sc-numero">Numéro de suivi</label>
+        <input id="sc-numero" name="numero" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        <p class="gs-champ__aide gs-champ__aide--alerte" data-suivi-controle hidden></p>
+      </div>
+      <div class="gs-form__grille" data-suivi-champ="details">
+        <div class="gs-champ">
+          <label for="sc-transporteur">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="sc-transporteur" name="transporteur" type="text" maxlength="40" list="transporteurs-suivi" autocomplete="off">
+        </div>
+        <div class="gs-champ">
+          <label for="sc-type">Type</label>
+          <select id="sc-type" name="type">
+            <option value="initial">Initial</option>
+            <option value="intermediaire">Intermédiaire</option>
+            <option value="dernier_km">Dernier kilomètre</option>
+          </select>
+        </div>
+      </div>
+      <div class="gs-champ" data-suivi-champ="note">
+        <label for="sc-note">Note <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="sc-note" name="note" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <div class="gs-champ" data-suivi-champ="motif">
+        <label for="sc-motif" data-suivi-motif-libelle>Motif</label>
+        <input id="sc-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-dialogue__aide" data-suivi-aide></p>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -2090,6 +2161,7 @@
 
 <datalist id="villes-livraison"></datalist>
 
+<datalist id="transporteurs-suivi"></datalist>
 <datalist id="expediteurs-frequents">
   <option value="Amazon"></option>
   <option value="SHEIN"></option>

@@ -23,16 +23,16 @@
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=d0a89a7acc">
+<link rel="stylesheet" href="assets/css/site.css?v=41a1d19665">
 <script src="assets/js/config.js?v=d530ba7a99" defer></script>
 <script src="assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
-<script src="assets/js/api.js?v=7cb36968de" defer></script>
+<script src="assets/js/api.js?v=061337949c" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
-<script src="assets/js/impression.js?v=a28e0ccd7d" defer></script>
+<script src="assets/js/impression.js?v=b1429c5807" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/compte.js?v=2d25b3e371" defer></script>
+<script src="assets/js/compte.js?v=4bf67d791f" defer></script>
 </head>
 <body>
 <div class="gs-page">
@@ -219,6 +219,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Numéro de commande du magasin <span class="gs-facultatif">(facultatif)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="Ex. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>Le transporteur a changé en route ? Ajoutez son numéro</summary>
+              <p>Par exemple, SHEIN expédie avec Yun Express, puis GOFO livre le dernier kilomètre jusqu'à Miami avec un autre numéro. Indiquez-le ici : nous retrouverons votre colis avec l'un ou l'autre.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Autre numéro de suivi</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="Ex. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">Ce numéro est celui</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">du dernier transporteur (livraison à Miami)</option>
+                    <option value="initial">du premier transporteur</option>
+                    <option value="intermediaire">d'un transporteur intermédiaire</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>Où trouver ce numéro ?</summary>
               <ul>
@@ -715,6 +741,10 @@
   <p data-t="erreur-INVALID_VALUE">La valeur doit être comprise entre 0 et 100 000 $.</p>
   <p data-t="erreur-INVALID_SERVICE">Mode d'envoi inconnu.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">Ce numéro de suivi est déjà annoncé : l'achat est dans votre liste.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">Le numéro de commande et le numéro de suivi sont deux références différentes : vérifiez-les.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Cinq autres numéros de suivi au plus.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Choisissez ce qu'est l'autre numéro de suivi.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Numéro de commande trop long (60 signes au plus).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">Ce colis est déjà arrivé à Miami : il est dans « Mes colis ».</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">Vous avez déjà 60 achats annoncés en attente.</p>
 </template>

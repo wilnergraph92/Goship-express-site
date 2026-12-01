@@ -903,9 +903,14 @@
         cleAchat = cleAchat || cleEnvoi();
         var el = formAchat.elements;
         attente(formAchat, 'attente-enregistrement');
+        // La commande et un autre numéro (colis passé d'un transporteur à l'autre) : facultatifs
+        // (annoncer_achat, outils/supabase-suivis-associes.sql). Sans eux, l'envoi de toujours.
+        var autre = el.suivi2 ? el.suivi2.value.trim() : '';
         API.annoncerAchat({
           magasin: el.magasin.value, description: el.description.value, valeur_usd: el.valeur_usd.value,
-          service: el.service.value, suivi: el.suivi.value
+          service: el.service.value, suivi: el.suivi.value,
+          numero_commande: el.numero_commande ? el.numero_commande.value : '',
+          suivis_associes: autre ? [{ numero: autre, transporteur: el.transporteur2.value, type: el.type2.value }] : []
         }, cleAchat).then(function () {
           attente(formAchat);
           ouvrirFormAchat(false);
