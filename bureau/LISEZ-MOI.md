@@ -310,9 +310,14 @@ distribuer sans avertissement :
   réputation SmartScreen immédiate) ; secrets `CSC_LINK` / `CSC_KEY_PASSWORD`
   dans GitHub (*Settings > Secrets*), jamais dans le dépôt.
 - **macOS** : un compte Apple Developer (99 $/an), un certificat *Developer ID
-  Application*, la notarisation. Dans `package.json` : `mac.identity` (au lieu
-  de `"-"`, signature ad hoc), `hardenedRuntime: true`, `notarize`. Secrets :
-  `CSC_LINK`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+  Application* exporté en `.p12`, un mot de passe pour app (notarisation). Rien
+  à changer dans `package.json` : quand les secrets sont posés, `bureau.yml`
+  construit avec `electron-builder.distribution.js`, qui retire la signature ad
+  hoc (`identity: "-"`), allume le *hardened runtime* et notarise ; le job
+  vérifie ensuite que Gatekeeper accepte l'application. Secrets (dans GitHub,
+  *Settings > Secrets and variables > Actions*, jamais dans le dépôt) :
+  `MAC_CSC_LINK` (le `.p12` en base64), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`,
+  `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Jamais sur une pull request.
 
 ## Architectures
 
