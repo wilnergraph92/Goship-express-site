@@ -7,6 +7,14 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 3b : fournisseurs, dépenses, trésorerie (01/12/2026)
+
+Fournisseurs (dont le transporteur, qui facture colis par colis), leurs factures (doublons refusés) et leurs
+paiements (partiels, jamais de trop-payé), dépenses soumises par le gérant ou l'administrateur et approuvées
+par l'administrateur, soldes de trésorerie (caisse, banques, portefeuilles). La dette est notée à la facture,
+la charge au paiement. Migration `outils/supabase-compta-fournisseurs.sql` (43e, **non exécutée en
+production**). Aucun écran encore. Banc : `essai-compta-fournisseurs.py`.
+
 ## Non publié — centre comptable, Phase 3a : créances et encaissements (01/12/2026)
 
 La comptabilité suit ce que doivent les clients dès la facture et compte le revenu **à l'encaissement**

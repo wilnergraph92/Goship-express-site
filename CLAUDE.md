@@ -469,6 +469,12 @@ entre ce qui doit y être et ce qui y est) et `paiements` (`compta_suivre_paieme
 `compta_moyens`, puis 2160 → produits 4100 / 4200 / 4900 au prorata ; annulé = extourne). Écriture automatique =
 brouillon puis publication tentée (`compta_ecrire_auto`) ; un taux vérifié publie ce qui attendait. Jamais
 d'échec d'une facture ni d'un paiement (`compta_anomalies`, `compta_rattraper`). Banc : `essai-compta-clients.py`.
+Phase 3b (`supabase-compta-fournisseurs.sql`) : fournisseurs (dont le transporteur), factures fournisseurs
+(numéro unique par fournisseur, colis du transporteur), paiements (jamais de trop-payé), dépenses (soumises par
+`expenses.create`, approuvées par `expenses.approve`) ; **dette à la facture, charge au paiement** (miroir des
+revenus, à valider) ; trésorerie = comptes **11xx** ; rien ne s'efface (`RECORD_LOCKED`). Ce fichier **redéfinit
+`compta_rattraper_interne`** : relancer `supabase-compta-clients.sql` impose de le relancer. Banc :
+`essai-compta-fournisseurs.py`.
 
 ### Analytics
 
@@ -668,7 +674,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

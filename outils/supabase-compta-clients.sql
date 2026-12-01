@@ -9,6 +9,8 @@
 -- pour les factures et les paiements. Il se relance autant de fois qu'on veut.
 --
 -- Ordre d'installation : après supabase-compta-tarifs.sql (outils/migrations.txt).
+-- supabase-compta-fournisseurs.sql redéfinit compta_rattraper_interne : relancer ce fichier
+-- impose de relancer celui-là ensuite.
 --
 -- Décisions du propriétaire (01/12/2026) :
 --   * Le revenu se compte À L'ENCAISSEMENT ; la créance du client est suivie dès la

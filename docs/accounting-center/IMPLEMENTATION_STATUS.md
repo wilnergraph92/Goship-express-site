@@ -9,7 +9,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 1 — Fondation comptable (+ taux de change) | **faite, éprouvée en local** (`essai-compta.py`, 85/85) | 01/12/2026 |
 | 2 — Moteur produit / coût transporteur (+ promotion réglable) | **faite, éprouvée en local** (`essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`) | 01/12/2026 |
 | 3a — Clients : créances, encaissements, revenu | **faite, éprouvée en local** (`essai-compta-clients.py`, 40/40) | 01/12/2026 |
-| 3b — Fournisseurs, transporteur, dépenses, banques | à faire | |
+| 3b — Fournisseurs, transporteur, dépenses, trésorerie | **faite, éprouvée en local** (`essai-compta-fournisseurs.py`, 43/43) | 01/12/2026 |
 | 4 — Multi-devise complet (devise d'origine des paiements) | à faire | |
 | 5 — Interface du tableau de bord | à faire | |
 | 6 — Centre fiscal | à faire | |
@@ -117,5 +117,35 @@ de production (`controle-securite.sql` 42, `sonder.sh`, `docs/production/databas
 - Pas de remboursement (le système n'en a pas : un paiement s'annule).
 - Le coût du transporteur, les dépenses et les banques : Phase 3b.
 
-**Prochaine étape** : Phase 3b (fournisseurs et transporteur, factures fournisseurs, dépenses, comptes de
-banque).
+## Phase 3b — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-fournisseurs.sql` (43e de la chaîne) ; banc `essai-compta-fournisseurs.py` ;
+témoins de production (`controle-securite.sql` 43, `sonder.sh`, `docs/production/database.md`) ; job CI.
+
+**Règle des coûts** (miroir de la décision sur les revenus, **à faire valider par le comptable**) : facture
+fournisseur = dette (débit 1390 Charges facturées à décaisser / crédit 2100), aucune charge ; paiement = débit
+2100 / crédit trésorerie et débit charge / crédit 1390 ; dépense approuvée (déjà payée) = débit charge / crédit
+trésorerie ; annulations = extourne.
+
+**Ce que fait la base**
+- `fournisseurs` (dont le transporteur : charge 5100 par défaut ; RNC saisi, jamais inventé).
+- `factures_fournisseurs` : numéro du fournisseur unique par fournisseur (doublon refusé), clé d'idempotence,
+  pièce jointe (référence), échéance ; colis du transporteur (`factures_fournisseurs_colis`, somme = facture,
+  un colis sur une seule facture active) ; `compta_ecarts_transporteur` compare au coût calculé.
+- `paiements_fournisseurs` : partiels, jamais de trop-payé, compte de trésorerie 11xx de la bonne devise ;
+  annulation = extourne.
+- `depenses` : soumises (`expenses.create`, gérant compris), approuvées ou rejetées avec motif
+  (`expenses.approve`, administrateur), annulées ; doublon (bénéficiaire, référence, montant, date, devise) refusé.
+- Rien ne s'efface (`RECORD_LOCKED`) ; `compta_rattraper_interne` reprend aussi ces documents.
+- Lectures : `fournisseurs_liste`, `factures_fournisseurs_liste`, `compta_dettes_agees`, `depenses_liste`
+  (par catégorie), `compta_tresorerie` (comptes 11xx, publié, par devise et en DOP, attentes).
+
+**Limites connues**
+- Un document daté d'avant le démarrage n'a pas d'écriture ; payé après, seule la charge est passée.
+- L'approbation d'une dépense par la personne qui l'a soumise est permise (petite équipe) ; à revoir avec le
+  comptable si une séparation stricte est voulue.
+- Soldes d'ouverture de trésorerie (caisse, banques) : par une écriture « ouverture » saisie à la main
+  (`compta_creer_ecriture`, origine `ouverture`) — à faire au démarrage réel.
+
+**Prochaine étape** : Phase 4 (devise réellement reçue sur les paiements MonCash / Azul, écarts de change),
+puis Phase 5 (écrans).

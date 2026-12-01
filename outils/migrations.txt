@@ -49,3 +49,4 @@ supabase-index-cles.sql
 supabase-compta.sql
 supabase-compta-tarifs.sql
 supabase-compta-clients.sql
+supabase-compta-fournisseurs.sql

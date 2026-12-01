@@ -172,7 +172,8 @@ migrations(ordre, fichier, present) as (values
   (39, 'supabase-index-cles.sql',      exists (select 1 from pg_indexes where indexname = 'suivis_externes_journal_suivi_idx')),
   (40, 'supabase-compta.sql',          exists (select 1 from pg_proc where proname = 'compta_publier_ecriture')),
   (41, 'supabase-compta-tarifs.sql',   exists (select 1 from pg_proc where proname = 'regler_promotion')),
-  (42, 'supabase-compta-clients.sql',  exists (select 1 from pg_proc where proname = 'compta_demarrer'))),
+  (42, 'supabase-compta-clients.sql',  exists (select 1 from pg_proc where proname = 'compta_demarrer')),
+  (43, 'supabase-compta-fournisseurs.sql', exists (select 1 from pg_proc where proname = 'soumettre_depense'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,

@@ -95,3 +95,12 @@ autres bancs navigateur (`*-navigateur.mjs`), que la CI ne lance pas non plus.
 
 Relancés après la Phase 3a : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-production` 79/80 (rclone absent du
 conteneur ; la chaîne complète, le contrôle de sécurité, la sauvegarde et la restauration passent).
+
+## 01/12/2026 — Phase 3b (fournisseurs, transporteur, dépenses, trésorerie)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-fournisseurs.py` (installation ; droits ; avant/après démarrage ; facture du transporteur colis par colis, somme, doublon, colis déjà facturé, écart contre le coût calculé ; dette sans charge ; paiements partiels, trop-payé, trésorerie contrôlée ; annulations = extourne ; dépenses soumises, doublon, approbation, rejet motivé, USD au taux, annulation ; document d'avant le démarrage ; lectures = sommes directes ; rien ne s'efface ; rejouer = 0 ; équilibre ; journal) | local | **43 / 43** |
+
+Relancés après la Phase 3b : `essai-compta-clients` 40/40, `-compta-tarifs` 54/54, `-compta` 85/85,
+`-permissions` 114/114, `-production` 79/80 (rclone absent du conteneur).
