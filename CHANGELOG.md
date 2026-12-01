@@ -7,6 +7,17 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 1 : la fondation (01/12/2026)
+
+Base d'une comptabilité en partie double dans la base de GoShip (cahier des charges :
+`docs/accounting-center/`). Migration `outils/supabase-compta.sql` (40e de la chaîne, **non exécutée
+en production**) : devises (DOP, devise de la comptabilité ; USD ; HTG), taux de change datés et
+vérifiés, plan comptable de départ (à valider par un comptable), périodes mensuelles clôturables,
+écritures (brouillon, publiée, extourne), immuables une fois publiées, clé de source contre les
+doublons, journal. Nouvelles permissions `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`
+(administrateur ; gérant en lecture). Aucun écran encore, aucune écriture automatique, aucune donnée
+existante touchée. Banc : `outils/essais-services/essai-compta.py`.
+
 ## Non publié — déconnexion après un moment sans activité (20/11/2026)
 
 Le tableau de bord et « Mon compte » se déconnectent seuls après 5 minutes sans souris, clavier,

@@ -22,6 +22,7 @@ python3 outils/essais-services/essai-production.py   # la mise en production : c
 bash outils/essais-services/essai-sauvegarde-locale.sh # la sauvegarde du code sur le Mac (outils/sauvegarde-locale), sans vraie clé ni vrai bucket
 python3 outils/essais-services/essai-rapports.py     # les rapports : permissions, périodes, chiffres, journal, suppression
 python3 outils/essais-services/essai-corrections.py  # prix fixé sans poids, envois du colis, journal des modifications, ville et adresse de livraison
+python3 outils/essais-services/essai-compta.py       # centre comptable, Phase 1 : écritures, taux, périodes, extourne, droits
 node outils/essais-services/essai-demo.js            # le mode démonstration seul
 node outils/essais-services/essai-scanner.js         # le lecteur de codes et le poste en démonstration
 node outils/essais-services/essai-finances.js        # les finances en démonstration

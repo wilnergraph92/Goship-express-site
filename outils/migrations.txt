@@ -46,3 +46,4 @@ supabase-double-auth.sql
 supabase-battement.sql
 supabase-prealertes-equipe.sql
 supabase-index-cles.sql
+supabase-compta.sql

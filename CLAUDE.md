@@ -118,7 +118,7 @@ Un rôle par compte (`clients.role`) : `client`, `employe`, `gerant`,
 `exiger_permission`) : **aucune règle ne teste un nom de rôle**. Toute
 nouvelle fonction ou règle RLS demande une permission (`clients.*`,
 `shipments.*`, `invoices.*`, `payments.*`, `reports.*`, `users.view`,
-`roles.manage`, `settings.manage`, `audit_logs.view`) ; une fonction qui
+`roles.manage`, `settings.manage`, `audit_logs.view`, `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`) ; une fonction qui
 n'existe pas n'a pas de permission. `est_admin()` n'est gardée que pour
 l'application mobile et les anciennes pages. Le rôle ne change que par
 `changer_role` (`roles.manage`, journalisé) ; le déclencheur `verrou_role`
@@ -428,6 +428,24 @@ imprimer, PDF), `reports.create` (administrateur, gérant), `reports.edit` et
 fenêtre d'impression ou de l'application de bureau — aucune bibliothèque. Copie démo :
 `donneesRapportDemo`, `bornesRapport`… ; `essai-rapports.py` / `essai-rapports.js`.
 
+### Le centre comptable (`docs/accounting-center/`, `outils/supabase-compta.sql`)
+
+Cahier des charges du propriétaire (01/12/2026), phases 0 à 8 : lire
+`docs/accounting-center/ACCOUNTING_CENTER_MASTER_PROMPTS.md`, puis `IMPLEMENTATION_STATUS.md` et
+`TEST_RESULTS.md` avant d'y toucher. Partie double, **devise de la comptabilité : DOP** ; une ligne garde
+son montant et sa devise d'origine (USD, DOP, HTG) et reçoit à la publication l'**instantané** d'un taux
+VÉRIFIÉ (`compta_taux_change`, sens « DOP pour 1 unité ») ; sans taux vérifié, l'écriture reste un
+brouillon (`RATE_MISSING`), jamais un taux deviné. Une écriture publiée est équilibrée en DOP (écart
+d'arrondi de conversion, au plus 1 centime par ligne étrangère, sur le compte système `ecarts_arrondi`)
+et **ne se modifie ni ne s'efface** (déclencheurs, même depuis le SQL Editor) : on l'extourne
+(`compta_extourner_ecriture`, motif, mêmes taux). Mois clôturé = aucune écriture (`compta_changer_periode`,
+`accounting.close`). Une écriture née d'une opération porte une clé de source unique (`cle_source`) :
+rejouée, elle rend la même. Les références vers colis, factures, paiements et clients n'ont **pas de clé
+étrangère** (ces tables suivent les comptes en cascade). Tables fermées ; fonctions `compta_*` sous
+`accounting.view` / `.post` / `.manage` / `.close` ; les aides `*_interne` ne sont ouvertes à personne.
+Le plan comptable posé est un plan de départ, à valider par un comptable. Pas encore d'écran ni de copie
+démo (aucune méthode `API.admin`). Banc : `essai-compta.py`.
+
 ### Analytics
 
 `outils/supabase-analytics.sql` (onglet `admin.html#analytics`) : ce qui
@@ -626,7 +644,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

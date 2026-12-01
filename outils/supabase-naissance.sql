@@ -94,7 +94,9 @@ as $$
       'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
       'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
       'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-      'tracking.view', 'tracking.manage']
+      'tracking.view', 'tracking.manage',
+      'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+      'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage']
     when 'gerant' then array[
       'clients.view', 'clients.create', 'clients.edit',
       'shipments.view', 'shipments.create', 'shipments.edit',
@@ -104,7 +106,8 @@ as $$
       'reports.view', 'reports.create',
       'users.view',
       'birthdays.view', 'programs.view',
-      'tracking.view']
+      'tracking.view',
+      'accounting.view', 'expenses.create']
     when 'employe' then array[
       'clients.view', 'clients.create',
       'shipments.view', 'shipments.create', 'shipments.edit',
