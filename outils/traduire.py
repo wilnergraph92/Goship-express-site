@@ -813,6 +813,33 @@ def ecrire_llms(sources):
     ecrire_si_change(os.path.join(RACINE, 'llms.txt'), '\n'.join(lignes) + '\n')
 
 
+# Les montants s'écrivent « 10 $ » et « 30,00 $ » en français ; l'anglais met le
+# signe devant et un point décimal (« $10 », « $30.00 »), l'espagnol du site écrit
+# « US$10 » (comme « US$5 por libra »). Le créole garde l'écriture française.
+SIGNE_DOLLAR = {'en': '$', 'es': 'US$'}
+MONTANT_FR = re.compile(r'(?<![\w$.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:,(\d{2}))?[ \u00a0\u202f]?\$(?![\w/])')
+
+
+def montants_locaux(src, langue):
+    """Récrit les montants à la française restés dans le texte d'une page traduite.
+
+    Le traducteur ne touche pas un texte sans lettre (« 10 $ », « 4 × 5 $ + 10 $ »,
+    « 30,00 $ ») : il ne passe donc par aucun dictionnaire et restait en français sur
+    les pages anglaises et espagnoles. Seul le texte affiché est touché, jamais un
+    script, un style, un attribut ni une donnée structurée.
+    """
+    signe = SIGNE_DOLLAR.get(langue)
+    if not signe:
+        return src
+
+    def montant(m):
+        entier = re.sub(r'[ \u00a0\u202f]', ',', m.group(1))
+        return signe + entier + ('.' + m.group(2) if m.group(2) else '')
+
+    morceaux = re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)', src, flags=re.S)
+    return ''.join(m if i % 2 else MONTANT_FR.sub(montant, m) for i, m in enumerate(morceaux))
+
+
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
     src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
@@ -915,6 +942,7 @@ def main():
         manquants = set()
         for p in pages:
             src = Page(p, sources[p]).traduire(dico, manquants)
+            src = montants_locaux(src, langue)
             src = adapter_sous_dossier(poser_selecteurs(src, langue, p), langue)
             src = poser_canonique(src, langue, p)
             src = poser_donnees_structurees(src, langue, p, sources[p])
