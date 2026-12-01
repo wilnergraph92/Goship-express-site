@@ -86,3 +86,12 @@ Démo (Node) : `demo` 80, `scanner` 44, `finances` 76, `permissions` 38, `tablea
 
 **Non lancés en local** : `essai-mobile.py`, `essai-prealertes.py` (PostgREST, sur la CI seulement), et les
 autres bancs navigateur (`*-navigateur.mjs`), que la CI ne lance pas non plus.
+
+## 01/12/2026 — Phase 3a (créances, encaissements, revenu à l'encaissement)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-clients.py` (installation sans effet avant le démarrage ; droits ; démarrage sans taux → brouillons, publiés dès qu'un taux USD vérifié arrive ; reprise du reste dû des anciennes factures ; facture = créance sans revenu ; paiement = trésorerie selon le moyen + revenu au prorata (transport, frais) ; paiements partiels au centime ; frais ajoutés ; paiement annulé = extourne ; facture annulée ; regroupement ; mois clôturé : brouillon puis publication ; rejouer = 0 écriture ; facture jamais refusée ; compte client = reste dû ; créances par ancienneté = compte 1200 ; revenu = encaissements ; équilibre ; journal) | local | **40 / 40** |
+
+Relancés après la Phase 3a : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-production` 79/80 (rclone absent du
+conteneur ; la chaîne complète, le contrôle de sécurité, la sauvegarde et la restauration passent).

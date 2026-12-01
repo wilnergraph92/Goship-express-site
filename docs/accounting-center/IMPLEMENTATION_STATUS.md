@@ -8,7 +8,8 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 0 — Carte d'intégration | **faite** (`INTEGRATION_MAP.md`) | 01/12/2026 |
 | 1 — Fondation comptable (+ taux de change) | **faite, éprouvée en local** (`essai-compta.py`, 85/85) | 01/12/2026 |
 | 2 — Moteur produit / coût transporteur (+ promotion réglable) | **faite, éprouvée en local** (`essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`) | 01/12/2026 |
-| 3 — Factures, encaissements, fournisseurs, dépenses | à faire | |
+| 3a — Clients : créances, encaissements, revenu | **faite, éprouvée en local** (`essai-compta-clients.py`, 40/40) | 01/12/2026 |
+| 3b — Fournisseurs, transporteur, dépenses, banques | à faire | |
 | 4 — Multi-devise complet (devise d'origine des paiements) | à faire | |
 | 5 — Interface du tableau de bord | à faire | |
 | 6 — Centre fiscal | à faire | |
@@ -57,8 +58,10 @@ n'a été exécuté sur la base de production, rien n'est publié.
    l'allume, la change ou l'éteint quand c'est nécessaire, réglage global (choisi parmi deux options).
 2. Transporteur : 169 DOP/lb, **Haïti et République dominicaine**, colis par colis. Maritime : sur demande
    ou devis (aucun coût automatique).
-3. Revenu compté **à la facture** (à confirmer par le comptable). Le reste du point 3 de son message a été
-   coupé : la date de bascule de la comptabilité reste à fixer.
+3. ~~Revenu compté à la facture~~ — **remplacé le même jour** : le revenu se compte **à l'encaissement** ; la
+   créance du client est suivie dès la facture (choix « créances suivies, revenu au paiement »).
+4. Périodes : les **mois civils**, clôturés vers le 30 de chaque mois. La comptabilité démarre à une date que
+   l'administrateur fixe (`compta_demarrer`), une seule fois.
 
 ## Phase 2 — ce qui a été fait (01/12/2026)
 
@@ -87,4 +90,32 @@ transport » de l'onglet Équipe, fenêtre `promotion`) ; `outils/generateur/pag
 - La page publique « Tarifs » dit toujours 5 $/lb : l'annonce d'une promotion sur le site est une décision
   du propriétaire, non faite ici.
 
-**Prochaine étape** : Phase 3 (écritures nées des factures, paiements, fournisseurs, dépenses).
+## Phase 3a — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-clients.sql` (42e de la chaîne) ; banc `essai-compta-clients.py` ; témoins
+de production (`controle-securite.sql` 42, `sonder.sh`, `docs/production/database.md`) ; job CI `compta-clients`.
+
+**Ce que fait la base**
+- Comptes ajoutés : 1190 Encaissements à classer, 2160 Revenus facturés à encaisser (à valider).
+- `compta_reglages` : date de démarrage (`compta_demarrer`, accounting.manage, motif, fixée dès la première
+  écriture automatique). Avant le démarrage, les déclencheurs ne font **rien**.
+- `compta_moyens` : moyen de paiement → compte (espèces 1100 ; banque, Azul, transfert 1110 ; PayPal,
+  MonCash, NatCash 1120 ; autre 1190), réglable (`compta_regler_moyen`).
+- Facture (déclencheur différé) : créance par écart — débit 1200 / crédit 2160 ; annulée ou réduite : l'inverse.
+  Factures d'avant le démarrage : leur reste dû, daté du démarrage.
+- Paiement (déclencheur différé) : débit trésorerie / crédit 1200, et débit 2160 / crédit 4100, 4200, 4900
+  au prorata (le dernier produit prend le reste : aucun centime perdu). Annulé : extourne au même taux.
+- Écriture automatique sans taux vérifié ou dans un mois clôturé : brouillon, publié dès que possible (un taux
+  vérifié déclenche `compta_publier_en_attente_interne` ; sinon `compta_publier_en_attente`).
+- Jamais d'échec d'une facture ni d'un paiement : erreurs dans `compta_anomalies`, `compta_rattraper` répare.
+- Lectures : `compta_etat`, `compta_compte_client` (reste dû = solde comptable), `compta_creances_agees`
+  (0–30, 31–60, 61–90, > 90 jours ; total = compte 1200), `compta_anomalies_liste`.
+
+**Limites connues**
+- Les montants sont en USD ; la devise réellement reçue (MonCash en HTG, Azul en DOP) n'est pas encore
+  saisie : Phase 4.
+- Pas de remboursement (le système n'en a pas : un paiement s'annule).
+- Le coût du transporteur, les dépenses et les banques : Phase 3b.
+
+**Prochaine étape** : Phase 3b (fournisseurs et transporteur, factures fournisseurs, dépenses, comptes de
+banque).

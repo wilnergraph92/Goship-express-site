@@ -25,6 +25,7 @@ python3 outils/essais-services/essai-corrections.py  # prix fixé sans poids, en
 python3 outils/essais-services/essai-compta.py       # centre comptable, Phase 1 : écritures, taux, périodes, extourne, droits
 python3 outils/essais-services/essai-compta-tarifs.py # centre comptable, Phase 2 : promotion, coût du transporteur, instantané du colis
 node outils/essais-services/essai-compta-tarifs.js     # la promotion en démonstration
+python3 outils/essais-services/essai-compta-clients.py # centre comptable, Phase 3a : créances, encaissements, revenu à l'encaissement
 node outils/essais-services/essai-demo.js            # le mode démonstration seul
 node outils/essais-services/essai-scanner.js         # le lecteur de codes et le poste en démonstration
 node outils/essais-services/essai-finances.js        # les finances en démonstration

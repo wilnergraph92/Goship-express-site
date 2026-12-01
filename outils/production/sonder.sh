@@ -83,7 +83,8 @@ supabase-double-auth.sql|ma_double_auth||non
 supabase-battement.sql|battement||non
 supabase-prealertes-equipe.sql|supprimer_prealerte|p_prealerte=00000000-0000-0000-0000-000000000000&p_motif=sonde|non
 supabase-compta.sql|compta_plan_comptable||non
-supabase-compta-tarifs.sql|historique_tarifs||non'
+supabase-compta-tarifs.sql|historique_tarifs||non
+supabase-compta-clients.sql|compta_etat||non'
 
 echo "== Base : ${URL%%.*}… (clé publique seulement, appels GET en lecture seule)"
 printf '%-30s %-26s %-6s %s\n' "MIGRATION" "FONCTION TÉMOIN" "CODE" "ÉTAT"

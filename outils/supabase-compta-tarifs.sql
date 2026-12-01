@@ -22,8 +22,9 @@
 --   * Le transporteur facture GoShip colis par colis : 169 DOP/lb, pour Haïti comme
 --     pour la République dominicaine, en aérien. Le maritime se fait sur devis : aucun
 --     coût automatique, le coût sera saisi (« à saisir »).
---   * Le revenu se compte à la facture : c'est l'émission de la facture d'un colis
---     qui fixe l'instantané comptable du colis (compta_envois).
+--   * L'émission de la facture d'un colis fixe son instantané comptable (compta_envois).
+--     Le revenu, lui, se compte à l'ENCAISSEMENT (décision du même jour, précisée après :
+--     supabase-compta-clients.sql) ; la créance du client est suivie dès la facture.
 --
 -- Les règles, toutes ici :
 --   * Le poids n'est JAMAIS arrondi à la livre : produit = round(poids × tarif, 2)

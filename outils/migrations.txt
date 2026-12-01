@@ -48,3 +48,4 @@ supabase-prealertes-equipe.sql
 supabase-index-cles.sql
 supabase-compta.sql
 supabase-compta-tarifs.sql
+supabase-compta-clients.sql

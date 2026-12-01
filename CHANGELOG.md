@@ -7,6 +7,15 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 3a : créances et encaissements (01/12/2026)
+
+La comptabilité suit ce que doivent les clients dès la facture et compte le revenu **à l'encaissement**
+(décision du propriétaire). Migration `outils/supabase-compta-clients.sql` (42e, **non exécutée en
+production**) : rien ne change tant que l'administrateur n'a pas fixé la date de démarrage
+(`compta_demarrer`) ; ensuite chaque facture et chaque paiement passent leurs écritures d'eux-mêmes,
+sans jamais pouvoir faire échouer une facture ou un paiement. Compte de chaque client et créances par
+ancienneté, qui concordent avec les factures. Aucun écran encore. Banc : `essai-compta-clients.py`.
+
 ## Non publié — centre comptable, Phase 2 : promotion et coût du transporteur (01/12/2026)
 
 L'administrateur allume, change ou éteint une **promotion sur le transport** depuis l'onglet Équipe
