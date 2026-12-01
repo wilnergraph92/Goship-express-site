@@ -532,6 +532,10 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
       (`source_fr`, « Rubrique · 17 juil. 2026 » : une date traduite se lirait mal),
       l'entreprise pour auteur et éditeur (aucun article n'est signé). Pas de
       dateModified : elle ne se poserait qu'avec une vraie date de révision.
+    - Tarifs et les deux guides de destination reçoivent un Service (titre et
+      description de la page, pays servis) ; celui de Tarifs porte les trois prix de
+      « Nos prix en bref », dont le montant est vérifié contre api.js, les guides le
+      désignent (isRelatedTo) : les prix ne sont balisés qu'à un endroit.
 
     Une page « noindex » (espace client) n'en reçoit pas, comme pour canonical.
     Rejouable : le bloc ajouté vit entre ses repères, l'enrichissement ne fait que
@@ -583,6 +587,47 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
         graphe.append({'@type': 'FAQPage', '@id': adresse + '#faq', 'url': adresse, 'inLanguage': langue,
                        'isPartOf': {'@id': racine + '#site'}, 'publisher': entreprise,
                        'mainEntity': questions})
+    services = {'tarifs.html': ['HT', 'DO'], 'envoi-colis-haiti.html': ['HT'],
+                'envoi-colis-republique-dominicaine.html': ['DO']}
+    if page in services:
+        adresse = adresse_publique(langue, page)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        description = re.search(r'<meta name="description" content="([^"]*)"', src)
+        service = {'@type': 'Service', '@id': adresse + '#service', 'url': adresse,
+                   'name': texte_brut(titre.group(1)), 'description': html.unescape(description.group(1)),
+                   'provider': entreprise, 'areaServed': services[page], 'inLanguage': langue}
+        tarifs = adresse_publique(langue, 'tarifs.html') + '#service'
+        if page == 'tarifs.html':
+            # Les trois chiffres de « Nos prix en bref », tels que la page les affiche :
+            # le libellé (traduit) nomme l'offre, le montant doit être celui d'api.js.
+            tarif, frais = tarifs_api()
+            offres = []
+            for valeur, libelle in re.findall(r'<span class="gs-guide-chiffre__valeur">(.*?)</span>'
+                                              r'<span class="gs-guide-chiffre__libelle">(.*?)</span>', src, re.S):
+                valeur, libelle = texte_brut(valeur), texte_brut(libelle).rstrip('.')
+                montant = float(re.search(r'\d+(?:[.,]\d+)?', valeur).group(0).replace(',', '.'))
+                montant = int(montant) if montant.is_integer() else montant
+                # Le nom de l'offre se lit comme sur la carte : « 10 $ de frais de service,
+                # une seule fois par facture… », « 5 $ la livre – fret aérien, au poids ».
+                suite = libelle[:1].lower() + libelle[1:]
+                offre = {'@type': 'Offer', 'priceCurrency': 'USD'}
+                if montant == tarif:
+                    offre['name'] = f'{valeur} – {suite}'
+                    offre['priceSpecification'] = {'@type': 'UnitPriceSpecification', 'price': montant,
+                                                   'priceCurrency': 'USD', 'unitCode': 'LBR'}
+                elif montant in (frais, 0):
+                    offre['name'] = f'{valeur} {suite}'
+                    offre['price'] = montant
+                else:
+                    sys.exit(f'tarifs.html ({langue}) : « {texte_brut(valeur)} » ne correspond ni au prix '
+                             f'de la livre ni aux frais de service d\'api.js')
+                offres.append(offre)
+            if len(offres) != 3:
+                sys.exit(f'tarifs.html ({langue}) : {len(offres)} prix lus dans « Nos prix en bref » au lieu de 3')
+            service['offers'] = offres
+        else:
+            service['isRelatedTo'] = {'@id': tarifs}
+        graphe.append(service)
     if page.startswith('article-'):
         adresse = adresse_publique(langue, page)
         titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
@@ -662,6 +707,20 @@ LLMS_PAGES = [
 ]
 
 
+def tarifs_api():
+    """Le prix de la livre et les frais de service, lus dans api.js (TARIF_LB_DEFAUT,
+    FRAIS_SERVICE, les constantes gelées d'API.tarifs) : les mêmes que les factures."""
+    with open(os.path.join(RACINE, 'assets', 'js', 'api.js'), encoding='utf-8') as f:
+        api = f.read()
+    return (float(re.search(r'var TARIF_LB_DEFAUT = ([0-9.]+);', api).group(1)),
+            float(re.search(r'var FRAIS_SERVICE = ([0-9.]+);', api).group(1)))
+
+
+def nombre(valeur):
+    """5.0 → « 5 », 4.9 → « 4.9 » : un prix tel qu'on l'écrit."""
+    return f'{valeur:g}'
+
+
 def ecrire_llms(sources):
     """llms.txt : la présentation du site pour les robots d'IA (audit GEO du 26/11/2026).
 
@@ -670,10 +729,7 @@ def ecrire_llms(sources):
     bloc LocalBusiness de Contacts (LOCAL_BUSINESS de build.py), la description de
     chaque page de sa balise meta description, ses adresses d'adresse_publique.
     """
-    with open(os.path.join(RACINE, 'assets', 'js', 'api.js'), encoding='utf-8') as f:
-        api = f.read()
-    tarif = re.search(r'var TARIF_LB_DEFAUT = ([0-9.]+);', api).group(1)
-    frais = re.search(r'var FRAIS_SERVICE = ([0-9.]+);', api).group(1)
+    tarif, frais = (nombre(v) for v in tarifs_api())
     entreprise = {}
     for brut in re.findall(r'<script type="application/ld\+json">(.*?)</script>', sources['contacts.html'], re.S):
         donnees = json.loads(brut)
