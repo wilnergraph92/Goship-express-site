@@ -1658,6 +1658,16 @@ def convert(src, out, title=None, desc=None):
                             'alt="Entrepôt de consolidation"', page)
         body = replace_once(body, 'alt="Camion Goship Express en route"',
                             'alt="Camion de fret blanc sur la route"', page)
+        # « La marque sur le terrain » montrait le logo collé sur la remorque Unsplash
+        # d'un autre transporteur, sous « Camions et remorques marqués ». Goship Express
+        # n'a pas encore de camion à ses couleurs (le propriétaire, 01/12/2026) : la
+        # carte part, et la phrase d'introduction ne cite plus le camion. Elle reviendra
+        # avec une vraie photo.
+        body = sub_count(r'      <div style="position:relative;grid-column:1 / -1;[^"]*">\n'
+                         r'(?:(?!</section>).)*?Camions et remorques marqués</strong>\n\s*</div>\n\s*</div>\n',
+                         '', body, page, flags=re.S)
+        body = replace_once(body, 'Étiquette, camion, conteneur, équipe : la même identité',
+                            'Étiquette, conteneur, équipe : la même identité', page)
 
     check_leftovers(body, page)
 
