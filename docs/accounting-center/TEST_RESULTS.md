@@ -136,3 +136,19 @@ conteneur). Traductions du tableau de bord : complètes dans les trois langues (
 Défauts trouvés pendant la phase et corrigés : un montant se coupait sur deux lignes dans la fiche d'une écriture
 (« 3,00 » puis « USD ») et la dernière colonne était tronquée — montants d'un bloc, alignés à droite, fiche plus
 large ; des phrases faites de plusieurs morceaux n'étaient pas traduites — écrites en morceaux séparés.
+
+## 01/12/2026 — Phase 6 (centre fiscal, préparation pour le comptable)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-fiscal.py` (installation sans changer une donnée ; **aucune règle posée**, aucun appel extérieur dans le fichier ; droits : administrateur seulement, tables fermées ; règles datées : refus, vérification citée, chevauchement refusé, retrait motivé, rien ne s'efface ; séquences : bornes, chevauchement, aucune fonction ne tire un NCF ; 607 : NCF manquant, taux manquant, doublon refusé, correction motivée, identifiant masqué au journal, montants DOP, hors séquence, crédit fiscal sans RNC, numéros sautés, taxable sans ITBIS, forme inattendue ; 606 / 609 : données manquantes, RNC repris de la fiche, étranger au 609, ITBIS contrôlé par la règle vérifiée, total contrôlé, doublon refusé, facture annulée exclue ; 608 : NCF encore porté refusé, annulation manquante signalée, immuable ; revue : mois fermé aux saisies, réouverture motivée, mention « non transmise » ; export journalisé ; 612 et 613 non préparés ; aucune écriture comptable touchée) | local | **55 / 55** |
+| `essai-compta-navigateur.mjs` (section 6b : mention « brouillon », règle et séquence saisies, 607 complété, export CSV avec la mention, 606 en attente, revue notée puis rouverte ; rubrique traduite en anglais) | local | **45 / 45** |
+
+Défaut trouvé par le banc et corrigé : dans le 606, chaque achat comptait deux fois (`tableau || objet || objet`
+ajoute deux éléments en JSON) ; la ligne est maintenant construite en un seul élément.
+
+Relancés après la Phase 6 : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-compta-clients` 40/40,
+`-compta-fournisseurs` 43/43, `-compta-devises` 39/39, `-permissions` 114/114, `-production` 79/80 (rclone absent du
+conteneur ; la chaîne complète avec la migration 45, le contrôle de sécurité, la sauvegarde et la restauration passent).
+Démo (Node) : `demo` 80, `permissions` 38, `compta-tarifs` 16, `tableau` 54, `finances` 76. Traductions du tableau de
+bord : complètes dans les trois langues.
