@@ -25,6 +25,7 @@ import os
 import re
 import sys
 from collections import Counter
+from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOSSIER_TRAD = os.path.join(RACINE, 'outils', 'traductions')
@@ -569,6 +570,50 @@ def poser_donnees_structurees(src, langue, page):
     return src.replace('</head>', f'<!--donnees-structurees-->\n{bloc}\n<!--/donnees-structurees-->\n</head>', 1)
 
 
+FICHIER_DATES = os.path.join(RACINE, 'outils', 'dates-pages.json')
+
+
+def empreinte_page(src):
+    """Ce qu'un lecteur lit sur la page : son titre et le texte de son corps, sans
+    balises, scripts ni styles. Une retouche technique (en-tête, données structurées,
+    empreinte d'un script) ne la change pas ; un mot changé à l'écran, si."""
+    titre = re.search(r'<title>(.*?)</title>', src, re.S)
+    corps = re.search(r'<body[^>]*>(.*)</body>', src, re.S)
+    corps = re.sub(r'<(script|style)\b.*?</\1>', '', corps.group(1) if corps else src, flags=re.S)
+    texte = texte_brut((titre.group(1) if titre else '') + ' ' + corps)
+    return hashlib.sha1(texte.encode('utf-8')).hexdigest()[:16]
+
+
+def dates_de_modification(pages):
+    """La date à laquelle le texte de chaque page a changé pour la dernière fois.
+
+    Le plan du site la donne en <lastmod> (audit GEO du 26/11/2026 : Bing et les
+    robots d'IA s'en servent pour savoir quoi relire). Ni la date du fichier ni celle
+    du commit ne conviennent : chaque génération réécrit toutes les pages, et une
+    retouche de l'en-tête touche les 112 d'un coup. outils/dates-pages.json garde
+    donc, pour chaque page et chaque langue, l'empreinte de son texte et le jour où
+    elle a changé : la date ne bouge que si le texte bouge, et le fichier reste
+    identique d'une génération à l'autre.
+    """
+    try:
+        with open(FICHIER_DATES, encoding='utf-8') as f:
+            anciennes = json.load(f)
+    except (OSError, ValueError):
+        anciennes = {}
+    aujourd_hui = date.today().isoformat()
+    dates = {}
+    for langue in ORDRE_MENU:
+        for p in pages:
+            cle = url_page(langue, p)
+            with open(os.path.join(RACINE, cle), encoding='utf-8') as f:
+                empreinte = empreinte_page(f.read())
+            ancienne = anciennes.get(cle, {})
+            jour = ancienne.get('date') if ancienne.get('empreinte') == empreinte else aujourd_hui
+            dates[cle] = {'empreinte': empreinte, 'date': jour or aujourd_hui}
+    ecrire_si_change(FICHIER_DATES, json.dumps(dates, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
+    return {cle: v['date'] for cle, v in dates.items()}
+
+
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
     src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
@@ -678,17 +723,19 @@ def main():
         rapport[langue] = manquants
 
     # 3. Plan du site (si l'adresse publique est connue) : chaque page dans chaque
-    #    langue, avec ses trois sœurs, pour que Google montre la bonne langue. Pas de
-    #    date de modification : le fichier changerait à chaque génération.
+    #    langue, avec ses trois sœurs, pour que Google montre la bonne langue, et le
+    #    jour où son texte a changé pour la dernière fois (dates_de_modification).
     if SITE_URL:
         publiques = [p for p in pages if 'name="robots" content="noindex' not in sources[p]]
+        modifiees = dates_de_modification(publiques)
         urls = []
         for p in publiques:
             soeurs = ''.join(f'    <xhtml:link rel="alternate" hreflang="{l}" href="{adresse_publique(l, p)}"/>\n'
                              for l in ORDRE_MENU)
             soeurs += f'    <xhtml:link rel="alternate" hreflang="x-default" href="{adresse_publique("fr", p)}"/>\n'
             for l in ORDRE_MENU:
-                urls.append(f'  <url>\n    <loc>{adresse_publique(l, p)}</loc>\n{soeurs}  </url>\n')
+                urls.append(f'  <url>\n    <loc>{adresse_publique(l, p)}</loc>\n'
+                            f'    <lastmod>{modifiees[url_page(l, p)]}</lastmod>\n{soeurs}  </url>\n')
         ecrire_si_change(os.path.join(RACINE, 'sitemap.xml'),
                          '<?xml version="1.0" encoding="UTF-8"?>\n'
                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
