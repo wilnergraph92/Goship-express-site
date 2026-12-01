@@ -33,6 +33,7 @@
 <script src="assets/js/programmes.js" defer></script>
 <script src="assets/js/prealertes.js" defer></script>
 <script src="assets/js/supervision.js" defer></script>
+<script src="assets/js/compta.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -65,6 +66,7 @@
       <p class="gs-td__rubrique" id="menu-finance">Finance</p>
       <div class="gs-td__nav" role="tablist" aria-labelledby="menu-finance" aria-orientation="vertical">
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="factures" data-permission="invoices.view" tabindex="-1" title="Factures"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg><span class="gs-td__libelle">Factures</span><span class="gs-admin-onglets__total" data-total="factures"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="comptabilite" data-permission="accounting.view" tabindex="-1" title="Comptabilité"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg><span class="gs-td__libelle">Comptabilité</span></button>
       </div>
       <!-- Encaissements et créances : le module « Finances » des Analytics, ouvert directement -->
       <div class="gs-td__nav">
@@ -839,6 +841,37 @@
       <div class="gs-analytics__corps" data-analytics-corps aria-live="polite"></div>
     </div>
 
+    <!-- Le centre comptable (assets/js/compta.js, docs/accounting-center/) : partie double en DOP,
+         créances et revenu à l'encaissement, fournisseurs, dépenses, trésorerie, taux, périodes.
+         Tout vient des fonctions de la base (outils/supabase-compta*.sql) ; cette page ne calcule
+         aucun total. Lecture : accounting.view ; les gestes demandent chacun leur permission. -->
+    <div class="gs-admin-vue gs-cpt" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Comptabilité</h2>
+          <p class="gs-rapports__intro">Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.</p>
+        </div>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques de la comptabilité">
+        <button type="button" role="tab" aria-selected="true" data-cpt-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="ecritures">Écritures</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="balance">Balance</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="etats">États financiers</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="clients">Clients</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fournisseurs">Fournisseurs</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="depenses">Dépenses</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="tresorerie">Trésorerie</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="rapprochement">Rapprochement</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="taux">Taux de change</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="periodes">Périodes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="controles">Contrôles</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="plan">Plan comptable</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fiscal" data-permission="tax.view">Fiscalité</button>
+      </div>
+      <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
+      <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
     <!-- Les programmes (assets/js/programmes.js) : anniversaires, offre de bienvenue, parrainage,
          GOPOINTS et avantages accordés. Tout est lu et réglé par les fonctions de la base
          (outils/supabase-fidelite.sql, -anniversaires.sql, -campagnes.sql) ; cette page n'en calcule rien. -->
@@ -1108,6 +1141,16 @@
         <p><strong>Double authentification obligatoire :</strong> <span data-double-auth-obligatoire-etat></span></p>
         <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="double-auth-obligatoire"></button>
       </div>
+      <!-- Le tarif du transport et sa promotion (regler_promotion, arreter_promotion, settings.manage,
+           outils/supabase-compta-tarifs.sql) : montré seulement quand la base la connaît -->
+      <div class="gs-equipe__double-auth" data-promotion data-permission="settings.manage" hidden>
+        <p><strong>Tarif du transport :</strong> <span data-promotion-normal></span> <span>(tarif normal)</span> ·
+          <span data-promotion-aucune>Aucune promotion</span>
+          <span data-promotion-allumee hidden><strong>Promotion</strong> <span data-promotion-valeur></span>
+            <span data-promotion-jusqua><span>jusqu’au</span> <span data-promotion-dernier-jour></span> <span>inclus</span></span><span data-promotion-sans-fin>sans date de fin</span></span></p>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-regler">Allumer ou changer la promotion</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-arreter" hidden>Éteindre la promotion</button>
+      </div>
       <div class="gs-tableau-cadre">
         <table class="gs-tableau gs-tableau--equipe">
           <thead>
@@ -1176,6 +1219,9 @@
           <label for="col-tarif">Tarif (US $ / lb)</label>
           <input id="col-tarif" name="tarif_lb_usd" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="5" data-tarif-lb>
           <p class="gs-champ__aide">Tarif de la maison : 5 $/lb. À ne changer que pour un accord particulier.</p>
+          <!-- La promotion allumée par l'administrateur (tarifs(), outils/supabase-compta-tarifs.sql) :
+               le champ est déjà prérempli avec son tarif -->
+          <p class="gs-champ__aide gs-champ__aide--promotion" data-aide-promotion hidden><strong>Promotion en cours :</strong> <span data-promotion-tarif></span> <span data-promotion-fin><span>jusqu’au</span> <span data-promotion-jour></span> <span>inclus</span></span></p>
         </div>
         <div class="gs-champ">
           <label for="col-prix">Prix du colis (US $)</label>
@@ -1384,6 +1430,76 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer le paiement</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Les formulaires du centre comptable (compta.js) : une seule fenêtre, remplie par la page
+     selon le geste (démarrer, taux, dépense, facture fournisseur…) ; la base contrôle tout -->
+<dialog class="gs-dialogue" data-dialogue="compta-formulaire" aria-labelledby="dlg-cpt-titre">
+  <form class="gs-form" data-form="compta" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cpt-titre" data-cpt-titre></h2>
+        <p class="gs-dialogue__sous-titre" data-cpt-sous-titre></p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide" data-cpt-aide></p>
+      <div class="gs-cpt__champs" data-cpt-champs></div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-cpt-valider></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Une écriture comptable (compta.js) : en-tête, lignes dans leur devise et en DOP, et ses gestes -->
+<dialog class="gs-dialogue gs-dialogue--large gs-cpt__fenetre-ecriture" data-dialogue="compta-ecriture" aria-labelledby="dlg-cpt-ecriture-titre">
+  <div class="gs-dialogue__tete">
+    <div>
+      <h2 id="dlg-cpt-ecriture-titre" data-cpt-ecriture-titre></h2>
+      <p class="gs-dialogue__sous-titre" data-cpt-ecriture-sous-titre></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="gs-dialogue__corps" data-cpt-ecriture-corps></div>
+  <div class="gs-dialogue__pied" data-cpt-ecriture-actions></div>
+</dialog>
+
+<!-- Allumer ou changer la promotion sur le transport (regler_promotion, settings.manage) -->
+<dialog class="gs-dialogue" data-dialogue="promotion" aria-labelledby="dlg-promotion-titre">
+  <form class="gs-form" data-form="promotion" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-promotion-titre">Promotion sur le transport</h2>
+        <p class="gs-dialogue__sous-titre">Tarif normal : 5 $/lb</p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide">Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.</p>
+      <div class="gs-champ">
+        <label for="promotion-tarif">Tarif de la promotion (US $ / lb)</label>
+        <input id="promotion-tarif" name="par_livre" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="4,90" required>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-fin">Dernier jour <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="promotion-fin" name="dernier_jour" type="date">
+        <p class="gs-champ__aide">Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.</p>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
+        <textarea id="promotion-motif" name="motif" rows="2" maxlength="300"></textarea>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein">Allumer la promotion</button>
     </div>
   </form>
 </dialog>

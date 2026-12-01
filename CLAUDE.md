@@ -47,6 +47,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `scan-parser.js` | Lecture d'un code scanné (étiquette, QR, suivi vendeur) — aucune requête. **Copié à l'identique** dans l'application mobile (`lib/scan-parser.js`), dont les essais comparent les deux : n'y ajoute rien que l'application n'ait pas |
 | `transporteur.js` | Le transporteur d'un suivi de vendeur (UPS, USPS, Amazon Logistics), nommé seulement quand la forme et la clé de contrôle le prouvent — tableau de bord seulement |
 | `scanner.js` | Onglet « Scanner » du tableau de bord (`admin.html#scanner`) |
+| `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
@@ -118,7 +119,7 @@ Un rôle par compte (`clients.role`) : `client`, `employe`, `gerant`,
 `exiger_permission`) : **aucune règle ne teste un nom de rôle**. Toute
 nouvelle fonction ou règle RLS demande une permission (`clients.*`,
 `shipments.*`, `invoices.*`, `payments.*`, `reports.*`, `users.view`,
-`roles.manage`, `settings.manage`, `audit_logs.view`) ; une fonction qui
+`roles.manage`, `settings.manage`, `audit_logs.view`, `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`) ; une fonction qui
 n'existe pas n'a pas de permission. `est_admin()` n'est gardée que pour
 l'application mobile et les anciennes pages. Le rôle ne change que par
 `changer_role` (`roles.manage`, journalisé) ; le déclencheur `verrou_role`
@@ -148,6 +149,17 @@ fois par facture. Les deux constantes vivent dans `api.js`, exposées
 gelées via `API.tarifs` (`Object.freeze`) : aucune page ne peut les
 modifier. Le tarif se remplace colis par colis depuis le formulaire
 admin ; le montant des frais, jamais.
+
+**La promotion sur le transport** (`outils/supabase-compta-tarifs.sql`, décision du propriétaire du
+01/12/2026) : l'administrateur (`settings.manage`) l'allume, la change ou l'éteint quand il veut
+(`regler_promotion(tarif, dernier_jour, motif)`, `arreter_promotion`, onglet Équipe, fenêtre
+`data-dialogue="promotion"`) ; tant qu'elle est allumée, **`tarifs()` rend son tarif** (`par_livre`), donc
+tout nouveau colis le prend (`regles_colis` inchangée) ; sans promotion, `tarifs()` rend 5 comme avant (plus
+`normal` et `promotion`). Le formulaire colis préremplit le tarif en vigueur (`API.admin.tarifEnVigueur`) : un
+autre serait un « tarif particulier » (`invoices.edit`). Les colis déjà enregistrés gardent leur prix. **Relancer
+`supabase-services.sql` remet `tarifs()` à 5 $ fixes : relancer ensuite `supabase-compta-tarifs.sql`.** Copie démo :
+`promotionDemo`, `tarifEnVigueurDemo` (dans `reglesColis`). Bancs : `essai-compta-tarifs.py` / `.js` /
+`-navigateur.mjs`.
 
 **Les frais de service ne naissent pas avec le colis** (`outils/supabase-frais-service.sql`,
 depuis le 30/09/2026) : la facture créée à l'enregistrement (`facturer_colis_interne`)
@@ -428,6 +440,72 @@ imprimer, PDF), `reports.create` (administrateur, gérant), `reports.edit` et
 fenêtre d'impression ou de l'application de bureau — aucune bibliothèque. Copie démo :
 `donneesRapportDemo`, `bornesRapport`… ; `essai-rapports.py` / `essai-rapports.js`.
 
+### Le centre comptable (`docs/accounting-center/`, `outils/supabase-compta.sql`)
+
+Cahier des charges du propriétaire (01/12/2026), phases 0 à 8 : lire
+`docs/accounting-center/ACCOUNTING_CENTER_MASTER_PROMPTS.md`, puis `IMPLEMENTATION_STATUS.md` et
+`TEST_RESULTS.md` avant d'y toucher. Partie double, **devise de la comptabilité : DOP** ; une ligne garde
+son montant et sa devise d'origine (USD, DOP, HTG) et reçoit à la publication l'**instantané** d'un taux
+VÉRIFIÉ (`compta_taux_change`, sens « DOP pour 1 unité ») ; sans taux vérifié, l'écriture reste un
+brouillon (`RATE_MISSING`), jamais un taux deviné. Une écriture publiée est équilibrée en DOP (écart
+d'arrondi de conversion, au plus 1 centime par ligne étrangère, sur le compte système `ecarts_arrondi`)
+et **ne se modifie ni ne s'efface** (déclencheurs, même depuis le SQL Editor) : on l'extourne
+(`compta_extourner_ecriture`, motif, mêmes taux). Mois clôturé = aucune écriture (`compta_changer_periode`,
+`accounting.close`). Une écriture née d'une opération porte une clé de source unique (`cle_source`) :
+rejouée, elle rend la même. Les références vers colis, factures, paiements et clients n'ont **pas de clé
+étrangère** (ces tables suivent les comptes en cascade). Tables fermées ; fonctions `compta_*` sous
+`accounting.view` / `.post` / `.manage` / `.close` ; les aides `*_interne` ne sont ouvertes à personne.
+Le plan comptable posé est un plan de départ, à valider par un comptable. Pas de copie démo de la comptabilité. Banc : `essai-compta.py`.
+Phase 2 (`supabase-compta-tarifs.sql`) : `tarifs_livre` (promotions et tarif du transporteur, 169 DOP/lb HT et DO
+en aérien ; maritime sur devis = coût « à saisir ») ; à la **première facture** d'un colis, le déclencheur
+`compta_envoi_facture` (sur `facture_lignes`) note son **instantané** dans `compta_envois` (poids exact, tarif,
+promotion, produit USD, coût DOP), immuable sauf la facture qui le porte (regroupements) ; il ne fait **jamais**
+échouer une facture (`compta_anomalies`). Pas de rattrapage des colis facturés avant. Aucune écriture publiée
+avant la Phase 3. Banc : `essai-compta-tarifs.py`.
+Phase 3a (`supabase-compta-clients.sql`) : **créance dès la facture, revenu à l'encaissement** (décision du
+propriétaire). Rien ne se passe avant `compta_demarrer(date, motif)`. Déclencheurs **différés** (contrainte
+`deferrable initially deferred`) sur `factures` (`compta_suivre_facture` : créance 1200 / 2160 par **écart**
+entre ce qui doit y être et ce qui y est) et `paiements` (`compta_suivre_paiement` : trésorerie selon
+`compta_moyens`, puis 2160 → produits 4100 / 4200 / 4900 au prorata ; annulé = extourne). Écriture automatique =
+brouillon puis publication tentée (`compta_ecrire_auto`) ; un taux vérifié publie ce qui attendait. Jamais
+d'échec d'une facture ni d'un paiement (`compta_anomalies`, `compta_rattraper`). Banc : `essai-compta-clients.py`.
+Phase 3b (`supabase-compta-fournisseurs.sql`) : fournisseurs (dont le transporteur), factures fournisseurs
+(numéro unique par fournisseur, colis du transporteur), paiements (jamais de trop-payé), dépenses (soumises par
+`expenses.create`, approuvées par `expenses.approve`) ; **dette à la facture, charge au paiement** (miroir des
+revenus, à valider) ; trésorerie = comptes **11xx** ; rien ne s'efface (`RECORD_LOCKED`). Ce fichier **redéfinit
+`compta_rattraper_interne`** : relancer `supabase-compta-clients.sql` impose de le relancer. Banc :
+`essai-compta-fournisseurs.py`.
+Phase 4 (`supabase-compta-devises.sql`) : une créance ou une dette en devise garde sa **valeur historique** en DOP ;
+la ligne qui la solde la porte (`compta_lignes.dop_fixe`, seulement pour les écritures de la base, drapeau
+`goship.compta_interne`) et l'écart du règlement va au **change réalisé** (6900, `compta_ecritures.solde_change`).
+`noter_devise_recue` (MonCash en HTG, Azul en DOP) refait l'écriture du paiement (`paiement:<id>:devise`). Change latent :
+non fait. Ce fichier **redéfinit sept fonctions** des fichiers 40, 42 et 43 : les relancer impose de le relancer.
+Lectures `compta_convertir`, `compta_change_realise`, `compta_marge_brute` (« Marge brute (pas le bénéfice net) »).
+Points à valider : `docs/accounting-center/ACCOUNTANT_REVIEW.md`. Banc : `essai-compta-devises.py`.
+Phase 5 (`assets/js/compta.js`, onglet `admin.html#comptabilite`, `accounting.view`) : dix rubriques (vue d'ensemble,
+écritures et leur fiche `data-dialogue="compta-ecriture"`, balance, clients, fournisseurs, dépenses, trésorerie, taux,
+périodes, plan) et une fenêtre de saisie commune (`compta-formulaire`). `API.admin.compta` (table `COMPTA_FONCTIONS` →
+fonctions `compta_*`) ; **la copie démo refuse tout (`DEMO_COMPTA`)** et l'onglet le dit : aucun chiffre inventé.
+Aucun total dans la page. Banc : `essai-compta-navigateur.mjs` (base d'essai `essai-mobile.py --serveur`).
+Phase 6 (`supabase-compta-fiscal.sql`, rubrique « Fiscalité », `tax.view` / `tax.manage`) : **préparation pour le
+comptable, rien n'est transmis à la DGII**. Règles fiscales datées et vérifiées avec leur source (`fiscal_regles`,
+**aucune valeur dans le code ni posée par la migration**), séquences NCF autorisées saisies pour contrôler (**aucune
+fonction ne tire ni n'invente un NCF**), données fiscales des achats et des ventes, NCF annulés (immuables), rapports
+606 / 607 / 608 / 609 avec avertissements (`fiscal_rapport`), export journalisé (`fiscal_exporter`), revue du comptable
+par mois (`fiscal_mois` : un mois revu est fermé aux saisies). 612 et 613 non préparés. Mention « Brouillon —
+préparation pour le comptable, non transmise à la DGII » partout. Banc : `essai-compta-fiscal.py`.
+Phase 7 (`supabase-compta-rapprochement.sql`, rubriques « Rapprochement », « États financiers », « Contrôles ») :
+relevés de banque importés (CSV lu par la page, vérifié par la base) **immuables**, doublons écartés par empreinte ;
+`banque_rapprocher` lie une ligne de banque à des lignes comptables publiées de **somme exacte** (un écart est refusé,
+jamais absorbé), **sans toucher aucune écriture ni ligne du relevé** ; défaire / écarter motivés, journalisés.
+`compta_resultat`, `compta_bilan`, `compta_flux_tresorerie`, `compta_grand_livre` : écritures publiées, DOP, brouillons
+comptés à part. `compta_controles`, `compta_avant_cloture`. Écrire `bank.reconcile`, lire `accounting.view`. Bancs :
+`essai-compta-rapprochement.py` ; `essai-production.py` sauvegarde et restaure une base avec de la comptabilité.
+Phase 8 : recette des 17 parcours du cahier sur toute la chaîne (`essai-compta-recette.py` : aucun doublon, tout
+équilibré, instantanés figés, **aucune requête sortante**), « Nouvelle écriture » à l'écran (`compta_creer_ecriture`,
+`accounting.post` ; ouverture avec `accounting.manage`). Exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md` ;
+rapport de préparation (fait, éprouvé, non éprouvé, à valider, à autoriser) en tête de `IMPLEMENTATION_STATUS.md`.
+
 ### Analytics
 
 `outils/supabase-analytics.sql` (onglet `admin.html#analytics`) : ce qui
@@ -626,7 +704,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

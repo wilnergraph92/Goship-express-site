@@ -1667,3 +1667,522 @@ Sans activité, vous serez déconnecté dans une minute.
 Vous avez été déconnecté après un moment sans activité, pour protéger les données. Reconnectez-vous pour continuer.
 Déconnecté
 Vous avez été déconnecté après un moment sans activité.
+Tarif du transport :
+(tarif normal)
+Aucune promotion
+Promotion
+jusqu’au
+inclus
+sans date de fin
+Allumer ou changer la promotion
+Éteindre la promotion
+Promotion en cours :
+Promotion sur le transport
+Tarif normal : 5 $/lb
+Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.
+Tarif de la promotion (US $ / lb)
+Dernier jour
+Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.
+Allumer la promotion
+Les nouveaux colis reprendront le tarif normal. Les colis déjà enregistrés gardent leur prix.
+Promotion allumée : les nouveaux colis prennent ce tarif.
+Promotion éteinte : tarif normal pour les nouveaux colis.
+Indiquez le tarif de la promotion, en dollars la livre (par exemple 4,90).
+Aucune promotion n’est allumée.
+Publiée
+Saisie
+Automatique
+Ouverture
+Extourne
+Actif
+Passif
+Capitaux
+Produit
+Charge
+À vérifier
+Retiré
+Manuel
+Banque centrale
+Banque
+Soumise
+Approuvée
+Rejetée
+Ouverte
+Clôturée
+La comptabilité ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.
+La base n’a pas encore le centre comptable : installez les migrations supabase-compta (outils/migrations.txt).
+Action réservée : votre rôle ne le permet pas, ou la session a expiré.
+Remplissez tous les champs obligatoires.
+Au moins 5 caractères, gardé au journal.
+Vide : aujourd’hui.
+Écriture introuvable.
+Écriture n°
+Motif :
+Extourne d’une écriture précédente.
+Cette écriture a été extournée.
+Libellé
+Devise
+Débit
+Crédit
+Débit DOP
+Crédit DOP
+Un brouillon n’entre dans aucun total. Il se publie quand son taux de change vérifié existe et que sa période est ouverte.
+Écriture publiée.
+Extourner
+Extourner l’écriture n°
+Une écriture publiée ne se modifie pas : son extourne passe l’écriture inverse, aux mêmes taux. Corrigez ensuite par une nouvelle écriture.
+Écriture extournée.
+La comptabilité n’est pas démarrée
+Démarrer la comptabilité
+À partir de cette date, chaque facture et chaque paiement passent leurs écritures d’eux-mêmes. Les factures encore dues à cette date entrent pour leur reste dû. La date se fixe une fois pour toutes.
+Démarrer
+Date de démarrage
+Comptabilité démarrée.
+Tant qu’elle n’est pas démarrée, aucune écriture automatique n’est passée : factures et paiements continuent sans rien changer.
+Publier ce qui attend
+Publication terminée.
+Rattraper
+Rattrapage terminé.
+Démarrée le
+Devise de la comptabilité :
+Écritures en brouillon (taux de change ou période)
+Anomalies notées
+Rien n’a bloqué une facture ni un paiement
+Écritures publiées.
+Revenu compté à l’encaissement, coût du transporteur au paiement.
+Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.
+Produits
+Transport
+Coût du transporteur
+Marge brute
+Change réalisé
+Gains
+Pertes
+Estimation par colis facturés
+Une estimation, pas une écriture : produit des colis facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le transporteur.
+Coûts à saisir (maritime…) :
+Sans taux :
+Coût calculé
+Marge brute estimée
+Argent et dettes
+Trésorerie disponible
+Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.
+Les clients doivent
+Concorde avec le compte Clients
+Ne concorde pas avec le compte Clients
+Dû aux fournisseurs
+Publiées
+Brouillons
+Libellé ou numéro
+Écritures
+CSV / Excel
+Total DOP
+Devise :
+Cliquez une écriture pour voir ses lignes dans leur devise et en DOP.
+Aucune écriture pour ces critères.
+Extournée
+Balance de vérification
+Intitulé
+Classe
+Solde DOP
+Équilibrée
+Déséquilibrée
+Écritures publiées seulement.
+Aucune écriture publiée sur cette période.
+Compte du client
+Reste dû (factures)
+Solde du compte Clients
+Concorde avec les factures
+Ne concorde pas avec les factures
+Un paiement MonCash, NatCash ou Azul reçu en gourdes ou en pesos : notez la devise réellement reçue, l’écriture est refaite (gain ou perte de change à part).
+Devise reçue
+Ce qui est vraiment entré en caisse. Une seule fois par paiement ; pour corriger, annulez le paiement et enregistrez-le de nouveau.
+HTG — gourde
+DOP — peso
+Montant reçu
+Devise reçue notée.
+Aucun paiement.
+Ce que doivent les clients
+Par ancienneté de la facture.
+Total :
+Compte Clients :
+Plus de 90 j
+Aucune créance.
+Le compte d’un client
+Code GSE, nom, téléphone…
+Aucun client trouvé.
+Nouvelle facture fournisseur
+La dette est notée maintenant ; la charge le sera au paiement. Le même numéro chez le même fournisseur est refusé (doublon).
+Enregistrer la facture
+Numéro de la facture du fournisseur
+Date de la facture
+Échéance
+Celle du fournisseur
+Compte de charge
+Celui du fournisseur
+Pièce jointe (lien ou nom du fichier)
+Facture enregistrée.
+Fournisseurs
+Nouveau fournisseur
+Créer
+Devise de ses factures
+RNC ou identifiant fiscal
+Tel qu’il figure sur ses factures : jamais inventé.
+Compte de charge par défaut
+Automatique (transporteur : 5100)
+Fournisseur créé.
+Factures à payer
+Aucun fournisseur.
+Factures fournisseurs
+Reste
+Payer
+Payer la facture
+Reste :
+La charge est comptée au paiement. Jamais plus que le reste dû.
+Payé depuis
+Date du paiement
+Référence (virement, chèque…)
+Paiement enregistré.
+Sa dette est extournée. Une facture qui a reçu un paiement ne s’annule pas.
+Facture annulée.
+Aucune facture fournisseur.
+Dettes par ancienneté
+Total dû :
+Aucune dette.
+Soumises
+Approuvées
+Rejetées
+Dépenses
+Nouvelle dépense
+Une dépense déjà payée. Elle est comptée quand l’administrateur l’approuve. La même dépense (bénéficiaire, référence, montant, date) n’entre pas deux fois.
+Soumettre
+Bénéficiaire
+Catégorie
+Payée depuis
+Référence (NCF, reçu…)
+Dépense soumise.
+Approuver
+Dépense approuvée.
+Rejeter
+Rejeter la dépense
+Dépense rejetée.
+Annuler la dépense
+Une dépense approuvée est extournée.
+Dépense annulée.
+Aucune dépense.
+Dépenses approuvées par catégorie
+Aucune dépense approuvée.
+Trésorerie
+Chaque compte dans ses devises et en DOP.
+Ce que doivent les clients n’est pas de la trésorerie.
+Soldes
+Aucun compte de trésorerie.
+Taux de change
+Nouveau taux
+Nouveau taux de change
+Combien de pesos vaut une unité de la devise. Un taux « à vérifier » ne sert jamais : vérifié, il cite sa source. Un taux ne se modifie pas : on le retire (s’il n’a jamais servi) et on en saisit un autre.
+DOP pour 1 unité
+En vigueur à partir du
+Référence de la source
+Obligatoire pour un taux vérifié (par exemple « BCRD, taux du jour »).
+Je l’ai vérifié contre cette source
+Taux enregistré.
+En vigueur le
+A servi
+Vérifier le taux
+Source qui confirme ce taux
+Taux vérifié.
+Retirer le taux
+Un taux qui a servi ne se retire pas.
+Taux retiré.
+Aucun taux de change : les écritures en dollars ou en gourdes attendront en brouillon.
+Année
+Un mois clôturé ne reçoit plus aucune écriture. Clôturez vers le 30 de chaque mois, une fois les écritures du mois vérifiées.
+Clôturer
+Rouvrir
+Brouillons de ce mois qui ne pourront plus être publiés :
+Plus aucune écriture ne pourra être datée de ce mois.
+Le mois rouvert reçoit de nouveau des écritures.
+Mois clôturé.
+Mois rouvert.
+Plan comptable
+Nouveau compte
+Un compte qui a servi garde son numéro, sa classe et sa devise. Un compte ne s’efface pas : on le désactive.
+Numéro (3 à 8 chiffres)
+Réservé à une devise
+Toute devise
+Compte parent (numéro)
+Compte créé.
+Plan de départ à faire valider par le comptable. Soldes en DOP, écritures publiées.
+Comptabilité
+Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.
+Vue d'ensemble
+Balance
+Rubriques de la comptabilité
+Marge brute (pas le bénéfice net)
+Taux (DOP pour 1)
+Formulaire 606 — achats
+Formulaire 607 — ventes
+Formulaire 608 — NCF annulés
+Formulaire 609 — paiements à l’étranger
+RNC ou cédula
+RNC ou cédula du client
+Type d’identifiant
+Type de bien ou service
+NCF modifié
+Date du comprobante
+Date d’annulation
+Type d’annulation
+Services (DOP)
+Biens (DOP)
+Total (DOP)
+Montant facturé (DOP)
+ITBIS facturé (DOP)
+ITBIS retenu (DOP)
+Type de retenue ISR
+ISR retenu (DOP)
+Forme de paiement
+Total (USD)
+Classement
+Taxable
+Exonéré
+Non assujetti
+Données fiscales pas encore notées
+Pas de taux de change vérifié : montants en DOP vides
+NCF non noté
+NCF de forme inattendue
+RNC ou cédula manquant
+RNC ou cédula de forme inattendue
+Type de bien ou service non noté
+Services + biens + ITBIS ne font pas le total du document
+ITBIS différent de la règle vérifiée
+Pays du fournisseur étranger non noté
+NCF hors de toute séquence autorisée enregistrée
+NCF émis après l’échéance de sa séquence
+Facture taxable sans ITBIS noté
+Numéros de la séquence sautés (ni vendus ni annulés)
+Facture annulée : l’annulation de son NCF n’est pas notée
+Aucune règle « ITBIS » vérifiée pour ce mois : l’ITBIS n’est pas contrôlé
+Ce mois n’a pas encore été revu par le comptable
+À corriger
+Information
+Vérifiée
+Retirée
+Revu par le comptable
+Brouillon — préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Revu par
+NCF du fournisseur
+Tel qu’il figure sur le document : jamais inventé.
+Pour une note de crédit ou de débit.
+RNC ou cédula du fournisseur
+Code à 2 chiffres du formulaire, à confirmer avec le comptable.
+Services
+Biens
+ITBIS facturé
+ITBIS retenu
+ISR retenu
+Code à 2 chiffres du formulaire.
+Fournisseur à l’étranger (609, pas 606)
+Pays du fournisseur
+Données fiscales de l’achat
+Montants dans la devise du document
+La base les convertit en DOP au taux vérifié du jour du document.
+Données fiscales enregistrées.
+NCF émis pour cette facture
+Celui qui a vraiment été émis : la page n’en attribue jamais.
+Type d’identifiant du client
+Obligatoire pour un NCF de crédit fiscal.
+ITBIS facturé (USD)
+Données fiscales de la facture
+Formulaire
+Exporter (CSV)
+Avertissements
+Export enregistré au journal.
+Revue du comptable
+Noter la revue du comptable
+Notez ici que le comptable a revu ce mois. Le mois ne reçoit plus de données fiscales ; rien n’est transmis à la DGII.
+Noter la revue
+Nom du comptable
+Date de la revue
+Revue notée.
+Le mois redevient un brouillon et reçoit de nouveau des données fiscales.
+Statut du mois
+Règles vérifiées
+Séquences NCF actives
+Noter un NCF annulé
+Un NCF annulé ne se modifie ni ne s’efface. Un NCF encore porté par une facture active ne s’annule pas.
+Code à 2 chiffres du formulaire 608.
+NCF annulé noté.
+Lignes
+Et
+autres : l’export les contient tous.
+Compléter
+Rien pour ce mois.
+Règles fiscales
+Nouvelle règle
+Nouvelle règle fiscale
+Aucun taux n’est écrit dans le logiciel : chaque règle est saisie avec sa source et sa période, puis vérifiée. Une règle ne se modifie pas : on la retire et on en saisit une autre.
+Nature
+Montant en DOP
+Jusqu’au
+Source (loi, norme, avis de la DGII…)
+Où elle a été vérifiée
+Obligatoire pour une règle vérifiée.
+Je l’ai vérifiée contre cette source
+Seule la règle « ITBIS » sert aux contrôles des formulaires. Sans règle vérifiée, le contrôle le dit au lieu de deviner.
+Vérifier la règle
+Règle vérifiée.
+Retirer la règle
+Retirée, elle reste lisible mais ne sert plus aux contrôles.
+Règle retirée.
+Aucune règle fiscale : l’ITBIS n’est pas contrôlé tant qu’aucune n’est saisie et vérifiée.
+Séquences NCF autorisées
+Nouvelle séquence
+Nouvelle séquence NCF
+Telle que l’autorisation de la DGII la donne. Elle sert à contrôler les NCF notés ; la page n’en tire jamais.
+Type (par exemple B01)
+Premier numéro
+Dernier numéro
+Référence de l’autorisation
+Séquence enregistrée.
+Premier NCF
+Dernier NCF
+Employés
+Restants
+Sautés
+Dernier employé
+Autorisation
+Retirer la séquence
+Retirée, elle ne sert plus aux contrôles.
+Séquence retirée.
+Aucune séquence enregistrée.
+Non préparés
+contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.
+Fiscalité
+Brouillons :
+Lignes de banque non rapprochées :
+Dépenses en attente :
+Anomalies :
+Écritures déséquilibrées :
+Non rapprochée
+Rapprochée
+Écartée
+Le fichier doit avoir une ligne d’en-tête et au moins une opération.
+Colonnes introuvables : il faut au moins « date » et « montant » (ou « débit » et « crédit »).
+Lignes illisibles (date ou montant) :
+Importer un relevé
+opérations
+Une ligne déjà importée est reconnue et écartée.
+Importer
+Compte de trésorerie
+Devise du relevé
+Solde de fin du relevé
+Tel que la banque le donne : il sert à mesurer l’écart.
+Relevé importé.
+Rapprocher une ligne du relevé
+Cochez les lignes comptables qui font ensemble exactement ce montant. Un écart est refusé : corrigez-le d’abord par une écriture (frais bancaires…).
+Aucune ligne comptable libre sur ce compte : passez d’abord l’écriture qui manque (frais bancaires…).
+Rapprocher
+Choisissez au moins une ligne comptable.
+Ligne rapprochée.
+Importer un relevé (CSV)
+Rapprocher automatiquement
+Rapprochement automatique terminé.
+Rien d’évident à rapprocher automatiquement.
+État du rapprochement
+Solde comptable
+Solde du relevé
+Aucun relevé avec son solde de fin.
+En comptabilité, pas encore à la banque
+À la banque, pas encore en comptabilité
+Écart inexpliqué
+À mesurer avec le solde du relevé du jour.
+Rapproché.
+À rapprocher.
+Solde du relevé = solde comptable − ce qui n’est pas encore à la banque + ce que la banque a passé et que la comptabilité n’a pas encore. Ce qui reste est l’écart : il se corrige par une écriture, jamais tout seul.
+Dernier import :
+doublons écartés :
+Non rapprochées
+Rapprochées
+Écartées
+Lignes du relevé
+Rapprochée avec
+Écarter
+Écarter la ligne du relevé
+Une opération qui ne concerne pas la comptabilité de Goship. Elle reste au relevé et au journal.
+Ligne écartée.
+Défaire
+Le lien est annulé (il reste au journal) ; la ligne redevient à rapprocher.
+Rapprochement défait.
+Doublon possible
+Aucune ligne de relevé : importez un relevé de la banque (CSV).
+Tout ce qui est en comptabilité sur ce compte est rapproché.
+Compte de résultat
+Bilan
+Flux de trésorerie
+Grand livre
+Encaissements des clients
+Paiements aux fournisseurs
+Virements entre comptes
+Apports et retraits de capital
+Autres mouvements
+Écritures publiées
+Brouillons non comptés :
+Montant DOP
+État financier
+Charges
+Bénéfice de la période
+Perte de la période
+Revenu compté à l’encaissement (décision du propriétaire). Le résultat n’est ni la marge brute ni l’argent disponible. À faire valider par le comptable.
+Total des produits
+Total des charges
+Passif et capitaux
+Équilibre
+Équilibré
+Total de l’actif
+Total du passif
+Résultat non affecté
+Total des capitaux
+Les créances des clients sont à l’actif, pas dans la trésorerie. Plan de départ à faire valider par le comptable.
+Total du passif et des capitaux
+Trésorerie au début
+Variation
+Trésorerie à la fin
+Vérifié : début + variation = fin.
+Ne concorde pas.
+Caisse, banques et portefeuilles seulement. Un bénéfice ne veut pas dire de l’argent disponible ; les créances ne sont pas de la trésorerie.
+Entrées
+Sorties
+Net
+Aucun mouvement de trésorerie sur la période.
+Solde au début
+Débits
+Crédits
+Solde à la fin
+Aucune écriture publiée sur ce compte pendant la période.
+Page précédente
+Page suivante
+Écritures publiées déséquilibrées en DOP
+Brouillons de plus de 30 jours
+Anomalies notées ces 30 derniers jours
+Paiements de clients sans écriture depuis le démarrage
+Le compte Clients ne concorde pas avec le reste dû des factures
+Mois passés pas encore clôturés
+Dépenses approuvées par la personne qui les a soumises
+Colis facturés par le transporteur à un autre montant que le coût calculé
+Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur
+Lignes de relevé de plus de 30 jours non rapprochées
+Lignes de relevé de même date et même montant (doublons possibles)
+Rien à signaler
+Contrôles
+Ce que la comptabilité doit vérifier régulièrement. Rien n’est corrigé tout seul : chaque correction passe par une écriture, une extourne ou un rapprochement, au journal.
+Contrôle
+États financiers
+Rapprochement
+Déséquilibré
+Nouvelle écriture
+Ligne
+Publier tout de suite (sinon : brouillon)
+Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.
+Brouillon enregistré.

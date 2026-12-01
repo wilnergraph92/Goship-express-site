@@ -302,6 +302,18 @@ Ce n'est **pas** une « sauvegarde complète de Supabase ».
 | Secrets GitHub, variables `EXPO_PUBLIC_*`, configuration du tableau de bord Supabase | non | gestionnaire de mots de passe ; `docs/production/secrets.md` |
 | Le site, le bureau, l'application | dans Git | chaque version est un commit |
 
+### La comptabilité (centre comptable, `outils/supabase-compta*.sql`)
+
+Ses tables sont dans le schéma `public` : écritures et lignes, taux de change, périodes, factures et paiements
+fournisseurs, dépenses, données fiscales, relevés de banque et rapprochements. Elles partent dans la même sauvegarde
+quotidienne, chiffrée, avec la même rétention. Une écriture publiée ne peut pas être réinsérée une à une (déclencheur
+d'immuabilité) : la restauration n'en souffre pas, parce que `pg_restore` charge les données **avant** de recréer les
+déclencheurs. **Éprouvé** (`essai-production.py`, section F, 01/12/2026) : une base avec des écritures publiées, un
+relevé importé et un rapprochement est sauvegardée, restaurée dans une base neuve, la chaîne rejouée ; les écritures,
+leurs totaux et l'équilibre en DOP sont identiques, et après restauration une écriture publiée ou une ligne de relevé
+refuse toujours d'être modifiée. Après une restauration réelle, relancer `compta_controles()` (onglet Comptabilité >
+Contrôles) avant toute nouvelle écriture.
+
 ## K. Indépendance vis-à-vis du domaine du site
 
 Les scripts et workflows de sauvegarde ne parlent qu'à PostgreSQL
