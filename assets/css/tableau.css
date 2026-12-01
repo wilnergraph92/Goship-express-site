@@ -1475,6 +1475,17 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 /* La fiche d'une écriture a huit colonnes : plus large que les autres fenêtres */
 .gs-dialogue.gs-cpt__fenetre-ecriture{width:min(1080px,calc(100vw - 24px))}
 /* Centre fiscal : la mention « brouillon, non transmis » est toujours visible, et les avertissements en liste */
+/* Plusieurs numéros de suivi d'un colis (supabase-suivis-associes.sql) : les lignes des
+   formulaires (numéro, transporteur, type, retirer) et la section de la fiche */
+.gs-suivis-autres__lignes{display:grid;gap:8px;margin:6px 0}
+.gs-suivis-autres__ligne{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+.gs-suivis-autres__ligne input,.gs-suivis-autres__ligne select{min-width:0}
+.gs-suivis-autres__alerte{grid-column:1/-1;margin:0;color:#b42318}
+.gs-champ__aide--alerte{color:#b42318}
+.gs-suivis__numero{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.gs-suivis__ligne--retire{opacity:.62}
+.gs-suivis__actions{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.gs-suivis-autres__ligne{grid-template-columns:1fr 1fr}.gs-suivis-autres__ligne input[data-suivi-numero]{grid-column:1/-1}}
 .gs-cpt__mention{margin:10px 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed #d9a441;background:#fff8ea;color:#7a4b00;font-weight:700;font-size:13px}
 .gs-cpt__mention[data-cpt-mention="revu"]{border-color:#7fb48f;background:#eef8f1;color:#1f5a32}
 .gs-cpt__mention[data-cpt-mention="etat"]{border-style:solid;border-color:#d6deec;background:#f6f8fc;color:#33415e;font-weight:600}
@@ -1504,3 +1515,4 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 [data-apparence="sombre"] .gs-admin-body .gs-badge--double-auth{background:rgba(34,197,94,.16);color:#86efac}
 [data-apparence="sombre"] .gs-admin-body .gs-badge--sans-double-auth{background:rgba(244,96,13,.14);color:#fdba8c}
 [data-apparence="sombre"] .gs-admin-body .gs-equipe__double-auth{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-suivis-autres__alerte,[data-apparence="sombre"] .gs-admin-body .gs-champ__aide--alerte{color:#fda29b}

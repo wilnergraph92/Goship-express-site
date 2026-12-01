@@ -325,6 +325,28 @@ mobile). Page : boutons `data-prealerte-modifier` / `data-prealerte-supprimer`, 
 contrôle ; sinon rien). Copie démo : `rapprocherPrealertesDemo` ; bancs `essai-prealertes.js` / `.py` /
 `-navigateur.mjs`.
 
+**Plusieurs numéros de suivi pour un même colis** (`outils/supabase-suivis-associes.sql`, n° 47, demande du
+propriétaire du 01/12/2026 ; conception : `docs/suivis-associes.md`) : `colis.suivi_transporteur` reste le numéro
+**principal** (lu à la réception ; l'application, les e-mails, l'étiquette le connaissent). Les autres (type `initial`,
+`intermediaire`, `dernier_km`, transporteur facultatif, auteur et date) vivent dans la table fermée `colis_suivis` : jamais
+effacés (déclencheur `colis_suivi_garde`, même depuis le SQL Editor), **retirés** avec motif. Un numéro (principal ou
+associé actif) n'appartient qu'à **un** colis (`garder_suivi_unique`, index unique partiel, `TRACKING_ALREADY_LINKED`) ;
+aucune fonction ne crée de colis. Un principal changé n'est jamais perdu (`garder_ancien_suivi` : l'ancien devient un
+numéro associé, un associé promu quitte la liste). La commande du magasin est un champ distinct (`colis.numero_commande`,
+`prealertes.numero_commande`, refusée si elle égale un numéro de suivi). Une pré-alerte annonce jusqu'à 5 autres numéros
+(`prealertes.suivis_associes`, jsonb) ; `rapprocher_prealerte` (redéfinie) la reçoit par n'importe lequel de ses numéros
+contre n'importe lequel de ceux du colis, et recopie ses numéros et sa commande sur le colis. `trouver_colis`,
+`scanner_colis`, `scanner_operation`, `recherche_rapide` et `suivre_colis` sont **redéfinies** ici (le numéro associé en
+plus, même forme de réponse) : relancer `supabase.sql`, `-services`, `-scanner` ou `-tableau-de-bord` impose de relancer
+celui-ci. Fonctions : `suivis_du_colis`, `controler_suivi` (`shipments.view`), `ajouter_suivi_colis`,
+`modifier_suivi_colis`, `retirer_suivi_colis`, `regler_commande_colis` (`shipments.edit`), `regler_suivis_prealerte`
+(son client ou `shipments.edit`), `annoncer_achat` (`creer_prealerte` inchangée + la suite, une transaction). Journal :
+`colis.suivi.ajout` / `.modification` / `.retrait`, `prealerte.suivis`. Page : section « Numéros de suivi » de la fiche
+(`sectionSuivisColis`, fenêtre `data-dialogue="suivi-colis"`), lignes du formulaire colis et de la fenêtre de
+pré-alerte (`editeurSuivis`, exposé `window.GoshipSuivis`), étiquette (`suivis_associes` dans `CHAMPS_ETIQUETTE`), « Annoncer
+un achat » (un autre numéro). Une base sans ce fichier : la page ne montre rien de neuf. Copie démo : `associesDemo`,
+`ajouterSuiviDemo`, `rapprocherPrealertesDemo`… Bancs : `essai-suivis-associes.py`, `essai-suivis-associes-navigateur.mjs`.
+
 **Le suivi externe, fondation de données** (Phase 1, `outils/supabase-suivi-externe.sql`, validée le
 12/11/2026) : `suivis_externes` (un numéro de vendeur, son transporteur, son dernier statut, **aucune
 donnée client**), `suivis_externes_evenements` et `suivis_externes_journal` (immuables, déclencheur
@@ -704,7 +726,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

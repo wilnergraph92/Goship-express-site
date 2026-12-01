@@ -53,3 +53,4 @@ supabase-compta-fournisseurs.sql
 supabase-compta-devises.sql
 supabase-compta-fiscal.sql
 supabase-compta-rapprochement.sql
+supabase-suivis-associes.sql

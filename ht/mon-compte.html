@@ -219,6 +219,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Nimewo kòmand magazen an <span class="gs-facultatif">(si ou vle)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="Egz. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>Transpòtè a chanje nan wout ? Ajoute nimewo pa l</summary>
+              <p>Pa egzanp, SHEIN voye ak Yun Express, epi GOFO livre dènye kilomèt la rive Miami ak yon lòt nimewo. Mete l la a : n ap jwenn koli w la ak youn oswa lòt.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Lòt nimewo swivi</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Transpòtè <span class="gs-facultatif">(si ou vle)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="Egz. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">Nimewo sa a se pa</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">dènye transpòtè a (livrezon Miami)</option>
+                    <option value="initial">premye transpòtè a</option>
+                    <option value="intermediaire">yon transpòtè nan mitan wout la</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>Ki kote pou w jwenn nimewo sa a ?</summary>
               <ul>
@@ -715,6 +741,10 @@
   <p data-t="erreur-INVALID_VALUE">Valè a dwe ant 0 ak 100 000 $.</p>
   <p data-t="erreur-INVALID_SERVICE">Mòd ekspedisyon an pa konnen.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">Nimewo swivi sa a deja anonse : acha a nan lis ou.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">Nimewo kòmand lan ak nimewo swivi a se de referans diferan : verifye yo.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Senk lòt nimewo swivi pou pi plis.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Chwazi ki sa lòt nimewo swivi a ye.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Nimewo kòmand lan twò long (60 karaktè pou pi plis).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">Koli sa a deja rive Miami : li nan « Koli mwen yo ».</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">Ou deja gen 60 acha anonse k ap tann.</p>
 </template>

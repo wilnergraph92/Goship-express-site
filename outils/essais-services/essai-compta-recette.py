@@ -78,8 +78,9 @@ def main():
     for f in CHAINE:
         db.fichier(M.chemin(f))
     verifier('la chaîne complète (%d fichiers) s\'installe, centre comptable compris' % len(CHAINE),
-             [CHAINE[-1], un(db, "select count(*) from pg_proc where proname in ('compta_publier_ecriture', 'fiscal_rapport', 'banque_rapprocher');")],
-             ['supabase-compta-rapprochement.sql', '3'])
+             ['supabase-compta-rapprochement.sql' in CHAINE,
+              un(db, "select count(*) from pg_proc where proname in ('compta_publier_ecriture', 'fiscal_rapport', 'banque_rapprocher');")],
+             [True, '3'])
     for uid, email, nom in ((ADMIN, 'equipe@goship.test', 'Ada Admin'), (EMPLOYE, 'employe@goship.test', 'Emma Employée'),
                             (GERANT, 'gerant@goship.test', 'Gaston Gérant'), (MARIE, 'marie@exemple.com', 'Marie-Ange Dorvil')):
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)

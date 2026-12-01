@@ -128,7 +128,10 @@ colonnes_attendues(table_name, column_name, fichier) as (values
   ('suivis_externes', 'fin_motif', 'supabase-synchro-suivi.sql'),
   ('suivis_externes', 'livre_vu_le', 'supabase-synchro-suivi.sql'),
   ('compta_lignes', 'dop_fixe', 'supabase-compta-devises.sql'),
-  ('compta_ecritures', 'solde_change', 'supabase-compta-devises.sql')),
+  ('compta_ecritures', 'solde_change', 'supabase-compta-devises.sql'),
+  ('colis', 'numero_commande', 'supabase-suivis-associes.sql'),
+  ('prealertes', 'numero_commande', 'supabase-suivis-associes.sql'),
+  ('prealertes', 'suivis_associes', 'supabase-suivis-associes.sql')),
 -- Une migration de la chaîne officielle = un objet qu'elle seule installe
 migrations(ordre, fichier, present) as (values
   (1,  'supabase.sql',                 to_regprocedure('public.permissions_du_role(text)') is not null),
@@ -178,7 +181,8 @@ migrations(ordre, fichier, present) as (values
   (43, 'supabase-compta-fournisseurs.sql', exists (select 1 from pg_proc where proname = 'soumettre_depense')),
   (44, 'supabase-compta-devises.sql',  exists (select 1 from pg_proc where proname = 'noter_devise_recue')),
   (45, 'supabase-compta-fiscal.sql',   exists (select 1 from pg_proc where proname = 'fiscal_rapport')),
-  (46, 'supabase-compta-rapprochement.sql', exists (select 1 from pg_proc where proname = 'banque_rapprocher'))),
+  (46, 'supabase-compta-rapprochement.sql', exists (select 1 from pg_proc where proname = 'banque_rapprocher')),
+  (47, 'supabase-suivis-associes.sql', exists (select 1 from pg_proc where proname = 'controler_suivi'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,

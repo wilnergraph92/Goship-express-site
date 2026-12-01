@@ -417,7 +417,7 @@
       if (peutCreer() && p.code_client) {
         var actions = el('div', 'gs-scan__operations');
         var b = bouton(liste.length > 1 ? 'Choisir ce client' : 'Enregistrer le colis pour ce client', 'gs-bouton--plein',
-          function () { nouveauColis({ code: p.code_client, prealerte: p }, reference); });
+          function () { nouveauColis({ code: p.code_client, prealerte: p, suivi: reference }, reference); });
         b.setAttribute('data-scan-choisir', p.id);
         b.setAttribute('aria-label', 'Enregistrer le colis pour ' + (p.nom_client || p.code_client));
         actions.appendChild(b);
