@@ -12,7 +12,7 @@ base **avant** de publier le site.
 Le centre comptable est éprouvé de bout en bout (les 17 parcours du cahier des charges, sur une base jetable) et toute
 la suite d'essais du site est relancée. L'onglet Comptabilité gagne « Nouvelle écriture » (frais bancaires, soldes
 d'ouverture, corrections). Guide d'exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md`. Rien n'est en
-production : les migrations 40 à 46 attendent l'accord écrit du propriétaire. Banc : `essai-compta-recette.py`.
+production : non — **mis à jour le 01/12/2026 : migrations 40 à 46 exécutées en production** (accord écrit du propriétaire, sauvegarde juste avant, contrôles conformes), site publié ensuite. Banc : `essai-compta-recette.py`.
 
 ## Non publié — centre comptable, Phase 7 : rapprochement bancaire, états financiers, contrôles (01/12/2026)
 

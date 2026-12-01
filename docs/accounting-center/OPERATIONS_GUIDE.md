@@ -4,8 +4,8 @@ Pour l'administrateur et le gérant de GoShip Express. Où cliquer, dans quel or
 quelque chose ne va pas. Le **pourquoi** des règles est dans `IMPLEMENTATION_STATUS.md` ; ce qui doit être
 validé par le comptable est dans `ACCOUNTANT_REVIEW.md`.
 
-> **Rien de ceci n'est encore en production.** Les migrations 40 à 46 n'ont pas été exécutées sur la vraie
-> base. Voir « Mise en service » : chaque étape demande l'accord écrit du propriétaire.
+> **En production depuis le 01/12/2026** : migrations 40 à 46 exécutées sur l'accord écrit du propriétaire, après une
+> sauvegarde à la demande. La comptabilité n'est **pas encore démarrée** : voir « Mise en service », étapes 4 à 7.
 
 ## Qui fait quoi
 
@@ -19,7 +19,7 @@ Ces droits sont vérifiés **par la base** (permissions `accounting.*`, `expense
 cacher un bouton n'est qu'un confort. Il n'existe pas encore de rôle « comptable » : un comptable externe se voit
 montrer les états, ou reçoit un compte gérant (lecture seule) — à décider.
 
-## Mise en service (une fois, avec l'accord écrit du propriétaire)
+## Mise en service (une fois, avec l'accord écrit du propriétaire) — étapes 1 à 3 faites le 01/12/2026
 
 1. Lire `docs/production/go-no-go.md` et faire une sauvegarde à la demande (`outils/README-backup.md`, « D »).
 2. Supabase > SQL Editor : exécuter, **dans l'ordre** de `outils/migrations.txt`, les fichiers 40 à 46

@@ -51,6 +51,15 @@ Plan comptable ; revenu à l'encaissement et charge au paiement ; valeur histori
 non fait) ; présentation du gain de change dans 6900 ; résultat non affecté (pas de clôture d'exercice vers 3200) ;
 classement des flux ; séparation des tâches ; tout le centre fiscal (NCF émis ou non, ITBIS, 606 à 609, 612 / 613).
 
+### Mise en production (01/12/2026, accord écrit du propriétaire)
+- Sauvegarde à la demande de la production (`sauvegarde.yml`, copie chiffrée stockée et restauration d'épreuve
+  réussies), **puis** migrations 40 à 46 exécutées une à une : chaque fichier lu par la base au commit `34af542`,
+  exécuté seulement si son empreinte md5 est celle de la branche vérifiée, en une transaction ; chaque contrôle de fin
+  de fichier conforme. Données opérationnelles inchangées (48 colis, 82 factures, 16 paiements) ; 0 écriture : la
+  comptabilité n'est pas démarrée.
+- Démarrage (01/12/2026), taux du jour et soldes d'ouverture : **saisis par le propriétaire** depuis l'onglet
+  (décision du 01/12/2026), pour que le journal le nomme.
+
 ### À autoriser par le propriétaire (porte d'approbation du cahier, § 10)
 1. Exécuter les migrations 40 à 46 sur la base de production (après une sauvegarde à la demande).
 2. Publier le site (fusionner la branche sur `main`).
