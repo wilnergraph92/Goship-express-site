@@ -496,7 +496,21 @@ def texte_brut(fragment):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', fragment))).strip()
 
 
-def poser_donnees_structurees(src, langue, page):
+MOIS = {'janv.': 1, 'févr.': 2, 'mars': 3, 'avr.': 4, 'mai': 5, 'juin': 6, 'juil.': 7, 'août': 8,
+        'sept.': 9, 'oct.': 10, 'nov.': 11, 'déc.': 12}
+
+
+def date_publication(src_fr):
+    """La date affichée sous le titre d'un article français (« Comparatif · 17 juil. 2026 »),
+    en AAAA-MM-JJ ; None si la page n'en a pas exactement une."""
+    trouvees = re.findall(r'>[^<>]{1,40} · (\d{1,2}) ([a-zéû]+\.?) (\d{4})</span>', src_fr)
+    if len(trouvees) != 1 or trouvees[0][1] not in MOIS:
+        return None
+    jour, mois, annee = trouvees[0]
+    return f'{annee}-{MOIS[mois]:02d}-{int(jour):02d}'
+
+
+def poser_donnees_structurees(src, langue, page, source_fr=None):
     """Les données structurées (JSON-LD) qu'il faut l'adresse du site pour écrire.
 
     Audit GEO du 26/11/2026 : l'entreprise n'était décrite que sur l'accueil et
@@ -513,6 +527,11 @@ def poser_donnees_structurees(src, langue, page):
     - La FAQ reçoit un FAQPage lu dans la page elle-même, déjà traduite : chaque
       question (`h3`) et sa réponse (`p`) mot pour mot, jamais un texte qui ne serait
       pas affiché.
+    - Chaque article du blog reçoit un BlogPosting : titre (`h1`), description et image
+      de la page traduite, date de publication lue dans la page française
+      (`source_fr`, « Rubrique · 17 juil. 2026 » : une date traduite se lirait mal),
+      l'entreprise pour auteur et éditeur (aucun article n'est signé). Pas de
+      dateModified : elle ne se poserait qu'avec une vraie date de révision.
 
     Une page « noindex » (espace client) n'en reçoit pas, comme pour canonical.
     Rejouable : le bloc ajouté vit entre ses repères, l'enrichissement ne fait que
@@ -564,6 +583,21 @@ def poser_donnees_structurees(src, langue, page):
         graphe.append({'@type': 'FAQPage', '@id': adresse + '#faq', 'url': adresse, 'inLanguage': langue,
                        'isPartOf': {'@id': racine + '#site'}, 'publisher': entreprise,
                        'mainEntity': questions})
+    if page.startswith('article-'):
+        adresse = adresse_publique(langue, page)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        description = re.search(r'<meta name="description" content="([^"]*)"', src)
+        image = re.search(r'<meta property="og:image" content="([^"]*)"', src)
+        publie = date_publication(source_fr or src)
+        if not (titre and description and publie):
+            sys.exit(f'{page} ({langue}) : titre, description ou date introuvable pour le BlogPosting')
+        article = {'@type': 'BlogPosting', '@id': adresse + '#article', 'mainEntityOfPage': adresse,
+                   'headline': texte_brut(titre.group(1)), 'description': html.unescape(description.group(1)),
+                   'datePublished': publie, 'inLanguage': langue,
+                   'author': entreprise, 'publisher': entreprise, 'isPartOf': {'@id': racine + '#site'}}
+        if image:
+            article['image'] = html.unescape(image.group(1))
+        graphe.append(article)
     bloc = ('<script type="application/ld+json">'
             + json.dumps({'@context': 'https://schema.org', '@graph': graphe}, ensure_ascii=False)
             + '</script>')
@@ -787,7 +821,7 @@ def main():
             src = Page(p, sources[p]).traduire(dico, manquants)
             src = adapter_sous_dossier(poser_selecteurs(src, langue, p), langue)
             src = poser_canonique(src, langue, p)
-            src = poser_donnees_structurees(src, langue, p)
+            src = poser_donnees_structurees(src, langue, p, sources[p])
             ecrire_si_change(os.path.join(RACINE, LANGUES[langue]['dossier'], p), src)
         rapport[langue] = manquants
 
