@@ -64,3 +64,25 @@ installer `pgserver` hors du dossier temporaire de Claude.
 - Balance = somme directe ; brouillons exclus ; toutes les écritures publiées équilibrées.
 - Journal : chaque geste, son auteur, ses motifs.
 - Aucune des 43 tables existantes n'a changé de contenu.
+
+## 01/12/2026 — Phase 2 (promotion, coût du transporteur, instantané)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-tarifs.py` (installation ; cas du cahier 10 / 10,3 / 10,75 / 11 lb, normal et promotion, coût 169 DOP/lb ; promotion allumée, changée, éteinte ; dernier jour inclus 31/12/2026 23:59 → 4,90, 01/01/2027 00:00 → 5 ; maritime et destination sans tarif « à saisir » ; tarif du transporteur changé pour l'avenir ; regroupement ; immuabilité ; facture jamais refusée ; droits ; journal ; aucun `ceil`) | local | **54 / 54** |
+| `essai-compta-tarifs.js` (copie démo : mêmes prix, mêmes refus) | local | **16 / 16** |
+| `essai-compta-tarifs-navigateur.mjs` (Chromium, mode démo, aucun appel Supabase : onglet Équipe, fenêtre, formulaire colis prérempli 4,90 et 50,47 $, anglais, gérant sans réglage, arrêt) | local | **16 / 16** |
+
+Non-régression, en local (base jetable) : `essai-compta` 85/85, `-services` 140/140, `-frais` 72/72,
+`-corrections` 84/84, `-finances` 151/151, `-permissions` 114/114, `-evenements` 89/89, `-scanner` 45/45,
+`-tableau` 151/151, `-analytics` 219/219, `-courriel-colis` 58/58, `-courriel-pied` 53/53,
+`-lieu-reception` 97/97, `-courriel-reseaux` 66/66, `-identite` 82/82, `-notifications` 87/87,
+`-accuses` 36/36, `-suivi-courriels` 49/49, `-suivi-externe` 80/80, `-moteur-suivi` 89/89,
+`-synchro-suivi` 51/51, `-mes-suivis` 33/33, `-alertes-suivi` 25/25, `-supervision-suivi` 57/57,
+`-double-auth` 45/45, `-battement` 22/22, `-prealertes-equipe` 45/45, `-index-cles` 12/12,
+`-programmes` 374/374, `-rapports` 137/137 ; `-production` 79/80 (seul raté : rclone absent du conteneur).
+Démo (Node) : `demo` 80, `scanner` 44, `finances` 76, `permissions` 38, `tableau` 54, `analytics` 87,
+`rapports` 34, `frais` 46, `corrections` 32, `programmes` 106, `identite` 26, `prealertes` 73 : tous réussis.
+
+**Non lancés en local** : `essai-mobile.py`, `essai-prealertes.py` (PostgREST, sur la CI seulement), et les
+autres bancs navigateur (`*-navigateur.mjs`), que la CI ne lance pas non plus.
