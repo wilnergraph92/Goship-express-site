@@ -2186,3 +2186,34 @@ Ligne
 Publier tout de suite (sinon : brouillon)
 Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.
 Brouillon enregistré.
+Le numéro principal : celui qu'on lit sur le carton à la réception.
+N° de commande du commerçant
+Ex. TMSC26111503190730
+La commande SHEIN, Amazon… : ce n'est pas un numéro de suivi.
+Autres numéros de suivi
+Quand le colis a changé de transporteur en route (par exemple Yun Express, puis GOFO pour le dernier kilomètre). Le numéro ci-dessus reste le numéro principal. Les numéros déjà associés se gèrent depuis la fiche du colis.
+Ajouter un numéro
+Ajouter un numéro de suivi
+Initial
+Intermédiaire
+Dernier kilomètre
+Retirer cette ligne
+Type de numéro
+Numéro illisible : lettres, chiffres et tirets seulement, de 4 à 60.
+Ajouté par l’équipe
+Annoncé par le client
+Ancien numéro principal
+Numéros de suivi
+Numéro principal (lu à la réception)
+Aucun numéro de suivi.
+Motif (facultatif, gardé au journal)
+Le numéro reste celui du même colis : il ne crée jamais un autre colis. Un numéro déjà porté par un autre colis est refusé.
+Le numéro lui-même ne change pas : pour une faute de frappe, retirez-le et ajoutez le bon.
+Le numéro ne trouvera plus ce colis. Il reste dans l’historique du colis, barré, avec votre motif.
+Indiquez le numéro de suivi.
+Indiquez pourquoi ce numéro est retiré (5 caractères au moins).
+Rien à changer : ce numéro est déjà ainsi.
+Le numéro de commande n’est pas un numéro de suivi : ce sont deux références distinctes.
+Cinq autres numéros de suivi au plus.
+Type de numéro inconnu.
+Numéro de commande trop long (60 signes au plus).

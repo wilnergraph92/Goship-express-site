@@ -219,6 +219,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Número de pedido de la tienda <span class="gs-facultatif">(opcional)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="Ej. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>¿Cambió el transportista en el camino? Agregue su número</summary>
+              <p>Por ejemplo, SHEIN envía con Yun Express y luego GOFO entrega el último tramo hasta Miami con otro número. Indíquelo aquí: encontraremos su paquete con cualquiera de los dos.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Otro número de seguimiento</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Transportista <span class="gs-facultatif">(opcional)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="Ej. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">Este número es el</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">del último transportista (entrega en Miami)</option>
+                    <option value="initial">del primer transportista</option>
+                    <option value="intermediaire">de un transportista intermedio</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>¿Dónde encontrar este número?</summary>
               <ul>
@@ -715,6 +741,10 @@
   <p data-t="erreur-INVALID_VALUE">El valor debe estar entre US$0 y US$100,000.</p>
   <p data-t="erreur-INVALID_SERVICE">Modo de envío desconocido.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">Este número de seguimiento ya está anunciado: la compra está en su lista.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">El número de pedido y el número de seguimiento son dos referencias distintas: verifíquelos.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Cinco números de seguimiento adicionales como máximo.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Elija qué es el otro número de seguimiento.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Número de pedido demasiado largo (60 caracteres como máximo).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">Este paquete ya llegó a Miami: está en « Mis paquetes ».</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">Ya tiene 60 compras anunciadas en espera.</p>
 </template>

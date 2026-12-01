@@ -69,9 +69,9 @@
   // ses colonnes, son client et le colis qui l'a rapprochée. Lecture seule — la
   // règle prealertes_lecture (outils/supabase.sql, partie 9) l'ouvre à
   // shipments.view ; rien ici n'écrit dans prealertes.
-  var CHAMPS_PREALERTE = 'id, client_id, magasin, description, suivi_transporteur, valeur_usd, service, statut, ' +
-                         'colis_id, cree_le, client:clients(id, code, nom_complet, telephone), ' +
-                         'colis:colis(id, numero, statut)';
+  // « * » plutôt qu'une liste : une base qui a la commande et les autres numéros annoncés
+  // (supabase-suivis-associes.sql) les rend, une base d'avant ne les a pas et ne refuse rien.
+  var CHAMPS_PREALERTE = '*, client:clients(id, code, nom_complet, telephone), colis:colis(id, numero, statut)';
   var STATUTS_PREALERTE = ['attente', 'recu', 'annulee'];
 
   // La ligne de la base (client et colis imbriqués) → une ligne à plat, la même
@@ -84,8 +84,38 @@
       telephone_client: client.telephone || null, magasin: p.magasin || '', description: p.description || '',
       suivi_transporteur: p.suivi_transporteur || '', valeur_usd: p.valeur_usd == null ? null : Number(p.valeur_usd),
       service: p.service || 'aerien', statut: p.statut, colis_id: p.colis_id || null,
-      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le
+      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le,
+      numero_commande: p.numero_commande || '', suivis_associes: (p.suivis_associes || []).map(function (x) {
+        return { numero: x.numero || '', transporteur: x.transporteur || '', type: x.type || 'intermediaire' };
+      })
     };
+  }
+
+  /* ---- Plusieurs numéros de suivi pour un colis -------------------------------
+     outils/supabase-suivis-associes.sql : le numéro principal reste
+     colis.suivi_transporteur ; les autres (initial, intermédiaire, dernier
+     kilomètre) sont des lignes à part, jamais effacées (retirées, avec motif). La
+     commande du commerçant est un champ distinct, jamais un numéro de suivi. */
+  var TYPES_SUIVI = ['initial', 'intermediaire', 'dernier_km'];
+  // Transporteurs proposés dans les formulaires (on peut en écrire un autre)
+  var TRANSPORTEURS_CONNUS = ['Yun Express', 'GOFO', 'UPS', 'USPS', 'FedEx', 'DHL', 'Amazon Logistics', 'OnTrac',
+                              'LaserShip', 'Cainiao', '4PX', 'YunExpress', 'J&T Express', 'Uni Uni', 'Veho'];
+  // Une liste de numéros annoncés, telle que la base la range : 5 au plus, sans doublon
+  function suivisAnnonces(liste, principal) {
+    var vus = [suiviNormalise(principal)], res = [];
+    (liste || []).forEach(function (x) {
+      var n = suiviNormalise(x && typeof x === 'object' ? x.numero : x);
+      if (!n || vus.indexOf(n) >= 0) return;
+      if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+        throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : ' + n.slice(0, 60) + ' (lettres, chiffres et tirets, de 4 à 60).');
+      }
+      var type = (x && x.type) || 'intermediaire';
+      if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+      vus.push(n);
+      res.push({ numero: n, type: type, transporteur: String((x && x.transporteur) || '').trim().slice(0, 40) });
+    });
+    if (res.length > 5) throw Erreur('TOO_MANY_TRACKINGS', 'Cinq autres numéros de suivi au plus.');
+    return res;
   }
 
   // Un numéro de suivi tel que la base le range (creer_prealerte, regles_colis) :
@@ -1031,13 +1061,20 @@
     // inchangée). cle : tirée une fois par formulaire (un double envoi n'en crée qu'un).
     annoncerAchat: function (champs, cle) {
       champs = champs || {};
+      var commande = String(champs.numero_commande || '').trim();
+      var autres = champs.suivis_associes || [];
       return supabaseAPI.session().then(function (s) {
         if (!s) throw Erreur('non-autorise');
-        return appelBase('creer_prealerte', {
+        var base = {
           p_cle: cle || null, p_magasin: champs.magasin || '', p_description: champs.description || '',
           p_suivi: champs.suivi || '', p_valeur: champs.valeur_usd == null || champs.valeur_usd === '' ? null : Number(champs.valeur_usd),
           p_service: champs.service || 'aerien'
-        });
+        };
+        // Sans commande ni autre numéro : la fonction de toujours (celle de l'application mobile)
+        if (!commande && !autres.length) return appelBase('creer_prealerte', base);
+        base.p_commande = commande;
+        base.p_suivis = autres;
+        return appelBase('annoncer_achat', base);
       });
     },
 
@@ -1261,6 +1298,39 @@
           .then(resultat);
       },
 
+      /* ---- Les numéros de suivi d'un colis (supabase-suivis-associes.sql) ----
+         Lire : shipments.view ; écrire : shipments.edit. Une base sans ce fichier
+         répond « absent » : la fiche n'affiche pas la section. */
+      suivisColis: function (colisId) {
+        return appelBase('suivis_du_colis', { p_colis: colisId });
+      },
+      // Qui porte déjà ce numéro ? { numero, lisible, colis: { id, numero, client } | null }
+      controlerSuivi: function (numero, colisId) {
+        return appelBase('controler_suivi', { p_numero: String(numero || ''), p_colis: colisId || null });
+      },
+      ajouterSuiviColis: function (colisId, s) {
+        s = s || {};
+        return appelBase('ajouter_suivi_colis', { p_colis: colisId, p_numero: String(s.numero || ''),
+                                                  p_transporteur: String(s.transporteur || ''),
+                                                  p_type: s.type || 'intermediaire', p_note: String(s.note || '') });
+      },
+      modifierSuiviColis: function (id, s, motif) {
+        s = s || {};
+        return appelBase('modifier_suivi_colis', { p_suivi: id, p_transporteur: String(s.transporteur || ''),
+                                                   p_type: s.type || 'intermediaire', p_motif: String(motif || '') });
+      },
+      retirerSuiviColis: function (id, motif) {
+        return appelBase('retirer_suivi_colis', { p_suivi: id, p_motif: String(motif || '') });
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        return appelBase('regler_commande_colis', { p_colis: colisId, p_commande: String(commande || '') });
+      },
+      // La commande et les autres numéros d'une pré-alerte en attente (liste entière)
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        return appelBase('regler_suivis_prealerte', { p_prealerte: id, p_commande: String(commande || ''),
+                                                      p_suivis: suivis || [], p_motif: String(motif || '') });
+      },
+
       /* ---- Les pré-alertes : ce que les clients ont annoncé ----------------
          Elles naissent dans l'application mobile (creer_prealerte) et passent
          à « reçue » toutes seules quand un colis du même client porte leur
@@ -1310,9 +1380,17 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return Promise.resolve([]);
         return sb().then(function (c) {
-          return c.from('prealertes').select(CHAMPS_PREALERTE)
-            .eq('statut', 'attente').eq('suivi_transporteur', r)
-            .order('cree_le', { ascending: true }).limit(20);
+          var lire = function (associes) {
+            var q = c.from('prealertes').select(CHAMPS_PREALERTE).eq('statut', 'attente');
+            q = associes ? q.or('suivi_transporteur.eq.' + r + ',suivis_associes.cs.' + JSON.stringify([{ numero: r }]))
+                         : q.eq('suivi_transporteur', r);
+            return q.order('cree_le', { ascending: true }).limit(20);
+          };
+          // Une base d'avant les numéros associés n'a pas la colonne : on relit sans elle
+          return lire(true).then(function (res) {
+            if (res.error && ['42703', 'PGRST100'].indexOf(res.error.code) >= 0) return lire(false);
+            return res;
+          });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
           return (res.data || []).map(function (p) { return prealerteAPlat(p, p.client, p.colis); });
@@ -2095,7 +2173,99 @@
     var r = String(reference || '').trim().toUpperCase();
     return d.colis.filter(function (x) { return x.numero === r; })[0] ||
       d.colis.filter(function (x) { return x.suivi_transporteur && x.suivi_transporteur === r; })
-        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || null;
+        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] ||
+      colisAssocieDemo(d, r);
+  }
+
+  /* ---- Plusieurs numéros de suivi, version démonstration ---------------------
+     La copie de supabase-suivis-associes.sql : d.colis_suivis tient les numéros
+     associés (jamais effacés, retirés avec motif), colis.numero_commande et les
+     prealertes.numero_commande / suivis_associes les mêmes champs que la base. */
+  function associesDemo(d) { d.colis_suivis = d.colis_suivis || []; return d.colis_suivis; }
+  // Le colis dont ce numéro est un numéro associé actif
+  function colisAssocieDemo(d, reference) {
+    var n = suiviNormalise(reference);
+    var s = associesDemo(d).filter(function (x) { return !x.retire_le && x.numero === n; })[0];
+    return s ? trouverColisDemo(d, s.colis_id) : null;
+  }
+  // Le colis (autre que sauf) qui porte déjà ce numéro, principal ou associé actif
+  function suiviDejaPorteDemo(d, n, sauf) {
+    var principal = d.colis.filter(function (c) {
+      return c.id !== sauf && c.suivi_transporteur && suiviNormalise(c.suivi_transporteur) === n;
+    })[0];
+    if (principal) return principal;
+    var x = associesDemo(d).filter(function (y) { return !y.retire_le && y.numero === n && y.colis_id !== sauf; })[0];
+    return x ? trouverColisDemo(d, x.colis_id) : null;
+  }
+  // commande_lisible : bornée, jamais un numéro de suivi de la même pré-alerte
+  function commandeDemo(texte) {
+    var v = String(texte == null ? '' : texte).trim();
+    if (v.length > 60) throw Erreur('INVALID_ORDER_NUMBER', 'Numéro de commande trop long (60 signes au plus).');
+    return v;
+  }
+  function commandeDistincteDemo(commande, principal, autres) {
+    var n = suiviNormalise(commande);
+    if (n && (n === suiviNormalise(principal) || (autres || []).some(function (x) { return x.numero === n; }))) {
+      throw Erreur('ORDER_NUMBER_IS_TRACKING',
+        'Le numéro de commande ne peut pas être un numéro de suivi : ce sont deux références distinctes.');
+    }
+  }
+  function auteurSuiviDemo(d, id) {
+    var c = id ? d.comptes.filter(function (x) { return x.id === id; })[0] : null;
+    return c ? (c.nom_complet || null) : null;
+  }
+  function suiviJsonDemo(d, x) {
+    return { id: x.id, colis_id: x.colis_id, numero: x.numero, transporteur: x.transporteur || '', type: x.type,
+             note: x.note || '', source: x.source, actif: !x.retire_le, ajoute_le: x.ajoute_le,
+             ajoute_par: auteurSuiviDemo(d, x.ajoute_par), modifie_le: x.modifie_le || null,
+             modifie_par: auteurSuiviDemo(d, x.modifie_par), retire_le: x.retire_le || null,
+             retire_par: auteurSuiviDemo(d, x.retire_par), motif_retrait: x.motif_retrait || '' };
+  }
+  // colis_suivi_ajouter_interne : ajoute, ou rend { deja } ; lève TRACKING_ALREADY_LINKED
+  function ajouterSuiviDemo(d, moi, c, numero, transporteur, type, note, source) {
+    var n = suiviNormalise(numero);
+    type = type || 'intermediaire';
+    if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+      throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : lettres, chiffres et tirets seulement, de 4 à 60.');
+    }
+    if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+    if (suiviNormalise(c.suivi_transporteur) === n) return { suivi: null, deja: true, principal: true };
+    var deja = associesDemo(d).filter(function (x) { return x.colis_id === c.id && x.numero === n && !x.retire_le; })[0];
+    if (deja) return { suivi: suiviJsonDemo(d, deja), deja: true };
+    var autre = suiviDejaPorteDemo(d, n, c.id);
+    if (autre) {
+      throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + n + ' est déjà celui du colis ' + autre.numero +
+                   ' : retirez-le de ce colis d’abord s’il s’agit d’une erreur.');
+    }
+    var x = { id: identifiant(), colis_id: c.id, numero: n, transporteur: String(transporteur || '').trim().slice(0, 40),
+              type: type, note: String(note || '').trim().slice(0, 200), source: source, ajoute_par: moi ? moi.id : null,
+              ajoute_le: maintenant(), modifie_par: null, modifie_le: null, retire_par: null, retire_le: null, motif_retrait: '' };
+    associesDemo(d).push(x);
+    journaliser(d, moi, 'colis.suivi.ajout', 'colis', c.id, null,
+                { numero: x.numero, transporteur: x.transporteur, type: x.type, source: x.source });
+    return { suivi: suiviJsonDemo(d, x), deja: false };
+  }
+  // Tous les numéros d'un colis : le principal et les associés actifs
+  function numerosDuColisDemo(d, c) {
+    var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+    if (c.suivi_transporteur) l.unshift(suiviNormalise(c.suivi_transporteur));
+    return l;
+  }
+  // garder_ancien_suivi : l'ancien numéro principal devient un numéro associé ; un
+  // numéro associé devenu principal quitte la liste
+  function garderAncienSuiviDemo(d, moi, c, ancien) {
+    var a = suiviNormalise(ancien), n = suiviNormalise(c.suivi_transporteur);
+    if (a === n) return;
+    associesDemo(d).forEach(function (x) {
+      if (n && x.colis_id === c.id && x.numero === n && !x.retire_le) {
+        x.retire_le = maintenant(); x.retire_par = moi ? moi.id : null; x.motif_retrait = 'Devenu le numéro principal du colis';
+        journaliser(d, moi, 'colis.suivi.retrait', 'colis', c.id, { numero: n }, { raison: x.motif_retrait });
+      }
+    });
+    if (/^[A-Z0-9-]{4,60}$/.test(a) && !associesDemo(d).some(function (x) { return x.numero === a && !x.retire_le; })) {
+      var initial = associesDemo(d).some(function (x) { return x.colis_id === c.id && x.type === 'initial' && !x.retire_le; });
+      ajouterSuiviDemo(d, moi, c, a, '', initial ? 'intermediaire' : 'initial', 'Ancien numéro principal', 'ancien_principal');
+    }
   }
 
   /* ---- Les pré-alertes, version démonstration --------------------------------
@@ -2112,19 +2282,51 @@
     return prealerteAPlat(p, cl, c);
   }
 
+  // rapprocher_prealertes_colis (supabase-suivis-associes.sql) : tous les numéros du
+  // colis, tous ceux de la pré-alerte ; ses numéros et sa commande recopiés sur le colis
   function rapprocherPrealertesDemo(d, c) {
-    var suivi = String(c.suivi_transporteur || '').trim().toLowerCase();
-    if (!suivi || !c.client_id) return 0;
-    var n = 0;
+    if (!c.client_id) return 0;
+    var nums = numerosDuColisDemo(d, c);
+    if (!nums.length) return 0;
+    var n = 0, moi = compteConnecte(d);
     (d.prealertes || []).forEach(function (p) {
-      if (p.client_id === c.client_id && p.statut === 'attente' &&
-          String(p.suivi_transporteur || '').trim().toLowerCase() === suivi) {
-        p.statut = 'recu';
-        p.colis_id = c.id;
-        n++;
-      }
+      if (p.client_id !== c.client_id || p.statut !== 'attente') return;
+      var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+      if (p.suivi_transporteur) siens.unshift(suiviNormalise(p.suivi_transporteur));
+      if (!siens.some(function (x) { return nums.indexOf(x) >= 0; })) return;
+      p.statut = 'recu';
+      p.colis_id = c.id;
+      n++;
+      var aRecopier = (p.suivi_transporteur ? [{ numero: suiviNormalise(p.suivi_transporteur), type: 'initial', transporteur: '' }] : [])
+        .concat(p.suivis_associes || []);
+      aRecopier.forEach(function (x) {
+        if (!/^[A-Z0-9-]{4,60}$/.test(x.numero || '') || x.numero === suiviNormalise(c.suivi_transporteur)) return;
+        if (associesDemo(d).some(function (y) { return y.colis_id === c.id && y.numero === x.numero && !y.retire_le; })) return;
+        if (suiviDejaPorteDemo(d, x.numero, c.id)) {
+          journaliser(d, moi, 'prealerte.suivi_non_recopie', 'prealerte', p.id, null,
+                      { numero: x.numero, colis: c.numero, raison: 'Numéro déjà porté par un autre colis' });
+          return;
+        }
+        ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type || 'intermediaire', 'Annoncé par la pré-alerte du client', 'prealerte');
+      });
+      if (!c.numero_commande && p.numero_commande) c.numero_commande = p.numero_commande;
     });
     return n;
+  }
+  // rapprocher_prealerte_annoncee : une pré-alerte annoncée APRÈS l'arrivée, dont un numéro
+  // est un numéro associé d'un colis de ce client (ou dont un numéro annoncé « en plus »
+  // est le numéro principal d'un de ses colis)
+  function rapprocherPrealerteAnnonceeDemo(d, p) {
+    if (p.statut !== 'attente' || !p.client_id) return;
+    var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+    var principal = suiviNormalise(p.suivi_transporteur);
+    var c = d.colis.filter(function (c) {
+      if (c.client_id !== p.client_id) return false;
+      var assoc = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+      return assoc.some(function (x) { return x === principal || siens.indexOf(x) >= 0; }) ||
+             (c.suivi_transporteur && siens.indexOf(suiviNormalise(c.suivi_transporteur)) >= 0);
+    })[0];
+    if (c) rapprocherPrealertesDemo(d, c);
   }
 
   /* ---- Mes colis en route, version démonstration -----------------------------
@@ -2620,6 +2822,15 @@
       if (autre) {
         throw Erreur('TRACKING_ALREADY_EXISTS', 'Le numéro de suivi ' + c.suivi_transporteur +
                      ' est déjà celui du colis ' + autre.numero + '.');
+      }
+      // garder_suivi_unique (supabase-suivis-associes.sql)
+      var lie = associesDemo(d).filter(function (x) {
+        return !x.retire_le && x.colis_id !== c.id && x.numero === suiviNormalise(c.suivi_transporteur);
+      })[0];
+      if (lie) {
+        throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + suiviNormalise(c.suivi_transporteur) + ' est déjà associé au colis ' +
+                     ((trouverColisDemo(d, lie.colis_id) || {}).numero || '?') +
+                     ' : ce n’est pas un nouveau colis. Cherchez ce numéro pour l’ouvrir.');
       }
     }
 
@@ -5246,16 +5457,26 @@
         if (d.prealertes.filter(function (p) { return p.client_id === moi.id && p.statut === 'attente'; }).length >= 60) {
           return echec('TOO_MANY_PREALERTS');
         }
+        // La commande et les autres numéros (annoncer_achat, supabase-suivis-associes.sql)
+        var commande, autres;
+        try {
+          commande = commandeDemo(champs.numero_commande);
+          autres = suivisAnnonces(champs.suivis_associes, suivi);
+          commandeDistincteDemo(commande, suivi, autres);
+        } catch (e) { return rejeter(e); }
         deja = { id: identifiant(), client_id: moi.id, magasin: magasin, description: desc, suivi_transporteur: suivi,
                  valeur_usd: valeur == null ? null : arrondi(valeur), service: service, statut: 'attente', colis_id: null,
-                 cle_envoi: cle || null, cree_le: new Date().toISOString(), nouvelle: true };
+                 cle_envoi: cle || null, cree_le: new Date().toISOString(), numero_commande: commande,
+                 suivis_associes: autres, nouvelle: true };
         d.prealertes.push(deja);
+        rapprocherPrealerteAnnonceeDemo(d, deja);
         ecrireDonnees(d);
         prevenir('colis');
       }
       var reponse = { id: deja.id, magasin: deja.magasin, description: deja.description,
                       suivi_transporteur: deja.suivi_transporteur, valeur_usd: deja.valeur_usd, service: deja.service,
-                      statut: deja.statut, cree_le: deja.cree_le, deja: !deja.nouvelle };
+                      statut: deja.statut, cree_le: deja.cree_le, numero_commande: deja.numero_commande || '',
+                      suivis_associes: deja.suivis_associes || [], deja: !deja.nouvelle };
       delete deja.nouvelle;
       return plusTard(reponse);
     },
@@ -5271,7 +5492,8 @@
       var d = lireDonnees();
       var n = String(numero || '').trim().toUpperCase();
       if (n.length < 4) return plusTard(null);
-      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0];
+      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0] ||
+              colisAssocieDemo(d, n);
       if (!c) return plusTard(null);
       var x = avecHistorique(d, c);
       return plusTard({
@@ -5435,7 +5657,10 @@
           }
           reglesColis(d, nouveau, c);
           var diff = difference(c, nouveau, RESUME_COLIS);
+          var ancienSuivi = c.suivi_transporteur;
           Object.assign(c, nouveau, { maj_le: maintenant() });
+          // L'ancien numéro principal n'est jamais perdu (garder_ancien_suivi)
+          garderAncienSuiviDemo(d, moi, c, ancienSuivi);
           // rapprocher_prealerte se déclenche aussi quand le numéro ou le client d'un colis change
           if ('suivi_transporteur' in champs || 'client_id' in champs) rapprocherPrealertesDemo(d, c);
           if (diff) journaliser(d, moi, 'colis.modification', 'colis', c.id, diff.avant, diff.apres, champs.motif);
@@ -5564,9 +5789,131 @@
         var n = String(reference || '').trim().toUpperCase();
         if (n.length < 4) return plusTard(null);
         var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })
-          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0];
+          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || colisAssocieDemo(d, n);
         if (!c) return plusTard(null);
         return plusTard(Object.assign(detailsColis(d, c), { historique: avecHistorique(d, c, true).historique }));
+      },
+
+      // Les numéros de suivi d'un colis : la copie de supabase-suivis-associes.sql
+      suivisColis: function (colisId) {
+        var d = lireDonnees();
+        try {
+          exiger(d, 'shipments.view');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id; }).sort(function (a, b) {
+            return (!!a.retire_le - !!b.retire_le) || (a.ajoute_le < b.ajoute_le ? -1 : a.ajoute_le > b.ajoute_le ? 1 : 0) ||
+                   (a.numero < b.numero ? -1 : 1);
+          });
+          return plusTard({ colis_id: c.id, numero: c.numero, suivi_transporteur: c.suivi_transporteur || '',
+                            numero_commande: c.numero_commande || '', suivis: l.map(function (x) { return suiviJsonDemo(d, x); }) });
+        } catch (e) { return rejeter(e); }
+      },
+      controlerSuivi: function (numero, colisId) {
+        var d = lireDonnees();
+        try { exiger(d, 'shipments.view'); } catch (e) { return rejeter(e); }
+        var n = suiviNormalise(numero);
+        if (!/^[A-Z0-9-]{4,60}$/.test(n)) return plusTard({ numero: n, lisible: false, colis: null });
+        var autre = suiviDejaPorteDemo(d, n, colisId || null);
+        if (!autre) return plusTard({ numero: n, lisible: true, colis: null });
+        var cl = d.comptes.filter(function (x) { return x.id === autre.client_id; })[0];
+        return plusTard({ numero: n, lisible: true, principal: suiviNormalise(autre.suivi_transporteur) === n,
+                          colis: { id: autre.id, numero: autre.numero, statut: autre.statut,
+                                   client: peutCompte(compteConnecte(d), 'clients.view') && cl
+                                     ? { code: cl.code, nom_complet: cl.nom_complet } : null } });
+      },
+      ajouterSuiviColis: function (colisId, x) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          x = x || {};
+          var r = ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type, x.note, 'equipe');
+          if (!r.deja) rapprocherPrealertesDemo(d, c);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+      modifierSuiviColis: function (id, x, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) throw Erreur('RECORD_LOCKED', 'Ce numéro est retiré : ajoutez-le de nouveau.');
+          x = x || {};
+          var transp = String(x.transporteur || '').trim().slice(0, 40), type = x.type || '';
+          if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu.');
+          if (transp === s.transporteur && type === s.type) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          var avant = { numero: s.numero, transporteur: s.transporteur, type: s.type };
+          s.transporteur = transp; s.type = type; s.modifie_par = moi ? moi.id : null; s.modifie_le = maintenant();
+          journaliser(d, moi, 'colis.suivi.modification', 'colis', s.colis_id, avant,
+                      { numero: s.numero, transporteur: transp, type: type }, motif);
+          ecrireDonnees(d);
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      retirerSuiviColis: function (id, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var m = String(motif || '').trim().slice(0, 300);
+          if (m.length < 5) throw Erreur('REASON_REQUIRED', 'Indiquez pourquoi ce numéro est retiré (5 caractères au moins).');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          s.retire_le = maintenant(); s.retire_par = moi ? moi.id : null; s.motif_retrait = m;
+          journaliser(d, moi, 'colis.suivi.retrait', 'colis', s.colis_id,
+                      { numero: s.numero, transporteur: s.transporteur, type: s.type }, null, m);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var v = commandeDemo(commande), deja = (c.numero_commande || '') === v;
+          if (!deja) {
+            journaliser(d, moi, 'colis.modification', 'colis', c.id, { numero_commande: c.numero_commande || '' },
+                        { numero_commande: v });
+            c.numero_commande = v;
+            ecrireDonnees(d);
+          }
+          return plusTard({ colis_id: c.id, numero_commande: v, deja: deja });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var p = (d.prealertes || []).filter(function (x) { return x.id === id; })[0];
+          if (!p) throw Erreur('PREALERT_NOT_FOUND', 'Pré-alerte introuvable.');
+          if (p.client_id !== moi.id) exiger(d, 'shipments.edit');
+          if (p.statut !== 'attente') {
+            throw Erreur('PREALERT_NOT_PENDING', 'Cette pré-alerte n’est plus en attente : complétez plutôt le colis qui l’a reçue.');
+          }
+          var v = commandeDemo(commande), l = suivisAnnonces(suivis, p.suivi_transporteur);
+          commandeDistincteDemo(v, p.suivi_transporteur, l);
+          if (v === (p.numero_commande || '') && JSON.stringify(l) === JSON.stringify(p.suivis_associes || [])) {
+            return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: true });
+          }
+          journaliser(d, moi, 'prealerte.suivis', 'prealerte', p.id,
+                      { numero_commande: p.numero_commande || '', suivis_associes: p.suivis_associes || [] },
+                      { numero_commande: v, suivis_associes: l }, motif);
+          p.numero_commande = v;
+          p.suivis_associes = l;
+          rapprocherPrealerteAnnonceeDemo(d, p);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: false });
+        } catch (e) { return rejeter(e); }
       },
 
       // Même contrat que la lecture en ligne : { lignes, total }, à plat
@@ -5593,7 +5940,8 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return plusTard([]);
         return plusTard((d.prealertes || []).filter(function (p) {
-          return p.statut === 'attente' && p.suivi_transporteur === r;
+          return p.statut === 'attente' && (p.suivi_transporteur === r ||
+                 (p.suivis_associes || []).some(function (x) { return x.numero === r; }));
         }).sort(function (a, b) { return new Date(a.cree_le) - new Date(b.cree_le); })
           .slice(0, 20).map(function (p) { return prealerteDemo(d, p); }));
       },
@@ -6637,8 +6985,10 @@
           var lettres = /[a-zÀ-ɏ]/i.test(ref);
           var mots = lettres ? ref.toLowerCase().split(/[^0-9a-zÀ-ɏ]+/).filter(Boolean) : [];
 
+          var associe = colisAssocieDemo(d, ref);
           r.colis = d.colis.map(function (c) {
-            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj));
+            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj)) ||
+                        (associe && associe.id === c.id);
             var trouve = exact || String(c.numero || '').indexOf(maj) === 0 ||
                          (code && String(c.numero || '').indexOf(code + '-') === 0);
             return trouve ? { c: c, exact: !!exact } : null;
@@ -7672,6 +8022,12 @@
     libellesStatut: Object.freeze(LIBELLES), operationsScanner: Object.freeze(OPERATIONS_SCANNER.slice()),
     moyensPaiement: Object.freeze(MOYENS_PAIEMENT.slice()),
     permissionsDesRoles: Object.freeze(PERMISSIONS_DES_ROLES), rolesEquipe: Object.freeze(ROLES_EQUIPE.slice())
+  });
+  // Les numéros de suivi d'un colis : leurs types, les transporteurs proposés, et la
+  // mise en forme d'une liste annoncée (la base refait les mêmes contrôles)
+  api.suivis = Object.freeze({
+    types: Object.freeze(TYPES_SUIVI.slice()), transporteurs: Object.freeze(TRANSPORTEURS_CONNUS.slice()),
+    normaliser: suiviNormalise, annonces: suivisAnnonces
   });
   window.GoshipAPI = api;
 })();

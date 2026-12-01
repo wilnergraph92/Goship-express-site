@@ -7,6 +7,18 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — plusieurs numéros de suivi pour un même colis (01/12/2026)
+
+Un colis peut porter plusieurs numéros de suivi : celui du premier transporteur (Yun Express pour SHEIN), un
+intermédiaire, celui du dernier kilomètre (GOFO jusqu'à Miami). Le numéro lu à la réception reste le numéro principal ;
+les autres s'ajoutent depuis la fiche du colis, le formulaire d'enregistrement, l'onglet Pré-alertes ou « Annoncer un
+achat » de « Mon compte », avec leur transporteur et leur type. Le colis se retrouve par n'importe lequel d'entre eux
+(recherche, poste de scan, suivi public) ; un numéro déjà porté par un autre colis est refusé, jamais un second colis.
+Le numéro de commande du magasin est un champ à part. Rien ne s'efface : un numéro se retire avec un motif, et tout est
+journalisé. L'étiquette dit lequel est l'initial et lequel est le dernier. Migration 47 (`supabase-suivis-associes.sql`) :
+**à exécuter en production sur l'accord écrit du propriétaire**, avant la publication du site. Conception :
+`docs/suivis-associes.md`.
+
 ## Non publié — centre comptable, Phase 8 : recette complète (01/12/2026)
 
 Le centre comptable est éprouvé de bout en bout (les 17 parcours du cahier des charges, sur une base jetable) et toute

@@ -325,11 +325,21 @@
   // adresse de livraison), saisie à l'enregistrement.
   var CHAMPS_ETIQUETTE = ['numero', 'service', 'nom_client', 'code_client', 'telephone_client',
                           'pays_destination', 'destination', 'adresse_livraison', 'description',
-                          'poids_lb', 'expediteur', 'suivi_transporteur', 'cree_le'];
+                          'poids_lb', 'expediteur', 'suivi_transporteur', 'cree_le',
+                          // Les autres numéros de suivi actifs (supabase-suivis-associes.sql) : numéro,
+                          // transporteur, type — rien du client
+                          'suivis_associes'];
+  var TYPES_SUIVI_ETIQUETTE = { initial: 'Suivi initial', intermediaire: 'Suivi intermédiaire',
+                                dernier_km: 'Suivi dernier km' };
 
   function donneesEtiquette(colis) {
     var c = {};
     CHAMPS_ETIQUETTE.forEach(function (k) { if (colis && colis[k] !== undefined) c[k] = colis[k]; });
+    if (c.suivis_associes) {
+      c.suivis_associes = [].concat(c.suivis_associes).map(function (x) {
+        return { numero: x && x.numero, transporteur: x && x.transporteur, type: x && x.type };
+      });
+    }
     return c;
   }
 
@@ -416,9 +426,17 @@
         ? String(c.poids_lb).replace('.', ',') + ' lb' : '',
       c.expediteur ? 'Acheté chez ' + c.expediteur : ''
     ]);
+    // Un seul numéro : comme toujours. Plusieurs (colis passé d'un transporteur à
+    // l'autre) : chacun dit ce qu'il est, pour qu'on ne confonde pas le numéro du
+    // premier transporteur avec celui du dernier. Trois autres au plus (la place).
+    var autres = (c.suivis_associes || []).filter(function (x) { return x && x.numero; }).slice(0, 3);
     if (c.suivi_transporteur) {
-      bloc(contenu, 'p', 'et__meta', 'Suivi vendeur : ' + c.suivi_transporteur);
+      bloc(contenu, 'p', 'et__meta', (autres.length ? 'Suivi reçu : ' : 'Suivi vendeur : ') + c.suivi_transporteur);
     }
+    autres.forEach(function (x) {
+      bloc(contenu, 'p', 'et__meta et__meta--suivi', (TYPES_SUIVI_ETIQUETTE[x.type] || 'Autre suivi') +
+           (x.transporteur ? ' (' + x.transporteur + ')' : '') + ' : ' + x.numero);
+    });
     return page;
   }
 

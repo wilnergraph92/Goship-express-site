@@ -80,6 +80,10 @@
     INVALID_VALUE: 'La valeur doit être comprise entre 0 et 100 000 $.',
     INVALID_SERVICE: 'Mode inconnu.',
     REASON_REQUIRED: 'Indiquez un motif (5 caractères au moins).',
+    ORDER_NUMBER_IS_TRACKING: 'Le numéro de commande n’est pas un numéro de suivi : ce sont deux références distinctes.',
+    TOO_MANY_TRACKINGS: 'Cinq autres numéros de suivi au plus.',
+    INVALID_TRACKING_TYPE: 'Type de numéro inconnu.',
+    INVALID_ORDER_NUMBER: 'Numéro de commande trop long (60 signes au plus).',
     'non-autorise': 'Votre rôle ne permet pas cette action.',
     reseau: 'Connexion impossible : vérifiez le réseau, puis réessayez.'
   };
@@ -118,6 +122,13 @@
     tdSuivi.appendChild(el('span', 'gs-cellule-num', p.suivi_transporteur || 'Sans numéro'));
     var t = transporteurDe(p.suivi_transporteur);
     tdSuivi.appendChild(el('span', 'gs-cellule-sous', t ? t.nom : (p.suivi_transporteur ? 'Transporteur non déterminé' : '')));
+    // Les autres numéros annoncés et la commande (supabase-suivis-associes.sql)
+    var types = (window.GoshipSuivis && window.GoshipSuivis.types) || {};
+    (p.suivis_associes || []).forEach(function (x) {
+      tdSuivi.appendChild(el('span', 'gs-cellule-sous gs-cellule-sous--suivi',
+        [x.numero, x.transporteur, types[x.type] || ''].filter(Boolean).join(' · ')));
+    });
+    if (p.numero_commande) tdSuivi.appendChild(el('span', 'gs-cellule-sous', 'Commande ' + p.numero_commande));
     tr.appendChild(tdSuivi);
 
     var tdClient = cellule('Client');
@@ -203,6 +214,25 @@
   }
   function nomDe(p) { return [p.nom_client, p.code_client].filter(Boolean).join(' · ') || 'Client supprimé'; }
 
+  // Les autres numéros et la commande d'une pré-alerte : l'éditeur partagé d'admin.js
+  // (window.GoshipSuivis), montré seulement si la base a supabase-suivis-associes.sql
+  var editeurPA = null;
+  function zoneSuivisPA() { return dlgModifier ? $('[data-suivis-autres]', dlgModifier) : null; }
+  function preparerSuivisPA(p) {
+    var zone = zoneSuivisPA(), f = formModifier.elements;
+    var champ = f.numero_commande ? f.numero_commande.closest('.gs-champ') : null;
+    if (!zone || !window.GoshipSuivis) return;
+    if (!editeurPA) editeurPA = window.GoshipSuivis.editeur(zone, {});
+    editeurPA.remplir(p.suivis_associes || []);
+    f.numero_commande.value = p.numero_commande || '';
+    zone.hidden = true;
+    if (champ) champ.hidden = true;
+    window.GoshipSuivis.possibles().then(function (oui) {
+      zone.hidden = !oui;
+      if (champ) champ.hidden = !oui;
+    });
+  }
+
   function ouvrirModification(p) {
     if (!dlgModifier) return;
     enCours = p;
@@ -215,6 +245,7 @@
     f.suivi_transporteur.value = p.suivi_transporteur || '';
     f.valeur_usd.value = p.valeur_usd != null ? String(p.valeur_usd) : '';
     f.service.value = SERVICES[p.service] ? p.service : 'aerien';
+    preparerSuivisPA(p);
     dlgModifier.showModal();
     f.magasin.focus();
   }
@@ -243,7 +274,14 @@
     erreurDe(formModifier, '');
     var bouton = $('[data-envoyer]', formModifier);
     attendre(bouton, 'Enregistrement…');
-    API.admin.modifierPrealerte(enCours.id, champs, f.motif.value.trim() || null).then(function (r) {
+    var p = enCours, zone = zoneSuivisPA();
+    var avecSuivis = zone && !zone.hidden && editeurPA && API.admin.reglerSuivisPrealerte;
+    API.admin.modifierPrealerte(p.id, champs, f.motif.value.trim() || null).then(function (r) {
+      if (!avecSuivis) return r;
+      // Puis la commande et les autres numéros (la base ne retient que ce qui change)
+      return API.admin.reglerSuivisPrealerte(p.id, f.numero_commande.value, editeurPA.lire(), f.motif.value.trim())
+        .then(function (r2) { return { deja: r && r.deja && r2 && r2.deja }; });
+    }).then(function (r) {
       attendre(bouton);
       dlgModifier.close();
       annoncer(r && r.deja ? 'Rien n’a changé.' : 'Pré-alerte modifiée.');
