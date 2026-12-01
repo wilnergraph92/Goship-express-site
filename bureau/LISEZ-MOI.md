@@ -307,7 +307,7 @@ Gatekeeper (macOS) avertissent au premier lancement (voir « Installer »). Pour
 distribuer sans avertissement :
 
 - **Windows** : un certificat de signature de code (OV, ou EV pour une
-  réputation SmartScreen immédiate) ; secrets `CSC_LINK` / `CSC_KEY_PASSWORD`
+  réputation SmartScreen immédiate) ; secrets `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD`
   dans GitHub (*Settings > Secrets*), jamais dans le dépôt.
 - **macOS** : un compte Apple Developer (99 $/an), un certificat *Developer ID
   Application* exporté en `.p12`, un mot de passe pour app (notarisation). Rien
