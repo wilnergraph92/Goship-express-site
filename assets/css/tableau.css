@@ -1460,8 +1460,37 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
   .gs-sv__actions .gs-bouton{flex:1 1 100%;justify-content:center}
 }
 
+/* Le centre comptable (compta.js) : il reprend les blocs du suivi (gs-sv), les onglets des
+   Analytics et les tableaux du tableau de bord ; seuls ces quelques réglages lui sont propres */
+.gs-cpt__champs{display:flex;flex-direction:column;gap:14px}
+.gs-cpt__gestes{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.gs-cpt__ligne{cursor:pointer}
+.gs-cpt__ligne:hover{background:#f7f9fd}
+.gs-cpt__ligne:focus-visible{outline:2px solid #1f5fe0;outline-offset:-2px}
+.gs-cpt__sous-titre{margin:6px 0 0;font-size:16px;font-weight:800;color:var(--ink)}
+.gs-cpt__libelle{margin:0 0 10px;font-weight:700;color:var(--ink)}
+.gs-cpt__tableau td{font-variant-numeric:tabular-nums}
+.gs-cpt__tableau tfoot td{font-weight:800;border-top:2px solid #e3e8f2}
+.gs-cpt__tableau td.gs-cpt__nombre{white-space:nowrap;text-align:right}
+/* La fiche d'une écriture a huit colonnes : plus large que les autres fenêtres */
+.gs-dialogue.gs-cpt__fenetre-ecriture{width:min(1080px,calc(100vw - 24px))}
+/* Centre fiscal : la mention « brouillon, non transmis » est toujours visible, et les avertissements en liste */
+.gs-cpt__mention{margin:10px 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed #d9a441;background:#fff8ea;color:#7a4b00;font-weight:700;font-size:13px}
+.gs-cpt__mention[data-cpt-mention="revu"]{border-color:#7fb48f;background:#eef8f1;color:#1f5a32}
+.gs-cpt__mention[data-cpt-mention="etat"]{border-style:solid;border-color:#d6deec;background:#f6f8fc;color:#33415e;font-weight:600}
+.gs-cpt__avertissements{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.gs-cpt__avertissements li{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.gs-cpt__reference{color:#5a6785;font-variant-numeric:tabular-nums}
+
 /* Apparence sombre : le suivi des transporteurs */
 [data-apparence="sombre"] .gs-admin-body .gs-sv__sante,[data-apparence="sombre"] .gs-admin-body .gs-sv__bloc{border-color:#22304f;background:#0e1830}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__ligne:hover{background:#132041}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__sous-titre,[data-apparence="sombre"] .gs-admin-body .gs-cpt__libelle{color:#eef3ff}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__tableau tfoot td{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention{background:#2a2110;border-color:#8a6a2a;color:#f3cf8a}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention[data-cpt-mention="revu"]{background:#12291b;border-color:#3f7a52;color:#a9e0bb}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention[data-cpt-mention="etat"]{background:#121c33;border-color:#22304f;color:#c9d5f0}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__reference{color:#9fb0d4}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre{border-color:#22304f;background:#0b1429}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre dt,[data-apparence="sombre"] .gs-admin-body .gs-sv__detail{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre.is-alerte{border-color:#8a5a1c;background:#2a1e0e}

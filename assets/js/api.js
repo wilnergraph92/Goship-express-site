@@ -120,7 +120,9 @@
             'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
             'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
             'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-            'tracking.view', 'tracking.manage'],
+            'tracking.view', 'tracking.manage',
+            'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+            'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage'],
     gerant: ['clients.view', 'clients.create', 'clients.edit',
              'shipments.view', 'shipments.create', 'shipments.edit',
              'shipments.scan', 'shipments.change_status', 'shipments.correct', 'shipments.view_history',
@@ -129,7 +131,8 @@
              'reports.view', 'reports.create',
              'users.view',
              'birthdays.view', 'programs.view',
-             'tracking.view'],
+             'tracking.view',
+             'accounting.view', 'expenses.create'],
     employe: ['clients.view', 'clients.create',
               'shipments.view', 'shipments.create', 'shipments.edit',
               'shipments.scan', 'shipments.change_status', 'shipments.view_history',
@@ -166,6 +169,132 @@
     if (brut == null || brut === '') return TARIF_LB_DEFAUT;
     var t = Number(brut);
     return isFinite(t) && t >= 0 ? t : TARIF_LB_DEFAUT;
+  }
+
+  /* ---- Le centre comptable (outils/supabase-compta*.sql) ----------------------
+     Chaque méthode de API.admin.compta est une fonction de la base, ses paramètres
+     dans l'ordre : la base contrôle, calcule et journalise tout ; la page ne fait que
+     lire et transmettre. Le mode démonstration n'a PAS de copie de la comptabilité :
+     des chiffres comptables inventés dans un navigateur seraient trompeurs (cahier des
+     charges : « no fabricated financial data »). Ses méthodes existent quand même
+     (règle des deux implémentations) : etat() dit { demo: true }, les autres refusent
+     avec DEMO_COMPTA, et l'onglet l'explique. */
+  var COMPTA_FONCTIONS = {
+    etat: ['compta_etat', []],
+    demarrer: ['compta_demarrer', ['p_date', 'p_motif']],
+    publierEnAttente: ['compta_publier_en_attente', []],
+    rattraper: ['compta_rattraper', []],
+    anomalies: ['compta_anomalies_liste', ['p_limite']],
+    margeBrute: ['compta_marge_brute', ['p_du', 'p_au']],
+    changeRealise: ['compta_change_realise', ['p_du', 'p_au']],
+    ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
+    ecriture: ['compta_ecriture', ['p_ecriture']],
+    publier: ['compta_publier_ecriture', ['p_ecriture']],
+    creerEcriture: ['compta_creer_ecriture', ['p_ecriture', 'p_publier', 'p_cle']],
+    extourner: ['compta_extourner_ecriture', ['p_ecriture', 'p_motif', 'p_date']],
+    balance: ['compta_balance', ['p_du', 'p_au']],
+    plan: ['compta_plan_comptable', []],
+    creerCompte: ['compta_creer_compte', ['p_compte']],
+    taux: ['compta_taux_change', ['p_devise', 'p_limite']],
+    saisirTaux: ['compta_saisir_taux', ['p_devise', 'p_dop_par_unite', 'p_effectif_le', 'p_source', 'p_reference', 'p_verifie', 'p_cle']],
+    verifierTaux: ['compta_verifier_taux', ['p_taux', 'p_reference']],
+    retirerTaux: ['compta_retirer_taux', ['p_taux', 'p_motif']],
+    periodes: ['compta_periodes', ['p_annee']],
+    changerPeriode: ['compta_changer_periode', ['p_mois', 'p_statut', 'p_motif']],
+    creances: ['compta_creances_agees', []],
+    compteClient: ['compta_compte_client', ['p_client']],
+    noterDeviseRecue: ['noter_devise_recue', ['p_paiement', 'p_devise', 'p_montant', 'p_note']],
+    dettes: ['compta_dettes_agees', []],
+    fournisseurs: ['fournisseurs_liste', []],
+    creerFournisseur: ['creer_fournisseur', ['p_fournisseur']],
+    facturesFournisseurs: ['factures_fournisseurs_liste', ['p_filtres', 'p_page']],
+    enregistrerFactureFournisseur: ['enregistrer_facture_fournisseur', ['p_facture', 'p_cle']],
+    payerFactureFournisseur: ['payer_facture_fournisseur', ['p_facture', 'p_paiement', 'p_cle']],
+    annulerFactureFournisseur: ['annuler_facture_fournisseur', ['p_facture', 'p_motif']],
+    depenses: ['depenses_liste', ['p_filtres', 'p_page']],
+    soumettreDepense: ['soumettre_depense', ['p_depense', 'p_cle']],
+    deciderDepense: ['decider_depense', ['p_depense', 'p_approuver', 'p_motif']],
+    annulerDepense: ['annuler_depense', ['p_depense', 'p_motif']],
+    tresorerie: ['compta_tresorerie', []],
+    // Le centre fiscal (supabase-compta-fiscal.sql) : préparation pour le comptable, rien n'est transmis
+    fiscalEtat: ['fiscal_etat', []],
+    fiscalRegles: ['fiscal_regles_liste', []],
+    fiscalSaisirRegle: ['fiscal_saisir_regle', ['p_regle']],
+    fiscalVerifierRegle: ['fiscal_verifier_regle', ['p_regle', 'p_reference']],
+    fiscalRetirerRegle: ['fiscal_retirer_regle', ['p_regle', 'p_motif']],
+    fiscalSequences: ['fiscal_sequences', []],
+    fiscalAjouterSequence: ['fiscal_ajouter_sequence', ['p_sequence']],
+    fiscalRetirerSequence: ['fiscal_retirer_sequence', ['p_sequence', 'p_motif']],
+    fiscalNoterAchat: ['fiscal_noter_achat', ['p_source_type', 'p_source_id', 'p_champs', 'p_motif']],
+    fiscalNoterVente: ['fiscal_noter_vente', ['p_facture', 'p_champs', 'p_motif']],
+    fiscalAnnulerNcf: ['fiscal_annuler_ncf', ['p_annulation']],
+    fiscalMois: ['fiscal_mois_liste', ['p_annee']],
+    fiscalMarquerRevu: ['fiscal_marquer_revu', ['p_mois', 'p_comptable', 'p_revu_le', 'p_note']],
+    fiscalRouvrirMois: ['fiscal_rouvrir_mois', ['p_mois', 'p_motif']],
+    fiscalRapport: ['fiscal_rapport', ['p_format', 'p_mois']],
+    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']],
+    // Rapprochement bancaire, états financiers, contrôles (supabase-compta-rapprochement.sql)
+    banqueImporter: ['banque_importer', ['p_compte', 'p_releve', 'p_cle']],
+    banqueRapprocher: ['banque_rapprocher', ['p_ligne', 'p_lignes_compta', 'p_note']],
+    banqueRapprocherAuto: ['banque_rapprocher_auto', ['p_compte', 'p_devise', 'p_jours']],
+    banqueIgnorer: ['banque_ignorer', ['p_ligne', 'p_motif']],
+    banqueDefaire: ['banque_defaire', ['p_ligne', 'p_motif']],
+    banqueLignes: ['banque_lignes_liste', ['p_filtres', 'p_page']],
+    banqueCandidats: ['banque_candidats', ['p_compte', 'p_devise', 'p_ligne', 'p_limite']],
+    banqueEtat: ['banque_etat', ['p_compte', 'p_devise', 'p_au']],
+    tresorerieRapprochee: ['compta_tresorerie_rapprochee', []],
+    resultat: ['compta_resultat', ['p_du', 'p_au']],
+    bilan: ['compta_bilan', ['p_au']],
+    flux: ['compta_flux_tresorerie', ['p_du', 'p_au']],
+    grandLivre: ['compta_grand_livre', ['p_compte', 'p_du', 'p_au', 'p_page']],
+    controles: ['compta_controles', []],
+    avantCloture: ['compta_avant_cloture', ['p_mois']]
+  };
+
+  // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base
+  // prend alors sa valeur par défaut
+  function comptaBase(appeler) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      var def = COMPTA_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  // La version « démonstration » : aucune donnée comptable inventée
+  function comptaDemo(plusTardDemo, echecDemo) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_COMPTA'); };
+    });
+    o.etat = function () { return plusTardDemo({ demo: true }); };
+    return o;
+  }
+
+  // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
+  // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
+  // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
+  // tarif_client_en_vigueur (début inclus, fin exclue, dernier jour en jours de Santo Domingo).
+  function promotionDemo(d, moment) {
+    var t = (moment ? new Date(moment) : new Date()).getTime();
+    return ((d && d.promotions) || []).filter(function (p) {
+      return new Date(p.debut).getTime() <= t && (!p.fin || new Date(p.fin).getTime() > t);
+    }).sort(function (a, b) { return new Date(b.debut) - new Date(a.debut); })[0] || null;
+  }
+
+  function tarifEnVigueurDemo(d, moment) {
+    var p = promotionDemo(d, moment);
+    return {
+      par_livre: p ? p.par_livre : TARIF_LB_DEFAUT,
+      normal: TARIF_LB_DEFAUT,
+      promotion: p ? { id: p.id, par_livre: p.par_livre, debut: p.debut, fin: p.fin || null,
+                       dernier_jour: p.fin ? jourSD(new Date(new Date(p.fin).getTime() - 1).toISOString()) : null } : null
+    };
   }
 
   // Poids × tarif. Même calcul que public.prix_transport dans la base, qui
@@ -1203,6 +1332,33 @@
       supprimerPrealerte: function (id, motif) {
         return appelBase('supprimer_prealerte', { p_prealerte: id, p_motif: String(motif || '') });
       },
+
+      // Le tarif du transport en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) :
+      // { par_livre, normal, promotion: { par_livre, debut, fin, dernier_jour } | null }.
+      // Une base d'avant ce fichier ne dit que par_livre : ni promotion, ni réglage.
+      tarifEnVigueur: function () {
+        return appelBase('tarifs', {}).then(function (t) {
+          t = t || {};
+          return { par_livre: Number(t.par_livre != null ? t.par_livre : TARIF_LB_DEFAUT),
+                   normal: Number(t.normal != null ? t.normal : TARIF_LB_DEFAUT),
+                   promotion: t.promotion || null, reglable: 'normal' in t };
+        });
+      },
+
+      // Allumer (ou changer) la promotion à partir de maintenant ; dernierJour 'AAAA-MM-JJ'
+      // facultatif, inclus. L'éteindre : le tarif normal revient. Administrateur
+      // (settings.manage), journalisé. Les colis déjà enregistrés gardent leur prix.
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        return appelBase('regler_promotion', { p_par_livre: Number(parLivre), p_dernier_jour: dernierJour || null,
+                                               p_motif: String(motif || '') });
+      },
+
+      arreterPromotion: function (motif) {
+        return appelBase('arreter_promotion', { p_motif: String(motif || '') });
+      },
+
+      // Le centre comptable : voir COMPTA_FONCTIONS
+      compta: comptaBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -2489,13 +2645,14 @@
       if (etaitFixe && !factureur) {
         throw Erreur('non-autorise', 'Un prix fixé à la main est réservé à qui peut modifier les factures.');
       }
-      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? TARIF_LB_DEFAUT : avant.tarif_lb_usd;
+      var tarifMaison = tarifEnVigueurDemo(d).par_livre;   // 5 $, ou la promotion allumée
+      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? tarifMaison : avant.tarif_lb_usd;
       if (change('tarif_lb_usd') && (c.tarif_lb_usd < 0 || c.tarif_lb_usd > 1000)) {
         throw Erreur('INVALID_RATE', 'Le tarif doit être compris entre 0 et 1 000 $ la livre.');
       }
       // Un tarif autre que celui de la maison est un geste de facturation
       if (!factureur &&
-          ((nouveau && c.tarif_lb_usd !== TARIF_LB_DEFAUT) ||
+          ((nouveau && c.tarif_lb_usd !== tarifMaison) ||
            (!nouveau && !etaitFixe && c.tarif_lb_usd !== avant.tarif_lb_usd))) {
         throw Erreur('non-autorise', 'Un tarif particulier est réservé à qui peut modifier les factures.');
       }
@@ -5504,6 +5661,54 @@
         prevenir('colis');
         return plusTard({ id: p.id, supprimee: true });
       },
+
+      // Les copies démo de tarifs(), regler_promotion et arreter_promotion
+      // (outils/supabase-compta-tarifs.sql) : mêmes refus, même journal, même réponse
+      tarifEnVigueur: function () {
+        var t = tarifEnVigueurDemo(lireDonnees());
+        t.reglable = true;
+        return plusTard(t);
+      },
+
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var tarif = Number(parLivre);
+        if (!isFinite(tarif) || tarif <= 0 || tarif > 1000 || arrondi(tarif) !== tarif) return echec('INVALID_RATE');
+        var maintenant = new Date(), fin = null;
+        if (dernierJour) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dernierJour)) || String(dernierJour) < jourSD(maintenant.toISOString())) {
+            return echec('INVALID_DATE');
+          }
+          fin = new Date(new Date(dernierJour + 'T00:00:00-04:00').getTime() + 864e5).toISOString();
+        }
+        d.promotions = d.promotions || [];
+        var avant = promotionDemo(d, maintenant);
+        if (avant) avant.fin = maintenant.toISOString();
+        var p = { id: identifiant(), par_livre: tarif, debut: maintenant.toISOString(), fin: fin,
+                  motif: String(motif || '').trim().slice(0, 300) };
+        d.promotions.push(p);
+        journaliser(d, moi, 'tarif.promotion', 'tarif', p.id, avant ? JSON.parse(JSON.stringify(avant)) : null,
+                    JSON.parse(JSON.stringify(p)), p.motif);
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      arreterPromotion: function (motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var avant = promotionDemo(d);
+        if (!avant) return echec('NO_PROMOTION');
+        var copie = JSON.parse(JSON.stringify(avant));
+        avant.fin = new Date().toISOString();
+        journaliser(d, moi, 'tarif.promotion_arret', 'tarif', avant.id, copie, JSON.parse(JSON.stringify(avant)),
+                    String(motif || '').trim().slice(0, 300));
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      // Le centre comptable n'a pas de copie démo (voir COMPTA_FONCTIONS) : il le dit
+      compta: comptaDemo(plusTard, echec),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus

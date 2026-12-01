@@ -34,6 +34,7 @@
     CLIENT_NOT_FOUND: 'Client introuvable : choisissez un client existant.',
     INVALID_WEIGHT: 'Poids invalide : indiquez un nombre de livres supérieur à zéro.',
     INVALID_RATE: 'Tarif invalide : entre 0 et 1 000 $ la livre.',
+    NO_PROMOTION: 'Aucune promotion n’est allumée.',
     INVALID_DESCRIPTION: 'Décrivez le contenu du colis.',
     INVALID_SERVICE: 'Service inconnu.',
     INVALID_DESTINATION: 'Destination inconnue.',
@@ -2283,8 +2284,80 @@
     });
   });
 
+  /* ---- Le tarif du transport et sa promotion (outils/supabase-compta-tarifs.sql) ----
+     L'administrateur (settings.manage) allume une promotion, la change ou l'éteint quand
+     il veut ; tant qu'elle est allumée, chaque nouveau colis prend son tarif. La base
+     arrête l'ancienne, journalise, et les colis déjà enregistrés gardent leur prix. Une
+     base sans ce fichier (tarifEnVigueur().reglable faux) : le bloc reste caché. */
+  var blocPromotion = $('[data-promotion]');
+  var dlgPromotion = $('[data-dialogue="promotion"]');
+  var formPromotion = $('form[data-form="promotion"]');
+
+  function afficherPromotion() {
+    if (!peut('settings.manage')) { blocPromotion.hidden = true; return Promise.resolve(); }
+    return rafraichirTarifCourant().then(function () {
+      blocPromotion.hidden = !tarifCourant.reglable;
+      var p = tarifCourant.promotion;
+      $('[data-promotion-aucune]', blocPromotion).hidden = !!p;
+      $('[data-promotion-allumee]', blocPromotion).hidden = !p;
+      $('[data-promotion-normal]', blocPromotion).textContent = argent(tarifCourant.normal) + ' / lb';
+      if (p) {
+        $('[data-promotion-valeur]', blocPromotion).textContent = argent(p.par_livre) + ' / lb';
+        $('[data-promotion-jusqua]', blocPromotion).hidden = !p.dernier_jour;
+        $('[data-promotion-sans-fin]', blocPromotion).hidden = !!p.dernier_jour;
+        $('[data-promotion-dernier-jour]', blocPromotion).textContent = p.dernier_jour ? dateCourte(p.dernier_jour) : '';
+      }
+      $('[data-action="promotion-arreter"]', blocPromotion).hidden = !p;
+    });
+  }
+
+  $('[data-action="promotion-regler"]').addEventListener('click', function () {
+    formPromotion.reset();
+    erreurFormulaire(formPromotion, '');
+    var p = tarifCourant.promotion;
+    formPromotion.par_livre.value = p ? texteTarif(p.par_livre) : '';
+    formPromotion.dernier_jour.value = p && p.dernier_jour ? p.dernier_jour : '';
+    dlgPromotion.showModal();
+    formPromotion.par_livre.focus();
+  });
+
+  formPromotion.addEventListener('submit', function (e) {
+    e.preventDefault();
+    erreurFormulaire(formPromotion, '');
+    var tarif = nombreSaisi(formPromotion.par_livre.value);
+    if (!(tarif > 0 && tarif <= 1000) || Math.round(tarif * 100) / 100 !== tarif) {
+      erreurFormulaire(formPromotion, 'Indiquez le tarif de la promotion, en dollars la livre (par exemple 4,90).');
+      return;
+    }
+    var bouton = $('button[type="submit"]', formPromotion);
+    var fin = attente(bouton, 'Enregistrement…');
+    API.admin.reglerPromotion(tarif, formPromotion.dernier_jour.value || null, formPromotion.motif.value.trim())
+      .then(function () {
+        dlgPromotion.close();
+        toast('Promotion allumée : les nouveaux colis prennent ce tarif.');
+        return afficherPromotion();
+      })
+      .catch(function (err) { erreurFormulaire(formPromotion, messageErreur(err)); })
+      .then(fin);
+  });
+
+  $('[data-action="promotion-arreter"]').addEventListener('click', function () {
+    demanderMotif({
+      titre: 'Éteindre la promotion',
+      aide: 'Les nouveaux colis reprendront le tarif normal. Les colis déjà enregistrés gardent leur prix.',
+      bouton: 'Éteindre la promotion',
+      attente: 'Enregistrement…'
+    }, function (motif) {
+      return API.admin.arreterPromotion(motif).then(function () {
+        toast('Promotion éteinte : tarif normal pour les nouveaux colis.');
+        return afficherPromotion();
+      });
+    });
+  });
+
   function afficherEquipe(membres, protections) {
     afficherObligatoire(protections);
+    afficherPromotion();
     var appareils = {};
     ((protections && protections.comptes) || []).forEach(function (c) { appareils[c.id] = c.appareils; });
     corpsEquipe.textContent = '';
@@ -2623,6 +2696,37 @@
   // Le tarif à la livre change ce que paiera le client : réservé à qui peut
   // modifier les factures (la base refuse de toute façon un autre tarif).
   var champPrix = $('[data-prix-colis]', formColis);
+
+  // Le tarif en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) : 5 $/lb, ou la
+  // promotion que l'administrateur a allumée. Relu à chaque nouveau colis : le formulaire
+  // préremplit toujours le tarif que la base appliquera (un autre serait un « tarif
+  // particulier », refusé à qui ne peut pas modifier les factures).
+  var tarifCourant = { par_livre: API.tarifs.parLivre, normal: API.tarifs.parLivre, promotion: null };
+  var aidePromotion = $('[data-aide-promotion]', formColis);
+  // 5 → « 5 » ; 4.9 → « 4,90 » (comme la base lit les deux)
+  function texteTarif(n) {
+    var x = Number(n);
+    return (x % 1 ? x.toFixed(2) : String(x)).replace('.', ',');
+  }
+  // « AAAA-MM-JJ » (un jour de Santo Domingo, tel que la base le rend) → « JJ/MM/AAAA »
+  function dateCourte(jour) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(jour || ''));
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+  }
+  function afficherAidePromotion() {
+    var p = tarifCourant.promotion;
+    aidePromotion.hidden = !p;
+    if (!p) return;
+    $('[data-promotion-tarif]', aidePromotion).textContent = argent(p.par_livre) + ' / lb';
+    $('[data-promotion-fin]', aidePromotion).hidden = !p.dernier_jour;
+    $('[data-promotion-jour]', aidePromotion).textContent = p.dernier_jour ? dateCourte(p.dernier_jour) : '';
+  }
+  function rafraichirTarifCourant() {
+    return API.admin.tarifEnVigueur()
+      .then(function (r) { tarifCourant = r; })
+      .catch(function () { /* base injoignable : on garde le dernier tarif connu */ })
+      .then(afficherAidePromotion);
+  }
   var aidePrix = $('[data-calcul-prix]', formColis);
   // « Fixer le prix à la main » : le prix saisi remplace poids × tarif
   // (prix_fixe_usd). Comme un tarif particulier, c'est un geste de facturation :
@@ -2666,7 +2770,7 @@
 
   // Champ vide : le tarif de la maison. Zéro reste zéro (un envoi offert).
   function tarifSaisi() {
-    if (!champTarif.value.trim()) return API.tarifs.parLivre;
+    if (!champTarif.value.trim()) return tarifCourant.par_livre;
     return nombreSaisi(champTarif.value);
   }
 
@@ -2902,7 +3006,7 @@
       casePrixManuel.checked = colisEdite.prix_fixe_usd != null && colisEdite.prix_fixe_usd !== '';
       if (casePrixManuel.checked) {
         ecrireMontant(champPrix, Number(colisEdite.prix_fixe_usd));
-        if (!champTarif.value) champTarif.value = String(API.tarifs.parLivre);
+        if (!champTarif.value) champTarif.value = texteTarif(tarifCourant.par_livre);
       }
     } else {
       f.code.value = options.code || etat.colis.clientCode || '';
@@ -2922,14 +3026,25 @@
       // Aucun lieu par défaut : le personnel dit où le colis est reçu (Miami, Santo Domingo,
       // Port-au-Prince…), et le client le lit dans son e-mail « Colis reçu à… ».
       f.lieu.value = '';
-      champTarif.value = String(API.tarifs.parLivre);
+      champTarif.value = texteTarif(tarifCourant.par_livre);
       casePrixManuel.checked = false;
       champPrix.value = '';
     }
     $('[data-bloc-motif-colis]', formColis).hidden = !colisEdite;
     remplirVilles();
     appliquerModePrix();
+    afficherAidePromotion();
     dlgColis.showModal();
+    // Le tarif relu dans la base : il remplace le préremplissage tant que personne n'y a touché
+    if (!colisEdite) {
+      var prerempli = champTarif.value;
+      rafraichirTarifCourant().then(function () {
+        if (dlgColis.open && !colisEdite && champTarif.value === prerempli) {
+          champTarif.value = texteTarif(tarifCourant.par_livre);
+          recalculerPrix();
+        }
+      });
+    }
     if (f.code.value) chercherClient(!colisEdite);
     (f.code.value ? f.description : f.code).focus();
   }
