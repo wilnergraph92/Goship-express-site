@@ -170,3 +170,35 @@ sauvegarde : déplacée avant, la restauration est éprouvée pour de bon.
 Relancés après la Phase 7 : `essai-compta` 85/85, `-compta-tarifs` 54/54, `-compta-clients` 40/40,
 `-compta-fournisseurs` 43/43, `-compta-devises` 39/39, `-compta-fiscal` 55/55, `-permissions` 114/114. Démo (Node) :
 `demo` 80, `permissions` 38, `compta-tarifs` 16, `tableau` 54, `finances` 76. Traductions : complètes.
+
+## 01/12/2026 — Phase 8 (recette complète)
+
+**Toutes ces séries ont été lancées le 01/12/2026, dans le conteneur, sur des bases jetables.** Aucune n'a touché la
+base de production ; aucune requête n'est sortie (la recette le vérifie).
+
+| Série | Résultat |
+|---|---|
+| `essai-compta-recette.py` — les 17 parcours du cahier, de bout en bout, sur toute la chaîne (46 migrations) | **32 / 32** |
+| Les 40 bancs base du dépôt (tous ceux de la CI, un à un) | **3 203 / 3 204** — seul raté : « rclone installé » (`essai-production.py`, outil absent du conteneur ; vert sur la CI) |
+| Les 13 bancs démonstration (Node) | **tous réussis** (demo 80, scanner 44, finances 76, permissions 38, tableau 54, analytics 87, rapports 34, frais 46, corrections 32, programmes 106, identite 26, prealertes 73, compta-tarifs 16) |
+| Navigateur (Chromium) | compta **62/62**, compta-tarifs 16/16, supervision 45/45, prealertes 45/45, mes-suivis 50/50, double-auth 28/28, inactivite 29/29 |
+| E-mails et factures client (`outils/essais-sql/essai-base.py`) | **43 / 43** |
+| QR codes et Code128 (`outils/essais-codes/essai-codes.py`, bibliothèques de référence dans un environnement jetable) | **108 / 108** |
+| Scripts shell (syntaxe), syntaxe de tous les `assets/js/*.js`, `essai-versionner.py`, `essai-liens-propres.py` | **tous bons** |
+
+Détail des bancs base : services 140/140, evenements 89/89, scanner 45/45, finances 151/151, permissions 114/114, tableau 151/151, analytics 219/219, mobile 139/139, production 83/82, rapports 137/137, frais 72/72, corrections 84/84, programmes 374/374, courriel-colis 58/58, courriel-pied 53/53, lieu-reception 97/97, courriel-reseaux 66/66, identite 82/82, notifications 87/87, accuses 36/36, suivi-courriels 49/49, prealertes 28/28, suivi-externe 80/80, moteur-suivi 89/89, synchro-suivi 51/51, mes-suivis 33/33, alertes-suivi 25/25, supervision-suivi 57/57, double-auth 45/45, battement 22/22, prealertes-equipe 45/45, index-cles 12/12, compta 85/85, compta-tarifs 54/54, compta-clients 40/40, compta-fournisseurs 43/43, compta-devises 39/39, compta-rapprochement 43/43, compta-fiscal 55/55, compta-recette 32/32.
+
+**Non lancés en local** : `essai-programmes-navigateur.mjs` (dépendances de l'application mobile absentes du conteneur),
+`bureau/essais/*` (application de bureau, Electron : aucune ligne n'a changé), `essai-sauvegarde-locale.sh` (macOS, CI
+seulement). La CI de GitHub lance toute la matrice base, dont `compta-recette`, à chaque push.
+
+Défauts trouvés par la recette et corrigés :
+- **Aucun moyen de saisir une écriture à l'écran** (ouverture, frais bancaires, correction) alors que le rapprochement
+  et la mise en service en ont besoin : « Nouvelle écriture » ajoutée à la rubrique Écritures (quatre lignes, publiée ou
+  brouillon, ouverture réservée à `accounting.manage`), éprouvée dans le navigateur (frais publiés puis rapprochés).
+- Les libellés faits de morceaux (« Ligne 1 · Compte ») s'affichaient avec des virgules dans les formulaires : la
+  fenêtre de saisie écrit désormais ses libellés morceau par morceau.
+- Note pour le comptable (point 22) : un gain de change apparaît en charge négative au compte 6900.
+
+Lancer deux bancs base en même temps les fait échouer l'un l'autre (ils partagent la même base d'essai) : la suite se
+lance un banc après l'autre, comme la CI le fait en parallèle sur des machines séparées.
