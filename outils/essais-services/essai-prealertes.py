@@ -185,7 +185,7 @@ def main():
         verifier('la ligne : colis imbriqué vide tant qu\'aucun colis', p.get('colis'), None)
         verifier('ses colonnes : celles que lit la page', sorted(k for k in p if k not in ('client', 'colis')),
                  sorted(['id', 'client_id', 'magasin', 'description', 'suivi_transporteur', 'valeur_usd', 'service',
-                         'statut', 'colis_id', 'cree_le']))
+                         'statut', 'colis_id', 'cree_le', 'numero_commande', 'suivis_associes']))
         code, lignes, _ = http('GET', chemin(order='cree_le.desc'), MARIE)
         verifier('Marie (cliente) : seulement les siennes', sorted(set(l['client_id'] for l in lignes)), [MARIE])
         code, lignes, _ = du_suivi(MARIE, '9400111899223399887764')

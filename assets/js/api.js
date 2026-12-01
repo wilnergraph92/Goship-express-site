@@ -69,9 +69,15 @@
   // ses colonnes, son client et le colis qui l'a rapprochée. Lecture seule — la
   // règle prealertes_lecture (outils/supabase.sql, partie 9) l'ouvre à
   // shipments.view ; rien ici n'écrit dans prealertes.
-  // « * » plutôt qu'une liste : une base qui a la commande et les autres numéros annoncés
-  // (supabase-suivis-associes.sql) les rend, une base d'avant ne les a pas et ne refuse rien.
-  var CHAMPS_PREALERTE = '*, client:clients(id, code, nom_complet, telephone), colis:colis(id, numero, statut)';
+  // Une liste exacte (jamais « * » : cle_envoi, suivi_externe_id… ne regardent pas la page),
+  // commande et autres numéros annoncés compris (supabase-suivis-associes.sql). Une base
+  // d'avant ce fichier n'a pas ces deux colonnes : la page relit alors avec l'ancienne liste.
+  var CHAMPS_PREALERTE = 'id, client_id, magasin, description, suivi_transporteur, valeur_usd, service, statut, ' +
+                         'colis_id, cree_le, numero_commande, suivis_associes, ' +
+                         'client:clients(id, code, nom_complet, telephone), colis:colis(id, numero, statut)';
+  var CHAMPS_PREALERTE_AVANT = CHAMPS_PREALERTE.replace('numero_commande, suivis_associes, ', '');
+  // Une colonne inconnue de la base (42703) : elle n'a pas encore supabase-suivis-associes.sql
+  function colonneAbsente(res) { return !!(res && res.error && ['42703', 'PGRST100'].indexOf(res.error.code) >= 0); }
   var STATUTS_PREALERTE = ['attente', 'recu', 'annulee'];
 
   // La ligne de la base (client et colis imbriqués) → une ligne à plat, la même
@@ -1353,18 +1359,23 @@
             : Promise.resolve({ data: [] });
           return parClient.then(function (rc) {
             if (rc.error) throw erreurSupabase(rc.error);
-            var q = c.from('prealertes').select(CHAMPS_PREALERTE, { count: 'exact' })
-              .order('cree_le', { ascending: false })
-              .range(page * parPage, page * parPage + parPage - 1);
-            if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
-            if (t) {
-              var ou = ['suivi_transporteur', 'magasin', 'description']
-                .map(function (k) { return k + '.ilike."*' + t + '*"'; });
-              var ids = (rc.data || []).map(function (x) { return x.id; });
-              if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
-              q = q.or(ou.join(','));
-            }
-            return q;
+            var lire = function (champs) {
+              var q = c.from('prealertes').select(champs, { count: 'exact' })
+                .order('cree_le', { ascending: false })
+                .range(page * parPage, page * parPage + parPage - 1);
+              if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
+              if (t) {
+                var ou = ['suivi_transporteur', 'magasin', 'description']
+                  .map(function (k) { return k + '.ilike."*' + t + '*"'; });
+                var ids = (rc.data || []).map(function (x) { return x.id; });
+                if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
+                q = q.or(ou.join(','));
+              }
+              return q;
+            };
+            return lire(CHAMPS_PREALERTE).then(function (res) {
+              return colonneAbsente(res) ? lire(CHAMPS_PREALERTE_AVANT) : res;
+            });
           });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
@@ -1381,16 +1392,13 @@
         if (r.length < 4 || r.length > 60) return Promise.resolve([]);
         return sb().then(function (c) {
           var lire = function (associes) {
-            var q = c.from('prealertes').select(CHAMPS_PREALERTE).eq('statut', 'attente');
+            var q = c.from('prealertes').select(associes ? CHAMPS_PREALERTE : CHAMPS_PREALERTE_AVANT).eq('statut', 'attente');
             q = associes ? q.or('suivi_transporteur.eq.' + r + ',suivis_associes.cs.' + JSON.stringify([{ numero: r }]))
                          : q.eq('suivi_transporteur', r);
             return q.order('cree_le', { ascending: true }).limit(20);
           };
-          // Une base d'avant les numéros associés n'a pas la colonne : on relit sans elle
-          return lire(true).then(function (res) {
-            if (res.error && ['42703', 'PGRST100'].indexOf(res.error.code) >= 0) return lire(false);
-            return res;
-          });
+          // Une base d'avant les numéros associés n'a pas les colonnes : on relit sans elles
+          return lire(true).then(function (res) { return colonneAbsente(res) ? lire(false) : res; });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
           return (res.data || []).map(function (p) { return prealerteAPlat(p, p.client, p.colis); });
