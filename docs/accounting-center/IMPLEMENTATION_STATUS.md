@@ -10,7 +10,7 @@ n'a été exécuté sur la base de production, rien n'est publié.
 | 2 — Moteur produit / coût transporteur (+ promotion réglable) | **faite, éprouvée en local** (`essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`) | 01/12/2026 |
 | 3a — Clients : créances, encaissements, revenu | **faite, éprouvée en local** (`essai-compta-clients.py`, 40/40) | 01/12/2026 |
 | 3b — Fournisseurs, transporteur, dépenses, trésorerie | **faite, éprouvée en local** (`essai-compta-fournisseurs.py`, 43/43) | 01/12/2026 |
-| 4 — Multi-devise complet (devise d'origine des paiements) | à faire | |
+| 4 — Multi-devise complet (devise reçue, change réalisé, marge brute) | **faite, éprouvée en local** (`essai-compta-devises.py`, 39/39) | 01/12/2026 |
 | 5 — Interface du tableau de bord | à faire | |
 | 6 — Centre fiscal | à faire | |
 | 7 — Rapprochement, clôture, contrôles | à faire | |
@@ -147,5 +147,32 @@ trésorerie ; annulations = extourne.
 - Soldes d'ouverture de trésorerie (caisse, banques) : par une écriture « ouverture » saisie à la main
   (`compta_creer_ecriture`, origine `ouverture`) — à faire au démarrage réel.
 
-**Prochaine étape** : Phase 4 (devise réellement reçue sur les paiements MonCash / Azul, écarts de change),
-puis Phase 5 (écrans).
+## Phase 4 — ce qui a été fait (01/12/2026)
+
+**Fichiers** : `outils/supabase-compta-devises.sql` (44e de la chaîne) ; banc `essai-compta-devises.py` ; témoins de
+production (`controle-securite.sql` 44 et ses deux colonnes, `sonder.sh`, `docs/production/database.md`) ; job CI.
+
+**Règles** (à faire valider par le comptable, voir `ACCOUNTANT_REVIEW.md`)
+- Une créance ou une dette en devise garde sa **valeur historique** en DOP (taux du jour de la facture). La ligne
+  qui la solde porte cette valeur (`dop_fixe`), au prorata ; le dernier règlement prend tout le reste : la créance
+  d'une facture payée retombe à 0 en USD **et** en DOP.
+- L'argent reçu ou versé est converti au taux vérifié du jour du paiement, dans la devise réellement reçue ; l'écart
+  en DOP est un **gain ou une perte de change réalisé** (compte 6900, écritures `solde_change`).
+- Revenu (et charge) à la valeur historique : le change n'entre jamais dans le chiffre d'affaires.
+- `noter_devise_recue(paiement, devise, montant, note)` (`payments.create`) : MonCash en HTG, Azul en DOP ; l'écriture
+  du paiement est extournée et refaite (`paiement:<id>:devise`), jamais modifiée ; une seule fois par paiement.
+- Change **latent** (réévaluation des créances ouvertes en fin de mois) : **non fait**, la politique n'est pas définie.
+- Un montant DOP fixé n'est accepté que des écritures de la base (drapeau `goship.compta_interne`) : une écriture
+  saisie passe toujours par un taux vérifié.
+
+**Lectures** : `compta_convertir` (par le DOP, sens et taux rendus, refus sans taux), `compta_change_realise`,
+`compta_marge_brute` (en DOP, « Marge brute (pas le bénéfice net) » : comptabilisée sur les écritures publiées, et
+estimation par colis facturés, dite comme telle).
+
+**Redéfinies** (copies des précédentes + ces règles) : `compta_ecrire_lignes`, `compta_creer_interne`,
+`compta_publier_interne`, `compta_extourner_interne` (fichier 40), `compta_ecrire_auto`,
+`compta_comptabiliser_paiement` (42), `compta_ecrire_paiement_fournisseur` (43). Relancer 40, 42 ou 43 impose de
+relancer 44.
+
+**Prochaine étape** : Phase 5 (onglet « Comptabilité » du tableau de bord), puis 6 (centre fiscal), 7
+(rapprochement bancaire, clôture), 8 (recette).

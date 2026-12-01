@@ -7,6 +7,15 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — centre comptable, Phase 4 : multi-devise (01/12/2026)
+
+Une facture en dollars reste en comptabilité au taux du jour où elle a été émise ; quand elle est payée, l'argent
+est compté au taux du jour du paiement, dans la devise vraiment reçue (gourdes MonCash, pesos Azul, à noter sur le
+paiement), et la différence est un gain ou une perte de change, à part du chiffre d'affaires. Même règle pour les
+fournisseurs payés en dollars. Conversion entre devises, change réalisé de la période, marge brute en pesos
+(jamais appelée bénéfice net). Migration `outils/supabase-compta-devises.sql` (44e, **non exécutée en
+production**). Banc : `essai-compta-devises.py`.
+
 ## Non publié — centre comptable, Phase 3b : fournisseurs, dépenses, trésorerie (01/12/2026)
 
 Fournisseurs (dont le transporteur, qui facture colis par colis), leurs factures (doublons refusés) et leurs

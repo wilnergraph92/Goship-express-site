@@ -9,6 +9,8 @@
 --
 -- Ordre d'installation : le dernier de la chaîne (outils/migrations.txt), après
 -- supabase-index-cles.sql.
+-- supabase-compta-devises.sql redéfinit plusieurs de ses fonctions : le relancer impose de
+-- relancer celui-là ensuite.
 --
 -- Pourquoi : cahier des charges du propriétaire (docs/accounting-center/
 -- ACCOUNTING_CENTER_MASTER_PROMPTS.md, Phase 1). Une vraie comptabilité en partie

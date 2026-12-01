@@ -11,6 +11,8 @@
 -- celui-ci (il remettrait l'ancienne compta_rattraper_interne).
 --
 -- Ordre d'installation : après supabase-compta-clients.sql (outils/migrations.txt).
+-- supabase-compta-devises.sql redéfinit plusieurs de ses fonctions : le relancer impose de
+-- relancer celui-là ensuite.
 --
 -- La règle des coûts suit celle des revenus (décision du propriétaire du 01/12/2026 :
 -- revenu à l'encaissement, créance suivie dès la facture) — à faire valider par le

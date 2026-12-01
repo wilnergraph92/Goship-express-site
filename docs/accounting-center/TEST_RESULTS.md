@@ -104,3 +104,18 @@ conteneur ; la chaîne complète, le contrôle de sécurité, la sauvegarde et l
 
 Relancés après la Phase 3b : `essai-compta-clients` 40/40, `-compta-tarifs` 54/54, `-compta` 85/85,
 `-permissions` 114/114, `-production` 79/80 (rclone absent du conteneur).
+
+## 01/12/2026 — Phase 4 (multi-devise)
+
+| Banc | Où | Résultat |
+|---|---|---|
+| `essai-compta-devises.py` (installation sans changer une écriture ; paiement USD au taux du jour contre créance à 60 → gain 103 ; MonCash noté en HTG : extourne, brouillon sans taux, publication à l'arrivée du taux, gain 102 ; paiements partiels au prorata historique, créance à 0 en USD et DOP ; paiement annulé ; fournisseur en USD → perte 200 ; écriture saisie sans montant DOP fixé ; extourne exacte ; taux nouveau sans effet sur le passé ; conversion, refus sans taux ; change réalisé ; marge brute en DOP « pas le bénéfice net » ; droits ; équilibre ; devise reçue figée) | local | **39 / 39** |
+
+Défaut trouvé et corrigé pendant la phase : sur une ligne à montant DOP fixé, le côté opposé restait vide (NULL) au
+lieu de 0, ce qui faisait disparaître la ligne des sommes de compte. Corrigé dans `compta_ecrire_lignes` et à la
+publication ; le banc le couvre (créances à 0 en DOP).
+
+Relancés après la Phase 4 (qui redéfinit des fonctions des Phases 1 à 3) : `essai-compta` 85/85, `-compta-tarifs`
+54/54, `-compta-clients` 40/40, `-compta-fournisseurs` 43/43, `-permissions` 114/114, `-finances` 151/151, `-frais`
+72/72, `-production` 79/80 (rclone absent du conteneur ; la liste des colonnes de `controle-securite.sql` a été
+complétée des deux colonnes ajoutées).

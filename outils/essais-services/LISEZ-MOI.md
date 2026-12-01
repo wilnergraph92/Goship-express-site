@@ -27,6 +27,7 @@ python3 outils/essais-services/essai-compta-tarifs.py # centre comptable, Phase 
 node outils/essais-services/essai-compta-tarifs.js     # la promotion en démonstration
 python3 outils/essais-services/essai-compta-clients.py # centre comptable, Phase 3a : créances, encaissements, revenu à l'encaissement
 python3 outils/essais-services/essai-compta-fournisseurs.py # centre comptable, Phase 3b : fournisseurs, transporteur, dépenses, trésorerie
+python3 outils/essais-services/essai-compta-devises.py # centre comptable, Phase 4 : valeur historique, devise reçue, change réalisé, marge brute
 node outils/essais-services/essai-demo.js            # le mode démonstration seul
 node outils/essais-services/essai-scanner.js         # le lecteur de codes et le poste en démonstration
 node outils/essais-services/essai-finances.js        # les finances en démonstration

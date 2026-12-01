@@ -11,6 +11,8 @@
 -- Ordre d'installation : après supabase-compta-tarifs.sql (outils/migrations.txt).
 -- supabase-compta-fournisseurs.sql redéfinit compta_rattraper_interne : relancer ce fichier
 -- impose de relancer celui-là ensuite.
+-- supabase-compta-devises.sql redéfinit compta_ecrire_auto et compta_comptabiliser_paiement :
+-- même règle.
 --
 -- Décisions du propriétaire (01/12/2026) :
 --   * Le revenu se compte À L'ENCAISSEMENT ; la créance du client est suivie dès la
