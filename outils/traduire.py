@@ -496,6 +496,39 @@ def texte_brut(fragment):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', fragment))).strip()
 
 
+def fil_d_ariane(src, langue, page):
+    """Le fil d'Ariane affiché, en (nom, adresse publique) ; [] si la page n'en a pas.
+
+    Pages guides : `nav.gs-guide-fil` (« Accueil / Destinations / Haïti »), dont chaque
+    maillon est un lien, sauf le dernier, la page elle-même. Articles : « Accueil › Blog »
+    sous le titre, puis l'article (son `h1`). Un maillon sans lien ailleurs qu'en dernier
+    arrête la génération : une machine ne saurait où il mène.
+    """
+    ici = adresse_publique(langue, page)
+    nav = re.search(r'<nav class="gs-guide-fil"[^>]*>(.*?)</nav>', src, re.S)
+    if nav:
+        maillons = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>|<span>(.*?)</span>', nav.group(1), re.S)
+        fil = []
+        for n, (lien, nom_lien, nom_seul) in enumerate(maillons, 1):
+            if lien:
+                fil.append((texte_brut(nom_lien), adresse_publique(langue, lien.split('#')[0])))
+            elif n == len(maillons):
+                fil.append((texte_brut(nom_seul), ici))
+            else:
+                sys.exit(f'{page} ({langue}) : maillon « {texte_brut(nom_seul)} » du fil d\'Ariane sans lien')
+        return fil
+    if page.startswith('article-'):
+        haut = re.search(r'<a href="index.html" class="hv-white"[^>]*>(.*?)</a>\s*<span[^>]*></span>\s*'
+                         r'<a href="blog.html" class="hv-white"[^>]*>(.*?)</a>', src, re.S)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        if not (haut and titre):
+            sys.exit(f'{page} ({langue}) : fil « Accueil › Blog » introuvable')
+        return [(texte_brut(haut.group(1)), adresse_publique(langue, 'index.html')),
+                (texte_brut(haut.group(2)), adresse_publique(langue, 'blog.html')),
+                (texte_brut(titre.group(1)), ici)]
+    return []
+
+
 MOIS = {'janv.': 1, 'févr.': 2, 'mars': 3, 'avr.': 4, 'mai': 5, 'juin': 6, 'juil.': 7, 'août': 8,
         'sept.': 9, 'oct.': 10, 'nov.': 11, 'déc.': 12}
 
@@ -532,6 +565,8 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
       (`source_fr`, « Rubrique · 17 juil. 2026 » : une date traduite se lirait mal),
       l'entreprise pour auteur et éditeur (aucun article n'est signé). Pas de
       dateModified : elle ne se poserait qu'avec une vraie date de révision.
+    - Les pages guides et les articles reçoivent leur fil d'Ariane (BreadcrumbList),
+      lu dans celui que la page affiche (fil_d_ariane).
     - Tarifs et les deux guides de destination reçoivent un Service (titre et
       description de la page, pays servis) ; celui de Tarifs porte les trois prix de
       « Nos prix en bref », dont le montant est vérifié contre api.js, les guides le
@@ -643,6 +678,11 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
         if image:
             article['image'] = html.unescape(image.group(1))
         graphe.append(article)
+    fil = fil_d_ariane(src, langue, page)
+    if fil:
+        graphe.append({'@type': 'BreadcrumbList', '@id': adresse_publique(langue, page) + '#fil',
+                       'itemListElement': [{'@type': 'ListItem', 'position': i, 'name': nom, 'item': lien}
+                                           for i, (nom, lien) in enumerate(fil, 1)]})
     bloc = ('<script type="application/ld+json">'
             + json.dumps({'@context': 'https://schema.org', '@graph': graphe}, ensure_ascii=False)
             + '</script>')
