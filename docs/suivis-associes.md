@@ -104,5 +104,11 @@ Une base qui n'a pas encore la migration 47 : la page ne montre rien de neuf (se
 
 ## Mise en production
 
-La migration 47 s'exécute en production **sur l'accord écrit du propriétaire**, après une sauvegarde à la demande, comme
-les précédentes, **avant** la publication du site. Ligne de contrôle attendue : `1 | 3 | 8 | 5 | f | t`.
+**Faite le 01/12/2026**, sur l'accord écrit du propriétaire : site publié, sauvegarde à la demande, migration 47
+exécutée en production (fichier relu à son empreinte md5), ligne de contrôle obtenue `1 | 3 | 8 | 5 | f | t`, aucune
+donnée changée.
+
+L'épreuve de restauration de cette sauvegarde a signalé un faux écart : elle rejoue la chaîne du dépôt (qui contenait déjà
+la migration 47) par-dessus une sauvegarde faite avant elle, et la nouvelle table, vide, manquait au manifeste.
+`outils/production/verifier-restauration.sh` ne compte plus comme écart une table absente de la sauvegarde **et vide**
+(une table nouvelle qui aurait des lignes reste un écart).

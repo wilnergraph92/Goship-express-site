@@ -16,7 +16,8 @@ achat » de « Mon compte », avec leur transporteur et leur type. Le colis se r
 (recherche, poste de scan, suivi public) ; un numéro déjà porté par un autre colis est refusé, jamais un second colis.
 Le numéro de commande du magasin est un champ à part. Rien ne s'efface : un numéro se retire avec un motif, et tout est
 journalisé. L'étiquette dit lequel est l'initial et lequel est le dernier. Migration 47 (`supabase-suivis-associes.sql`) :
-**à exécuter en production sur l'accord écrit du propriétaire**, avant la publication du site. Conception :
+**exécutée en production le 01/12/2026** (accord écrit du propriétaire, sauvegarde juste avant), juste après la
+publication du site. Conception :
 `docs/suivis-associes.md`.
 
 ## Non publié — centre comptable, Phase 8 : recette complète (01/12/2026)
