@@ -596,7 +596,7 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
         if faits.get('openingHoursSpecification'):
             service['hoursAvailable'] = faits['openingHoursSpecification']
         nouveau = {'@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': entreprise['@id'],
-                   'name': faits.pop('name', 'Goship Express LLC'), 'alternateName': 'Goship Express',
+                   'name': faits.pop('name', 'Goship Express SRL'), 'alternateName': 'Goship Express',
                    'url': racine,
                    'logo': {'@type': 'ImageObject', 'url': logo, 'width': 640, 'height': 214},
                    'image': logo}
@@ -609,7 +609,7 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
     src = re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', enrichir, src, flags=re.S)
 
     graphe = [{'@type': 'WebSite', '@id': racine + '#site', 'url': racine, 'name': 'Goship Express',
-               'alternateName': 'Goship Express LLC', 'inLanguage': ORDRE_MENU, 'publisher': entreprise}]
+               'alternateName': 'Goship Express SRL', 'inLanguage': ORDRE_MENU, 'publisher': entreprise}]
     if page == 'faq.html':
         questions = []
         for carte in re.findall(r'<div class="gs-guide-carte">(.*?)</div>', src, re.S):

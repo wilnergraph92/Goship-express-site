@@ -1461,7 +1461,7 @@ def og_image_for(body):
 LOCAL_BUSINESS = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    'name': 'Goship Express LLC',
+    'name': 'Goship Express SRL',
     'description': "Réception, consolidation, transport et livraison de colis entre les États-Unis, Santo Domingo et Haïti.",
     'telephone': '+1-849-538-6262',
     'email': 'infos@goshipexpress.net',
@@ -1800,6 +1800,11 @@ def liens_du_pied(body, page):
     # « Lire la FAQ » (accueil, Nos services) ouvrait les cinq questions de Contacts :
     # la page Questions fréquentes les reprend toutes, et bien d'autres.
     tete = tete.replace('href="contacts.html#faq"', 'href="faq.html"')
+    # La société est une SRL (décision du propriétaire, 01/12/2026) : les maquettes
+    # disaient « LLC », Facebook « SRL ». Une IA qui lit deux noms légaux doute que ce
+    # soit la même entreprise (audit GEO du 26/11/2026).
+    if '© 2026 Goship Express LLC' in fin:
+        fin = replace_once(fin, '© 2026 Goship Express LLC', '© 2026 Goship Express SRL', page)
     return tete + fin
 
 
