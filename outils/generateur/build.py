@@ -1481,6 +1481,15 @@ LOCAL_BUSINESS = {
     }],
     'areaServed': ['US', 'HT', 'DO'],
     'sameAs': [FACEBOOK, INSTAGRAM, TIKTOK],
+    # Le second numéro de Contacts (PHONE2), le numéro dominicain : un contact de plus
+    # pour la République dominicaine (décision du propriétaire, 01/12/2026). Le numéro
+    # principal reste `telephone`, que traduire.py met en tête des contacts.
+    'contactPoint': [{
+        '@type': 'ContactPoint',
+        'contactType': 'customer service',
+        'telephone': '+1-809-317-6686',
+        'areaServed': 'DO',
+    }],
 }
 
 

@@ -600,10 +600,13 @@ def poser_donnees_structurees(src, langue, page, source_fr=None):
                    'url': racine,
                    'logo': {'@type': 'ImageObject', 'url': logo, 'width': 640, 'height': 214},
                    'image': logo}
-        for cle in ('alternateName', 'url', 'logo', 'image', 'contactPoint'):
+        autres = faits.pop('contactPoint', [])
+        for cle in ('alternateName', 'url', 'logo', 'image'):
             faits.pop(cle, None)
         nouveau.update(faits)
-        nouveau['contactPoint'] = [service]
+        # Le service client principal en tête, puis les contacts que LOCAL_BUSINESS
+        # déclare lui-même (le numéro dominicain), sans doublon d'une génération à l'autre
+        nouveau['contactPoint'] = [service] + [c for c in autres if c.get('telephone') != service.get('telephone')]
         return m.group(1) + json.dumps(nouveau, ensure_ascii=False) + m.group(3)
 
     src = re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', enrichir, src, flags=re.S)
