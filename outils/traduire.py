@@ -614,6 +614,75 @@ def dates_de_modification(pages):
     return {cle: v['date'] for cle, v in dates.items()}
 
 
+# Les pages que llms.txt présente, dans l'ordre, avec le nom de leur lien. Leur
+# description est leur balise meta description : elle suit la page toute seule.
+LLMS_PAGES = [
+    ('Guides', [('tarifs.html', 'Tarifs'),
+                ('envoi-colis-haiti.html', 'Envoi de colis vers Haïti'),
+                ('envoi-colis-republique-dominicaine.html', 'Envoi de colis vers la République dominicaine'),
+                ('adresse-miami.html', 'Adresse gratuite à Miami'),
+                ('faq.html', 'Questions fréquentes')]),
+    ('Services et règles', [('nos-services.html', 'Nos services'),
+                            ('marchandises-dangereuses.html', 'Marchandises dangereuses'),
+                            ('termes-et-conditions.html', 'Termes et conditions')]),
+]
+
+
+def ecrire_llms(sources):
+    """llms.txt : la présentation du site pour les robots d'IA (audit GEO du 26/11/2026).
+
+    Rien n'y est écrit à la main qui vive ailleurs : les prix viennent de api.js
+    (TARIF_LB_DEFAUT, FRAIS_SERVICE, les constantes d'API.tarifs), les coordonnées du
+    bloc LocalBusiness de Contacts (LOCAL_BUSINESS de build.py), la description de
+    chaque page de sa balise meta description, ses adresses d'adresse_publique.
+    """
+    with open(os.path.join(RACINE, 'assets', 'js', 'api.js'), encoding='utf-8') as f:
+        api = f.read()
+    tarif = re.search(r'var TARIF_LB_DEFAUT = ([0-9.]+);', api).group(1)
+    frais = re.search(r'var FRAIS_SERVICE = ([0-9.]+);', api).group(1)
+    entreprise = {}
+    for brut in re.findall(r'<script type="application/ld\+json">(.*?)</script>', sources['contacts.html'], re.S):
+        donnees = json.loads(brut)
+        if donnees.get('@type') == 'LocalBusiness':
+            entreprise = donnees
+    if not entreprise:
+        sys.exit("llms.txt : pas de bloc LocalBusiness dans contacts.html")
+    adresse = entreprise['address']
+    horaires = entreprise['openingHoursSpecification'][0]
+    jours = 'du lundi au samedi' if horaires['dayOfWeek'] == ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
+                                                               'Saturday'] else None
+    if not jours:
+        sys.exit('llms.txt : jours d\'ouverture à décrire (ecrire_llms)')
+
+    lignes = ['# Goship Express', '',
+              f"> Goship Express reçoit vos achats aux États-Unis à son entrepôt de {adresse['addressLocality']} "
+              f"(Miami, Floride) et les livre en Haïti et en République dominicaine : adresse de réception "
+              f"gratuite, regroupement des colis, dédouanement et livraison. Par avion : {tarif} $ la livre, "
+              f"plus {frais} $ de frais de service une fois par facture ; par bateau : sur devis. "
+              f"Site en français, anglais, espagnol et créole haïtien.", '']
+    for titre, pages in LLMS_PAGES:
+        lignes.append(f'## {titre}')
+        for page, nom in pages:
+            m = re.search(r'<meta name="description" content="([^"]*)"', sources[page])
+            description = html.unescape(m.group(1)) if m else ''
+            lignes.append(f'- [{nom}]({adresse_publique("fr", page)})' + (f': {description}' if description else ''))
+        lignes.append('')
+    tel = entreprise['telephone']
+
+    def heure(hhmm):  # « 08:00 » → « 8 h », « 18:30 » → « 18 h 30 »
+        h, m = hhmm.split(':')
+        return f'{int(h)} h' + (f' {m}' if m != '00' else '')
+
+    # Pas d'adresse postale : sa forme (« Apt » ou code client) reste à trancher par le
+    # propriétaire (audit GEO du 26/11/2026) ; Contacts la donne.
+    lignes += ['## Contact',
+               f"- [Contacts]({adresse_publique('fr', 'contacts.html')}): {tel}, {entreprise['email']}, "
+               f"{jours} de {heure(horaires['opens'])} à {heure(horaires['closes'])}", '',
+               '## Autres langues']
+    lignes += [f"- [{LANGUES[l]['nom']}]({adresse_publique(l, 'index.html')})" for l in ORDRE_MENU if l != 'fr']
+    ecrire_si_change(os.path.join(RACINE, 'llms.txt'), '\n'.join(lignes) + '\n')
+
+
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
     src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
@@ -740,6 +809,7 @@ def main():
                          '<?xml version="1.0" encoding="UTF-8"?>\n'
                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                          'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(urls) + '</urlset>\n')
+        ecrire_llms(sources)
         ecrire_si_change(os.path.join(RACINE, 'robots.txt'),
                          'User-agent: *\nAllow: /\nDisallow: /admin\n\n'
                          f'Sitemap: {SITE_URL}/sitemap.xml\n')
