@@ -54,3 +54,4 @@ supabase-compta-devises.sql
 supabase-compta-fiscal.sql
 supabase-compta-rapprochement.sql
 supabase-suivis-associes.sql
+supabase-balance-devise.sql

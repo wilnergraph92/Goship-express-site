@@ -28,6 +28,8 @@ aujourd'hui, en local seulement (rien n'est en production).
 | 21 | Séparation des tâches | Une personne peut approuver sa propre dépense : signalé par les contrôles, pas interdit | 7 |
 | 22 | Gains de change au compte de résultat | Le compte 6900 « Pertes et gains de change » est de classe charge : un gain y apparaît en charge négative (la recette le montre : charges 3 137,70 = 1 740,70 + 1 500 − 103 de gain). Un compte de produit séparé pour les gains est peut-être préférable | 8 |
 | 23 | Écritures saisies à la main | Quatre lignes au plus par écriture depuis l'écran ; « ouverture » réservée à `accounting.manage` | 8 |
+| 24 | Balance ajoutée à une facture (02/12/2026) | Montant inscrit à la main sur une facture (ancien solde…), **compris dans son total** : créance 1200 / 2160 avec le reste ; à l'encaissement, part au prorata vers **4900 « autres produits »** (ni colis ni frais). Un ancien solde déjà compté ailleurs serait compté deux fois : à confirmer. Les analyses « transport » (montant − frais) l'incluent | balance |
+| 25 | Devise de paiement du client (02/12/2026) | Facture toujours en USD ; montant **indicatif** en HTG ou DOP au taux figé sur la facture (taux vérifié de Comptabilité > Taux, ou taux saisi à la main). Ce taux n'entre dans **aucune écriture** ; l'argent reçu en devise se note comme avant (`noter_devise_recue`, change réalisé 6900) | devise |
 
 ## Centre fiscal (Phase 6) — liste de contrôle du comptable
 

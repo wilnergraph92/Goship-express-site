@@ -1008,6 +1008,19 @@
         });
         soldes.hidden = false;
       }
+      // La devise du client (outils/supabase-balance-devise.sql) : le reste à payer
+      // converti au taux FIGÉ sur la facture, le même que sur la facture imprimée
+      if (totaux.devise && totaux.balance > 0 && totaux.etat !== 'annulee') {
+        var enDevise = document.createElement('span');
+        enDevise.className = 'gs-facture__devise';
+        enDevise.textContent = t('facture-devise', {
+          montant: O.argentDevise(totaux.devise.reste, totaux.devise.code),
+          devise: totaux.devise.code,
+          taux: String(totaux.devise.taux).replace('.', ',')
+        });
+        soldes.appendChild(enDevise);
+        soldes.hidden = false;
+      }
 
       // L'historique des paiements reçus
       var liste = champ(article, 'paiements');

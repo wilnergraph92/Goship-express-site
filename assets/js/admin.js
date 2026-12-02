@@ -1046,6 +1046,9 @@
   var listeColisFacture = $('[data-liste-colis-facture]', formFacture);
   var blocPaiements = $('[data-bloc-paiements]', formFacture);
   var blocActionsFacture = $('[data-bloc-actions-facture]', formFacture);
+  var blocBalance = $('[data-bloc-balance]', formFacture);
+  var champBalance = $('[data-balance]', formFacture);
+  var champMotifBalance = $('[data-balance-motif]', formFacture);
   var factureEditee = null;
   var clientFacture = null;
   var rechercheFacture = null;
@@ -1087,6 +1090,194 @@
   }
 
   function argent(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' $'; }
+
+  /* ---- La devise de paiement (outils/supabase-balance-devise.sql) -------------
+     La facture reste en dollars ; elle montre EN PLUS son montant dans la devise
+     que le client veut payer (HTG, DOP), au taux FIGÉ sur elle. Le taux proposé est
+     le dernier taux VÉRIFIÉ de Comptabilité > Taux (taux_du_jour) ; l'employé peut
+     le remplacer à la main, et la base refuse un taux qui s'en écarte de plus de
+     moitié (virgule oubliée). Ce taux n'entre jamais dans la comptabilité. */
+  var promesseTaux = null;
+  var tauxLusLe = 0;
+
+  // La réponse de taux_du_jour, gardée cinq minutes ; null : la base n'a pas cette
+  // fonction (ni balance ni devise à montrer)
+  function lireTauxDuJour() {
+    if (!promesseTaux || Date.now() - tauxLusLe > 300000) {
+      tauxLusLe = Date.now();
+      promesseTaux = API.admin.tauxDuJour
+        ? API.admin.tauxDuJour().catch(function () { return {}; })
+        : Promise.resolve(null);
+    }
+    return promesseTaux;
+  }
+
+  function texteTaux(t) {
+    var v = Number(t) || 0;
+    return String(Math.round(v * 10000) / 10000).replace('.', ',');
+  }
+
+  function argentDevise(n, code) {
+    return O.argentDevise ? O.argentDevise(n, code) : (Number(n) || 0).toFixed(2).replace('.', ',') + ' ' + code;
+  }
+
+  // Le bloc d'un formulaire (colis ou facture) : racine [data-bloc-devise], et le
+  // montant en dollars dont on montre l'équivalent (une fonction, relue à chaque fois)
+  function blocDevise(racine, montantUsd) {
+    var choix = $('[data-devise-choix]', racine);
+    var aide = $('[data-devise-aide]', racine);
+    var caseManuel = $('[data-devise-manuel]', racine);
+    var zoneCase = $('[data-devise-manuel-case]', racine);
+    var zoneTaux = $('[data-devise-manuel-champ]', racine);
+    var champTaux = $('[data-devise-taux-saisi]', racine);
+    var libelleTaux = $('[data-devise-taux-libelle]', racine);
+    var equivalent = $('[data-devise-equivalent]', racine);
+    var taux = {};       // taux_du_jour
+    var fige = null;     // { devise, taux, source, le } : ce qui est déjà sur la facture
+
+    function auto() {
+      var x = taux && taux[choix.value];
+      return x && Number(x.taux) > 0 ? x : null;
+    }
+    function garderFige() { return fige && fige.devise === choix.value && !caseManuel.checked; }
+    // Le taux qui sera montré et envoyé (null : aucun)
+    function tauxChoisi() {
+      if (choix.value === 'USD') return null;
+      if (caseManuel.checked) { var v = nombreSaisi(champTaux.value); return v > 0 ? v : null; }
+      if (garderFige()) return fige.taux;
+      var a = auto();
+      return a ? Number(a.taux) : null;
+    }
+
+    function maj() {
+      var dev = choix.value;
+      var etranger = dev !== 'USD';
+      var a = auto();
+      zoneCase.hidden = !etranger;
+      if (etranger && !a && !garderFige()) caseManuel.checked = true;
+      zoneTaux.hidden = !etranger || !caseManuel.checked;
+      libelleTaux.textContent = 'Taux (' + dev + ' pour 1 USD)';
+      // Des phrases de forme fixe : tableau-langue.js les traduit (REGLES)
+      if (!etranger) {
+        aide.textContent = 'La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.';
+      } else if (garderFige()) {
+        aide.textContent = 'Taux figé sur la facture le ' + O.date(fige.le) + ' : 1 USD = ' + texteTaux(fige.taux) + ' ' + dev +
+          ' (' + (fige.source === 'manuel' ? 'saisi à la main' : 'taux de la comptabilité') + ').';
+      } else if (a && !caseManuel.checked) {
+        aide.textContent = 'Taux du jour, vérifié par la comptabilité le ' + O.date(String(a.effectif_le).slice(0, 10) + 'T12:00:00') + ' : 1 USD = ' +
+          texteTaux(a.taux) + ' ' + dev + (a.calcul === 'croise'
+            ? ', calculé de ' + texteTaux(a.usd_dop) + ' DOP ÷ ' + texteTaux(a.htg_dop) + ' DOP pour 1 HTG' : '') +
+          '. Il sera figé sur la facture.';
+      } else if (a) {
+        var saisi = tauxChoisi();
+        var ecart = saisi ? Math.abs(saisi / Number(a.taux) - 1) : 0;
+        aide.textContent = ecart > 0.05
+          ? 'Taux vérifié de la comptabilité : 1 USD = ' + texteTaux(a.taux) + ' ' + dev + '. Attention : votre taux s’en écarte de ' + Math.round(ecart * 100) + ' %.'
+          : 'Taux vérifié de la comptabilité : 1 USD = ' + texteTaux(a.taux) + ' ' + dev + '.';
+      } else {
+        aide.textContent = 'Aucun taux vérifié pour ' + dev + ' dans Comptabilité > Taux : saisissez le taux à la main.';
+      }
+      var t = tauxChoisi();
+      var m = O.arrondi(montantUsd() || 0);
+      equivalent.hidden = !(etranger && t && m > 0);
+      if (!equivalent.hidden) {
+        equivalent.textContent = 'Soit ' + argentDevise(O.enDevise(m, t), dev) + ' pour ' + argent(m) +
+          ' (1 USD = ' + texteTaux(t) + ' ' + dev + ').';
+      }
+    }
+
+    choix.addEventListener('change', function () { caseManuel.checked = false; champTaux.value = ''; maj(); });
+    caseManuel.addEventListener('change', function () {
+      // Le taux de départ : celui de la facture, ou celui de la comptabilité
+      if (caseManuel.checked && !champTaux.value) {
+        var a = auto();
+        if (fige && fige.devise === choix.value) champTaux.value = texteTaux(fige.taux);
+        else if (a) champTaux.value = texteTaux(a.taux);
+      }
+      maj();
+      if (caseManuel.checked) champTaux.focus();
+    });
+    champTaux.addEventListener('input', maj);
+
+    return {
+      // visible : le bloc peut-il se montrer ; facture : celle qu'on ouvre (sa devise figée)
+      preparer: function (visible, facture) {
+        racine.hidden = true;
+        fige = facture && facture.devise_paiement
+          ? { devise: facture.devise_paiement, taux: Number(facture.taux_paiement), source: facture.taux_source,
+              le: facture.taux_le } : null;
+        choix.value = fige ? fige.devise : 'USD';
+        caseManuel.checked = false;
+        champTaux.value = '';
+        taux = {};
+        maj();
+        if (!visible) return;
+        lireTauxDuJour().then(function (r) {
+          if (r === null) return;   // base sans la fonction : rien à montrer
+          taux = r || {};
+          racine.hidden = false;
+          maj();
+        });
+      },
+      maj: maj,
+      // { change, devise, taux (null = celui de la comptabilité) } ou { erreur }
+      lire: function () {
+        if (racine.hidden) return { change: false };
+        var dev = choix.value;
+        if (dev === 'USD') return { change: !!fige, devise: 'USD', taux: null };
+        if (caseManuel.checked) {
+          var v = nombreSaisi(champTaux.value);
+          if (!(v > 0)) return { erreur: 'Indiquez le taux de change : combien de ' + dev + ' pour 1 USD (ex. 132,50).' };
+          v = Math.round(v * 10000) / 10000;
+          return { change: !fige || fige.devise !== dev || fige.taux !== v, devise: dev, taux: v };
+        }
+        if (garderFige()) return { change: false };
+        if (!auto()) return { erreur: 'Aucun taux vérifié pour ' + dev + ' : cochez « Saisir le taux à la main ».' };
+        return { change: true, devise: dev, taux: null };
+      },
+      desactiver: function (oui) {
+        [choix, caseManuel, champTaux].forEach(function (n) { n.disabled = !!oui; });
+      }
+    };
+  }
+
+  // Le montant d'une facture dans la devise du client, en une ligne (fiche, WhatsApp)
+  function texteDevise(t, quoi) {
+    if (!t.devise) return '';
+    return argentDevise(t.devise[quoi], t.devise.code) + ' (1 USD = ' + texteTaux(t.devise.taux) + ' ' + t.devise.code + ')';
+  }
+
+  // Le lien PayPal fabriqué par la page porte le montant : après un changement du
+  // total (balance), on le refait. Un lien collé à la main (Azul…) n'est pas touché.
+  function rafraichirLienPaiement(avant, apres) {
+    if (!avant || !apres || !avant.lien_paiement) return Promise.resolve(apres);
+    if (Number(avant.montant_usd) === Number(apres.montant_usd)) return Promise.resolve(apres);
+    if (avant.lien_paiement !== lienCarte(avant.numero, Number(avant.montant_usd))) return Promise.resolve(apres);
+    var lien = lienCarte(apres.numero, Number(apres.montant_usd));
+    if (!lien || lien === avant.lien_paiement) return Promise.resolve(apres);
+    return API.admin.poserLienPaiement(apres.id, lien)
+      .then(function () { apres.lien_paiement = lien; return apres; })
+      .catch(function () { return apres; });
+  }
+
+  // La balance saisie (vide = 0), ou NaN si illisible
+  function balanceSaisie() {
+    var v = champBalance.value.trim();
+    return v ? nombreSaisi(v) : 0;
+  }
+
+  // Ce que la facture vaudra, en dollars, pour l'aperçu de la devise : son total (ou
+  // les colis cochés) avec la balance saisie à la place de l'ancienne
+  function totalApercuFacture() {
+    var b = balanceSaisie();
+    b = b >= 0 ? b : 0;
+    if (factureEditee) {
+      var t = O.totauxFacture(factureEditee);
+      return O.arrondi(t.balance - t.balanceAjoutee + b);
+    }
+    return O.arrondi((Number(String(formFacture.montant_usd.value).replace(',', '.')) || 0) + b);
+  }
+  var deviseFacture = blocDevise($('[data-bloc-devise="facture"]', formFacture), totalApercuFacture);
 
   // Une facture de colis, à payer, sans aucun paiement : elle peut se regrouper
   function regroupable(f) {
@@ -1158,7 +1349,8 @@
         var texte = modele
           .replace('{nom}', (client.nom_complet || '').split(' ')[0])
           .replace('{numero}', facture.numero)
-          .replace('{montant}', argent(reste ? t.balance : t.grandTotal))
+          .replace('{montant}', argent(reste ? t.balance : t.grandTotal) +
+                   (t.devise ? ' (' + argentDevise(reste ? t.devise.reste : t.devise.total, t.devise.code) + ')' : ''))
           .replace('{lien}', facture.lien_paiement ? '\n' + facture.lien_paiement : '');
         var numero = String(client.telephone).replace(/\D/g, '');
         window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(texte), '_blank', 'noopener');
@@ -1335,19 +1527,28 @@
     var recap = $('[data-recap-facture]');
     recap.hidden = !choisis.length;
     $$('[data-recap-emise]', recap).forEach(function (n) { n.hidden = true; });
+    $('[data-recap-devise]', recap).hidden = true;
     if (choisis.length) {
+      // La balance saisie s'ajoutera au total après la création (changer_balance_facture)
+      var b = balanceSaisie();
+      b = b > 0 ? O.arrondi(b) : 0;
       $('[data-recap="colis"]', recap).textContent = argent(totalColis);
       $('[data-recap="frais"]', recap).textContent = argent(frais);
-      $('[data-recap="grand"]', recap).textContent = argent(grand);
+      $('[data-recap="ajoutee"]', recap).textContent = argent(b);
+      $('[data-recap-ajoutee]', recap).hidden = !(b > 0);
+      $('[data-recap="grand"]', recap).textContent = argent(O.arrondi(grand + b));
       formFacture.montant_usd.value = grand.toFixed(2);
       formFacture.montant_usd.readOnly = true;
       $('[data-aide-montant]', formFacture).textContent =
-        choisis.length + (choisis.length > 1 ? ' colis' : ' colis') + ', sans frais de service : ils s’ajoutent à l’encaissement.';
+        choisis.length + (choisis.length > 1 ? ' colis' : ' colis') + ', sans frais de service ni balance : ils s’ajoutent à part.';
     } else if (!factureEditee) {
       formFacture.montant_usd.readOnly = false;
       $('[data-aide-montant]', formFacture).textContent = 'Cochez des colis, ou saisissez un montant libre.';
     }
+    deviseFacture.maj();
   }
+  champBalance.addEventListener('input', function () { if (factureEditee) majRecapEmise(); else majTotauxFacture(); });
+  formFacture.montant_usd.addEventListener('input', function () { deviseFacture.maj(); });
 
   $('[data-tout-colis-facture]', formFacture).addEventListener('change', function (e) {
     casesColisFacture().forEach(function (i) { i.checked = e.target.checked; });
@@ -1396,6 +1597,33 @@
     $('[data-paiements-vide]', formFacture).hidden = paiements.length > 0;
   }
 
+  // Le récapitulatif d'une facture émise : ses montants tels que la base les a arrêtés,
+  // et, si l'on change la balance, l'aperçu de ce qu'elle deviendra (la base refait le
+  // compte : changer_balance_facture)
+  function majRecapEmise() {
+    if (!factureEditee) return;
+    var recap = $('[data-recap-facture]');
+    var t = O.totauxFacture(factureEditee);
+    var b = balanceSaisie();
+    var ecart = b >= 0 && !blocBalance.hidden ? O.arrondi(b - t.balanceAjoutee) : 0;
+    $('[data-recap="colis"]', recap).textContent = argent(t.colis);
+    $('[data-recap="frais"]', recap).textContent = argent(t.frais);
+    $('[data-recap="ajoutee"]', recap).textContent = argent(O.arrondi(t.balanceAjoutee + ecart));
+    $('[data-recap-ajoutee]', recap).hidden = !(t.balanceAjoutee + ecart > 0);
+    $('[data-recap="grand"]', recap).textContent = argent(O.arrondi(t.grandTotal + ecart));
+    $('[data-recap="paye"]', recap).textContent = argent(t.paye);
+    $('[data-recap="balance"]', recap).textContent = argent(O.arrondi(Math.max(t.balance + ecart, 0)));
+    var ligneDevise = $('[data-recap-devise]', recap);
+    ligneDevise.hidden = !t.devise || t.etat === 'annulee';
+    if (t.devise) {
+      $('[data-recap-devise-libelle]', recap).textContent = 'Reste à payer en ' + t.devise.code +
+        ' (1 USD = ' + texteTaux(t.devise.taux) + ')';
+      $('[data-recap="devise"]', recap).textContent =
+        argentDevise(O.enDevise(Math.max(t.balance + ecart, 0), t.devise.taux), t.devise.code);
+    }
+    deviseFacture.maj();
+  }
+
   // La fenêtre d'une facture : nouvelle (client, colis, montant), ou émise
   // (échéance, note, lien ; ses totaux, ses paiements, et ce qu'on peut en faire)
   function ouvrirFacture(facture) {
@@ -1423,7 +1651,17 @@
       : '';
     var enregistrer = $('button[type="submit"]', formFacture);
     enregistrer.hidden = false;
-    $$('input, textarea', formFacture).forEach(function (n) { n.disabled = false; });
+    $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = false; });
+    // La balance et la devise : sur une facture encore à payer (ou nouvelle), si la base
+    // les connaît (taux_du_jour répond). Changer la balance demande invoices.edit.
+    var ouverte = !facture || facture.statut === 'a_payer';
+    champBalance.value = facture && Number(facture.balance_usd) > 0 ? String(facture.balance_usd).replace('.', ',') : '';
+    champMotifBalance.value = '';
+    blocBalance.hidden = true;
+    if (ouverte && peut('invoices.edit')) {
+      lireTauxDuJour().then(function (r) { if (r !== null && dlgFacture.open) blocBalance.hidden = false; });
+    }
+    deviseFacture.preparer(ouverte && (facture ? peut('invoices.edit') : peut('invoices.create')), facture);
 
     if (facture) {
       var client = facture.clients || {};
@@ -1440,11 +1678,7 @@
       // Les totaux tels que la base les a arrêtés et tels que les paiements
       // les ont amenés : rien n'est recalculé ici.
       var recap = $('[data-recap-facture]');
-      $('[data-recap="colis"]', recap).textContent = argent(t.colis);
-      $('[data-recap="frais"]', recap).textContent = argent(t.frais);
-      $('[data-recap="grand"]', recap).textContent = argent(t.grandTotal);
-      $('[data-recap="paye"]', recap).textContent = argent(t.paye);
-      $('[data-recap="balance"]', recap).textContent = argent(t.balance);
+      majRecapEmise();
       $$('[data-recap-emise]', recap).forEach(function (n) { n.hidden = false; });
       recap.hidden = false;
       $('[data-aide-montant]', formFacture).textContent = 'Total arrêté à la création de la facture.';
@@ -1458,7 +1692,7 @@
           (facture.motif_annulation ? ' — ' + facture.motif_annulation : '') + '. Elle garde son numéro et ne se modifie plus.';
         annulee.hidden = false;
         enregistrer.hidden = true;
-        $$('input, textarea', formFacture).forEach(function (n) { n.disabled = true; });
+        $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = true; });
       } else {
         var regrouper = regroupable(facture) && peut('invoices.create') && peut('invoices.cancel');
         var sortir = sortable(facture);
@@ -1477,7 +1711,7 @@
         // Sans invoices.edit, la facture se consulte sans se modifier
         if (!peut('invoices.edit')) {
           enregistrer.hidden = true;
-          $$('input, textarea', formFacture).forEach(function (n) { n.disabled = true; });
+          $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = true; });
         }
       }
     } else {
@@ -1512,11 +1746,36 @@
     // Corriger le montant d'une facture émise est une rectification : la base exige
     // un motif (modifier_facture) ; on le demande avant de partir.
     var motif = factureEditee ? formFacture.motif.value.trim() : '';
-    if (factureEditee && O.arrondi(montant) !== O.arrondi(Number(factureEditee.montant_usd)) && motif.length < 5) {
+    var montantChange = factureEditee && O.arrondi(montant) !== O.arrondi(Number(factureEditee.montant_usd));
+    if (montantChange && motif.length < 5) {
       erreurFormulaire(formFacture, 'Vous corrigez le montant de la facture : indiquez-en le motif (5 caractères au moins), il sera gardé au journal.');
       formFacture.motif.focus();
       return;
     }
+
+    // La balance (s'ajoute au total, motif obligatoire) et la devise du client : posées
+    // par leurs fonctions, après la facture elle-même
+    var balance = blocBalance.hidden ? null : balanceSaisie();
+    if (balance !== null && !(balance >= 0 && balance <= 100000)) {
+      erreurFormulaire(formFacture, 'La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).');
+      champBalance.focus();
+      return;
+    }
+    if (balance !== null) balance = O.arrondi(balance);
+    var balanceAvant = factureEditee ? O.arrondi(Number(factureEditee.balance_usd) || 0) : 0;
+    var balanceChange = balance !== null && balance !== balanceAvant;
+    var motifBalance = champMotifBalance.value.trim();
+    if (balanceChange && motifBalance.length < 5) {
+      erreurFormulaire(formFacture, 'Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.');
+      champMotifBalance.focus();
+      return;
+    }
+    if (balanceChange && montantChange) {
+      erreurFormulaire(formFacture, 'Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.');
+      return;
+    }
+    var devise = deviseFacture.lire();
+    if (devise.erreur) { erreurFormulaire(formFacture, devise.erreur); return; }
 
     var champs = {
       client_id: clientFacture.id,
@@ -1532,13 +1791,34 @@
     // le total d'une facture libre — se changent.
     var bouton = $('button[type="submit"]', formFacture);
     var fin = attente(bouton, 'Enregistrement…');
+    var avant = factureEditee;
+    // La balance puis la devise, sur la facture que la base vient de rendre. Une
+    // nouvelle facture garde sa clé jusqu'au bout : renvoyée, creer_facture rend la même.
+    function completer(f) {
+      var suite = Promise.resolve(f);
+      if (balanceChange) {
+        suite = suite.then(function (x) {
+          return API.admin.changerBalance(x.id, balance, motifBalance).then(function (r) { return r.facture; });
+        });
+      }
+      if (devise.change) {
+        suite = suite.then(function (x) {
+          return API.admin.reglerDevise(x.id, devise.devise, devise.taux).then(function (r) { return r.facture; });
+        });
+      }
+      return suite;
+    }
     var action = factureEditee
-      ? API.admin.modifierFacture(factureEditee.id, champs, motif)
+      ? API.admin.modifierFacture(factureEditee.id, champs, motif).then(completer).then(function (f) {
+          return rafraichirLienPaiement(avant, f);
+        })
       : API.admin.creerFacture(champs, choisis.map(function (c) { return c.id; }), cleFacture)
-          .then(function (r) {
+          .then(function (r) { return completer(r.facture); })
+          .then(function (f) {
             cleFacture = null;
-            // Aucun lien fourni : on en fabrique un avec l'adresse PayPal des réglages
-            return champs.lien_paiement ? r.facture : ajouterLienPaiement(r.facture);
+            // Aucun lien fourni : on en fabrique un avec l'adresse PayPal des réglages,
+            // au montant final (balance comprise)
+            return champs.lien_paiement ? f : ajouterLienPaiement(f);
           });
     action.then(function (f) {
       dlgFacture.close();
@@ -1594,6 +1874,14 @@
     var t = totauxPaiement();
     $('[data-paiement-recap="initial"]', dlgPaiement).textContent = argent(t.colis);
     $('[data-paiement-recap="frais"]', dlgPaiement).textContent = argent(t.frais);
+    $('[data-paiement-recap="ajoutee"]', dlgPaiement).textContent = argent(t.balanceAjoutee);
+    $('[data-paiement-ajoutee]', dlgPaiement).hidden = !(t.balanceAjoutee > 0);
+    $('[data-paiement-devise]', dlgPaiement).hidden = !t.devise;
+    if (t.devise) {
+      $('[data-paiement-devise-libelle]', dlgPaiement).textContent = 'Soit, en ' + t.devise.code +
+        ' (1 USD = ' + texteTaux(t.devise.taux) + ')';
+      $('[data-paiement-recap="devise"]', dlgPaiement).textContent = argentDevise(t.devise.reste, t.devise.code);
+    }
     $('[data-paiement-recap="total"]', dlgPaiement).textContent = argent(t.grandTotal);
     $('[data-paiement-recap="paye"]', dlgPaiement).textContent = argent(t.paye);
     $('[data-paiement-recap="solde"]', dlgPaiement).textContent = argent(t.balance);
@@ -3156,6 +3444,16 @@
 
   var cleColis = null;
 
+  // La devise dans laquelle le client veut payer : choisie à l'enregistrement, posée
+  // sur la facture née avec le colis (regler_devise_facture), au taux du jour figé.
+  // Un colis modifié ne la montre pas : elle se change sur sa facture.
+  var deviseColis = blocDevise($('[data-bloc-devise="colis"]', formColis), function () {
+    return nombreSaisi(champPrix.value) || 0;
+  });
+  // Après les écouteurs des champs (le prix vient d'être recalculé)
+  formColis.addEventListener('input', function () { deviseColis.maj(); });
+  formColis.addEventListener('change', function () { deviseColis.maj(); });
+
   function ouvrirColis(options) {
     options = options || {};
     colisEdite = options.colis || null;
@@ -3222,6 +3520,7 @@
     remplirVilles();
     appliquerModePrix();
     afficherAidePromotion();
+    deviseColis.preparer(!colisEdite && peut('shipments.create'), null);
     dlgColis.showModal();
     // Le tarif relu dans la base : il remplace le préremplissage tant que personne n'y a touché
     if (!colisEdite) {
@@ -3306,6 +3605,8 @@
       erreurFormulaire(formColis, conflit + ' Retirez cette ligne, ou ouvrez ce colis-là.');
       return;
     }
+    var devise = colisEdite ? { change: false } : deviseColis.lire();
+    if (devise.erreur) { erreurFormulaire(formColis, devise.erreur); return; }
     attente(bouton, 'Enregistrement…');
     (clientChoisi ? Promise.resolve(clientChoisi) : chercherClient(false)).then(function (client) {
       if (!client) {
@@ -3377,9 +3678,21 @@
           toast('Colis ' + colis.numero + ' déjà enregistré : rien n\u2019a été créé en double.');
           return colis;
         }
-        // Colis et facture sont nés ensemble ; seul le lien de paiement reste
-        // à poser, et son échec ne retire rien au reste.
-        return ajouterLienPaiement(r.facture).then(function (facture) {
+        // Colis et facture sont nés ensemble ; restent la devise du client et le
+        // lien de paiement. Leur échec ne retire rien au reste : on le dit.
+        var suite = Promise.resolve(r.facture);
+        if (devise.change && r.facture) {
+          suite = API.admin.reglerDevise(r.facture.id, devise.devise, devise.taux)
+            .then(function (x) { return x.facture || r.facture; })
+            .catch(function (err) {
+              setTimeout(function () {
+                toast('Colis enregistré, mais la devise n’a pas été posée sur la facture : ' + messageErreur(err) +
+                      ' Ouvrez la facture pour la choisir.', true);
+              }, 2500);
+              return r.facture;
+            });
+        }
+        return suite.then(ajouterLienPaiement).then(function (facture) {
           if (prevenir) notifier([{ colis: colis, client: client }], 'recu', { apresEnregistrement: true });
           else toast('Colis ' + colis.numero + ' enregistré pour ' + client.nom_complet +
                      (facture ? ' · facture ' + facture.numero : '') + '.');
@@ -6848,9 +7161,17 @@
     sectionFiche('Montants');
     champFiche('Total colis', argent(t.colis));
     champFiche('Frais de service', argent(t.frais));
+    champFiche('Balance ajoutée', t.balanceAjoutee > 0 ? argent(t.balanceAjoutee) : '');
     champFiche('Grand total', argent(t.grandTotal));
     champFiche('Déjà payé', argent(t.paye));
     champFiche('Reste à payer', argent(t.balance));
+    if (t.devise) {
+      champFiche('Devise du client', t.devise.code + ' · 1 USD = ' + texteTaux(t.devise.taux) + ' ' + t.devise.code +
+                 ' (' + (t.devise.source === 'manuel' ? 'saisi à la main' : 'Comptabilité') +
+                 (t.devise.le ? ', ' + O.date(t.devise.le) : '') + ')');
+      champFiche('Total en ' + t.devise.code, argentDevise(t.devise.total, t.devise.code));
+      champFiche('Reste en ' + t.devise.code, argentDevise(t.devise.reste, t.devise.code));
+    }
     var lignes = facture.facture_lignes || [];
     if (lignes.length) {
       var sl = sectionFiche('Colis facturés');

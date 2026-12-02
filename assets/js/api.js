@@ -567,20 +567,43 @@
     return payeDe(f) > 0 ? 'partielle' : 'a_payer';
   }
 
+  // L'équivalent d'un montant en dollars dans une autre devise, au taux donné
+  // (unités pour 1 USD), arrondi au centime
+  function enDevise(montantUsd, taux) {
+    return arrondi(arrondi(montantUsd) * (Number(taux) || 0));
+  }
+
+  // La devise de paiement d'une facture (outils/supabase-balance-devise.sql) : la
+  // facture reste en dollars ; elle montre en plus son total et son reste dans la
+  // devise choisie, au taux FIGÉ sur elle. null : dollars seulement.
+  function deviseFacture(f, grandTotal, reste) {
+    var taux = Number(f.taux_paiement);
+    if (!f.devise_paiement || !(taux > 0)) return null;
+    return { code: f.devise_paiement, taux: taux, source: f.taux_source || '', le: f.taux_le || null,
+             total: enDevise(grandTotal, taux), reste: enDevise(reste, taux) };
+  }
+
   // Les montants d'une facture, pour l'écran et le papier. Le grand total est
   // « montant_usd », arrêté à la création : on ne le refait pas à partir des
-  // lignes. Les colis valent le total moins les frais de service.
+  // lignes. Les colis valent le total moins les frais de service et la balance
+  // inscrite (balance_usd, comprise dans le total). Attention : « balance » est le
+  // reste à payer (le mot imprimé depuis toujours) ; la balance INSCRITE sur la
+  // facture est « balanceAjoutee ».
   function totauxFacture(facture) {
     var f = facture || {};
     var frais = arrondi(f.frais_service_usd);
+    var ajoutee = arrondi(f.balance_usd);
     var grandTotal = arrondi(f.montant_usd);
+    var reste = soldeDe(f);
     return {
-      colis: arrondi(Math.max(grandTotal - frais, 0)),
+      colis: arrondi(Math.max(grandTotal - frais - ajoutee, 0)),
       frais: frais,
+      balanceAjoutee: ajoutee,
       grandTotal: grandTotal,
       paye: payeDe(f),
-      balance: soldeDe(f),
-      etat: etatFacture(f)
+      balance: reste,
+      etat: etatFacture(f),
+      devise: deviseFacture(f, grandTotal, reste)
     };
   }
 
@@ -594,6 +617,8 @@
     var paye = payeDe(f);
     var montant = arrondi((Number(f.montant_usd) || 0) + FRAIS_SERVICE);
     return totauxFacture({ frais_service_usd: FRAIS_SERVICE, montant_usd: montant, paye_usd: paye,
+                           balance_usd: f.balance_usd, devise_paiement: f.devise_paiement,
+                           taux_paiement: f.taux_paiement, taux_source: f.taux_source, taux_le: f.taux_le,
                            solde_usd: arrondi(Math.max(montant - paye, 0)),
                            etat_paiement: montant - paye > 0 ? (paye > 0 ? 'partielle' : 'a_payer') : 'payee' });
   }
@@ -1715,6 +1740,34 @@
         return sb().then(function (c) {
           return c.rpc('changer_frais_service', { p_facture: id, p_appliquer: !!appliquer });
         }).then(resultat).then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+
+      /* ---- Balance et devise de paiement (outils/supabase-balance-devise.sql) ----
+         Une base sans ce fichier répond « absent » : la page n'affiche ni l'un ni l'autre. */
+
+      // La balance inscrite sur une facture (0 la retire), motif obligatoire ; elle
+      // s'ajoute au total. invoices.edit. Réponse : { facture, deja }.
+      changerBalance: function (id, montant, motif) {
+        return appelBase('changer_balance_facture', { p_facture: id, p_montant: montant,
+                                                      p_motif: String(motif || '') })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // La devise de paiement d'une facture : 'HTG', 'DOP', ou 'USD' (dollars seulement) ;
+      // taux null = le taux du jour de la comptabilité, sinon le taux saisi (unités pour
+      // 1 USD). Réponse : { facture, deja }.
+      reglerDevise: function (id, devise, taux, motif) {
+        return appelBase('regler_devise_facture', { p_facture: id, p_devise: devise || 'USD',
+                                                    p_taux: taux == null || taux === '' ? null : Number(taux),
+                                                    p_motif: motif ? String(motif) : null })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // Les taux proposés : { HTG: { taux, effectif_le, calcul } | null, DOP: … | null }.
+      // null : la base n'a pas cette fonction (aucune devise à proposer).
+      tauxDuJour: function () {
+        return appelBase('taux_du_jour', {}).catch(function (err) {
+          if (err && err.code === 'absent') return null;
+          throw err;
+        });
       },
 
       // « Encaisser » : les frais (oui / non) et le paiement, dans la même
@@ -3005,7 +3058,8 @@
       id: 'fac-' + d.numeroFacture,
       statut: 'a_payer', note: '', lien_paiement: '', moyen: '', echeance_le: null,
       frais_service_usd: 0, cle_idempotence: null, cree_le: maintenant(), payee_le: null,
-      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null
+      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null,
+      balance_usd: 0, devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null
     }, choisir(champs, ['client_id', 'montant_usd', 'frais_service_usd', 'echeance_le', 'lien_paiement', 'note',
                         'cle_idempotence']));
     f.numero = numeroFactureDemo(d);
@@ -3131,6 +3185,110 @@
     return { facture: factureComplete(d, f), deja: false };
   }
 
+  /* ---- Balance et devise de paiement : la copie démo de supabase-balance-devise.sql ----
+     Mêmes refus, mêmes codes, mêmes phrases. La démo n'a pas de comptabilité : aucun
+     taux vérifié, donc pas de taux du jour ; une devise s'y choisit au taux manuel. */
+
+  // changer_balance_facture
+  function balanceDemo(d, moi, f, montant, motif) {
+    var v = Number(montant);
+    if (montant === null || montant === '' || !isFinite(v) || v < 0 || v > 100000) {
+      throw Erreur('INVALID_AMOUNT', 'La balance est un montant en dollars, de 0 à 100 000.');
+    }
+    v = arrondi(v);
+    motif = String(motif || '').trim().slice(0, 300);
+    var ancienne = arrondi(f.balance_usd);
+    if (ancienne === v) return { facture: factureComplete(d, f), deja: true };
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa balance ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero +
+                   ' est déjà entièrement payée : inscrivez la balance sur une autre facture.');
+    }
+    if (motif.length < 5) {
+      throw Erreur('REASON_REQUIRED', 'Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.');
+    }
+    var nouveau = arrondi(f.montant_usd - ancienne + v);
+    var paye = payeDe({ paiements: f.paiements || [] });
+    if (nouveau < paye) {
+      throw Erreur('INVALID_AMOUNT', 'La facture ' + f.numero + ' a déjà reçu ' + montantTexte(paye) +
+                   ' $ : avec cette balance, son total serait inférieur à ce qui est payé.');
+    }
+    var avant = { numero: f.numero, balance_usd: ancienne, montant_usd: f.montant_usd };
+    f.balance_usd = v;
+    f.montant_usd = nouveau;
+    recalculerFactureDemo(d, f);
+    journaliser(d, moi, 'facture.balance', 'facture', f.id, avant, { balance_usd: v, montant_usd: nouveau }, motif);
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // regler_devise_facture (sans taux du jour en démo : le taux se saisit)
+  function deviseDemo(d, moi, f, devise, taux, motif) {
+    var dev = String(devise || '').trim().toUpperCase();
+    if (dev === 'USD') dev = '';
+    if (dev && dev !== 'HTG' && dev !== 'DOP') throw Erreur('INVALID_CURRENCY', 'Devise de paiement inconnue : USD, HTG ou DOP.');
+    if (!peutCompte(moi, 'invoices.edit')) {
+      if (!(peutCompte(moi, 'shipments.create') && !f.devise_paiement && f.statut === 'a_payer' &&
+            !paiementsValides(f).length)) {
+        throw Erreur('non-autorise');
+      }
+    }
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa devise ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero + ' est déjà entièrement payée : sa devise ne change plus.');
+    }
+    var t = null, source = null;
+    if (dev) {
+      if (taux === null || taux === undefined || taux === '') {
+        throw Erreur('RATE_MISSING', 'Aucun taux vérifié pour ' + dev + ' dans Comptabilité > Taux : saisissez le taux à la main.');
+      }
+      t = Math.round(Number(taux) * 10000) / 10000;
+      if (!isFinite(t) || t <= 0 || t > 1000000) {
+        throw Erreur('INVALID_RATE', 'Le taux est un nombre supérieur à zéro (unités pour 1 USD).');
+      }
+      source = 'manuel';
+    }
+    if ((f.devise_paiement || '') === dev && (f.taux_paiement == null ? null : Number(f.taux_paiement)) === t &&
+        (f.taux_source || null) === source) {
+      return { facture: factureComplete(d, f), deja: true };
+    }
+    var avant = { numero: f.numero, devise: f.devise_paiement || null, taux: f.taux_paiement == null ? null : Number(f.taux_paiement),
+                  source: f.taux_source || null };
+    Object.assign(f, { devise_paiement: dev || null, taux_paiement: t, taux_source: source,
+                       taux_le: dev ? maintenant() : null, taux_par: dev ? moi.id : null });
+    journaliser(d, moi, 'facture.devise', 'facture', f.id, avant, { devise: dev || null, taux: t, source: source },
+                String(motif || '').trim().slice(0, 300));
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // heriter_balance_devise : les factures remplacées passent leur balance à la nouvelle
+  // (dans son total), et leur devise si elles ont toutes la même
+  function heriterBalanceDeviseDemo(d, moi, anciennes, n) {
+    if (!n || n.statut !== 'a_payer') return;
+    var ajout = arrondi(anciennes.reduce(function (s, f) { return s + (Number(f.balance_usd) || 0); }, 0));
+    if (ajout > 0) {
+      var avant = { numero: n.numero, balance_usd: arrondi(n.balance_usd) };
+      n.balance_usd = arrondi((Number(n.balance_usd) || 0) + ajout);
+      n.montant_usd = arrondi(n.montant_usd + ajout);
+      recalculerFactureDemo(d, n);
+      journaliser(d, moi, 'facture.balance', 'facture', n.id, avant,
+                  { balance_usd: n.balance_usd, reprise_de: anciennes.filter(function (f) { return f.balance_usd > 0; })
+                    .map(function (f) { return f.numero; }).join(', ') });
+    }
+    var cle = function (f) { return f.devise_paiement ? f.devise_paiement + '|' + Number(f.taux_paiement) + '|' + f.taux_source : ''; };
+    var cles = anciennes.map(cle).filter(function (k, i, t) { return t.indexOf(k) === i; });
+    if (anciennes.length && cles.length === 1 && cles[0]) {
+      var a = anciennes.slice().sort(function (x, y) { return String(y.taux_le).localeCompare(String(x.taux_le)); })[0];
+      Object.assign(n, { devise_paiement: a.devise_paiement, taux_paiement: a.taux_paiement, taux_source: a.taux_source,
+                         taux_le: a.taux_le, taux_par: a.taux_par });
+    } else {
+      Object.assign(n, { devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null });
+    }
+  }
+
   // regrouper : des factures et des colis d'un client, avec ou sans frais (mêmes
   // refus, même ordre que la base)
   function regrouperDemo(d, moi, factureIds, colisIds, frais, cle) {
@@ -3210,6 +3368,7 @@
       frais_service_usd: fs, echeance_le: echeance, cle_idempotence: cle || null
     }, colis.sort(function (a, b) { return new Date(a.recu_le) - new Date(b.recu_le); }));
     choisies.forEach(function (f) { f.remplacee_par = n.id; });
+    heriterBalanceDeviseDemo(d, moi, choisies, n);
     journaliser(d, moi, 'facture.regroupement', 'facture', n.id,
                 { factures: numeros, colis_ajoutes: libres.map(function (c) { return c.numero; }).sort() },
                 { numero: n.numero, montant_usd: n.montant_usd, frais_service_usd: n.frais_service_usd });
@@ -6483,6 +6642,10 @@
               throw Erreur('INVALID_AMOUNT', 'Le nouveau total est inférieur à ce qui est déjà payé (' +
                            montantTexte(f.montant_paye_usd) + ' $).');
             }
+            if (n.montant_usd < arrondi(f.balance_usd)) {
+              throw Erreur('INVALID_AMOUNT', 'Le total de la facture ne peut pas être inférieur à sa balance (' +
+                           montantTexte(f.balance_usd) + ' $).');
+            }
             if (motif.length < 5) {
               throw Erreur('REASON_REQUIRED',
                            'Indiquez le motif de la correction du montant (5 caractères au moins) : il est gardé au journal.');
@@ -6656,6 +6819,39 @@
         } catch (e) { return rejeter(e); }
       },
 
+      changerBalance: function (id, montant, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'invoices.edit');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = balanceDemo(d, moi, f, montant, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      reglerDevise: function (id, devise, taux, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = deviseDemo(d, moi, f, devise, taux, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      // La démo n'a pas de comptabilité, donc aucun taux vérifié à proposer
+      tauxDuJour: function () {
+        var d = lireDonnees();
+        var moi = compteConnecte(d);
+        if (!moi || !(peutCompte(moi, 'shipments.create') || peutCompte(moi, 'invoices.view'))) return echec('non-autorise');
+        return plusTard({ HTG: null, DOP: null, lu_le: maintenant() });
+      },
+
       // encaisser_facture : les frais (oui / non) puis le paiement ; si le paiement
       // est refusé, les frais ne restent pas ajoutés (rien n'est écrit)
       encaisserFacture: function (id, v, frais, cle) {
@@ -6752,6 +6948,7 @@
           var s = nouvelle(colisDe(sortis), cle, false);
           var r = nouvelle(colisDe(reste), cle ? cle + ':reste' : null, f.frais_service_usd > 0);
           f.remplacee_par = r.id;
+          heriterBalanceDeviseDemo(d, moi, [f], r);
           journaliser(d, moi, 'facture.sortie_regroupement', 'facture', f.id,
                       { numero: f.numero, montant_usd: f.montant_usd },
                       { colis: numeros, facture: s.numero, reste: r.numero });
@@ -6838,9 +7035,12 @@
             }
           });
           var totalLignes = arrondi(lignes.reduce(function (s, l) { return s + l.montant_usd; }, 0));
-          if (f.statut !== 'annulee' && avecColis && arrondi(totalLignes + f.frais_service_usd) !== arrondi(f.montant_usd)) {
+          var balanceF = arrondi(f.balance_usd);
+          if (f.statut !== 'annulee' && avecColis &&
+              arrondi(totalLignes + f.frais_service_usd + balanceF) !== arrondi(f.montant_usd)) {
             signaler('total_incoherent', 'erreur', f, 'Total ' + montantTexte(f.montant_usd) + ' $ ; lignes ' +
-                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $.');
+                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $' +
+                     (balanceF > 0 ? ' + balance ' + montantTexte(balanceF) + ' $' : '') + '.');
           }
           if (paye > f.montant_usd || f.montant_paye_usd > f.montant_usd) {
             signaler('paye_depasse_total', 'erreur', f, 'Payé ' + montantTexte(paye) + ' $ pour un total de ' +
@@ -7932,6 +8132,18 @@
     }
   }
 
+  // Un montant dans une autre devise (HTG, DOP), écrit selon la langue de la page :
+  // « 6 641,31 HTG » en français
+  function argentDevise(n, code) {
+    var v = Number(n) || 0;
+    try {
+      return new Intl.NumberFormat(LOCALES[LANGUE] || 'fr-FR',
+                                   { style: 'currency', currency: code, currencyDisplay: 'code' }).format(v);
+    } catch (e) {
+      return v.toFixed(2) + ' ' + code;
+    }
+  }
+
   // Étape du parcours (1 à 5) ; un incident garde l'étape précédente
   function etapeDe(statut, historique) {
     if (ETAPE[statut]) return ETAPE[statut];
@@ -8010,6 +8222,7 @@
     texte: texte, date: date, nombre: nombre, argent: argent, etapeDe: etapeDe,
     remplirEtapes: remplirEtapes, remplirHistorique: remplirHistorique, copier: copier,
     prixColis: prixColis, totauxFacture: totauxFacture, totauxAvecFrais: totauxAvecFrais, tarifDe: tarifDe, arrondi: arrondi,
+    enDevise: enDevise, argentDevise: argentDevise,
     etatFacture: etatFacture, soldeDe: soldeDe, payeDe: payeDe,
     // Les jours d'une période de rapport (aperçu du formulaire) : la base refait le
     // calcul (rapport_bornes) et c'est le sien qui compte
