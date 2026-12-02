@@ -888,6 +888,8 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 [data-apparence="sombre"] .gs-admin-body .gs-champ input[readonly]{background-color:#132041}
 [data-apparence="sombre"] .gs-admin-body .gs-champ input:hover,[data-apparence="sombre"] .gs-admin-body .gs-champ select:hover,[data-apparence="sombre"] .gs-admin-body .gs-champ textarea:hover{border-color:#22304f}
 [data-apparence="sombre"] .gs-admin-body .gs-champ__aide{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-devise__equivalent{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-champ .gs-case input{border:0;background:none}
 [data-apparence="sombre"] .gs-admin-body .gs-mdp__oeil{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-mdp__oeil:hover{background-color:#132041}
 [data-apparence="sombre"] .gs-admin-body .gs-form__erreur{background-color:rgba(220,38,38,.16);color:#fca5a5}

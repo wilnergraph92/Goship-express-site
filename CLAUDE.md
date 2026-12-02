@@ -347,6 +347,22 @@ pré-alerte (`editeurSuivis`, exposé `window.GoshipSuivis`), étiquette (`suivi
 un achat » (un autre numéro). Une base sans ce fichier : la page ne montre rien de neuf. Copie démo : `associesDemo`,
 `ajouterSuiviDemo`, `rapprocherPrealertesDemo`… Bancs : `essai-suivis-associes.py`, `essai-suivis-associes-navigateur.mjs`.
 
+**La Balance d'une facture et la devise de paiement** (`outils/supabase-balance-devise.sql`, n° 48, demandes du
+propriétaire du 02/12/2026) : `factures.balance_usd` (0 = aucune) est un montant que le client doit en plus, **compris
+dans `montant_usd`** (comme les frais) ; il ne change que par `changer_balance_facture(facture, montant, motif)`
+(`invoices.edit`, motif ≥ 5, journal `facture.balance`, jamais sous le payé). La devise : `devise_paiement` (null, HTG,
+DOP), `taux_paiement` (unités pour 1 USD, 4 décimales), `taux_source` (`comptabilite` / `manuel`), `taux_le`, `taux_par`,
+posés par `regler_devise_facture(facture, devise, taux, motif)` (taux vide = `taux_du_jour()` : taux VÉRIFIÉ de
+`compta_taux_change`, HTG = USD ÷ HTG ; manuel refusé hors ×0,5–×2 du vérifié) — `invoices.edit`, ou `shipments.create`
+une fois à l'enregistrement du colis. La facture reste en USD : le taux n'entre dans **aucune** écriture. Le déclencheur
+`verrou_balance_devise` refuse tout autre chemin ; `heriter_balance_devise` (sur `remplacee_par`) passe la balance, et
+la devise si toutes concordent, à la facture qui en remplace d'autres. Redéfinit `rapport_anomalies_facturation` et
+`mes_factures` (cinq clés de plus) : relancer `supabase-frais-service.sql` ou `supabase-finances.sql` impose de le
+relancer. Page : `totauxFacture` rend `balanceAjoutee` et `devise` (`{code, taux, total, reste}`, `O.enDevise`), lus par
+le récapitulatif, « Encaisser », la fiche, l'impression (« Balance ajoutée », « À payer en HTG ») et « Mon compte » ;
+composant `blocDevise` d'`admin.js` (formulaires colis et facture). Copie démo : `balanceDemo`, `deviseDemo`
+(taux saisi seulement), `heriterBalanceDeviseDemo`. Bancs : `essai-balance-devise.py` / `.js` / `-navigateur.mjs`.
+
 **Le suivi externe, fondation de données** (Phase 1, `outils/supabase-suivi-externe.sql`, validée le
 12/11/2026) : `suivis_externes` (un numéro de vendeur, son transporteur, son dernier statut, **aucune
 donnée client**), `suivis_externes_evenements` et `suivis_externes_journal` (immuables, déclencheur
@@ -726,7 +742,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

@@ -86,9 +86,9 @@ def main():
     db.sql(S.DOUBLURES)
 
     print('A. Installation par-dessus une base en service')
-    verifier('ce fichier est le dernier de la chaîne officielle, après supabase-compta-rapprochement.sql',
-             (CHAINE[-1], CHAINE[CHAINE.index(NOUVEAU) - 1]) if NOUVEAU in CHAINE else None,
-             (NOUVEAU, 'supabase-compta-rapprochement.sql'))
+    verifier('ce fichier suit supabase-compta-rapprochement.sql dans la chaîne officielle',
+             CHAINE[CHAINE.index(NOUVEAU) - 1] if NOUVEAU in CHAINE else None,
+             'supabase-compta-rapprochement.sql')
     for f in CHAINE[:CHAINE.index(NOUVEAU)]:
         db.fichier(M.chemin(f))
     for uid, email, nom in ((ADMIN, 'equipe@goship.test', 'Ada Admin'), (EMPLOYE, 'employe@goship.test', 'Emma Employée'),

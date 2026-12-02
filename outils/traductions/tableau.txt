@@ -2217,3 +2217,23 @@ Le numéro de commande n’est pas un numéro de suivi : ce sont deux référenc
 Cinq autres numéros de suivi au plus.
 Type de numéro inconnu.
 Numéro de commande trop long (60 signes au plus).
+Devise de paiement du client
+Dollars US (USD)
+Gourdes (HTG)
+Pesos dominicains (DOP)
+La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.
+Saisir le taux à la main
+Taux (unités pour 1 USD)
+Balance ajoutée
+À payer en devise
+Soit, en devise
+Balance (US $)
+Un montant que le client doit payer en plus (ancien solde…) : il s’ajoute au total de la facture.
+Motif de la balance
+Obligatoire dès que la balance est inscrite ou changée : gardé au journal.
+Ex. solde impayé de novembre
+Ex. 132,50
+Devise du client
+Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.
+La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).
+Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.

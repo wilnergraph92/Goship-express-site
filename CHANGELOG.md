@@ -7,6 +7,19 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Non publié — la Balance d'une facture et la devise de paiement du client (02/12/2026)
+
+**Balance** (facultative) : depuis la fenêtre d'une facture à payer, l'équipe (`invoices.edit`) inscrit un montant que
+le client doit payer en plus (un ancien solde…). Il s'ajoute au total, entre dans le « reste à payer », s'imprime sur
+sa ligne « Balance ajoutée » ; le motif est obligatoire et gardé au journal. Un regroupement ou une sortie de
+regroupement ne la perd jamais. **Devise de paiement** : à l'enregistrement d'un colis, l'employé choisit USD, HTG ou
+DOP. La facture reste en dollars ; elle montre en plus son montant dans cette devise (écran, « Encaisser », fiche,
+facture imprimée, « Mon compte »), au taux FIGÉ ce jour-là : le dernier taux vérifié de Comptabilité > Taux (HTG =
+taux USD ÷ taux HTG), ou un taux saisi à la main (refusé s'il s'écarte de plus de moitié du taux vérifié). Ce taux
+n'entre jamais dans la comptabilité. Migration 48 (`supabase-balance-devise.sql`) : **à exécuter**, avant la
+publication du site (sans elle, la page n'affiche ni balance ni devise). Bancs : `essai-balance-devise.py`, `.js`,
+`-navigateur.mjs`.
+
 ## Non publié — plusieurs numéros de suivi pour un même colis (01/12/2026)
 
 Un colis peut porter plusieurs numéros de suivi : celui du premier transporteur (Yun Express pour SHEIN), un
