@@ -71,6 +71,7 @@
       factureA: 'Facturé à', codeClient: 'Code client {code}',
       colonnes: { quantite: 'Quantité', poids: 'Poids / lbs', description: 'Description', colis: 'Colis', montant: 'Total' },
       totalColis: 'Total colis', fraisService: 'Frais de service', balance: 'Balance', grandTotal: 'Grand total',
+      balanceAjoutee: 'Balance ajoutée', aPayerEn: 'À payer en {devise}', tauxFige: '1 USD = {taux} {devise}, taux du {date}',
       dejaPaye: 'Déjà payé', recus: 'Paiements reçus', parLivre: '/lb',
       signature: 'Signature autorisée', pourGoship: 'Pour Goship Express',
       total: 'Total à payer', paiement: 'Paiement',
@@ -95,6 +96,7 @@
       factureA: 'Billed to', codeClient: 'Customer code {code}',
       colonnes: { quantite: 'Qty', poids: 'Weight / lbs', description: 'Description', colis: 'Package', montant: 'Total' },
       totalColis: 'Packages total', fraisService: 'Service fee', balance: 'Balance', grandTotal: 'Grand total',
+      balanceAjoutee: 'Added balance', aPayerEn: 'Amount due in {devise}', tauxFige: '1 USD = {taux} {devise}, rate of {date}',
       dejaPaye: 'Already paid', recus: 'Payments received', parLivre: '/lb',
       signature: 'Authorised signature', pourGoship: 'For Goship Express',
       total: 'Total due', paiement: 'Payment',
@@ -119,6 +121,7 @@
       factureA: 'Facturado a', codeClient: 'Código de cliente {code}',
       colonnes: { quantite: 'Cant.', poids: 'Peso / lbs', description: 'Descripción', colis: 'Paquete', montant: 'Total' },
       totalColis: 'Total paquetes', fraisService: 'Cargo por servicio', balance: 'Balance', grandTotal: 'Gran total',
+      balanceAjoutee: 'Balance agregado', aPayerEn: 'A pagar en {devise}', tauxFige: '1 USD = {taux} {devise}, tasa del {date}',
       dejaPaye: 'Ya pagado', recus: 'Pagos recibidos', parLivre: '/lb',
       signature: 'Firma autorizada', pourGoship: 'Por Goship Express',
       total: 'Total a pagar', paiement: 'Pago',
@@ -143,6 +146,7 @@
       factureA: 'Faktire pou', codeClient: 'Kòd kliyan {code}',
       colonnes: { quantite: 'Kantite', poids: 'Pwa / lbs', description: 'Deskripsyon', colis: 'Koli', montant: 'Total' },
       totalColis: 'Total kolis', fraisService: 'Frè sèvis', balance: 'Balans', grandTotal: 'Gran total',
+      balanceAjoutee: 'Balans ajoute', aPayerEn: 'Pou peye an {devise}', tauxFige: '1 USD = {taux} {devise}, to {date}',
       dejaPaye: 'Deja peye', recus: 'Peman resevwa', parLivre: '/lb',
       signature: 'Siyati otorize', pourGoship: 'Pou Goship Express',
       total: 'Total pou peye', paiement: 'Peman',
@@ -260,6 +264,27 @@
                                    { style: 'currency', currency: 'USD' }).format(v);
     } catch (e) {
       return v.toFixed(2) + ' USD';
+    }
+  }
+
+  // Un montant dans la devise du client (HTG, DOP), au format de la langue
+  function argentDevise(n, code, langue) {
+    var v = Number(n) || 0;
+    try {
+      return new Intl.NumberFormat(LOCALES[langue] || 'fr-FR',
+                                   { style: 'currency', currency: code, currencyDisplay: 'code' }).format(v);
+    } catch (e) {
+      return v.toFixed(2) + ' ' + code;
+    }
+  }
+
+  // Un taux de change, quatre décimales au plus (132,8261)
+  function nombreTaux(n, langue) {
+    var v = Number(n) || 0;
+    try {
+      return new Intl.NumberFormat(LOCALES[langue] || 'fr-FR', { maximumFractionDigits: 4 }).format(v);
+    } catch (e) {
+      return String(Math.round(v * 10000) / 10000);
     }
   }
 
@@ -558,9 +583,24 @@
     }
     ligneTotal(T.totalColis, totaux.colis);
     ligneTotal(T.fraisService, totaux.frais);
+    // Une balance ajoutée à la main (changer_balance_facture) : sa propre ligne
+    if (totaux.balanceAjoutee > 0) ligneTotal(T.balanceAjoutee, totaux.balanceAjoutee);
     ligneTotal(T.grandTotal, totaux.grandTotal, 'fa__totaux--grand');
     if (totaux.paye > 0 && totaux.etat !== 'annulee') ligneTotal(T.dejaPaye, totaux.paye);
     ligneTotal(T.balance, totaux.balance, 'fa__totaux--balance');
+    // La devise du client : le reste à payer converti au taux FIGÉ sur la facture
+    // (jamais un taux du jour de l'impression), avec ce taux et sa date
+    if (totaux.devise && ouverte) {
+      var d = totaux.devise;
+      var r = bloc(corpsRecap, 'tr', 'fa__totaux--devise');
+      var t = bloc(r, 'th', null, T.aPayerEn.replace('{devise}', d.code));
+      t.setAttribute('scope', 'row');
+      bloc(r, 'td', 'fa__droite', argentDevise(d.reste, d.code, langue));
+      var rt = bloc(corpsRecap, 'tr', 'fa__totaux--taux');
+      var c = bloc(rt, 'td', null, T.tauxFige.replace('{taux}', nombreTaux(d.taux, langue))
+        .replace('{devise}', d.code).replace('{date}', date(d.le, langue)));
+      c.setAttribute('colspan', '2');
+    }
 
     // Le paiement. Le code à scanner est dessiné d'abord, car c'est lui qui
     // décide de la formulation : le lien en toutes lettres tenait quatre

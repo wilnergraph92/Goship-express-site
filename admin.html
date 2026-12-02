@@ -14,19 +14,19 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2026-09-28">
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=41a1d19665">
-<link rel="stylesheet" href="assets/css/tableau.css?v=5356d28b25">
+<link rel="stylesheet" href="assets/css/site.css?v=5864ed6794">
+<link rel="stylesheet" href="assets/css/tableau.css?v=1e143f6cc7">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=d530ba7a99" defer></script>
-<script src="assets/js/api.js?v=061337949c" defer></script>
+<script src="assets/js/api.js?v=0f29971418" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
-<script src="assets/js/impression.js?v=b1429c5807" defer></script>
-<script src="assets/js/tableau-textes.js?v=760f585237" defer></script>
-<script src="assets/js/tableau-langue.js?v=bd1a1a3d9b" defer></script>
+<script src="assets/js/impression.js?v=7df33abe48" defer></script>
+<script src="assets/js/tableau-textes.js?v=adf00deda7" defer></script>
+<script src="assets/js/tableau-langue.js?v=2173182dd3" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/admin.js?v=3577c063bf" defer></script>
+<script src="assets/js/admin.js?v=de6c6b62ef" defer></script>
 <script src="assets/js/scan-parser.js?v=565184704d" defer></script>
 <script src="assets/js/transporteur.js?v=ed84673528" defer></script>
 <script src="assets/js/scanner.js?v=5b6ba01fe6" defer></script>
@@ -1246,6 +1246,26 @@
           <input type="checkbox" name="prix_manuel" data-prix-manuel>
           <span><strong>Fixer le prix à la main</strong> au lieu du calcul poids × tarif (forfait, accord particulier)</span>
         </label>
+        <!-- La devise dans laquelle le client veut payer (supabase-balance-devise.sql) : la
+             facture reste en dollars, elle montre en plus l'équivalent au taux figé ce jour-là -->
+        <div class="gs-champ gs-champ--large gs-devise" data-bloc-devise="colis" hidden>
+          <label for="col-devise">Devise de paiement du client</label>
+          <select id="col-devise" name="devise_paiement" data-devise-choix>
+            <option value="USD">Dollars US (USD)</option>
+            <option value="HTG">Gourdes (HTG)</option>
+            <option value="DOP">Pesos dominicains (DOP)</option>
+          </select>
+          <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+          <label class="gs-case" data-devise-manuel-case hidden>
+            <input type="checkbox" data-devise-manuel>
+            <span>Saisir le taux à la main</span>
+          </label>
+          <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+            <label for="col-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+            <input id="col-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+          </div>
+          <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
+        </div>
         <div class="gs-champ">
           <label for="col-service">Service</label>
           <select id="col-service" name="service">
@@ -1325,9 +1345,11 @@
       <div class="gs-recap" data-recap-facture hidden>
         <div class="gs-recap__ligne"><span>Total colis</span><strong data-recap="colis">0,00 $</strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-recap="frais">10,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-ajoutee hidden><span>Balance ajoutée</span><strong data-recap="ajoutee">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Grand total</span><strong data-recap="grand">0,00 $</strong></div>
         <div class="gs-recap__ligne" data-recap-emise><span>Déjà payé</span><strong data-recap="paye">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance" data-recap-emise><span>Reste à payer</span><strong data-recap="balance">0,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-devise hidden><span data-recap-devise-libelle>À payer en devise</span><strong data-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
@@ -1339,6 +1361,38 @@
           <label for="fac-echeance">À payer avant le</label>
           <input id="fac-echeance" name="echeance_le" type="date">
         </div>
+      </div>
+      <!-- La Balance (supabase-balance-devise.sql) : un montant que le client doit payer en
+           plus, ajouté au total ; la base exige le motif et le garde au journal -->
+      <div class="gs-form__grille" data-bloc-balance hidden>
+        <div class="gs-champ">
+          <label for="fac-balance">Balance (US $) <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="fac-balance" name="balance_usd" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="0,00" data-balance>
+          <p class="gs-champ__aide">Un montant que le client doit payer en plus (ancien solde…) : il s’ajoute au total de la facture.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="fac-balance-motif">Motif de la balance</label>
+          <input id="fac-balance-motif" name="balance_motif" maxlength="300" autocomplete="off" placeholder="Ex. solde impayé de novembre" data-balance-motif>
+          <p class="gs-champ__aide">Obligatoire dès que la balance est inscrite ou changée : gardé au journal.</p>
+        </div>
+      </div>
+      <div class="gs-champ gs-devise" data-bloc-devise="facture" hidden>
+        <label for="fac-devise">Devise de paiement du client</label>
+        <select id="fac-devise" name="devise_paiement" data-devise-choix>
+          <option value="USD">Dollars US (USD)</option>
+          <option value="HTG">Gourdes (HTG)</option>
+          <option value="DOP">Pesos dominicains (DOP)</option>
+        </select>
+        <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+        <label class="gs-case" data-devise-manuel-case hidden>
+          <input type="checkbox" data-devise-manuel>
+          <span>Saisir le taux à la main</span>
+        </label>
+        <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+          <label for="fac-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+          <input id="fac-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+        </div>
+        <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
       </div>
       <div class="gs-champ">
         <label for="fac-lien">Lien de paiement (facultatif)</label>
@@ -1401,9 +1455,11 @@
       <div class="gs-recap">
         <div class="gs-recap__ligne"><span>Montant initial</span><strong data-paiement-recap="initial"></strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-paiement-recap="frais"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-ajoutee hidden><span>Balance ajoutée</span><strong data-paiement-recap="ajoutee"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Total de la facture</span><strong data-paiement-recap="total"></strong></div>
         <div class="gs-recap__ligne"><span>Déjà payé</span><strong data-paiement-recap="paye"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance"><span>Reste à payer</span><strong data-paiement-recap="solde"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-devise hidden><span data-paiement-devise-libelle>Soit, en devise</span><strong data-paiement-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
