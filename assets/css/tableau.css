@@ -491,6 +491,9 @@ button.gs-vg__surveiller-case:hover{background:#fafbfe}
    applications le lisent mal sur fond foncé) et les badges de l'onglet Équipe */
 .gs-td__bandeau--double-auth{border-color:#fed7aa;background:#fff7ed;color:#7c2d12}
 .gs-td__bandeau--double-auth .gs-bouton{margin-left:8px;vertical-align:middle}
+/* Les mises à jour (admin.js) : tableau de bord remis en ligne, nouvelle version de l'application ;
+   mêmes couleurs que le bandeau de base, en clair comme en sombre */
+.gs-td__bandeau--maj .gs-bouton{margin-left:8px;vertical-align:middle}
 .gs-double-auth__qr{display:block;width:200px;height:200px;margin:12px auto;padding:8px;border-radius:12px;background:#fff}
 .gs-double-auth__cle{text-align:center;font-size:15px;letter-spacing:.06em}
 .gs-double-auth__cle code{display:inline-block;padding:6px 10px;border-radius:8px;background:#f1f5fb;color:#0d2b6b;user-select:all;word-break:break-all}

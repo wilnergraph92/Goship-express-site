@@ -3696,5 +3696,11 @@
   "Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.": "Bay rezon balans lan (omwen 5 karaktè) : li rete nan jounal la.",
   "La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).": "Balans lan se yon montan an dola, soti 0 rive 100 000 (egz. 25,50).",
   "Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.": "Chanje montan an oswa balans lan, pa toude an menm tan : anrejistre youn, apre sa lòt la.",
-  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "Sa fè {montant} pou peye an {devise} (1 USD = {taux} {devise})"
+  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "Sa fè {montant} pou peye an {devise} (1 USD = {taux} {devise})",
+  "Le tableau de bord a été mis à jour.": "Tablo de bò a mete ajou.",
+  "Actualisez la page pour utiliser la nouvelle version.": "Rafrechi paj la pou w sèvi ak nouvo vèsyon an.",
+  "Une nouvelle version de l'application GoShip Express est disponible.": "Gen yon nouvo vèsyon aplikasyon GoShip Express la ki disponib.",
+  "Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.": "Telechaje l, epi enstale l nan plas sa w genyen an : sesyon w lan rete ouvè.",
+  "Télécharger": "Telechaje",
+  "Enregistrez ou fermez la fenêtre ouverte, puis actualisez.": "Anrejistre oswa fèmen fenèt ki ouvè a, epi rafrechi."
 }

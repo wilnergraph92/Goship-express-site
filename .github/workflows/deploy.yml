@@ -78,6 +78,19 @@ jobs:
           echo "--- Fichiers publiés ---"
           ls _site
 
+      # version.json : l'empreinte du site publié et la dernière version publiée de
+      # l'application de bureau (publications bureau-vX.Y.Z, posées par bureau.yml).
+      # Le tableau de bord le relit pour dire « Actualiser » ou « Télécharger »
+      # (admin.js, « Les mises à jour »). Liste illisible : aucune version annoncée.
+      - name: Écrire version.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" > "$RUNNER_TEMP/publications.json" \
+            || echo '[]' > "$RUNNER_TEMP/publications.json"
+          python3 outils/production/version_publiee.py _site "$RUNNER_TEMP/publications.json"
+          cat _site/version.json
+
       # Garde-fou : rien de ce qui ne doit jamais partir en ligne (docs/production/secrets.md)
       - name: Contrôler ce qui part en ligne
         run: |

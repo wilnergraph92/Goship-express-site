@@ -6105,6 +6105,75 @@
   window.addEventListener('offline', majConnexion);
   majConnexion();
 
+  /* ---- Les mises à jour : site remis en ligne, nouvelle version de l'application --
+     Chaque mise en ligne publie version.json (deploy.yml,
+     outils/production/version_publiee.py) : l'empreinte du site publié et la
+     dernière version publiée de l'application de bureau (bureau-vX.Y.Z,
+     bureau.yml). La page le relit à l'ouverture, toutes les 5 minutes et quand on
+     revient sur la fenêtre :
+       - le site a changé depuis l'ouverture de la page → « Actualiser » (dans un
+         navigateur comme dans l'application, qui ouvre le même site) ;
+       - dans l'application, une version publiée plus récente que celle installée
+         → « Télécharger ».
+     Rien ne se recharge ni ne s'installe tout seul : une saisie en cours serait
+     perdue, et macOS refuse d'installer en silence une application non signée.
+     Sans version.json (dépôt ouvert sur le disque, démo, essais), rien ne s'affiche. */
+  var bandeauSiteNouveau = $('[data-site-nouveau]');
+  var bandeauBureauNouveau = $('[data-bureau-nouveau]');
+  var siteDeLaPage = null;          // l'empreinte relevée à l'ouverture de la page
+  var dernierReleve = 0;
+  // a est-elle une version plus récente que b ? (Majeur.Mineur.Correctif)
+  function versionPlusRecente(a, b) {
+    var x = String(a || '').split('.'), y = String(b || '').split('.');
+    for (var i = 0; i < 3; i++) {
+      var p = parseInt(x[i], 10) || 0, q = parseInt(y[i], 10) || 0;
+      if (p !== q) return p > q;
+    }
+    return false;
+  }
+  // Le fichier de ce poste : le .exe sous Windows ; sur Mac, la page de la
+  // publication (Intel et Apple Silicon y sont nommés), la page ne sachant pas
+  // sur quel processeur elle tourne. Jamais une adresse hors de GitHub.
+  function adresseTelechargement(b) {
+    var f = b.fichiers || {};
+    var adresse = BUREAU.plateforme === 'windows' && f['windows-x64'] ? f['windows-x64'] : b.page;
+    return /^https:\/\/github\.com\//.test(String(adresse || '')) ? adresse : null;
+  }
+  function releverVersions(force) {
+    if (!window.fetch || (!force && Date.now() - dernierReleve < 60000)) return;
+    dernierReleve = Date.now();
+    fetch('version.json', { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        if (!v || typeof v.site !== 'string' || !v.site) return;
+        if (siteDeLaPage === null) siteDeLaPage = v.site;
+        bandeauSiteNouveau.hidden = v.site === siteDeLaPage;
+        var b = v.bureau, adresse = null;
+        if (BUREAU && b && /^\d+\.\d+\.\d+$/.test(String(b.version)) &&
+            versionPlusRecente(b.version, BUREAU.version)) adresse = adresseTelechargement(b);
+        if (adresse) {
+          $('[data-bureau-nouveau-version]', bandeauBureauNouveau).textContent = b.version;
+          $('[data-bureau-telecharger]', bandeauBureauNouveau).href = adresse;
+        }
+        bandeauBureauNouveau.hidden = !adresse;
+      })
+      .catch(function () { /* hors ligne, ou fichier absent : on réessaiera */ });
+  }
+  $('[data-action="site-actualiser"]').addEventListener('click', function () {
+    // Une fenêtre où l'on a commencé à écrire : la saisie serait perdue
+    if (document.querySelector('dialog[open][data-saisie]')) {
+      toast('Enregistrez ou fermez la fenêtre ouverte, puis actualisez.', true);
+      return;
+    }
+    location.reload();
+  });
+  setInterval(releverVersions, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') releverVersions();
+  });
+  window.addEventListener('online', function () { releverVersions(true); });
+  releverVersions(true);
+
   // Session terminée sans « Déconnexion » (jeton expiré ou révoqué) : retour à la
   // connexion, avec la raison. Rien n'est effacé côté serveur.
   API.surSessionPerdue(function () {

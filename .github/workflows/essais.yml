@@ -90,6 +90,8 @@ jobs:
         run: python3 outils/production/essai-versionner.py
       - name: Liens entre pages en adresse propre dans le site publié (liens_propres.py)
         run: python3 outils/production/essai-liens-propres.py
+      - name: version.json, les mises à jour annoncées au tableau de bord (version_publiee.py)
+        run: python3 outils/production/version_publiee.py --essai
 
   # Le script de sauvegarde du code tourne sur le Mac du propriétaire (launchd) : il est
   # éprouvé sur macOS, avec le bash 3.2 de /bin/bash et les outils BSD, comme là-bas

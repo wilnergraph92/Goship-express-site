@@ -2237,3 +2237,9 @@ Devise du client
 Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.
 La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).
 Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.
+Le tableau de bord a été mis à jour.
+Actualisez la page pour utiliser la nouvelle version.
+Une nouvelle version de l'application GoShip Express est disponible.
+Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.
+Télécharger
+Enregistrez ou fermez la fenêtre ouverte, puis actualisez.
