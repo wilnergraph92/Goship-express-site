@@ -16,8 +16,9 @@ regroupement ne la perd jamais. **Devise de paiement** : à l'enregistrement d'u
 DOP. La facture reste en dollars ; elle montre en plus son montant dans cette devise (écran, « Encaisser », fiche,
 facture imprimée, « Mon compte »), au taux FIGÉ ce jour-là : le dernier taux vérifié de Comptabilité > Taux (HTG =
 taux USD ÷ taux HTG), ou un taux saisi à la main (refusé s'il s'écarte de plus de moitié du taux vérifié). Ce taux
-n'entre jamais dans la comptabilité. Migration 48 (`supabase-balance-devise.sql`) : **à exécuter**, avant la
-publication du site (sans elle, la page n'affiche ni balance ni devise). Bancs : `essai-balance-devise.py`, `.js`,
+n'entre jamais dans la comptabilité. Migration 48 (`supabase-balance-devise.sql`) : **exécutée en
+production le 02/12/2026** (accord écrit du propriétaire, sauvegarde à la demande juste avant, contrôle conforme),
+avant la publication du site. Bancs : `essai-balance-devise.py`, `.js`,
 `-navigateur.mjs`.
 
 ## Non publié — plusieurs numéros de suivi pour un même colis (01/12/2026)
