@@ -582,6 +582,15 @@ reste sans build. `deploy.yml` exclut `bureau/` de GitHub Pages.
 - Un scan fait depuis l'application porte `poste`, `plateforme`,
   `version_bureau` dans ses métadonnées (`avecPoste`, `api.js`, des deux côtés).
 - Adresse du site : `bureau/config/environnements.json`, nulle part ailleurs.
+- **Mises à jour signalées** (02/12/2026) : `deploy.yml` écrit `version.json` dans la copie publiée
+  (`outils/production/version_publiee.py` : empreinte du site, dernière publication GitHub
+  `bureau-vX.Y.Z`) ; celui du dépôt est neutre (site vide : aucun bandeau). `admin.js` (« Les mises à
+  jour ») le relit : site remis en ligne → bandeau `data-site-nouveau` (*Actualiser*, jamais pendant une
+  saisie) ; dans l'application, version publiée plus récente que `BUREAU.version` → `data-bureau-nouveau`
+  (*Télécharger*, adresses GitHub seulement). Une coquille changée = `version` de `bureau/package.json`
+  + 1 : `bureau.yml` (job `publier`, sur `main`) crée la publication avec les trois installateurs puis
+  relance la mise en ligne. Jamais d'installation silencieuse (applications non signées). Bancs :
+  `version_publiee.py --essai`, `essai-mises-a-jour-navigateur.mjs`.
 - Essais : `bureau/essais/essai-bureau.js` (Playwright + Electron, jamais en
   root) et `essai-paquet.js` ; le site d'essai (`serveur-essai.js`) sert un
   `config.js` vide. Voir `bureau/LISEZ-MOI.md`.

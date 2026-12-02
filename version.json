@@ -1,0 +1,6 @@
+{
+ "_lisez_moi": "Remplacé à chaque mise en ligne par deploy.yml (outils/production/version_publiee.py) : l'empreinte du site publié et la dernière version publiée de l'application de bureau. Ici, dans le dépôt, il ne dit rien (site vide) : le tableau de bord n'affiche aucun bandeau de mise à jour.",
+ "site": "",
+ "publie_le": null,
+ "bureau": null
+}

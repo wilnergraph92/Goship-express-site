@@ -7,7 +7,17 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
-## Non publié — la Balance d'une facture et la devise de paiement du client (02/12/2026)
+## Mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
+
+Le tableau de bord dit quand le site a été remis en ligne pendant qu'il était ouvert (« Le tableau de bord
+a été mis à jour », bouton *Actualiser*, jamais pendant une saisie), dans un navigateur comme dans
+l'application de bureau. L'application de bureau installée signale une nouvelle version publiée
+(« Télécharger X.Y.Z ») : chaque version de `bureau/package.json` devient, sur `main`, une publication
+GitHub `bureau-vX.Y.Z` avec ses trois installateurs (Mac Intel, Mac Apple Silicon, Windows), annoncée par
+`version.json` (écrit à chaque mise en ligne). Pas d'installation silencieuse : les applications ne sont
+pas encore signées. Bancs : `version_publiee.py --essai`, `essai-mises-a-jour-navigateur.mjs`.
+
+## Publié le 02/12/2026 — la Balance d'une facture et la devise de paiement du client (02/12/2026)
 
 **Balance** (facultative) : depuis la fenêtre d'une facture à payer, l'équipe (`invoices.edit`) inscrit un montant que
 le client doit payer en plus (un ancien solde…). Il s'ajoute au total, entre dans le « reste à payer », s'imprime sur

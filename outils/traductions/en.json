@@ -3696,5 +3696,11 @@
   "Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.": "Enter the reason for the balance (at least 5 characters): it is kept in the log.",
   "La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).": "The balance is an amount in dollars, from 0 to 100,000 (e.g. 25.50).",
   "Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.": "Change the amount or the balance, not both at once: save one, then the other.",
-  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "That is {montant} to pay in {devise} (1 USD = {taux} {devise})"
+  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "That is {montant} to pay in {devise} (1 USD = {taux} {devise})",
+  "Le tableau de bord a été mis à jour.": "The dashboard has been updated.",
+  "Actualisez la page pour utiliser la nouvelle version.": "Refresh the page to use the new version.",
+  "Une nouvelle version de l'application GoShip Express est disponible.": "A new version of the GoShip Express app is available.",
+  "Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.": "Download it, then install it over the current one: you stay signed in.",
+  "Télécharger": "Download",
+  "Enregistrez ou fermez la fenêtre ouverte, puis actualisez.": "Save or close the open window, then refresh."
 }

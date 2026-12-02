@@ -3696,5 +3696,11 @@
   "Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.": "Indique el motivo del balance (5 caracteres como mínimo): se guarda en el registro.",
   "La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).": "El balance es un monto en dólares, de 0 a 100 000 (ej. 25,50).",
   "Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.": "Cambie el monto o el balance, no ambos a la vez: guarde uno y luego el otro.",
-  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "Es decir {montant} a pagar en {devise} (1 USD = {taux} {devise})"
+  "Soit {montant} à payer en {devise} (1 USD = {taux} {devise})": "Es decir {montant} a pagar en {devise} (1 USD = {taux} {devise})",
+  "Le tableau de bord a été mis à jour.": "El panel se ha actualizado.",
+  "Actualisez la page pour utiliser la nouvelle version.": "Actualice la página para usar la nueva versión.",
+  "Une nouvelle version de l'application GoShip Express est disponible.": "Hay una nueva versión de la aplicación GoShip Express disponible.",
+  "Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.": "Descárguela e instálela en lugar de la actual: su sesión se conserva.",
+  "Télécharger": "Descargar",
+  "Enregistrez ou fermez la fenêtre ouverte, puis actualisez.": "Guarde o cierre la ventana abierta y luego actualice."
 }
