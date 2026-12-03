@@ -61,10 +61,11 @@ $garde$;
 
 -- 2. Les règles -------------------------------------------------------------------
 -- Une source de plus pour le moteur : le suivi externe. La contrainte est reposée avec
--- les sources d'avant, plus celle-ci.
+-- les sources d'avant, plus celle-ci, et « compte » (supabase-comptes-uniques.sql, plus
+-- loin dans la chaîne) : ce fichier rejoué ne doit pas refuser la règle déjà posée là-bas.
 alter table public.notification_regles drop constraint if exists notification_regles_source_check;
 alter table public.notification_regles add constraint notification_regles_source_check
-  check (source in ('colis', 'facturation', 'planifie', 'suivi_externe'));
+  check (source in ('colis', 'facturation', 'planifie', 'suivi_externe', 'compte'));
 
 -- Éteintes à l'installation ; une règle déjà là (déjà allumée, canaux changés) n'est pas touchée
 insert into public.notification_regles (type, source, evenement, categorie, priorite, canaux, sensible, actif, libelle) values

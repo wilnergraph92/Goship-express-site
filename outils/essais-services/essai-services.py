@@ -56,6 +56,8 @@ create table auth.users (
   -- Les colonnes et tables de GoTrue que touche supprimer_mon_compte (supabase-compte.sql)
   encrypted_password text,
   phone text,
+  -- Posée par Supabase Auth quand le code SMS est vérifié (supabase-comptes-uniques.sql)
+  phone_confirmed_at timestamptz,
   banned_until timestamptz
 );
 create table auth.identities (id text primary key default gen_random_uuid()::text, user_id uuid, provider text,

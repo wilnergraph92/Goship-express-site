@@ -597,6 +597,8 @@
           <option value="colis">Le plus de colis en cours</option>
           <option value="nom">Nom (A → Z)</option>
         </select>
+        <!-- Comptes en double (outils/supabase-comptes-uniques.sql, clients.merge : administrateur) -->
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="doublons" data-permission="clients.merge">Gestion des doublons <span class="gs-admin-onglets__total" data-doublons-total></span></button>
       </div>
       <div class="gs-tableau-cadre">
         <table class="gs-tableau gs-tableau--clients">
@@ -1152,6 +1154,14 @@
         <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-regler">Allumer ou changer la promotion</button>
         <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-arreter" hidden>Éteindre la promotion</button>
       </div>
+      <!-- Les numéros de téléphone des clients (regler_comptes, settings.manage,
+           outils/supabase-comptes-uniques.sql) : montré seulement quand la base le connaît -->
+      <div class="gs-equipe__double-auth" data-comptes-reglages data-permission="settings.manage" hidden>
+        <p><strong>Numéro des nouveaux clients :</strong> <span data-reglage-verification></span></p>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="reglage-verification"></button>
+        <p><strong>Changement de numéro :</strong> <span data-reglage-code></span></p>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="reglage-code"></button>
+      </div>
       <div class="gs-tableau-cadre">
         <table class="gs-tableau gs-tableau--equipe">
           <thead>
@@ -1542,6 +1552,69 @@
 </dialog>
 
 <!-- Allumer ou changer la promotion sur le transport (regler_promotion, settings.manage) -->
+<!-- Gestion des doublons : jamais de fusion automatique. La liste (doublons_comptes), puis
+     la comparaison de deux comptes et la fusion confirmée (comparer_comptes, fusionner_comptes) -->
+<dialog class="gs-dialogue gs-dialogue--large" data-dialogue="doublons" aria-labelledby="dlg-doublons-titre">
+  <div class="gs-form">
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-doublons-titre">Gestion des doublons</h2>
+        <p class="gs-dialogue__sous-titre" data-doublons-resume></p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide">Comptes clients qui partagent un numéro de téléphone ou une adresse e-mail. Ils continuent de fonctionner tant que vous ne décidez rien. Comparez deux comptes avant de les fusionner : rien n’est fusionné automatiquement.</p>
+      <div class="gs-doublons" data-doublons-groupes></div>
+      <section class="gs-fiche__section">
+        <h3>Chercher un compte</h3>
+        <label class="gs-recherche">[[ico:search]]<input type="search" data-doublons-recherche placeholder="Code client, nom, 4 derniers chiffres du numéro, e-mail…" aria-label="Chercher un compte à comparer" autocomplete="off" spellcheck="false"></label>
+        <ul class="gs-fiche__liste" data-doublons-resultats></ul>
+        <p class="gs-dialogue__aide" data-doublons-choix hidden></p>
+      </section>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="comparer-choix" disabled>Comparer les deux comptes choisis</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="gs-dialogue gs-dialogue--large" data-dialogue="fusion" aria-labelledby="dlg-fusion-titre">
+  <form class="gs-form" data-form="fusion" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-fusion-titre">Comparer et fusionner</h2>
+        <p class="gs-dialogue__sous-titre">Le compte principal reste ; l’autre est archivé et ne peut plus se connecter.</p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-fusion" data-fusion-comptes></div>
+      <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="fusion-inverser">Inverser : garder l’autre compte</button>
+      <section class="gs-fiche__section">
+        <h3>Ce que fait la fusion</h3>
+        <ul class="gs-fiche__liste" data-fusion-effets></ul>
+      </section>
+      <p class="gs-form__erreur" data-fusion-empechements hidden role="alert"></p>
+      <div class="gs-champ">
+        <label for="fusion-motif">Motif <span class="gs-facultatif">(obligatoire, gardé au journal)</span></label>
+        <textarea id="fusion-motif" name="motif" rows="2" maxlength="300" required minlength="10"></textarea>
+      </div>
+      <div class="gs-champ">
+        <label for="fusion-confirmation">Pour confirmer, tapez le code du compte à archiver : <strong data-fusion-code></strong></label>
+        <input id="fusion-confirmation" name="confirmation" autocomplete="off" spellcheck="false" maxlength="24" required>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-fusion-valider>Fusionner les comptes</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="gs-dialogue" data-dialogue="promotion" aria-labelledby="dlg-promotion-titre">
   <form class="gs-form" data-form="promotion" novalidate>
     <div class="gs-dialogue__tete">

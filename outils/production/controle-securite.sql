@@ -137,7 +137,12 @@ colonnes_attendues(table_name, column_name, fichier) as (values
   ('factures', 'taux_paiement', 'supabase-balance-devise.sql'),
   ('factures', 'taux_source', 'supabase-balance-devise.sql'),
   ('factures', 'taux_le', 'supabase-balance-devise.sql'),
-  ('factures', 'taux_par', 'supabase-balance-devise.sql')),
+  ('factures', 'taux_par', 'supabase-balance-devise.sql'),
+  ('clients', 'telephone_e164', 'supabase-comptes-uniques.sql'),
+  ('clients', 'telephone_verifie_le', 'supabase-comptes-uniques.sql'),
+  ('clients', 'doublon_a_revoir', 'supabase-comptes-uniques.sql'),
+  ('clients', 'fusionne_dans', 'supabase-comptes-uniques.sql'),
+  ('clients', 'fusionne_le', 'supabase-comptes-uniques.sql')),
 -- Une migration de la chaîne officielle = un objet qu'elle seule installe
 migrations(ordre, fichier, present) as (values
   (1,  'supabase.sql',                 to_regprocedure('public.permissions_du_role(text)') is not null),
@@ -189,7 +194,8 @@ migrations(ordre, fichier, present) as (values
   (45, 'supabase-compta-fiscal.sql',   exists (select 1 from pg_proc where proname = 'fiscal_rapport')),
   (46, 'supabase-compta-rapprochement.sql', exists (select 1 from pg_proc where proname = 'banque_rapprocher')),
   (47, 'supabase-suivis-associes.sql', exists (select 1 from pg_proc where proname = 'controler_suivi')),
-  (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture'))),
+  (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture')),
+  (49, 'supabase-comptes-uniques.sql', exists (select 1 from pg_proc where proname = 'fusionner_comptes'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,

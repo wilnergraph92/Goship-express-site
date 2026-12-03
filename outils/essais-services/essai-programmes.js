@@ -261,11 +261,15 @@ async function inscrire(nom, options) {
 
   // Les indices d'abus : un même téléphone, jamais bloqué, mais « suspect »
   await API.deconnecter();
-  var tel = (await (async function () { await API.connecter(parrainEmail, 'secret12'); var p = await API.profil(); await API.deconnecter(); return p.telephone; })());
-  var f2 = await inscrire('Faux Filleul', { code: infoP.code, telephone: tel });
+  var pp = (await (async function () { await API.connecter(parrainEmail, 'secret12'); var p = await API.profil(); await API.deconnecter(); return p; })());
+  // Depuis les comptes uniques (supabase-comptes-uniques.sql), le téléphone du parrain est refusé
+  // dès l'inscription, avec la réponse neutre ; l'adresse partagée reste un indice à examiner
+  verifier('même téléphone que le parrain : l\'inscription est refusée (réponse neutre)',
+           await code(inscrire('Faux Filleul', { code: infoP.code, telephone: pp.telephone })), 'ACCOUNT_MAYBE_EXISTS');
+  var f2 = await inscrire('Faux Filleul', { code: infoP.code, adresse: pp.adresse });
   await pts(); await comme('admin');
   var susp = await P.parrainages({ statut: 'suspect' });
-  verifier('même téléphone que le parrain : « suspect », rien n\'est bloqué', [susp.total, susp.elements[0].motif], [1, 'MEME_TELEPHONE']);
+  verifier('même adresse que le parrain : « suspect », rien n\'est bloqué', [susp.total, susp.elements[0].motif], [1, 'MEME_ADRESSE']);
   await colis(f2.id);
   verifier('suspect : sa première opération ne rapporte rien', (await P.recompenses({ programme: 'refer_filleul' })).total, 1);
   verifier('examiner sans motif : refusé', await code(P.parrainageExaminer(susp.elements[0].id, 'valider', '')), 'REASON_REQUIRED');

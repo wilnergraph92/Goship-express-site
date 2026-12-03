@@ -101,8 +101,8 @@ def installer():
     db.fichier(os.path.join(RACINE, 'outils', 'supabase-mobile.sql'))
     for email, (uid, _mdp, nom) in COMPTES.items():
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
-                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville","telephone":"+509 3000 0000"}'::jsonb);"""
-               % (uid, email, nom))
+                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville","telephone":"+509 3%s"}'::jsonb);"""
+               % (uid, email, nom, '%07d' % (int(uid.replace('-', ''), 16) % 10 ** 7)))
     db.sql("select public.definir_admin('equipe@goship.test');")
     jsonq(db, ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
     # PostgREST se connecte avec le rôle authenticator : il lui faut le droit de se connecter
@@ -753,7 +753,7 @@ def essais(db, d):
             (sam, 'sam@gmail.test', {'name': 'Sam Seul', 'locale': 'de'}),
             (ana, 'ana@gmail.test', {'given_name': 'Ana', 'family_name': 'Diaz', 'locale': 'ht'}),
             (lise, 'lise@exemple.com', {'nom_complet': 'Lise Formulaire', 'full_name': 'Autre Nom', 'langue': 'en',
-                                        'locale': 'es', 'pays': 'ht', 'ville': 'Jacmel', 'telephone': '+509 1111 2222'})):
+                                        'locale': 'es', 'pays': 'ht', 'ville': 'Jacmel', 'telephone': '+509 3111 2222'})):
         db.sql("insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('%s', '%s', now(), '%s'::jsonb);"
                % (uid, email, json.dumps(meta).replace("'", "''")))
     COMPTES['rose@gmail.test'] = (rose, None, 'Rose Google')   # jeton d'essai pour les appels REST
@@ -764,7 +764,7 @@ def essais(db, d):
     verifier('sans full_name : « name » ; une langue que le site n\'a pas : le français', profil(sam), 'Sam Seul|fr||||t|sam@gmail.test')
     verifier('prénom et nom séparés : réunis', profil(ana), 'Ana Diaz|ht||||t|ana@gmail.test')
     verifier('le formulaire (nom_complet, langue) passe avant ce que dit le fournisseur',
-             profil(lise), 'Lise Formulaire|en|HT|Jacmel|+509 1111 2222|t|lise@exemple.com')
+             profil(lise), 'Lise Formulaire|en|HT|Jacmel|+509 3111 2222|t|lise@exemple.com')
     verifier('un nom trop long est coupé à 120 caractères',
              un(db, "select length(public.nom_depuis_metadonnees('{\"full_name\": \"%s\"}'::jsonb));" % ('x' * 300)), '120')
     verifier('rien du tout : une chaîne vide, à compléter par le client',

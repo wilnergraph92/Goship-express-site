@@ -2243,3 +2243,75 @@ Une nouvelle version de l'application GoShip Express est disponible.
 Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.
 Télécharger
 Enregistrez ou fermez la fenêtre ouverte, puis actualisez.
+Gestion des doublons
+Comptes clients qui partagent un numéro de téléphone ou une adresse e-mail. Ils continuent de fonctionner tant que vous ne décidez rien. Comparez deux comptes avant de les fusionner : rien n’est fusionné automatiquement.
+Chercher un compte
+Code client, nom, 4 derniers chiffres du numéro, e-mail…
+Chercher un compte à comparer
+Comparer les deux comptes choisis
+Comparer et fusionner
+Le compte principal reste ; l’autre est archivé et ne peut plus se connecter.
+Inverser : garder l’autre compte
+Ce que fait la fusion
+Fusionner les comptes
+Pour confirmer, tapez le code du compte à archiver :
+Numéro des nouveaux clients :
+Changement de numéro :
+Fusionner deux comptes
+Un des deux comptes n’existe plus.
+Choisissez deux comptes différents.
+Seuls deux comptes clients peuvent être fusionnés (pas un compte de l’équipe).
+Un de ces comptes a été supprimé.
+Un de ces comptes a déjà été fusionné.
+Le compte à archiver a une facture à payer : réglez-la d’abord.
+Le compte à archiver a un colis pas encore livré : attendez sa livraison.
+par le client
+par l’équipe
+confirmé par SMS
+par le système
+confirmé
+en cours
+Pré-alertes en attente
+Comptes déjà fusionnés ici
+Archivé
+archivé
+Gardé
+Doublon à revoir
+Numéro confirmé
+groupes
+groupe
+comptes marqués à revoir
+compte marqué à revoir
+Aucun doublon
+Aucun compte ne partage un numéro ou une adresse.
+Aucun compte trouvé.
+Choisir
+Choisi
+Une fusion ne se défait pas : elle reste au journal avec son motif.
+Indiquez le motif de la fusion (10 caractères au moins).
+Tapez le code du compte à archiver pour confirmer.
+Fusion…
+confirmation par SMS obligatoire
+confirmation par SMS facultative
+Rendre la confirmation facultative
+Rendre la confirmation obligatoire
+seulement avec un code reçu par SMS
+libre (le client l’écrit dans son profil)
+Permettre le changement sans code
+Exiger un code pour changer de numéro
+Rendre la confirmation du numéro obligatoire
+Rendre la confirmation du numéro facultative
+Permettre le changement de numéro sans code
+Les comptes créés à partir de maintenant devront confirmer leur numéro par SMS avant d’annoncer un achat ; leurs points de bienvenue attendent la confirmation. Les comptes existants ne changent pas. À n’allumer qu’une fois l’envoi de SMS (Twilio Verify) réglé dans Supabase. Le changement reste au journal avec ce motif.
+Les nouveaux comptes pourront annoncer un achat sans avoir confirmé leur numéro. Le changement reste au journal avec ce motif.
+Un client ne pourra plus changer son numéro dans son profil : il le fera depuis « Mon compte », avec un code reçu par SMS sur le nouveau numéro. À n’allumer qu’une fois l’envoi de SMS réglé. Le changement reste au journal avec ce motif.
+Un client pourra de nouveau écrire un autre numéro dans son profil ; il ne sera plus marqué confirmé. Le changement reste au journal avec ce motif.
+Pas confirmé par SMS
+Même numéro ou même adresse qu’un autre compte
+Compte archivé
+Compte fusionné ici
+Rien à signaler.
+Compte introuvable.
+Ce numéro de téléphone n'est pas valide. Indiquez-le avec l'indicatif du pays, par exemple +509 3412 3456.
+Ce numéro de téléphone est peut-être déjà associé à un compte GoShip Express. Utilisez un autre numéro ou contactez le service client.
+Cette adresse email est peut-être déjà associée à un compte GoShip Express. Utilisez une autre adresse ou contactez le service client.

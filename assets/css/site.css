@@ -360,6 +360,7 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-methode__option:hover .gs-chevron{translate:3px 0;color:var(--accent)}
 .gs-lien-bouton{display:inline-flex;align-items:center;gap:8px;padding:6px 2px;border:0;background:none;font:inherit;font-size:16px;font-weight:800;color:#10308f;cursor:pointer;white-space:nowrap}
 .gs-lien-bouton:hover{color:var(--accent)}
+.gs-lien-bouton:disabled{color:#8a94ad;cursor:default}
 .gs-lien-bouton--danger{color:#b91c1c}
 .gs-lien-bouton--danger:hover{color:#7f1d1d}
 
@@ -456,6 +457,16 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-panneau__tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 .gs-panneau__tete h2{font-size:21px;font-weight:800;line-height:1.2}
 .gs-panneau__intro{margin-top:8px;font-size:14.5px;color:#5b6782}
+/* Le numéro de téléphone vérifié (Mon compte) et la réponse neutre de l'inscription */
+.gs-tel-etat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;font-size:14.5px;color:#5b6782}
+.gs-tel-etat--ok [data-tel-etat-texte]{color:#14532d;font-weight:600}
+.gs-compte-existe{margin-top:14px}
+[data-tel-envoye]{margin-bottom:10px}
+.gs-compte-existe .gs-form__boutons{margin-top:12px}
+/* Les trois boutons gardent leur allure : la règle des liens d'une alerte (souligné, couleur du texte) ne s'y applique pas */
+.gs-compte-existe a.gs-bouton{text-decoration:none}
+.gs-compte-existe a.gs-bouton--plein,.gs-compte-existe a.gs-bouton--plein:hover{color:#fff}
+.gs-compte-existe a.gs-bouton--contour,.gs-compte-existe a.gs-bouton--contour:hover{color:var(--ink)}
 .gs-panneau__note{margin-top:12px;font-size:13.5px;line-height:1.5;color:#5b6782}
 .gs-panneau__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
 .gs-panneau__actions .gs-bouton{min-height:46px;font-size:15px}

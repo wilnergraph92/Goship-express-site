@@ -775,6 +775,11 @@ html[data-animations="non"] .gs-vg__halo,html[data-animations="non"] .gs-vg__dir
 .gs-fiche__parcours+.gs-fiche__sections .gs-fiche__section:first-child{padding-top:16px;border-top:1px solid #eef2f8}
 .gs-fiche__section h3{margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2d3850}
 .gs-fiche__section .gs-fiche__grille:empty{display:none}
+/* Gestion des doublons : les groupes, et les deux comptes comparés côte à côte */
+.gs-doublons{display:grid;gap:4px}
+.gs-fusion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.gs-fusion .gs-fiche__grille{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:720px){.gs-fusion{grid-template-columns:1fr}}
 .gs-fiche__codebarre{align-items:start}
 .gs-fiche__codebarre svg{width:min(260px,100%);height:44px}
 .gs-fiche__attente{margin:0;font-size:14px;color:#626d87}

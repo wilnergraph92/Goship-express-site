@@ -1763,7 +1763,11 @@ def build_compte():
         # lieux.js (régions et villes) avant compte.js, qui s'en sert.
         # inactivite.js (déconnexion après un moment sans activité) seulement sur Mon compte :
         # c'est la seule page de l'espace client où une session ouverte montre quelque chose.
-        scripts = (('api', 'codes', 'impression', 'lieux', 'inactivite', 'compte') if out == 'mon-compte.html'
+        # vendor/libphonenumber (libphonenumber-js, MIT) : lire un numéro de téléphone, là où on en
+        # écrit un (inscription, Mon compte). La base garde le dernier mot (normaliser_telephone).
+        scripts = (('api', 'codes', 'impression', 'lieux', 'inactivite', 'vendor/libphonenumber', 'compte')
+                   if out == 'mon-compte.html'
+                   else ('api', 'lieux', 'vendor/libphonenumber', 'compte') if out == 'inscription.html'
                    else ('api', 'lieux', 'compte'))
         # L'inscription porte mesure.js, qui n'y charge Google qu'une fois le compte
         # créé, pour compter l'inscription (voir mesure.js) ; les autres pages du compte, jamais.

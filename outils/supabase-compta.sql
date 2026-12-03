@@ -90,7 +90,7 @@ set search_path = ''
 as $$
   select case p_role
     when 'admin' then array[
-      'clients.view', 'clients.create', 'clients.edit',
+      'clients.view', 'clients.create', 'clients.edit', 'clients.merge',
       'shipments.view', 'shipments.create', 'shipments.edit', 'shipments.delete',
       'shipments.scan', 'shipments.change_status', 'shipments.correct', 'shipments.view_history',
       'invoices.view', 'invoices.create', 'invoices.edit', 'invoices.cancel',
