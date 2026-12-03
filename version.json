@@ -1,5 +1,13 @@
 {
  "site": "fc34424cfc78",
- "publie_le": "2026-12-02T23:56:38Z",
- "bureau": null
+ "publie_le": "2026-12-03T00:10:45Z",
+ "bureau": {
+  "version": "1.0.1",
+  "page": "https://github.com/wilnergraph92/Goship-express-site/releases/tag/bureau-v1.0.1",
+  "fichiers": {
+   "macos-arm64": "https://github.com/wilnergraph92/Goship-express-site/releases/download/bureau-v1.0.1/GoShip-Express-1.0.1-macos-arm64.dmg",
+   "macos-x64": "https://github.com/wilnergraph92/Goship-express-site/releases/download/bureau-v1.0.1/GoShip-Express-1.0.1-macos-x64.dmg",
+   "windows-x64": "https://github.com/wilnergraph92/Goship-express-site/releases/download/bureau-v1.0.1/GoShip-Express-Setup-1.0.1-windows-x64.exe"
+  }
+ }
 }
