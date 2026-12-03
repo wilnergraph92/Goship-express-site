@@ -7,7 +7,7 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
-## Mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
+## Publié le 03/12/2026 — mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
 
 Le tableau de bord dit quand le site a été remis en ligne pendant qu'il était ouvert (« Le tableau de bord
 a été mis à jour », bouton *Actualiser*, jamais pendant une saisie), dans un navigateur comme dans
@@ -16,6 +16,9 @@ l'application de bureau. L'application de bureau installée signale une nouvelle
 GitHub `bureau-vX.Y.Z` avec ses trois installateurs (Mac Intel, Mac Apple Silicon, Windows), annoncée par
 `version.json` (écrit à chaque mise en ligne). Pas d'installation silencieuse : les applications ne sont
 pas encore signées. Bancs : `version_publiee.py --essai`, `essai-mises-a-jour-navigateur.mjs`.
+Publication `bureau-v1.0.1` faite le 03/12/2026. Correctif du même jour : le `.htaccess` de goshipexpress.net
+refusait tout `.json` (fichiers de travail), donc aussi `version.json` ; il le sert désormais, seul et sans cache,
+et `surveiller.sh` vérifie qu'il est servi.
 
 ## Publié le 02/12/2026 — la Balance d'une facture et la devise de paiement du client (02/12/2026)
 
