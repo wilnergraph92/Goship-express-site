@@ -36,6 +36,12 @@
       <button type="button" class="gs-bouton gs-bouton--plein" data-action="completer-profil">Compléter mon profil</button>
     </div>
 
+    <div class="gs-alerte gs-alerte--info gs-espace__completer" data-tel-requis hidden>
+      <strong>Confirmez votre numéro de téléphone</strong>
+      <p>Nous vous envoyons un code par SMS. Une fois votre numéro confirmé, vous pourrez annoncer vos achats.</p>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="telephone">Confirmer mon numéro</button>
+    </div>
+
     <div class="gs-alerte gs-alerte--info gs-espace__completer" data-completer-naissance hidden>
       <strong>Ajoutez votre date de naissance</strong>
       <p>Nous nous en servons pour vous souhaiter votre anniversaire. Vous ne pouvez la déclarer qu'une seule fois : pour la corriger ensuite, écrivez-nous.</p>
@@ -251,6 +257,37 @@
             <div><dt>Ville et région</dt><dd data-info="lieu" translate="no"></dd></div>
             <div data-ligne-naissance hidden><dt>Date de naissance</dt><dd data-info="naissance" translate="no"></dd></div>
           </dl>
+          <p class="gs-tel-etat" data-tel-etat hidden>
+            <span data-tel-etat-texte></span>
+            <button type="button" class="gs-lien-bouton" data-action="telephone" data-tel-bouton></button>
+          </p>
+          <form class="gs-form gs-form--compact" data-form="telephone" novalidate hidden>
+            <div data-tel-etape="numero">
+              <div class="gs-champ">
+                <label for="tel-numero">Numéro de téléphone</label>
+                <input id="tel-numero" name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 3412 3456">
+                <p class="gs-champ__aide">Avec l'indicatif du pays. Nous y envoyons un code par SMS.</p>
+              </div>
+              <div class="gs-champ" data-tel-mdp hidden>
+                <label for="tel-mdp">Votre mot de passe</label>
+                <input id="tel-mdp" name="mot_de_passe" type="password" autocomplete="current-password" maxlength="72">
+                <p class="gs-champ__aide">Pour changer de numéro, confirmez d'abord que c'est bien vous.</p>
+              </div>
+            </div>
+            <div data-tel-etape="code" hidden>
+              <p class="gs-panneau__intro" data-tel-envoye></p>
+              <div class="gs-champ">
+                <label for="tel-code">Code reçu par SMS</label>
+                <input id="tel-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{4,8}">
+              </div>
+              <button type="button" class="gs-lien-bouton" data-action="renvoyer-code" disabled>Renvoyer le code</button>
+            </div>
+            <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+            <div class="gs-form__boutons">
+              <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Envoyer le code</button>
+              <button class="gs-bouton gs-bouton--contour" type="button" data-action="annuler-telephone">Annuler</button>
+            </div>
+          </form>
           <form class="gs-form gs-form--compact" data-form="profil" novalidate hidden>
             <div class="gs-champ">
               <label for="pro-nom">Nom complet</label>
@@ -259,6 +296,7 @@
             <div class="gs-champ">
               <label for="pro-tel">Téléphone</label>
               <input id="pro-tel" name="telephone" type="tel" autocomplete="tel" required maxlength="40">
+              <p class="gs-champ__aide" data-tel-par-code hidden>Pour changer de numéro, utilisez « Changer de numéro » : un code vous sera envoyé par SMS.</p>
             </div>
             <div class="gs-champ">
               <label for="pro-pays">Pays</label>

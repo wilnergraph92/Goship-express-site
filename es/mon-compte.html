@@ -32,6 +32,7 @@
 <script src="../assets/js/impression.js" defer></script>
 <script src="../assets/js/lieux.js" defer></script>
 <script src="../assets/js/inactivite.js" defer></script>
+<script src="../assets/js/vendor/libphonenumber.js" defer></script>
 <script src="../assets/js/compte.js" defer></script>
 </head>
 <body>
@@ -139,6 +140,12 @@
       <strong>Complete su perfil</strong>
       <p>Indique su país, su ciudad y su teléfono: los necesitamos para entregarle sus paquetes y avisarle de su llegada.</p>
       <button type="button" class="gs-bouton gs-bouton--plein" data-action="completer-profil">Completar mi perfil</button>
+    </div>
+
+    <div class="gs-alerte gs-alerte--info gs-espace__completer" data-tel-requis hidden>
+      <strong>Confirme su número de teléfono</strong>
+      <p>Le enviamos un código por SMS. Una vez confirmado su número, podrá anunciar sus compras.</p>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="telephone">Confirmar mi número</button>
     </div>
 
     <div class="gs-alerte gs-alerte--info gs-espace__completer" data-completer-naissance hidden>
@@ -356,6 +363,37 @@
             <div><dt>Ciudad y región</dt><dd data-info="lieu" translate="no"></dd></div>
             <div data-ligne-naissance hidden><dt>Fecha de nacimiento</dt><dd data-info="naissance" translate="no"></dd></div>
           </dl>
+          <p class="gs-tel-etat" data-tel-etat hidden>
+            <span data-tel-etat-texte></span>
+            <button type="button" class="gs-lien-bouton" data-action="telephone" data-tel-bouton></button>
+          </p>
+          <form class="gs-form gs-form--compact" data-form="telephone" novalidate hidden>
+            <div data-tel-etape="numero">
+              <div class="gs-champ">
+                <label for="tel-numero">Número de teléfono</label>
+                <input id="tel-numero" name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 3412 3456">
+                <p class="gs-champ__aide">Con el código del país. Le enviaremos un código por SMS.</p>
+              </div>
+              <div class="gs-champ" data-tel-mdp hidden>
+                <label for="tel-mdp">Su contraseña</label>
+                <input id="tel-mdp" name="mot_de_passe" type="password" autocomplete="current-password" maxlength="72">
+                <p class="gs-champ__aide">Para cambiar de número, confirme primero que es usted.</p>
+              </div>
+            </div>
+            <div data-tel-etape="code" hidden>
+              <p class="gs-panneau__intro" data-tel-envoye></p>
+              <div class="gs-champ">
+                <label for="tel-code">Código recibido por SMS</label>
+                <input id="tel-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{4,8}">
+              </div>
+              <button type="button" class="gs-lien-bouton" data-action="renvoyer-code" disabled>Reenviar el código</button>
+            </div>
+            <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+            <div class="gs-form__boutons">
+              <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Enviar el código</button>
+              <button class="gs-bouton gs-bouton--contour" type="button" data-action="annuler-telephone">Cancelar</button>
+            </div>
+          </form>
           <form class="gs-form gs-form--compact" data-form="profil" novalidate hidden>
             <div class="gs-champ">
               <label for="pro-nom">Nombre completo</label>
@@ -364,6 +402,7 @@
             <div class="gs-champ">
               <label for="pro-tel">Teléfono</label>
               <input id="pro-tel" name="telephone" type="tel" autocomplete="tel" required maxlength="40">
+              <p class="gs-champ__aide" data-tel-par-code hidden>Para cambiar de número, use «Cambiar de número»: le enviaremos un código por SMS.</p>
             </div>
             <div class="gs-champ">
               <label for="pro-pays">País</label>
@@ -531,7 +570,8 @@
   <p data-t="recu-le">Recibido en Miami el {date}</p>
   <p data-t="expediteur">Suplidor: {nom}</p>
   <p data-t="erreur-identifiants">Correo o contraseña incorrectos.</p>
-  <p data-t="erreur-email-existe">Ya existe una cuenta con esta dirección de correo. Inicie sesión o elija «¿Olvidó su contraseña?».</p>
+  <p data-t="erreur-email-existe">Es posible que este número de teléfono o esta dirección de correo ya estén asociados a una cuenta de GoShip Express. Inicie sesión o recupere su cuenta existente.</p>
+  <p data-t="erreur-ACCOUNT_MAYBE_EXISTS">Es posible que este número de teléfono o esta dirección de correo ya estén asociados a una cuenta de GoShip Express. Inicie sesión o recupere su cuenta existente.</p>
   <p data-t="erreur-mot-de-passe-faible">Contraseña demasiado débil: use al menos 6 caracteres, con letras y números.</p>
   <p data-t="erreur-meme-mot-de-passe">Elija una contraseña distinta de la anterior.</p>
   <p data-t="erreur-email-invalide">Esta dirección de correo no es válida.</p>
@@ -563,7 +603,29 @@
   <p data-t="adresse-manquante">Complete su perfil (nombre y código de cliente) para obtener su dirección completa: no podemos componerla sin ellos.</p>
   <p data-t="champ-email">Ingrese una dirección de correo válida.</p>
   <p data-t="champ-mdp">Mínimo 6 caracteres.</p>
-  <p data-t="champ-tel">Ingrese un número de teléfono válido.</p>
+  <p data-t="erreur-telephone-indisponible">Es posible que este número de teléfono ya esté asociado a una cuenta de GoShip Express. Use otro número o contacte al servicio al cliente.</p>
+  <p data-t="erreur-PHONE_ALREADY_USED">Es posible que este número de teléfono ya esté asociado a una cuenta de GoShip Express. Use otro número o contacte al servicio al cliente.</p>
+  <p data-t="erreur-EMAIL_ALREADY_USED">Es posible que esta dirección de correo ya esté asociada a una cuenta de GoShip Express. Use otra dirección o contacte al servicio al cliente.</p>
+  <p data-t="erreur-PHONE_INVALID">Este número de teléfono no es válido. Indíquelo con el código del país, por ejemplo +509 3412 3456.</p>
+  <p data-t="erreur-PHONE_CHANGE_NEEDS_CODE">Para cambiar de número, confirme el nuevo con el código recibido por SMS: use «Cambiar de número».</p>
+  <p data-t="erreur-PHONE_CHANGE_NOT_PREPARED">Este cambio de número no se solicitó desde su cuenta. Vuelva a empezar desde «Mi cuenta».</p>
+  <p data-t="erreur-PHONE_NOT_VERIFIED">Primero confirme su número de teléfono (código recibido por SMS) en «Mi cuenta».</p>
+  <p data-t="erreur-REAUTH_REQUIRED">Para cambiar de número, escriba primero su contraseña. Cuenta abierta con Google: cierre sesión, vuelva a iniciarla con Google y vuelva a intentarlo.</p>
+  <p data-t="erreur-OTP_TOO_MANY">Demasiadas solicitudes de código. Vuelva a intentarlo más tarde o contacte al servicio al cliente.</p>
+  <p data-t="erreur-code-invalide">Este código no es correcto o ha caducado. Verifíquelo o solicite uno nuevo.</p>
+  <p data-t="erreur-sms-echec">No se pudo enviar el SMS. Verifique el número y vuelva a intentarlo en unos minutos.</p>
+  <p data-t="erreur-sms-ferme">El envío de códigos por SMS aún no está disponible. Contacte al servicio al cliente para confirmar su número.</p>
+  <p data-t="tel-verifie">Número confirmado por SMS.</p>
+  <p data-t="tel-non-verifie">Número aún no confirmado.</p>
+  <p data-t="tel-aucun">Ningún número de teléfono.</p>
+  <p data-t="tel-changer">Cambiar de número</p>
+  <p data-t="tel-verifier">Confirmar mi número</p>
+  <p data-t="tel-ajouter">Agregar un número</p>
+  <p data-t="tel-envoyer">Enviar el código</p>
+  <p data-t="tel-confirmer">Confirmar</p>
+  <p data-t="tel-code-envoye">Código enviado al {numero}. Es válido durante unos minutos.</p>
+  <p data-t="tel-ok">Su número de teléfono está confirmado.</p>
+  <p data-t="champ-tel">Ingrese un número de teléfono válido, con el código del país (por ejemplo +509 3412 3456).</p>
   <p data-t="champ-nom">Ingrese su nombre y apellido.</p>
   <p data-t="champ-confirmation">Las dos contraseñas no coinciden.</p>
   <p data-t="attente-inscription">Creando la cuenta…</p>

@@ -139,7 +139,26 @@
     [/^Soit, en (HTG|DOP) \(1 USD = (\S+)\)$/, ['That is, in $1 (1 USD = $2)', 'Es decir, en $1 (1 USD = $2)', 'Sa vle di, an $1 (1 USD = $2)']],
     [/^Total en (HTG|DOP)$/, ['Total in $1', 'Total en $1', 'Total an $1']],
     [/^Reste en (HTG|DOP)$/, ['Left in $1', 'Resta en $1', 'Rès an $1']],
-    [/^Colis enregistré, mais la devise n’a pas été posée sur la facture : (.+) Ouvrez la facture pour la choisir\.$/, ['Package registered, but the currency was not set on the invoice: {1} Open the invoice to choose it.', 'Paquete registrado, pero la moneda no se puso en la factura: {1} Abra la factura para elegirla.', 'Koli a anrejistre, men lajan an pa t mete sou fakti a : {1} Louvri fakti a pou chwazi l.']]
+    [/^Colis enregistré, mais la devise n’a pas été posée sur la facture : (.+) Ouvrez la facture pour la choisir\.$/, ['Package registered, but the currency was not set on the invoice: {1} Open the invoice to choose it.', 'Paquete registrado, pero la moneda no se puso en la factura: {1} Abra la factura para elegirla.', 'Koli a anrejistre, men lajan an pa t mete sou fakti a : {1} Louvri fakti a pou chwazi l.']],
+    // Les comptes uniques (supabase-comptes-uniques.sql) : codes client, numéros et adresses
+    // masqués restent tels quels, les dates passent par {n}
+    [/^(\d+) \((\d+) en cours\)$/, ['$1 ($2 in progress)', '$1 ($2 en curso)', '$1 ($2 an kou)']],
+    [/^fusionné dans (\S+)$/, ['merged into $1', 'fusionada en $1', 'mete ansanm nan $1']],
+    [/^Fusionné dans (\S+) le (.+)$/, ['Merged into $1 on {2}', 'Fusionada en $1 el {2}', 'Mete ansanm nan $1 le {2}']],
+    [/^Même numéro (.+)$/, ['Same number $1', 'Mismo número $1', 'Menm nimewo $1']],
+    [/^Même adresse (.+)$/, ['Same address $1', 'Misma dirección $1', 'Menm adrès $1']],
+    [/^inscrit le (.+)$/, ['registered on {1}', 'registrada el {1}', 'enskri le {1}']],
+    [/^Comparer (\S+) et (\S+)$/, ['Compare $1 and $2', 'Comparar $1 y $2', 'Konpare $1 ak $2']],
+    [/^Choisis : (\S+) et (\S+)$/, ['Chosen: $1 and $2', 'Elegidas: $1 y $2', 'Chwazi : $1 ak $2']],
+    [/^Choisis : (\S+)$/, ['Chosen: $1', 'Elegida: $1', 'Chwazi : $1']],
+    [/^(\d+) pré-alerte\(s\) en attente passent au compte (\S+)\.$/, ['$1 pending pre-alert(s) move to account $2.', '$1 prealerta(s) pendiente(s) pasan a la cuenta $2.', '$1 pre-alèt k ap tann ale nan kont $2.']],
+    [/^(\d+) point\(s\) passent au compte (\S+) \(deux mouvements au registre\)\.$/, ['$1 point(s) move to account $2 (two entries in the ledger).', '$1 punto(s) pasan a la cuenta $2 (dos movimientos en el registro).', '$1 pwen ale nan kont $2 (de mouvman nan rejis la).']],
+    [/^Les colis, factures, paiements et écritures comptables restent au compte (\S+), lisibles par l’équipe ; rien n’est effacé\.$/, ['Packages, invoices, payments and accounting entries stay on account $1, readable by the team; nothing is erased.', 'Los paquetes, facturas, pagos y asientos contables se quedan en la cuenta $1, legibles por el equipo; no se borra nada.', 'Koli, fakti, peman ak ekriti kontab yo rete nan kont $1, ekip la ka li yo ; anyen pa efase.']],
+    [/^Le compte (\S+) est archivé : il ne peut plus se connecter, ses téléphones inscrits \((\d+)\) ne reçoivent plus de notification\.$/, ['Account $1 is archived: it can no longer sign in, its registered phones ($2) no longer receive notifications.', 'La cuenta $1 queda archivada: ya no puede iniciar sesión, sus teléfonos registrados ($2) ya no reciben notificaciones.', 'Kont $1 achive : li pa ka konekte ankò, telefòn ki enskri yo ($2) pa resevwa notifikasyon ankò.']],
+    [/^Comptes fusionnés : (\S+) est archivé, (\S+) reste\.$/, ['Accounts merged: $1 is archived, $2 stays.', 'Cuentas fusionadas: $1 queda archivada, $2 se queda.', 'Kont yo mete ansanm : $1 achive, $2 rete.']],
+    [/^confirmation par SMS obligatoire \(comptes créés depuis le (.+)\)$/, ['SMS confirmation required (accounts created since {1})', 'confirmación por SMS obligatoria (cuentas creadas desde el {1})', 'konfimasyon pa SMS obligatwa (kont ki kreye depi {1})']],
+    [/^Confirmé par SMS le (.+)$/, ['Confirmed by SMS on {1}', 'Confirmado por SMS el {1}', 'Konfime pa SMS le {1}']],
+    [/^Pour confirmer, tapez le code du compte à archiver \((\S*)\)\.$/, ['To confirm, type the code of the account to archive ($1).', 'Para confirmar, escriba el código de la cuenta que se archivará ($1).', 'Pou konfime, tape kòd kont pou achive a ($1).']]
   ];
   // « 1 colis » : le singulier, là où le français ne change pas
   var SINGULIERS = { colis: ['package', 'paquete', 'koli'] };

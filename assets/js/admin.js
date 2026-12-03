@@ -456,6 +456,7 @@
     chargerStatistiques();
     chargerColis();
     if (peut('clients.view')) chargerClients();
+    compterDoublons();
     if (peut('invoices.view')) chargerFactures();
     if (peut('users.view')) chargerEquipe();
     installerLogoEmail();
@@ -665,7 +666,7 @@
 
       var tdClient = cellule('Client');
       tdClient.appendChild(el('span', 'gs-cellule-principale', colis.nom_client || 'Client supprimé'));
-      tdClient.appendChild(el('span', 'gs-cellule-sous', [colis.code_client, colis.telephone_client].filter(Boolean).join(' · ')));
+      tdClient.appendChild(el('span', 'gs-cellule-sous', [colis.code_client, O.afficherTelephone(colis.telephone_client)].filter(Boolean).join(' · ')));
       tr.appendChild(tdClient);
 
       var tdContenu = cellule('Contenu');
@@ -953,7 +954,7 @@
       var tdNom = cellule('Client');
       tdNom.appendChild(el('span', 'gs-cellule-principale', client.nom_complet || '—'));
       tdNom.appendChild(el('span', 'gs-cellule-sous',
-        [client.telephone, [client.ville, PAYS[client.pays] || client.pays].filter(Boolean).join(', ')]
+        [O.afficherTelephone(client.telephone), [client.ville, PAYS[client.pays] || client.pays].filter(Boolean).join(', ')]
           .filter(Boolean).join(' · ')));
       tdNom.appendChild(el('span', 'gs-cellule-sous', client.email || ''));
       tr.appendChild(tdNom);
@@ -2532,6 +2533,7 @@
   var formRole = $('form[data-form="role"]');
   var LIBELLES_PERMISSIONS = {
     'clients.view': 'Voir les clients', 'clients.create': 'Créer un client', 'clients.edit': 'Modifier un client',
+    'clients.merge': 'Fusionner deux comptes',
     'shipments.view': 'Voir les colis', 'shipments.create': 'Enregistrer un colis', 'shipments.edit': 'Modifier un colis',
     'shipments.delete': 'Supprimer un colis', 'shipments.scan': 'Scanner',
     'shipments.change_status': 'Changer un statut', 'shipments.correct': 'Corriger une étape',
@@ -2655,9 +2657,273 @@
     });
   });
 
+  /* ---- Comptes uniques : doublons, fusion, réglages (outils/supabase-comptes-uniques.sql) ----
+     La base tient la règle (un numéro, une adresse par compte client actif) et marque les
+     doublons d'avant sans les bloquer. Ici, l'administrateur (clients.merge) les voit, compare
+     deux comptes et décide : jamais de fusion automatique, motif et code du compte archivé
+     obligatoires. Les colis, factures, paiements et la comptabilité restent au compte où ils
+     sont nés ; seuls les pré-alertes en attente et les points passent au compte principal.
+     Une base sans ce fichier répond « absent » : le bouton et les réglages restent cachés. */
+  var dlgDoublons = $('[data-dialogue="doublons"]');
+  var dlgFusion = $('[data-dialogue="fusion"]');
+  var formFusion = $('form[data-form="fusion"]');
+  var boutonDoublons = $('[data-action="doublons"]');
+  var EMPECHEMENTS = {
+    introuvable: 'Un des deux comptes n’existe plus.',
+    meme_compte: 'Choisissez deux comptes différents.',
+    pas_client: 'Seuls deux comptes clients peuvent être fusionnés (pas un compte de l’équipe).',
+    supprime: 'Un de ces comptes a été supprimé.',
+    archive: 'Un de ces comptes a déjà été fusionné.',
+    solde: 'Le compte à archiver a une facture à payer : réglez-la d’abord.',
+    colis_en_cours: 'Le compte à archiver a un colis pas encore livré : attendez sa livraison.'
+  };
+  var SOURCES_TEL = { client: 'par le client', equipe: 'par l’équipe', verification: 'confirmé par SMS', systeme: 'par le système' };
+  var choixFusion = [];          // les comptes choisis par la recherche (deux au plus)
+  var paireFusion = null;        // { principal, secondaire } : les identifiants comparés
+
+  // Le nombre de comptes à revoir, à côté du bouton ; le bouton disparaît si la base ne connaît pas la fonction
+  function compterDoublons() {
+    if (!boutonDoublons || !peut('clients.merge') || !API.admin.doublons) return;
+    API.admin.doublons().then(function (r) {
+      boutonDoublons.hidden = false;
+      $('[data-doublons-total]', boutonDoublons).textContent = r.a_revoir ? String(r.a_revoir) : '';
+    }, function (err) { if (err && err.code === 'absent') boutonDoublons.hidden = true; });
+  }
+
+  // Une carte de compte : ce que la base en rend (numéro et adresse masqués)
+  function carteCompte(f, titre) {
+    var s = el('section', 'gs-fiche__section');
+    s.appendChild(el('h3', '', titre ? titre + ' · ' + f.code : f.code));
+    var dl = el('dl', 'gs-fiche__grille');
+    var champ = function (libelle, valeur) {
+      if (valeur == null || valeur === '') return;
+      var b = el('div', 'gs-fiche__champ');
+      b.appendChild(el('dt', '', libelle));
+      var dd = el('dd');
+      dd.appendChild(el('span', 'gs-fiche__valeur', String(valeur)));
+      b.appendChild(dd);
+      dl.appendChild(b);
+    };
+    champ('Nom', f.nom_complet || '—');
+    champ('Inscrit le', f.cree_le ? O.date(f.cree_le) : '');
+    champ('Ville', [f.ville, PAYS[f.pays] || f.pays].filter(Boolean).join(', '));
+    champ('Téléphone', (f.telephone || '—') + (f.telephone_verifie ? ' · confirmé' : ''));
+    champ('E-mail', f.email || '—');
+    champ('Colis', f.colis + (f.colis_en_cours ? ' (' + f.colis_en_cours + ' en cours)' : ''));
+    champ('Factures', f.factures + (Number(f.solde_usd) ? ' · solde ' + argent(f.solde_usd) : ''));
+    champ('Pré-alertes en attente', f.prealertes_en_attente);
+    champ('Points', f.points);
+    if (f.comptes_fusionnes && f.comptes_fusionnes.length) champ('Comptes déjà fusionnés ici', f.comptes_fusionnes.join(', '));
+    if (f.fusionne_dans) champ('Archivé', 'fusionné dans ' + f.fusionne_dans);
+    s.appendChild(dl);
+    var badges = el('p');
+    if (f.doublon_a_revoir) badges.appendChild(el('span', 'gs-badge gs-badge--sans-double-auth', 'Doublon à revoir'));
+    if (f.telephone_verifie) badges.appendChild(el('span', 'gs-badge gs-badge--double-auth', 'Numéro confirmé'));
+    if (badges.firstChild) s.appendChild(badges);
+    return s;
+  }
+
+  function ouvrirDoublons() {
+    var zone = $('[data-doublons-groupes]', dlgDoublons);
+    zone.textContent = '';
+    zone.appendChild(el('p', 'gs-fiche__attente', 'Chargement…'));
+    erreurFormulaire($('.gs-form', dlgDoublons), '');
+    choixFusion = [];
+    $('[data-doublons-recherche]', dlgDoublons).value = '';
+    $('[data-doublons-resultats]', dlgDoublons).textContent = '';
+    afficherChoix();
+    if (!dlgDoublons.open) dlgDoublons.showModal();
+    API.admin.doublons().then(function (r) {
+      zone.textContent = '';
+      $('[data-doublons-resume]', dlgDoublons).textContent = r.groupes.length
+        ? r.groupes.length + (r.groupes.length > 1 ? ' groupes' : ' groupe') + ' · ' + r.a_revoir +
+          (r.a_revoir > 1 ? ' comptes marqués à revoir' : ' compte marqué à revoir')
+        : 'Aucun doublon';
+      if (!r.groupes.length) zone.appendChild(el('p', 'gs-fiche__attente', 'Aucun compte ne partage un numéro ou une adresse.'));
+      r.groupes.forEach(function (g) {
+        var s = el('section', 'gs-fiche__section');
+        s.appendChild(el('h3', '', (g.cle === 'telephone' ? 'Même numéro ' : 'Même adresse ') + g.valeur));
+        var ul = el('ul', 'gs-fiche__liste');
+        g.comptes.forEach(function (f) {
+          ul.appendChild(ligneListe(f.code + ' · ' + (f.nom_complet || '—'),
+            ['inscrit le ' + O.date(f.cree_le), f.colis + ' colis', f.colis_en_cours ? f.colis_en_cours + ' en cours' : '',
+             Number(f.solde_usd) ? 'solde ' + argent(f.solde_usd) : ''].filter(Boolean).join(' · '), null, null));
+        });
+        s.appendChild(ul);
+        // Le plus ancien proposé comme principal ; « Inverser » dans la fenêtre suivante
+        for (var i = 1; i < g.comptes.length; i++) {
+          (function (p, x) {
+            var b = el('button', 'gs-bouton gs-bouton--petit gs-bouton--contour',
+                       'Comparer ' + p.code + ' et ' + x.code);
+            b.type = 'button';
+            b.addEventListener('click', function () { comparerComptes(p.id, x.id); });
+            s.appendChild(b);
+          })(g.comptes[0], g.comptes[i]);
+        }
+        zone.appendChild(s);
+      });
+      $('[data-doublons-total]', boutonDoublons).textContent = r.a_revoir ? String(r.a_revoir) : '';
+    }).catch(function (err) {
+      zone.textContent = '';
+      erreurFormulaire($('.gs-form', dlgDoublons), messageErreur(err));
+    });
+  }
+
+  function afficherChoix() {
+    var p = $('[data-doublons-choix]', dlgDoublons);
+    p.hidden = !choixFusion.length;
+    p.textContent = choixFusion.length ? 'Choisis : ' + choixFusion.map(function (f) { return f.code; }).join(' et ') : '';
+    $('[data-action="comparer-choix"]', dlgDoublons).disabled = choixFusion.length !== 2;
+  }
+
+  var minuteurRechercheCompte = null;
+  $('[data-doublons-recherche]', dlgDoublons).addEventListener('input', function () {
+    var texte = this.value.trim(), ul = $('[data-doublons-resultats]', dlgDoublons);
+    clearTimeout(minuteurRechercheCompte);
+    if (texte.length < 2) { ul.textContent = ''; return; }
+    minuteurRechercheCompte = setTimeout(function () {
+      API.admin.chercherComptes(texte).then(function (liste) {
+        ul.textContent = '';
+        if (!liste.length) ul.appendChild(el('li', 'gs-fiche__attente', 'Aucun compte trouvé.'));
+        liste.forEach(function (f) {
+          var deja = choixFusion.some(function (c) { return c.id === f.id; });
+          ul.appendChild(ligneListe(f.code + ' · ' + (f.nom_complet || '—'),
+            [f.telephone, f.email, f.fusionne_dans ? 'archivé' : ''].filter(Boolean).join(' · '),
+            deja ? 'Choisi' : 'Choisir', function () {
+              if (choixFusion.some(function (c) { return c.id === f.id; })) return;
+              choixFusion.push(f);
+              if (choixFusion.length > 2) choixFusion.shift();
+              afficherChoix();
+            }));
+        });
+      }).catch(function (err) { erreurFormulaire($('.gs-form', dlgDoublons), messageErreur(err)); });
+    }, 300);
+  });
+  $('[data-action="comparer-choix"]', dlgDoublons).addEventListener('click', function () {
+    if (choixFusion.length !== 2) return;
+    // Le plus ancien proposé comme principal
+    var a = choixFusion[0], b = choixFusion[1];
+    if (new Date(b.cree_le) < new Date(a.cree_le)) { var x = a; a = b; b = x; }
+    comparerComptes(a.id, b.id);
+  });
+
+  function comparerComptes(principal, secondaire) {
+    paireFusion = { principal: principal, secondaire: secondaire };
+    formFusion.reset();
+    erreurFormulaire(formFusion, '');
+    var zone = $('[data-fusion-comptes]', dlgFusion);
+    zone.textContent = '';
+    zone.appendChild(el('p', 'gs-fiche__attente', 'Chargement…'));
+    $('[data-fusion-effets]', dlgFusion).textContent = '';
+    $('[data-fusion-empechements]', dlgFusion).hidden = true;
+    $('[data-fusion-valider]', dlgFusion).disabled = true;
+    if (!dlgFusion.open) dlgFusion.showModal();
+    API.admin.comparerComptes(principal, secondaire).then(function (r) {
+      zone.textContent = '';
+      zone.appendChild(carteCompte(r.principal, 'Gardé'));
+      zone.appendChild(carteCompte(r.secondaire, 'Archivé'));
+      $('[data-fusion-code]', dlgFusion).textContent = r.secondaire.code;
+      var effets = $('[data-fusion-effets]', dlgFusion);
+      var d = r.deplacera;
+      [
+        d.prealertes + ' pré-alerte(s) en attente passent au compte ' + r.principal.code + '.',
+        d.points + ' point(s) passent au compte ' + r.principal.code + ' (deux mouvements au registre).',
+        'Les colis, factures, paiements et écritures comptables restent au compte ' + r.secondaire.code +
+          ', lisibles par l’équipe ; rien n’est effacé.',
+        'Le compte ' + r.secondaire.code + ' est archivé : il ne peut plus se connecter, ses téléphones inscrits (' +
+          d.appareils + ') ne reçoivent plus de notification.',
+        'Une fusion ne se défait pas : elle reste au journal avec son motif.'
+      ].forEach(function (t) { effets.appendChild(ligneListe(t, '', null, null)); });
+      var emp = r.empechements || [];
+      var zoneEmp = $('[data-fusion-empechements]', dlgFusion);
+      zoneEmp.hidden = !emp.length;
+      zoneEmp.textContent = emp.map(function (k) { return EMPECHEMENTS[k] || k; }).join(' ');
+      $('[data-fusion-valider]', dlgFusion).disabled = !!emp.length;
+    }).catch(function (err) {
+      zone.textContent = '';
+      erreurFormulaire(formFusion, messageErreur(err));
+    });
+  }
+
+  $('[data-action="fusion-inverser"]', dlgFusion).addEventListener('click', function () {
+    if (paireFusion) comparerComptes(paireFusion.secondaire, paireFusion.principal);
+  });
+
+  formFusion.addEventListener('submit', function (e) {
+    e.preventDefault();
+    erreurFormulaire(formFusion, '');
+    var motif = formFusion.motif.value.trim();
+    if (motif.length < 10) { erreurFormulaire(formFusion, 'Indiquez le motif de la fusion (10 caractères au moins).'); return; }
+    if (!formFusion.confirmation.value.trim()) {
+      erreurFormulaire(formFusion, 'Tapez le code du compte à archiver pour confirmer.');
+      return;
+    }
+    var bouton = $('[data-fusion-valider]', dlgFusion);
+    var fin = attente(bouton, 'Fusion…');
+    API.admin.fusionnerComptes(paireFusion.principal, paireFusion.secondaire, motif, formFusion.confirmation.value.trim())
+      .then(function (r) {
+        dlgFusion.close();
+        toast('Comptes fusionnés : ' + r.secondaire.code + ' est archivé, ' + r.principal.code + ' reste.');
+        if (dlgDoublons.open) ouvrirDoublons();
+        if (peut('clients.view')) chargerClients();
+      })
+      .catch(function (err) { erreurFormulaire(formFusion, messageErreur(err)); })
+      .then(fin);
+  });
+
+  if (boutonDoublons) boutonDoublons.addEventListener('click', ouvrirDoublons);
+
+  // Les réglages (onglet Équipe, settings.manage) : chacun se change avec un motif, journalisé
+  var blocComptes = $('[data-comptes-reglages]');
+  function afficherReglagesComptes() {
+    if (!blocComptes || !peut('settings.manage') || !API.admin.comptesReglages) return;
+    API.admin.comptesReglages().then(function (r) {
+      blocComptes.hidden = false;
+      $('[data-reglage-verification]', blocComptes).textContent = r.verification_obligatoire
+        ? 'confirmation par SMS obligatoire' + (r.verification_depuis ? ' (comptes créés depuis le ' + O.date(r.verification_depuis) + ')' : '')
+        : 'confirmation par SMS facultative';
+      $('[data-action="reglage-verification"]', blocComptes).textContent = r.verification_obligatoire
+        ? 'Rendre la confirmation facultative' : 'Rendre la confirmation obligatoire';
+      $('[data-reglage-code]', blocComptes).textContent = r.changement_par_code
+        ? 'seulement avec un code reçu par SMS' : 'libre (le client l’écrit dans son profil)';
+      $('[data-action="reglage-code"]', blocComptes).textContent = r.changement_par_code
+        ? 'Permettre le changement sans code' : 'Exiger un code pour changer de numéro';
+      blocComptes.setAttribute('data-verification', r.verification_obligatoire ? '1' : '');
+      blocComptes.setAttribute('data-code', r.changement_par_code ? '1' : '');
+    }, function (err) { if (err && err.code === 'absent') blocComptes.hidden = true; });
+  }
+  function changerReglageComptes(cle, valeur, titre, aide) {
+    demanderMotif({ titre: titre, aide: aide + ' Le changement reste au journal avec ce motif.',
+                    bouton: 'Enregistrer', attente: 'Enregistrement…' }, function (motif) {
+      var champs = {};
+      champs[cle] = valeur;
+      return API.admin.reglerComptes(champs, motif).then(function () {
+        toast('Réglage enregistré.');
+        afficherReglagesComptes();
+      });
+    });
+  }
+  if (blocComptes) {
+    $('[data-action="reglage-verification"]', blocComptes).addEventListener('click', function () {
+      var oui = !blocComptes.getAttribute('data-verification');
+      changerReglageComptes('verification_obligatoire', oui,
+        oui ? 'Rendre la confirmation du numéro obligatoire' : 'Rendre la confirmation du numéro facultative',
+        oui ? 'Les comptes créés à partir de maintenant devront confirmer leur numéro par SMS avant d’annoncer un achat ; leurs points de bienvenue attendent la confirmation. Les comptes existants ne changent pas. À n’allumer qu’une fois l’envoi de SMS (Twilio Verify) réglé dans Supabase.'
+            : 'Les nouveaux comptes pourront annoncer un achat sans avoir confirmé leur numéro.');
+    });
+    $('[data-action="reglage-code"]', blocComptes).addEventListener('click', function () {
+      var oui = !blocComptes.getAttribute('data-code');
+      changerReglageComptes('changement_par_code', oui,
+        oui ? 'Exiger un code pour changer de numéro' : 'Permettre le changement de numéro sans code',
+        oui ? 'Un client ne pourra plus changer son numéro dans son profil : il le fera depuis « Mon compte », avec un code reçu par SMS sur le nouveau numéro. À n’allumer qu’une fois l’envoi de SMS réglé.'
+            : 'Un client pourra de nouveau écrire un autre numéro dans son profil ; il ne sera plus marqué confirmé.');
+    });
+  }
+
   function afficherEquipe(membres, protections) {
     afficherObligatoire(protections);
     afficherPromotion();
+    afficherReglagesComptes();
     var appareils = {};
     ((protections && protections.comptes) || []).forEach(function (c) { appareils[c.id] = c.appareils; });
     corpsEquipe.textContent = '';
@@ -5539,7 +5805,7 @@
       tr.appendChild(tdNum);
       var tdClient = cellule('Client');
       tdClient.appendChild(el('span', 'gs-cellule-principale', x.client ? x.client.nom_complet || '—' : 'Client supprimé'));
-      if (x.client) tdClient.appendChild(el('span', 'gs-cellule-sous', [x.client.code, x.client.telephone].filter(Boolean).join(' · ')));
+      if (x.client) tdClient.appendChild(el('span', 'gs-cellule-sous', [x.client.code, O.afficherTelephone(x.client.telephone)].filter(Boolean).join(' · ')));
       tr.appendChild(tdClient);
       var tdStatut = cellule('Statut');
       tdStatut.appendChild(badge(x.statut));
@@ -5704,7 +5970,7 @@
       if (peut('shipments.create')) actions.push({ texte: '+ Colis', faire: function () { ouvrirColis({ code: cl.code }); } });
       return carteRapide([
         tete,
-        ligneTexte('gs-rapide__ligne', [cl.telephone, [cl.ville, PAYS[cl.pays] || cl.pays].filter(Boolean).join(', '), cl.email]),
+        ligneTexte('gs-rapide__ligne', [O.afficherTelephone(cl.telephone), [cl.ville, PAYS[cl.pays] || cl.pays].filter(Boolean).join(', '), cl.email]),
         ligneTexte('gs-rapide__ligne gs-cellule-sous', [pluriel(cl.colis_en_cours, 'colis en cours', 'colis en cours'),
           cl.solde_usd == null ? '' : (Number(cl.solde_usd) > 0 ? 'solde ' + argent(cl.solde_usd) : 'rien à payer')])
       ], actions);
@@ -7018,7 +7284,7 @@
     sectionFiche('Destinataire (client)');
     champFiche('Nom', colis.nom_client || 'Client supprimé');
     champFiche('Code client', colis.code_client);
-    champFiche('Téléphone', colis.telephone_client);
+    champFiche('Téléphone', O.afficherTelephone(colis.telephone_client));
     champFiche('E-mail', colis.email_client);
     champFiche('Adresse', colis.adresse_client, true);
     champFiche('Ville', [colis.ville_client, colis.region_client].filter(Boolean).join(', '));
@@ -7224,7 +7490,7 @@
     sectionFiche('Client');
     champFiche('Nom', client.nom_complet);
     champFiche('Code client', client.code);
-    champFiche('Téléphone', client.telephone);
+    champFiche('Téléphone', O.afficherTelephone(client.telephone));
     champFiche('E-mail', client.email);
     champFiche('Ville', [client.ville, PAYS[client.pays] || client.pays].filter(Boolean).join(', '));
     sectionFiche('Montants');
@@ -7280,7 +7546,7 @@
     champFiche('Inscrit le', client.cree_le ? O.date(client.cree_le) : '');
     champFiche('Langue', LANGUES[client.langue] || client.langue);
     sectionFiche('Coordonnées');
-    champFiche('Téléphone', client.telephone);
+    champFiche('Téléphone', O.afficherTelephone(client.telephone));
     champFiche('E-mail', client.email);
     champFiche('Adresse', client.adresse, true);
     champFiche('Ville', [client.ville, client.region].filter(Boolean).join(', '));
@@ -7300,6 +7566,33 @@
           }, function () { return lignes; });
         });
       }, 'Non renseigné.');
+    }
+    // Le compte (supabase-comptes-uniques.sql) : numéro confirmé, doublon possible, fusions,
+    // historique du numéro (clients.edit). Une base sans ce fichier : la section ne dit rien.
+    if (client.id && API.admin.comptesLies) {
+      listeFiche(sectionFiche('Compte'), function () {
+        return API.admin.comptesLies(client.id).then(function (v) {
+          var lignes = [];
+          if (!v) return lignes;
+          lignes.push(ligneListe('Téléphone', v.telephone_verifie_le
+            ? 'Confirmé par SMS le ' + O.date(v.telephone_verifie_le) : 'Pas confirmé par SMS', null, null));
+          if (v.doublon_a_revoir) {
+            lignes.push(ligneListe('Doublon possible', 'Même numéro ou même adresse qu’un autre compte',
+              null, peut('clients.merge') ? function () { dlgFiche.close(); ouvrirDoublons(); } : null));
+          }
+          if (v.fusionne_dans) {
+            lignes.push(ligneListe('Compte archivé', 'Fusionné dans ' + v.fusionne_dans.code + ' le ' + O.date(v.fusionne_dans.le), null, null));
+          }
+          (v.fusionnes || []).forEach(function (f) {
+            lignes.push(ligneListe('Compte fusionné ici', f.code + ' · ' + O.date(f.le), null, null));
+          });
+          (v.historique_telephone || []).forEach(function (h) {
+            lignes.push(ligneListe('Numéro : ' + (h.ancien || '—') + ' → ' + (h.nouveau || '—'),
+              [SOURCES_TEL[h.source] || h.source, O.date(h.le, true)].join(' · '), null, null));
+          });
+          return lignes;
+        }, function (err) { if (err && err.code === 'absent') return []; throw err; });
+      }, 'Rien à signaler.');
     }
     sectionFiche('Situation');
     champFiche('Colis en cours', client.colis_en_cours != null ? String(client.colis_en_cours) : '');

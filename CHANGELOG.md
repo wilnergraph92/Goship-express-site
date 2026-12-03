@@ -7,6 +7,18 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## À publier — comptes uniques : un numéro et une adresse par compte (03/12/2026)
+
+**Pas encore en production** : la migration 49 (`supabase-comptes-uniques.sql`) attend l'accord écrit du propriétaire,
+après une sauvegarde et la lecture du rapport des doublons ; le site se publie après elle. Un même numéro de téléphone
+(comparé au format international) ou une même adresse e-mail ne peut plus servir à deux comptes clients : l'inscription
+répond par un message neutre (« … est peut-être déjà associé à un compte GoShip Express … ») avec *Se connecter*,
+*Récupérer mon compte*, *Contacter le service client*. Les doublons déjà là continuent de fonctionner, marqués « à
+revoir » ; l'administrateur les compare et les fusionne un par un (« Gestion des doublons », motif et code du compte
+archivé ; rien n'est effacé, aucune écriture comptable ne bouge). « Mon compte » confirme le numéro par un code SMS
+(Twilio Verify, à configurer dans Supabase ; les deux réglages restent éteints jusque-là). Points de bienvenue et
+parrainage : une seule fois par numéro.
+
 ## Publié le 03/12/2026 — mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
 
 Le tableau de bord dit quand le site a été remis en ligne pendant qu'il était ouvert (« Le tableau de bord

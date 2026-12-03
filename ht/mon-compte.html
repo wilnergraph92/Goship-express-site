@@ -32,6 +32,7 @@
 <script src="../assets/js/impression.js" defer></script>
 <script src="../assets/js/lieux.js" defer></script>
 <script src="../assets/js/inactivite.js" defer></script>
+<script src="../assets/js/vendor/libphonenumber.js" defer></script>
 <script src="../assets/js/compte.js" defer></script>
 </head>
 <body>
@@ -139,6 +140,12 @@
       <strong>Konplete pwofil ou</strong>
       <p>Mete peyi ou, vil ou ak telefòn ou : nou bezwen yo pou n remèt ou koli ou yo epi pou n avèti w lè yo rive.</p>
       <button type="button" class="gs-bouton gs-bouton--plein" data-action="completer-profil">Konplete pwofil mwen</button>
+    </div>
+
+    <div class="gs-alerte gs-alerte--info gs-espace__completer" data-tel-requis hidden>
+      <strong>Konfime nimewo telefòn ou</strong>
+      <p>N ap voye yon kòd ba ou pa SMS. Lè nimewo ou konfime, w ap ka anonse acha ou yo.</p>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="telephone">Konfime nimewo mwen</button>
     </div>
 
     <div class="gs-alerte gs-alerte--info gs-espace__completer" data-completer-naissance hidden>
@@ -356,6 +363,37 @@
             <div><dt>Vil ak rejyon</dt><dd data-info="lieu" translate="no"></dd></div>
             <div data-ligne-naissance hidden><dt>Dat nesans</dt><dd data-info="naissance" translate="no"></dd></div>
           </dl>
+          <p class="gs-tel-etat" data-tel-etat hidden>
+            <span data-tel-etat-texte></span>
+            <button type="button" class="gs-lien-bouton" data-action="telephone" data-tel-bouton></button>
+          </p>
+          <form class="gs-form gs-form--compact" data-form="telephone" novalidate hidden>
+            <div data-tel-etape="numero">
+              <div class="gs-champ">
+                <label for="tel-numero">Nimewo telefòn</label>
+                <input id="tel-numero" name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 3412 3456">
+                <p class="gs-champ__aide">Ak kòd peyi a. N ap voye yon kòd sou li pa SMS.</p>
+              </div>
+              <div class="gs-champ" data-tel-mdp hidden>
+                <label for="tel-mdp">Modpas ou</label>
+                <input id="tel-mdp" name="mot_de_passe" type="password" autocomplete="current-password" maxlength="72">
+                <p class="gs-champ__aide">Pou chanje nimewo, konfime anvan se ou menm vre.</p>
+              </div>
+            </div>
+            <div data-tel-etape="code" hidden>
+              <p class="gs-panneau__intro" data-tel-envoye></p>
+              <div class="gs-champ">
+                <label for="tel-code">Kòd ou resevwa pa SMS</label>
+                <input id="tel-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{4,8}">
+              </div>
+              <button type="button" class="gs-lien-bouton" data-action="renvoyer-code" disabled>Voye kòd la ankò</button>
+            </div>
+            <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+            <div class="gs-form__boutons">
+              <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Voye kòd la</button>
+              <button class="gs-bouton gs-bouton--contour" type="button" data-action="annuler-telephone">Anile</button>
+            </div>
+          </form>
           <form class="gs-form gs-form--compact" data-form="profil" novalidate hidden>
             <div class="gs-champ">
               <label for="pro-nom">Non konplè</label>
@@ -364,6 +402,7 @@
             <div class="gs-champ">
               <label for="pro-tel">Telefòn</label>
               <input id="pro-tel" name="telephone" type="tel" autocomplete="tel" required maxlength="40">
+              <p class="gs-champ__aide" data-tel-par-code hidden>Pou chanje nimewo, sèvi ak « Chanje nimewo » : n ap voye yon kòd ba ou pa SMS.</p>
             </div>
             <div class="gs-champ">
               <label for="pro-pays">Peyi</label>
@@ -531,7 +570,8 @@
   <p data-t="recu-le">Resevwa nan Miami {date}</p>
   <p data-t="expediteur">Machann : {nom}</p>
   <p data-t="erreur-identifiants">Imèl oswa modpas la pa bon.</p>
-  <p data-t="erreur-email-existe">Gen yon kont ki deja egziste ak adrès imèl sa a. Konekte oswa chwazi « Ou bliye modpas ou? ».</p>
+  <p data-t="erreur-email-existe">Nimewo telefòn sa a oswa adrès imèl sa a ka deja asosye ak yon kont GoShip Express. Tanpri konekte oswa rekipere kont ou deja genyen an.</p>
+  <p data-t="erreur-ACCOUNT_MAYBE_EXISTS">Nimewo telefòn sa a oswa adrès imèl sa a ka deja asosye ak yon kont GoShip Express. Tanpri konekte oswa rekipere kont ou deja genyen an.</p>
   <p data-t="erreur-mot-de-passe-faible">Modpas la twò fèb : sèvi ak omwen 6 karaktè, ak lèt ak chif.</p>
   <p data-t="erreur-meme-mot-de-passe">Chwazi yon modpas ki diferan de ansyen an.</p>
   <p data-t="erreur-email-invalide">Adrès imèl sa a pa valab.</p>
@@ -563,7 +603,29 @@
   <p data-t="adresse-manquante">Ranpli pwofil ou (non ak kòd kliyan) pou w jwenn adrès konplè ou a : nou pa ka konpoze l san yo.</p>
   <p data-t="champ-email">Antre yon adrès imèl ki valab.</p>
   <p data-t="champ-mdp">Omwen 6 karaktè.</p>
-  <p data-t="champ-tel">Antre yon nimewo telefòn ki valab.</p>
+  <p data-t="erreur-telephone-indisponible">Nimewo telefòn sa a ka deja asosye ak yon kont GoShip Express. Sèvi ak yon lòt nimewo oswa kontakte sèvis kliyan an.</p>
+  <p data-t="erreur-PHONE_ALREADY_USED">Nimewo telefòn sa a ka deja asosye ak yon kont GoShip Express. Sèvi ak yon lòt nimewo oswa kontakte sèvis kliyan an.</p>
+  <p data-t="erreur-EMAIL_ALREADY_USED">Adrès imèl sa a ka deja asosye ak yon kont GoShip Express. Sèvi ak yon lòt adrès oswa kontakte sèvis kliyan an.</p>
+  <p data-t="erreur-PHONE_INVALID">Nimewo telefòn sa a pa valab. Mete l ak kòd peyi a, pa egzanp +509 3412 3456.</p>
+  <p data-t="erreur-PHONE_CHANGE_NEEDS_CODE">Pou chanje nimewo, konfime nouvo a ak kòd ou resevwa pa SMS la : sèvi ak « Chanje nimewo ».</p>
+  <p data-t="erreur-PHONE_CHANGE_NOT_PREPARED">Chanjman nimewo sa a pa t mande nan kont ou. Rekòmanse nan « Kont mwen ».</p>
+  <p data-t="erreur-PHONE_NOT_VERIFIED">Konfime nimewo telefòn ou anvan (kòd ou resevwa pa SMS) nan « Kont mwen ».</p>
+  <p data-t="erreur-REAUTH_REQUIRED">Pou chanje nimewo, tape modpas ou anvan. Kont ou louvri ak Google : dekonekte, rekonekte ak Google, epi rekòmanse.</p>
+  <p data-t="erreur-OTP_TOO_MANY">Twòp demann kòd. Eseye ankò pita, oswa kontakte sèvis kliyan an.</p>
+  <p data-t="erreur-code-invalide">Kòd sa a pa bon, oswa li ekspire. Verifye l, oswa mande yon lòt.</p>
+  <p data-t="erreur-sms-echec">SMS la pa t ka voye. Verifye nimewo a, epi eseye ankò nan kèk minit.</p>
+  <p data-t="erreur-sms-ferme">Voye kòd pa SMS poko louvri. Kontakte sèvis kliyan an pou konfime nimewo ou.</p>
+  <p data-t="tel-verifie">Nimewo konfime pa SMS.</p>
+  <p data-t="tel-non-verifie">Nimewo poko konfime.</p>
+  <p data-t="tel-aucun">Pa gen nimewo telefòn.</p>
+  <p data-t="tel-changer">Chanje nimewo</p>
+  <p data-t="tel-verifier">Konfime nimewo mwen</p>
+  <p data-t="tel-ajouter">Ajoute yon nimewo</p>
+  <p data-t="tel-envoyer">Voye kòd la</p>
+  <p data-t="tel-confirmer">Konfime</p>
+  <p data-t="tel-code-envoye">Kòd la voye nan {numero}. Li valab pou kèk minit.</p>
+  <p data-t="tel-ok">Nimewo telefòn ou konfime.</p>
+  <p data-t="champ-tel">Antre yon nimewo telefòn ki valab, ak kòd peyi a (pa egzanp +509 3412 3456).</p>
   <p data-t="champ-nom">Antre non ak siyati ou.</p>
   <p data-t="champ-confirmation">De modpas yo pa menm.</p>
   <p data-t="attente-inscription">N ap kreye kont lan…</p>

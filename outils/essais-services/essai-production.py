@@ -153,8 +153,8 @@ def main():
     verifier('les six anciens fichiers refusent de s\'exécuter', refus, [True] * len(ANCIENS))
     for email, (uid, _mdp, nom) in M.COMPTES.items():
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
-                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville","telephone":"+509 3000 0000"}'::jsonb);"""
-               % (uid, email, nom))
+                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville","telephone":"+509 3%s"}'::jsonb);"""
+               % (uid, email, nom, '%07d' % (int(uid.replace('-', ''), 16) % 10 ** 7)))
     db.sql("select public.definir_admin('equipe@goship.test');")
     jsonq(db, M.ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
     M.peupler(db)
@@ -184,11 +184,11 @@ def main():
     # sans que la fonction témoin de supabase-services.sql le dise)
     chaine_colonnes = []
     for f in CHAINE:
-        for t, c in re.findall(r"alter table (?:if exists )?public\.([a-z_]+) add column if not exists ([a-z_]+)",
+        for t, c in re.findall(r"alter table (?:if exists )?public\.([a-z0-9_]+) add column if not exists ([a-z0-9_]+)",
                                open(os.path.join(OUTILS, f), encoding='utf-8').read(), re.I):
             if (t, c) not in chaine_colonnes:
                 chaine_colonnes.append((t, c))
-    controle_colonnes = re.findall(r"\('([a-z_]+)', '([a-z_]+)', 'supabase[a-z-]*\.sql'\)",
+    controle_colonnes = re.findall(r"\('([a-z0-9_]+)', '([a-z0-9_]+)', 'supabase[a-z-]*\.sql'\)",
                                    open(os.path.join(PRODUCTION, 'controle-securite.sql'), encoding='utf-8').read())
     verifier('controle-securite.sql : la liste des colonnes suit la chaîne (%d)' % len(chaine_colonnes),
              sorted(controle_colonnes), sorted(chaine_colonnes))
@@ -715,10 +715,11 @@ def serveur_neuf(recue, nom, cle, comptes_source, lancer):
                  q('postgres', "select string_agg(rolname || ':' || rolcanlogin || ':' || rolbypassrls, ' ' order by rolname) "
                                "from pg_roles where rolname in %s;" % ROLES),
                  'anon:false:false authenticated:false:false authenticator:false:false service_role:false:true')
-        verifier('… déclencheurs recréés sur auth.users (profil client, bienvenue)',
+        # Le troisième recopie le numéro vérifié par Supabase Auth (supabase-comptes-uniques.sql, n° 49)
+        verifier('… déclencheurs recréés sur auth.users (profil client, bienvenue, numéro vérifié)',
                  q('goship_neuf', "select string_agg(tgname, ' ' order by tgname) from pg_trigger "
                                   "where tgrelid = 'auth.users'::regclass and not tgisinternal;"),
-                 'courriels_bienvenue_confirmation creer_profil_client')
+                 'courriels_bienvenue_confirmation creer_profil_client synchroniser_telephone_auth')
         verifier('… comptes restaurés avec identités et empreintes de mot de passe',
                  (q('goship_neuf', 'select count(*) from auth.users;'), q('goship_neuf', 'select count(*) from auth.identities;'),
                   q('goship_neuf', "select count(*) from auth.users where coalesce(encrypted_password, '') <> '';"),

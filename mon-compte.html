@@ -32,6 +32,7 @@
 <script src="assets/js/impression.js" defer></script>
 <script src="assets/js/lieux.js" defer></script>
 <script src="assets/js/inactivite.js" defer></script>
+<script src="assets/js/vendor/libphonenumber.js" defer></script>
 <script src="assets/js/compte.js" defer></script>
 </head>
 <body>
@@ -139,6 +140,12 @@
       <strong>Complétez votre profil</strong>
       <p>Indiquez votre pays, votre ville et votre téléphone : nous en avons besoin pour vous remettre vos colis et vous prévenir de leur arrivée.</p>
       <button type="button" class="gs-bouton gs-bouton--plein" data-action="completer-profil">Compléter mon profil</button>
+    </div>
+
+    <div class="gs-alerte gs-alerte--info gs-espace__completer" data-tel-requis hidden>
+      <strong>Confirmez votre numéro de téléphone</strong>
+      <p>Nous vous envoyons un code par SMS. Une fois votre numéro confirmé, vous pourrez annoncer vos achats.</p>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="telephone">Confirmer mon numéro</button>
     </div>
 
     <div class="gs-alerte gs-alerte--info gs-espace__completer" data-completer-naissance hidden>
@@ -356,6 +363,37 @@
             <div><dt>Ville et région</dt><dd data-info="lieu" translate="no"></dd></div>
             <div data-ligne-naissance hidden><dt>Date de naissance</dt><dd data-info="naissance" translate="no"></dd></div>
           </dl>
+          <p class="gs-tel-etat" data-tel-etat hidden>
+            <span data-tel-etat-texte></span>
+            <button type="button" class="gs-lien-bouton" data-action="telephone" data-tel-bouton></button>
+          </p>
+          <form class="gs-form gs-form--compact" data-form="telephone" novalidate hidden>
+            <div data-tel-etape="numero">
+              <div class="gs-champ">
+                <label for="tel-numero">Numéro de téléphone</label>
+                <input id="tel-numero" name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 3412 3456">
+                <p class="gs-champ__aide">Avec l'indicatif du pays. Nous y envoyons un code par SMS.</p>
+              </div>
+              <div class="gs-champ" data-tel-mdp hidden>
+                <label for="tel-mdp">Votre mot de passe</label>
+                <input id="tel-mdp" name="mot_de_passe" type="password" autocomplete="current-password" maxlength="72">
+                <p class="gs-champ__aide">Pour changer de numéro, confirmez d'abord que c'est bien vous.</p>
+              </div>
+            </div>
+            <div data-tel-etape="code" hidden>
+              <p class="gs-panneau__intro" data-tel-envoye></p>
+              <div class="gs-champ">
+                <label for="tel-code">Code reçu par SMS</label>
+                <input id="tel-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{4,8}">
+              </div>
+              <button type="button" class="gs-lien-bouton" data-action="renvoyer-code" disabled>Renvoyer le code</button>
+            </div>
+            <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+            <div class="gs-form__boutons">
+              <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Envoyer le code</button>
+              <button class="gs-bouton gs-bouton--contour" type="button" data-action="annuler-telephone">Annuler</button>
+            </div>
+          </form>
           <form class="gs-form gs-form--compact" data-form="profil" novalidate hidden>
             <div class="gs-champ">
               <label for="pro-nom">Nom complet</label>
@@ -364,6 +402,7 @@
             <div class="gs-champ">
               <label for="pro-tel">Téléphone</label>
               <input id="pro-tel" name="telephone" type="tel" autocomplete="tel" required maxlength="40">
+              <p class="gs-champ__aide" data-tel-par-code hidden>Pour changer de numéro, utilisez « Changer de numéro » : un code vous sera envoyé par SMS.</p>
             </div>
             <div class="gs-champ">
               <label for="pro-pays">Pays</label>
@@ -531,7 +570,8 @@
   <p data-t="recu-le">Reçu à Miami le {date}</p>
   <p data-t="expediteur">Expéditeur : {nom}</p>
   <p data-t="erreur-identifiants">E-mail ou mot de passe incorrect.</p>
-  <p data-t="erreur-email-existe">Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou choisissez « Mot de passe oublié ».</p>
+  <p data-t="erreur-email-existe">Ce numéro de téléphone ou cette adresse email est peut-être déjà associé à un compte GoShip Express. Veuillez vous connecter ou récupérer votre compte existant.</p>
+  <p data-t="erreur-ACCOUNT_MAYBE_EXISTS">Ce numéro de téléphone ou cette adresse email est peut-être déjà associé à un compte GoShip Express. Veuillez vous connecter ou récupérer votre compte existant.</p>
   <p data-t="erreur-mot-de-passe-faible">Mot de passe trop faible : utilisez au moins 6 caractères, avec des lettres et des chiffres.</p>
   <p data-t="erreur-meme-mot-de-passe">Choisissez un mot de passe différent de l'ancien.</p>
   <p data-t="erreur-email-invalide">Cette adresse e-mail n'est pas valide.</p>
@@ -563,7 +603,29 @@
   <p data-t="adresse-manquante">Complétez votre profil (nom et code client) pour obtenir votre adresse complète : nous ne pouvons pas la composer sans eux.</p>
   <p data-t="champ-email">Entrez une adresse e-mail valide.</p>
   <p data-t="champ-mdp">6 caractères minimum.</p>
-  <p data-t="champ-tel">Entrez un numéro de téléphone valide.</p>
+  <p data-t="erreur-telephone-indisponible">Ce numéro de téléphone est peut-être déjà associé à un compte GoShip Express. Utilisez un autre numéro ou contactez le service client.</p>
+  <p data-t="erreur-PHONE_ALREADY_USED">Ce numéro de téléphone est peut-être déjà associé à un compte GoShip Express. Utilisez un autre numéro ou contactez le service client.</p>
+  <p data-t="erreur-EMAIL_ALREADY_USED">Cette adresse email est peut-être déjà associée à un compte GoShip Express. Utilisez une autre adresse ou contactez le service client.</p>
+  <p data-t="erreur-PHONE_INVALID">Ce numéro de téléphone n'est pas valide. Indiquez-le avec l'indicatif du pays, par exemple +509 3412 3456.</p>
+  <p data-t="erreur-PHONE_CHANGE_NEEDS_CODE">Pour changer de numéro, confirmez le nouveau par le code reçu par SMS : utilisez « Changer de numéro ».</p>
+  <p data-t="erreur-PHONE_CHANGE_NOT_PREPARED">Ce changement de numéro n'a pas été demandé depuis votre compte. Recommencez depuis « Mon compte ».</p>
+  <p data-t="erreur-PHONE_NOT_VERIFIED">Confirmez d'abord votre numéro de téléphone (code reçu par SMS) dans « Mon compte ».</p>
+  <p data-t="erreur-REAUTH_REQUIRED">Pour changer de numéro, tapez d'abord votre mot de passe. Compte ouvert avec Google : déconnectez-vous, reconnectez-vous avec Google, puis recommencez.</p>
+  <p data-t="erreur-OTP_TOO_MANY">Trop de demandes de code. Réessayez plus tard, ou contactez le service client.</p>
+  <p data-t="erreur-code-invalide">Ce code n'est pas le bon, ou il a expiré. Vérifiez-le, ou demandez-en un nouveau.</p>
+  <p data-t="erreur-sms-echec">Le SMS n'a pas pu être envoyé. Vérifiez le numéro, puis réessayez dans quelques minutes.</p>
+  <p data-t="erreur-sms-ferme">L'envoi de codes par SMS n'est pas encore ouvert. Contactez le service client pour confirmer votre numéro.</p>
+  <p data-t="tel-verifie">Numéro confirmé par SMS.</p>
+  <p data-t="tel-non-verifie">Numéro pas encore confirmé.</p>
+  <p data-t="tel-aucun">Aucun numéro de téléphone.</p>
+  <p data-t="tel-changer">Changer de numéro</p>
+  <p data-t="tel-verifier">Confirmer mon numéro</p>
+  <p data-t="tel-ajouter">Ajouter un numéro</p>
+  <p data-t="tel-envoyer">Envoyer le code</p>
+  <p data-t="tel-confirmer">Confirmer</p>
+  <p data-t="tel-code-envoye">Code envoyé au {numero}. Il reste valable quelques minutes.</p>
+  <p data-t="tel-ok">Votre numéro de téléphone est confirmé.</p>
+  <p data-t="champ-tel">Entrez un numéro de téléphone valide, avec l'indicatif du pays (par exemple +509 3412 3456).</p>
   <p data-t="champ-nom">Entrez votre nom et votre prénom.</p>
   <p data-t="champ-confirmation">Les deux mots de passe ne correspondent pas.</p>
   <p data-t="attente-inscription">Création du compte…</p>

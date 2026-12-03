@@ -75,7 +75,7 @@ def main():
                                     (JEAN, 'jean@exemple.com', 'Jean Pierre', 'es')):
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
                   values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville",
-                          "telephone":"+509 3000 0000","langue":"%s"}'::jsonb);""" % (uid, email, nom, langue))
+                          "telephone":"+509 3%s","langue":"%s"}'::jsonb);""" % (uid, email, nom, '%07d' % (int(uid.replace('-', ''), 16) % 10 ** 7), langue))
     db.sql("update clients set langue = 'ht' where id = '%s'; update clients set langue = 'es' where id = '%s';"
            % (MARIE, JEAN))
     db.sql("select public.definir_admin('equipe@goship.test');")

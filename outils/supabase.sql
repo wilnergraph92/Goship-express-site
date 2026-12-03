@@ -297,6 +297,8 @@ $$;
 --   reports.edit       modifier un rapport enregistré
 --   reports.delete     supprimer un rapport enregistré (jamais les données
 --                      dont il est tiré)
+--   clients.merge      gestion des doublons : comparer et fusionner deux comptes
+--                      clients (supabase-comptes-uniques.sql) ; administrateur seulement
 --   users.view         voir l'équipe et ses rôles
 --   roles.manage       donner ou retirer un rôle
 --   settings.manage    réglages du site (logo des e-mails, renvoi des e-mails)
@@ -339,7 +341,7 @@ set search_path = ''
 as $$
   select case p_role
     when 'admin' then array[
-      'clients.view', 'clients.create', 'clients.edit',
+      'clients.view', 'clients.create', 'clients.edit', 'clients.merge',
       'shipments.view', 'shipments.create', 'shipments.edit', 'shipments.delete',
       'shipments.scan', 'shipments.change_status', 'shipments.correct', 'shipments.view_history',
       'invoices.view', 'invoices.create', 'invoices.edit', 'invoices.cancel',

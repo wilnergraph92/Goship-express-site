@@ -363,6 +363,25 @@ le récapitulatif, « Encaisser », la fiche, l'impression (« Balance ajoutée 
 composant `blocDevise` d'`admin.js` (formulaires colis et facture). Copie démo : `balanceDemo`, `deviseDemo`
 (taux saisi seulement), `heriterBalanceDeviseDemo`. Bancs : `essai-balance-devise.py` / `.js` / `-navigateur.mjs`.
 
+**Les comptes uniques** (`outils/supabase-comptes-uniques.sql`, n° 49, demande du propriétaire du 03/12/2026 ;
+conception : `docs/comptes-uniques.md`) : **un numéro et une adresse par compte client actif** (ni supprimé, ni archivé).
+Le numéro se compare au format international (`normaliser_telephone`, copie `normaliserTelephone` dans `api.js` ;
+`libphonenumber-js` vérifie en plus le champ à l'écran, `assets/js/vendor/`) : `clients.telephone_e164` (générée), index
+uniques partiels et déclencheur `garder_compte_unique` (verrous). Une inscription en conflit reçoit la **réponse neutre**
+`ACCOUNT_MAYBE_EXISTS` (jamais lequel est pris) : `inscription.html` montre `[data-compte-existe]` et ses trois boutons.
+Les doublons d'avant sont **marqués** (`doublon_a_revoir`, hors index), jamais bloqués. **Aucune fusion automatique** :
+« Gestion des doublons » (onglet Clients, `clients.merge`, administrateur) compare deux comptes puis `fusionner_comptes`
+(motif ≥ 10, code du compte archivé) ; seules les pré-alertes en attente et les points (deux mouvements) passent au
+principal ; colis, factures, paiements et comptabilité restent où ils sont nés ; le secondaire est archivé
+(`fusionne_dans`), sa connexion bloquée. Le numéro se confirme par **code SMS** (Supabase Auth + Twilio Verify, guide
+`docs/production/twilio-verify.md`) : `preparer_telephone` (3/h, 6/jour, connexion < 10 min pour un changement), puis
+`updateUser` / `verifyOtp` ; `synchroniser_telephone_auth` recopie le numéro vérifié. Réglages `comptes_reglage`
+(`verification_obligatoire`, `changement_par_code`) **éteints** à l'installation, changés par `regler_comptes` (onglet
+Équipe). Bienvenue et parrainage une fois par numéro (`avantages_telephone`, empreinte) : redéfinit
+`programmes_compte_cree` (relancer `supabase-campagnes.sql` impose de relancer celui-ci). Copie démo : `garderCompteDemo`,
+`reglagesComptesDemo`, `fusionnerComptes`… (code SMS de la démo : 123456). Retour : `outils/production/comptes-uniques-retour.sql`.
+Bancs : `essai-comptes-uniques.py`, `essai-comptes-uniques-navigateur.mjs`.
+
 **Le suivi externe, fondation de données** (Phase 1, `outils/supabase-suivi-externe.sql`, validée le
 12/11/2026) : `suivis_externes` (un numéro de vendeur, son transporteur, son dernier statut, **aucune
 donnée client**), `suivis_externes_evenements` et `suivis_externes_journal` (immuables, déclencheur
@@ -751,7 +770,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-comptes-uniques.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

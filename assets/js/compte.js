@@ -211,6 +211,26 @@
     });
   }
 
+  // Le numéro au format international (« +50934123456 »), ou null. Deux avis, qui doivent
+  // s'accorder : la copie de la règle de la base (api.js, normaliser_telephone) dit si la base
+  // l'acceptera ; libphonenumber-js, quand la page l'a chargé, dit si le numéro existe vraiment
+  // (un 509 1111 2222 a le bon nombre de chiffres, mais aucun téléphone ne l'a). La base garde
+  // le dernier mot.
+  function lireTelephone(texte, pays) {
+    var e164 = O.normaliserTelephone(texte, pays);
+    var L = window.libphonenumber;
+    if (!e164 || !L || !L.parsePhoneNumberFromString) return e164;
+    try {
+      var n = L.parsePhoneNumberFromString(e164);
+      return n && n.isValid() ? e164 : null;
+    } catch (e) { return null; }
+  }
+  // Le pays du numéro : celui du formulaire, sinon celui que le code a posé sur le champ
+  function paysDuChamp(champ) {
+    var f = champ.form && champ.form.elements;
+    return (f && f.pays && f.pays.value) || champ.getAttribute('data-pays') || '';
+  }
+
   function verifierChamp(champ) {
     if (champ.disabled || champ.hidden || champ.classList.contains('gs-hp')) return true;
     var v = String(champ.value || '').trim();
@@ -218,7 +238,7 @@
     if (champ.required && !v) message = t('champ-requis');
     else if (champ.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) message = t('champ-email');
     else if (/^mot_de_passe$/.test(champ.name) && champ.minLength > 0 && champ.value.length < champ.minLength) message = t('champ-mdp');
-    else if (champ.type === 'tel' && v.replace(/\D/g, '').length < 7) message = t('champ-tel');
+    else if (champ.type === 'tel' && !lireTelephone(v, paysDuChamp(champ))) message = t('champ-tel');
     else if (champ.name === 'nom_complet' && v.split(/\s+/).length < 2) message = t('champ-nom');
     else if (champ.name === 'numero_document' && v && !numeroDocumentNormalise(champDocument && champDocument.value, v)) {
       message = t(champDocument && champDocument.value === 'cedula' ? 'champ-numero-cedula' : 'champ-numero-passeport');
@@ -412,10 +432,21 @@
     // Déjà connecté : direction l'espace client
     API.session().then(function (s) { if (s) location.replace('mon-compte.html'); }, function () {});
 
+    // Numéro ou adresse peut-être déjà inscrits : la même réponse, quel que soit le cas (la
+    // base ne dit jamais lequel des deux, ni à qui), et trois chemins pour la suite
+    var compteExiste = $('[data-compte-existe]', formInscription);
+    var montrerCompteExiste = function (oui) {
+      if (!compteExiste) return false;
+      compteExiste.hidden = !oui;
+      if (oui) compteExiste.focus();
+      return true;
+    };
+
     formInscription.addEventListener('submit', function (e) {
       e.preventDefault();
       if (formInscription.elements._gotcha.value) return;
       cacherErreur(formInscription);
+      montrerCompteExiste(false);
       if (!verifierFormulaire(formInscription)) return;
       var f = formInscription.elements;
       var lieu = lieuInscription.valeurs();
@@ -423,7 +454,8 @@
         nom_complet: f.nom_complet.value.trim().replace(/\s+/g, ' '),
         pays: lieu.pays, region: lieu.region, ville: lieu.ville,
         adresse: f.adresse.value.trim(),
-        telephone: f.telephone.value.trim(),
+        // Au format international : la base le normalise de la même façon
+        telephone: lireTelephone(f.telephone.value, lieu.pays) || f.telephone.value.trim(),
         date_naissance: naissanceVersIso(f.date_naissance.value),
         sexe: f.sexe.value,
         type_document: f.type_document.value,
@@ -457,6 +489,9 @@
         compter('email', function () { location.href = 'mon-compte.html?bienvenue=1'; });
       }).catch(function (err) {
         attente(formInscription);
+        // Supabase Auth ne rend pas le motif d'un refus de la base (« inscription-refusee ») ;
+        // la date et le numéro sont vérifiés avant l'envoi : il reste un numéro ou une adresse déjà pris
+        if (/^(email-existe|inscription-refusee|ACCOUNT_MAYBE_EXISTS)$/.test(err.code) && montrerCompteExiste(true)) return;
         montrerErreur(formInscription, err);
         if (/^naissance-/.test(err.code) || err.code === 'inscription-refusee') f.date_naissance.focus();
         else if (err.code === 'email-existe' || err.code === 'email-invalide') f.email.focus();
@@ -603,7 +638,7 @@
       noteAdresse.hidden = adresseComplete;
       noteAdresse.textContent = adresseComplete ? '' : t('adresse-manquante');
       var infos = {
-        nom_complet: profil.nom_complet, email: profil.email, telephone: profil.telephone, adresse: profil.adresse,
+        nom_complet: profil.nom_complet, email: profil.email, telephone: O.afficherTelephone(profil.telephone), adresse: profil.adresse,
         lieu: [profil.ville, profil.region, nomPays(profil.pays)].filter(Boolean).join(', ')
       };
       Object.keys(infos).forEach(function (k) {
@@ -1189,7 +1224,7 @@
       if (oui) {
         var f = formProfil.elements;
         f.nom_complet.value = profil.nom_complet || '';
-        f.telephone.value = profil.telephone || '';
+        f.telephone.value = O.afficherTelephone(profil.telephone);
         f.adresse.value = profil.adresse || '';
         lieuProfil.remplir(profil.pays, profil.region, profil.ville);
         cacherErreur(formProfil);
@@ -1214,16 +1249,19 @@
       var f = formProfil.elements;
       var lieu = lieuProfil.valeurs();
       attente(formProfil, 'attente-enregistrement');
-      API.modifierProfil({
+      var champs = {
         nom_complet: f.nom_complet.value.trim().replace(/\s+/g, ' '),
-        telephone: f.telephone.value.trim(),
         adresse: f.adresse.value.trim(),
         pays: lieu.pays, region: lieu.region, ville: lieu.ville
-      }).then(function (p) {
+      };
+      // Le numéro n'est plus écrit par ce formulaire quand un code est exigé (champ désactivé)
+      if (!f.telephone.disabled) champs.telephone = lireTelephone(f.telephone.value, lieu.pays) || f.telephone.value.trim();
+      API.modifierProfil(champs).then(function (p) {
         attente(formProfil);
         profil = p;
         afficherProfil();
         editer(false);
+        chargerTelephone();
         var ok = $('[data-profil-ok]');
         ok.textContent = t('profil-ok');
         ok.hidden = false;
@@ -1233,6 +1271,133 @@
         montrerErreur(formProfil, err);
       });
     });
+
+    /* ---- Le numéro de téléphone confirmé par SMS (supabase-comptes-uniques.sql) ----
+       La base contrôle et compte chaque demande (preparerTelephone), Supabase Auth envoie et
+       vérifie le code (Twilio Verify), la base recopie le numéro confirmé. Une base sans ce
+       fichier répond « absent » : rien de tout cela ne s'affiche. */
+    var formTel = $('form[data-form="telephone"]');
+    var telEnvoye = null, minuterieRenvoi = null;
+    var chargerTelephone = function () {
+      if (!formTel || !profil || API.regles.rolesEquipe.indexOf(profil.role) >= 0) return;
+      API.monTelephone().then(function (e) {
+        if (!e) return;
+        var ligne = $('[data-tel-etat]');
+        ligne.hidden = false;
+        ligne.classList.toggle('gs-tel-etat--ok', !!e.verifie);
+        $('[data-tel-etat-texte]').textContent = t(e.verifie ? 'tel-verifie' : (e.e164 ? 'tel-non-verifie' : 'tel-aucun'));
+        $('[data-tel-bouton]').textContent = t(e.verifie ? 'tel-changer' : (e.e164 ? 'tel-verifier' : 'tel-ajouter'));
+        $('[data-tel-requis]').hidden = !e.verification_requise;
+        // Un code est exigé pour changer de numéro : le formulaire du profil ne l'écrit plus
+        formProfil.elements.telephone.disabled = !!e.changement_par_code;
+        $('[data-tel-par-code]').hidden = !e.changement_par_code;
+        formTel.setAttribute('data-verifie', e.verifie ? '1' : '');
+      }, function () {});
+    };
+    var etapeTel = function (code) {
+      $('[data-tel-etape="numero"]', formTel).hidden = code;
+      $('[data-tel-etape="code"]', formTel).hidden = !code;
+      var b = $('[data-envoyer]', formTel), libelle = t(code ? 'tel-confirmer' : 'tel-envoyer');
+      b.setAttribute('data-libelle', libelle);
+      b.textContent = libelle;
+    };
+    var fermerTel = function () {
+      formTel.hidden = true;
+      telEnvoye = null;
+      clearInterval(minuterieRenvoi);
+    };
+    var ouvrirTel = function () {
+      var f = formTel.elements;
+      formTel.hidden = false;
+      cacherErreur(formTel);
+      etapeTel(false);
+      telEnvoye = null;
+      // Confirmer le numéro du profil, ou en écrire un nouveau
+      f.telephone.value = formTel.getAttribute('data-verifie') ? '' : (profil.telephone || '');
+      f.telephone.setAttribute('data-pays', profil.pays || '');
+      f.mot_de_passe.value = '';
+      f.code.value = '';
+      $('[data-tel-mdp]', formTel).hidden = true;
+      try { formTel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      f.telephone.focus();
+    };
+    var envoyerCode = function (e164) {
+      return API.envoyerCodeTelephone(e164).then(function () {
+        telEnvoye = e164;
+        etapeTel(true);
+        $('[data-tel-envoye]', formTel).textContent = t('tel-code-envoye', { numero: O.afficherTelephone(e164) });
+        formTel.elements.code.value = '';
+        formTel.elements.code.focus();
+        // « Renvoyer le code » après une minute (la base compte aussi chaque demande)
+        var renvoi = $('[data-action="renvoyer-code"]', formTel), reste = 60;
+        renvoi.disabled = true;
+        clearInterval(minuterieRenvoi);
+        minuterieRenvoi = setInterval(function () {
+          if (--reste <= 0) { clearInterval(minuterieRenvoi); renvoi.disabled = false; }
+        }, 1000);
+      });
+    };
+    var preparerEtEnvoyer = function (texte) {
+      return API.preparerTelephone(texte).then(function (r) {
+        // Numéro pris : la même réponse neutre qu'à l'inscription, et aucun SMS ne part
+        if (!r || !r.ok) throw { code: 'telephone-indisponible' };
+        return envoyerCode(r.telephone);
+      });
+    };
+    if (formTel) {
+      $$('[data-action="telephone"]').forEach(function (b) { b.addEventListener('click', ouvrirTel); });
+      $('[data-action="annuler-telephone"]', formTel).addEventListener('click', fermerTel);
+      $('[data-action="renvoyer-code"]', formTel).addEventListener('click', function () {
+        if (!telEnvoye) return;
+        cacherErreur(formTel);
+        this.disabled = true;
+        preparerEtEnvoyer(telEnvoye).catch(function (err) { montrerErreur(formTel, err); });
+      });
+      formTel.addEventListener('submit', function (e) {
+        e.preventDefault();
+        cacherErreur(formTel);
+        var f = formTel.elements;
+        if (telEnvoye) {
+          if (!/^[0-9]{4,8}$/.test(f.code.value.replace(/\s/g, ''))) {
+            montrerErreur(formTel, { code: 'code-invalide' });
+            f.code.focus();
+            return;
+          }
+          attente(formTel, 'attente-enregistrement');
+          API.verifierCodeTelephone(telEnvoye, f.code.value).then(function (p) {
+            attente(formTel);
+            if (p) profil = p;
+            afficherProfil();
+            fermerTel();
+            chargerTelephone();
+            var ok = $('[data-profil-ok]');
+            ok.textContent = t('tel-ok');
+            ok.hidden = false;
+            setTimeout(function () { ok.hidden = true; }, 3200);
+          }).catch(function (err) {
+            attente(formTel);
+            montrerErreur(formTel, err);
+          });
+          return;
+        }
+        if (!verifierChamp(f.telephone)) { f.telephone.focus(); return; }
+        var avecMotDePasse = !$('[data-tel-mdp]', formTel).hidden;
+        attente(formTel, 'attente-envoi');
+        (avecMotDePasse ? API.reconnecter(f.mot_de_passe.value) : Promise.resolve()).then(function () {
+          return preparerEtEnvoyer(lireTelephone(f.telephone.value, paysDuChamp(f.telephone)) || f.telephone.value);
+        }).then(function () {
+          attente(formTel);
+        }).catch(function (err) {
+          attente(formTel);
+          // Changer de numéro demande une connexion récente : le mot de passe, retapé
+          if (err.code === 'REAUTH_REQUIRED') {
+            $('[data-tel-mdp]', formTel).hidden = false;
+            f.mot_de_passe.focus();
+          }
+          montrerErreur(formTel, err);
+        });
+      });
+    }
 
     // La date de naissance : demandée une fois aux comptes qui n'en ont pas (comptes d'avant,
     // Google, Apple), jamais imposée : tout le reste du compte fonctionne sans.
@@ -1538,6 +1703,7 @@
         history.replaceState(null, '', location.pathname);
       }
       chargerNaissance();
+      chargerTelephone();
       chargerProgrammes();
       // Un code de parrain gardé sur l'appareil (lien d'invitation, compte ouvert avec Google) : on l'enregistre
       // une fois, sans bruit ; un refus (parrainage fermé, déjà parrainé) n'est pas une erreur à montrer.

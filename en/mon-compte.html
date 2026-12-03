@@ -32,6 +32,7 @@
 <script src="../assets/js/impression.js" defer></script>
 <script src="../assets/js/lieux.js" defer></script>
 <script src="../assets/js/inactivite.js" defer></script>
+<script src="../assets/js/vendor/libphonenumber.js" defer></script>
 <script src="../assets/js/compte.js" defer></script>
 </head>
 <body>
@@ -139,6 +140,12 @@
       <strong>Complete your profile</strong>
       <p>Enter your country, city and phone number: we need them to hand over your packages and let you know when they arrive.</p>
       <button type="button" class="gs-bouton gs-bouton--plein" data-action="completer-profil">Complete my profile</button>
+    </div>
+
+    <div class="gs-alerte gs-alerte--info gs-espace__completer" data-tel-requis hidden>
+      <strong>Confirm your phone number</strong>
+      <p>We send you a code by SMS. Once your number is confirmed, you can announce your purchases.</p>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-action="telephone">Confirm my number</button>
     </div>
 
     <div class="gs-alerte gs-alerte--info gs-espace__completer" data-completer-naissance hidden>
@@ -356,6 +363,37 @@
             <div><dt>City and region</dt><dd data-info="lieu" translate="no"></dd></div>
             <div data-ligne-naissance hidden><dt>Date of birth</dt><dd data-info="naissance" translate="no"></dd></div>
           </dl>
+          <p class="gs-tel-etat" data-tel-etat hidden>
+            <span data-tel-etat-texte></span>
+            <button type="button" class="gs-lien-bouton" data-action="telephone" data-tel-bouton></button>
+          </p>
+          <form class="gs-form gs-form--compact" data-form="telephone" novalidate hidden>
+            <div data-tel-etape="numero">
+              <div class="gs-champ">
+                <label for="tel-numero">Phone number</label>
+                <input id="tel-numero" name="telephone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+509 3412 3456">
+                <p class="gs-champ__aide">With the country code. We send a code to it by SMS.</p>
+              </div>
+              <div class="gs-champ" data-tel-mdp hidden>
+                <label for="tel-mdp">Your password</label>
+                <input id="tel-mdp" name="mot_de_passe" type="password" autocomplete="current-password" maxlength="72">
+                <p class="gs-champ__aide">To change your number, first confirm that it is really you.</p>
+              </div>
+            </div>
+            <div data-tel-etape="code" hidden>
+              <p class="gs-panneau__intro" data-tel-envoye></p>
+              <div class="gs-champ">
+                <label for="tel-code">Code sent by SMS</label>
+                <input id="tel-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{4,8}">
+              </div>
+              <button type="button" class="gs-lien-bouton" data-action="renvoyer-code" disabled>Resend the code</button>
+            </div>
+            <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+            <div class="gs-form__boutons">
+              <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Send the code</button>
+              <button class="gs-bouton gs-bouton--contour" type="button" data-action="annuler-telephone">Cancel</button>
+            </div>
+          </form>
           <form class="gs-form gs-form--compact" data-form="profil" novalidate hidden>
             <div class="gs-champ">
               <label for="pro-nom">Full name</label>
@@ -364,6 +402,7 @@
             <div class="gs-champ">
               <label for="pro-tel">Phone</label>
               <input id="pro-tel" name="telephone" type="tel" autocomplete="tel" required maxlength="40">
+              <p class="gs-champ__aide" data-tel-par-code hidden>To change your number, use “Change number”: a code will be sent to you by SMS.</p>
             </div>
             <div class="gs-champ">
               <label for="pro-pays">Country</label>
@@ -531,7 +570,8 @@
   <p data-t="recu-le">Received in Miami on {date}</p>
   <p data-t="expediteur">Sender: {nom}</p>
   <p data-t="erreur-identifiants">Incorrect email or password.</p>
-  <p data-t="erreur-email-existe">An account already exists with this email address. Sign in or choose “Forgot your password?”.</p>
+  <p data-t="erreur-email-existe">This phone number or email address may already be linked to a GoShip Express account. Please sign in or recover your existing account.</p>
+  <p data-t="erreur-ACCOUNT_MAYBE_EXISTS">This phone number or email address may already be linked to a GoShip Express account. Please sign in or recover your existing account.</p>
   <p data-t="erreur-mot-de-passe-faible">Password too weak: use at least 6 characters, with letters and numbers.</p>
   <p data-t="erreur-meme-mot-de-passe">Choose a password different from your old one.</p>
   <p data-t="erreur-email-invalide">This email address is not valid.</p>
@@ -563,7 +603,29 @@
   <p data-t="adresse-manquante">Complete your profile (name and customer code) to get your full address: we cannot build it without them.</p>
   <p data-t="champ-email">Enter a valid email address.</p>
   <p data-t="champ-mdp">At least 6 characters.</p>
-  <p data-t="champ-tel">Enter a valid phone number.</p>
+  <p data-t="erreur-telephone-indisponible">This phone number may already be linked to a GoShip Express account. Use another number or contact customer service.</p>
+  <p data-t="erreur-PHONE_ALREADY_USED">This phone number may already be linked to a GoShip Express account. Use another number or contact customer service.</p>
+  <p data-t="erreur-EMAIL_ALREADY_USED">This email address may already be linked to a GoShip Express account. Use another address or contact customer service.</p>
+  <p data-t="erreur-PHONE_INVALID">This phone number is not valid. Enter it with the country code, for example +509 3412 3456.</p>
+  <p data-t="erreur-PHONE_CHANGE_NEEDS_CODE">To change your number, confirm the new one with the code sent by SMS: use “Change number”.</p>
+  <p data-t="erreur-PHONE_CHANGE_NOT_PREPARED">This number change was not requested from your account. Start again from “My account”.</p>
+  <p data-t="erreur-PHONE_NOT_VERIFIED">First confirm your phone number (code sent by SMS) in “My account”.</p>
+  <p data-t="erreur-REAUTH_REQUIRED">To change your number, first type your password. Account opened with Google: sign out, sign in again with Google, then try again.</p>
+  <p data-t="erreur-OTP_TOO_MANY">Too many code requests. Try again later, or contact customer service.</p>
+  <p data-t="erreur-code-invalide">This code is wrong or has expired. Check it, or request a new one.</p>
+  <p data-t="erreur-sms-echec">The SMS could not be sent. Check the number, then try again in a few minutes.</p>
+  <p data-t="erreur-sms-ferme">Sending codes by SMS is not available yet. Contact customer service to confirm your number.</p>
+  <p data-t="tel-verifie">Number confirmed by SMS.</p>
+  <p data-t="tel-non-verifie">Number not confirmed yet.</p>
+  <p data-t="tel-aucun">No phone number.</p>
+  <p data-t="tel-changer">Change number</p>
+  <p data-t="tel-verifier">Confirm my number</p>
+  <p data-t="tel-ajouter">Add a number</p>
+  <p data-t="tel-envoyer">Send the code</p>
+  <p data-t="tel-confirmer">Confirm</p>
+  <p data-t="tel-code-envoye">Code sent to {numero}. It stays valid for a few minutes.</p>
+  <p data-t="tel-ok">Your phone number is confirmed.</p>
+  <p data-t="champ-tel">Enter a valid phone number, with the country code (for example +509 3412 3456).</p>
   <p data-t="champ-nom">Enter your first and last name.</p>
   <p data-t="champ-confirmation">The two passwords do not match.</p>
   <p data-t="attente-inscription">Creating your account…</p>

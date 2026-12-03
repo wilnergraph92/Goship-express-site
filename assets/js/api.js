@@ -41,6 +41,52 @@
 
   var STATUTS = ['recu', 'emballe', 'embarque', 'distribution', 'succursale', 'disponible', 'livre', 'incident'];
   var CHAMPS_PROFIL = ['nom_complet', 'pays', 'region', 'ville', 'adresse', 'telephone', 'langue'];
+
+  // Le numéro au format international (« +50934123456 »), ou null s'il est illisible : copie de
+  // normaliser_telephone (outils/supabase-comptes-uniques.sql), qui fait foi. Sert à la
+  // démonstration et aux pages quand libphonenumber-js n'est pas chargé ; essai-comptes-uniques.py
+  // compare les deux cas par cas.
+  function normaliserTelephone(telephone, pays) {
+    var v = String(telephone == null ? '' : telephone).trim();
+    var p = String(pays == null ? '' : pays).trim().toUpperCase();
+    if (!v || !/^[0-9+()./\s-]+$/.test(v) || v.length > 40) return null;
+    var c = v.replace(/\D/g, '');
+    var international = v.charAt(0) === '+' || c.slice(0, 2) === '00';
+    if (c.slice(0, 2) === '00') c = c.slice(2);
+    if (!international) {
+      if (p === 'HT' && c.length === 8) c = '509' + c;
+      else if ((p === 'DO' || p === 'US') && c.length === 10) c = '1' + c;
+      else if (c.length === 11 && c.slice(0, 3) === '509') { /* « 509 3000 0000 » sans le + */ }
+      else if (c.length === 11 && c.charAt(0) === '1') { /* « 1 809 555 0100 » */ }
+      else if (!p && c.length === 8) c = '509' + c;   // les anciens profils sans pays sont haïtiens
+      else return null;
+    }
+    if (c.slice(0, 3) === '509') return /^509[2-9][0-9]{7}$/.test(c) ? '+' + c : null;
+    if (c.charAt(0) === '1') return /^1[2-9][0-9]{2}[2-9][0-9]{6}$/.test(c) ? '+' + c : null;
+    return /^[2-9][0-9]{7,14}$/.test(c) ? '+' + c : null;
+  }
+
+  // « +509 ••• ••34 » : copie de masquer_telephone
+  function masquerTelephone(e164) {
+    if (!e164) return '';
+    if (e164.slice(0, 4) === '+509') return '+509 ••• ••' + e164.slice(-2);
+    if (e164.slice(0, 2) === '+1') return '+1 ••• ••• ••' + e164.slice(-2);
+    return e164.slice(0, 3) + ' ••• ••' + e164.slice(-2);
+  }
+
+  // « +509 3798 7654 », « +1 809 555 1234 » : un numéro enregistré au format international,
+  // lisible à l'écran ; ce qui n'en a pas la forme reste tel quel
+  function afficherTelephone(v) {
+    var t = String(v || ''), m;
+    if ((m = /^\+509(\d{4})(\d{4})$/.exec(t))) return '+509 ' + m[1] + ' ' + m[2];
+    if ((m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(t))) return '+1 ' + m[1] + ' ' + m[2] + ' ' + m[3];
+    return t;
+  }
+
+  function masquerEmail(email) {
+    var e = String(email || ''), i = e.indexOf('@');
+    return i < 1 ? e : e.charAt(0) + '•••' + e.slice(i);
+  }
   // Ce que la page peut proposer pour un colis. Ni le prix calculé, ni le statut,
   // ni le numéro : la base les décide (outils/supabase-services.sql, regles_colis).
   // prix_fixe_usd est un prix saisi à la main, qui remplace poids × tarif ; la
@@ -148,7 +194,7 @@
      sont identiques.
      -------------------------------------------------------------------------- */
   var PERMISSIONS_DES_ROLES = {
-    admin: ['clients.view', 'clients.create', 'clients.edit',
+    admin: ['clients.view', 'clients.create', 'clients.edit', 'clients.merge',
             'shipments.view', 'shipments.create', 'shipments.edit', 'shipments.delete',
             'shipments.scan', 'shipments.change_status', 'shipments.correct', 'shipments.view_history',
             'invoices.view', 'invoices.create', 'invoices.edit', 'invoices.cancel',
@@ -790,6 +836,23 @@
     return res.data;
   }
 
+  // Les réponses de Supabase Auth autour du code SMS : la page n'en connaît que cinq. Un numéro
+  // déjà pris (par Auth ou par la règle d'unicité de la base, qui fait échouer la recopie)
+  // reçoit la même réponse neutre que l'inscription : on ne dit pas à qui il appartient.
+  function erreurTelephone(e) {
+    var code = String((e && e.code) || ''), msg = String((e && e.message) || '').toLowerCase();
+    if (code === 'otp_expired' || msg.indexOf('token has expired') >= 0 || (msg.indexOf('invalid') >= 0 && msg.indexOf('otp') >= 0)) {
+      return Erreur('code-invalide');
+    }
+    if (code === 'phone_exists' || msg.indexOf('database error') >= 0 || msg.indexOf('already') >= 0) {
+      return Erreur('telephone-indisponible');
+    }
+    if (code === 'sms_send_failed' || (msg.indexOf('sms') >= 0 && msg.indexOf('send') >= 0)) return Erreur('sms-echec');
+    if (code === 'phone_provider_disabled' || code === 'sms_provider_disabled') return Erreur('sms-ferme');
+    if (code === 'validation_failed' || msg.indexOf('invalid phone') >= 0) return Erreur('PHONE_INVALID');
+    return erreurSupabase(e);
+  }
+
   // Une fonction de la base, ses paramètres, sa réponse : les programmes n'en font pas d'autre usage
   function appelBase(nom, params) {
     return sb().then(function (c) { return c.rpc(nom, params || {}); }).then(resultat);
@@ -1043,6 +1106,43 @@
       });
     },
 
+    /* Le numéro de téléphone vérifié (outils/supabase-comptes-uniques.sql). Le code part par
+       Supabase Auth (fournisseur SMS : Twilio Verify, réglé dans Supabase, aucune clé ici) ;
+       la base recopie le numéro dans le profil quand Supabase Auth l'a vérifié. Une base sans
+       ce fichier répond « absent » : la page ne montre rien de neuf. */
+
+    // { telephone, e164, verifie, verifie_le, verification_requise, changement_par_code }
+    monTelephone: function () { return appelBase('mon_telephone'); },
+
+    // Avant d'envoyer un code : lisible, libre, pas trop de demandes. { ok, raison, telephone, expire_le }
+    preparerTelephone: function (telephone) {
+      return appelBase('preparer_telephone', { p_telephone: String(telephone || '') });
+    },
+
+    // Supabase Auth envoie le code par SMS au numéro (au format +509…, rendu par preparerTelephone)
+    envoyerCodeTelephone: function (e164) {
+      return sb().then(function (c) { return c.auth.updateUser({ phone: e164 }); })
+        .then(function (res) { if (res.error) throw erreurTelephone(res.error); return true; });
+    },
+
+    // Le code reçu : Supabase Auth le vérifie, la base recopie le numéro (marqué vérifié)
+    verifierCodeTelephone: function (e164, code) {
+      return sb().then(function (c) {
+        return c.auth.verifyOtp({ phone: e164, token: String(code || '').replace(/\D/g, ''), type: 'phone_change' });
+      }).then(function (res) {
+        if (res.error) throw erreurTelephone(res.error);
+        return supabaseAPI.profil();
+      });
+    },
+
+    // Changer de numéro demande une connexion récente : le mot de passe, retapé, en ouvre une
+    reconnecter: function (motDePasse) {
+      return supabaseAPI.session().then(function (s) {
+        if (!s || !s.email) throw Erreur('non-autorise');
+        return sb().then(function (c) { return c.auth.signInWithPassword({ email: s.email, password: motDePasse }); });
+      }).then(function (res) { if (res.error) throw erreurSupabase(res.error); return true; });
+    },
+
     mesColis: function () {
       return supabaseAPI.session().then(function (s) {
         if (!s) throw Erreur('non-autorise');
@@ -1231,6 +1331,25 @@
       // Le numéro du passeport ou de la cédula d'un client (document_client, supabase-identite.sql) :
       // réservé à clients.edit, la table n'a aucune règle de lecture. null si le client n'en a pas donné.
       numeroDocument: function (id) { return appelBase('document_client', { p_client: id }).then(function (v) { return v || null; }); },
+
+      /* Gestion des doublons (outils/supabase-comptes-uniques.sql, clients.merge : administrateur).
+         Rien n'est fusionné tout seul : la base refuse sans motif ni code de confirmation. */
+      // { reglages, a_revoir, groupes: [{ cle, valeur (masquée), comptes: [fiche…] }] }
+      doublons: function () { return appelBase('doublons_comptes'); },
+      chercherComptes: function (texte) { return appelBase('chercher_comptes', { p_texte: String(texte || '') }); },
+      // { principal, secondaire, empechements: [...], deplacera: { prealertes, points, appareils } }
+      comparerComptes: function (principal, secondaire) {
+        return appelBase('comparer_comptes', { p_principal: principal, p_secondaire: secondaire });
+      },
+      fusionnerComptes: function (principal, secondaire, motif, confirmation) {
+        return appelBase('fusionner_comptes', { p_principal: principal, p_secondaire: secondaire,
+                                                p_motif: motif || '', p_confirmation: confirmation || '' });
+      },
+      // La fiche d'un client : comptes fusionnés, numéro vérifié, historique du numéro (clients.edit)
+      comptesLies: function (id) { return appelBase('comptes_lies', { p_client: id }); },
+      // { verification_obligatoire, verification_depuis, changement_par_code } (clients.view)
+      comptesReglages: function () { return appelBase('comptes_reglages'); },
+      reglerComptes: function (champs, motif) { return appelBase('regler_comptes', { p_champs: champs || {}, p_motif: motif || '' }); },
 
       clients: function (o) {
         o = o || {};
@@ -5027,14 +5146,166 @@
   }
 
   // Un compte créé (programmes_compte_cree) : les points de bienvenue et le rattachement au parrain du formulaire
+  // programmes_compte_cree (supabase-comptes-uniques.sql) : la bienvenue et le parrainage une
+  // fois par numéro ; la bienvenue attend le code quand la vérification est obligatoire
   function programmesCompteCreeDemo(d, compte, code) {
-    var p = programmesDemo(d);
+    var p = programmesDemo(d), r = reglagesComptesDemo(d), e164 = compte.telephone_e164 || null;
     try {
-      pointsAttribuerDemo(d, compte.id, 'account_created', 'compte:' + compte.id);
-      if (String(code || '').trim()) parrainageRattacherDemo(d, compte.id, code, 'inscription', false);
+      if (!(r.verification_obligatoire && compte.cree_le >= (r.verification_depuis || '9999'))) bienvenueDemo(d, compte);
+      if (String(code || '').trim() && !(e164 && avantageDemo(d, e164, 'parrainage'))) {
+        parrainageRattacherDemo(d, compte.id, code, 'inscription', false);
+        if (e164 && p.parrainages && p.parrainages.some(function (x) { return x.filleul_id === compte.id; })) {
+          d.avantagesTelephone.push({ e164: e164, programme: 'parrainage', client_id: compte.id });
+        }
+      }
     } catch (e) {
       noterErreurProgramme(p, 'compte', 'cree', compte.id, e.code || e.message);
     }
+  }
+
+  /* -- Comptes uniques : copie de outils/supabase-comptes-uniques.sql (qui fait foi) --
+     Un numéro (au format international) et une adresse par compte client actif. Les
+     doublons d'avant sont marqués, pas bloqués ; la fusion n'est jamais automatique. */
+  var PHRASE_COMPTE_EXISTE = 'Ce numéro de téléphone ou cette adresse email est peut-être déjà associé à un compte ' +
+    'GoShip Express. Veuillez vous connecter ou récupérer votre compte existant.';
+  var PHRASE_TEL_INVALIDE = 'Ce numéro de téléphone n\'est pas valide. Indiquez-le avec l\'indicatif du pays, ' +
+    'par exemple +509 3412 3456.';
+  var CODE_SMS_DEMO = '123456';   // la démonstration n'envoie aucun SMS : le code est toujours celui-ci
+
+  function emailCle(v) { return String(v || '').trim().toLowerCase(); }
+  function compteActifDemo(c) { return !!c && c.role === 'client' && !c.supprime_le && !c.fusionne_dans; }
+
+  // compte_en_conflit : un autre compte client actif a-t-il ce numéro ou cette adresse ?
+  function conflitCompteDemo(d, id, e164, email) {
+    var mail = emailCle(email);
+    return d.comptes.some(function (c) {
+      if (c.id === id || !compteActifDemo(c)) return false;
+      return (e164 && normaliserTelephone(c.telephone, c.pays) === e164) || (mail && emailCle(c.email) === mail);
+    });
+  }
+
+  // Le réglage (comptes_reglage). La première lecture marque les doublons déjà là, comme
+  // l'installation de la migration ; ils continuent de fonctionner.
+  function reglagesComptesDemo(d) {
+    if (!d.reglageComptes) {
+      d.reglageComptes = { verification_obligatoire: false, verification_depuis: null, changement_par_code: false };
+      d.telephonesHistorique = d.telephonesHistorique || [];
+      d.avantagesTelephone = d.avantagesTelephone || [];
+      d.comptes.forEach(function (c) {
+        c.telephone_e164 = normaliserTelephone(c.telephone, c.pays);
+        if (compteActifDemo(c) && conflitCompteDemo(d, c.id, c.telephone_e164, c.email)) {
+          c.doublon_a_revoir = true;
+          journaliser(d, null, 'client.modification', 'client', c.id, { doublon_a_revoir: false }, { doublon_a_revoir: true },
+                      'Doublon possible repéré à l\'installation (comptes uniques)');
+        }
+      });
+    }
+    return d.reglageComptes;
+  }
+
+  // garder_compte_unique : avant chaque écriture du numéro, du pays ou de l'adresse d'un compte.
+  // avant = l'état précédent (null pour une inscription) ; source = 'verification' après un code.
+  function garderCompteDemo(d, moi, compte, avant, source) {
+    var r = reglagesComptesDemo(d);
+    var e164 = normaliserTelephone(compte.telephone, compte.pays);
+    var changeTel = !avant || e164 !== normaliserTelephone(avant.telephone, avant.pays);
+    var changeMail = !avant || emailCle(compte.email) !== emailCle(avant.email);
+    var tel = String(compte.telephone || '').trim();
+    if (tel && !e164 && (!avant || tel !== String(avant.telephone || '').trim())) throw Erreur('PHONE_INVALID', PHRASE_TEL_INVALIDE);
+    if (avant && changeTel && source !== 'verification' && moi && moi.id === compte.id && compte.role === 'client'
+        && !compte.supprime_le && r.changement_par_code) {
+      throw Erreur('PHONE_CHANGE_NEEDS_CODE', 'Pour changer de numéro, confirmez le nouveau par le code reçu par SMS.');
+    }
+    if (compte.role !== 'client' || compte.supprime_le || compte.fusionne_dans || !(changeTel || changeMail)) return;
+    var conflitTel = changeTel && conflitCompteDemo(d, compte.id, e164, null);
+    var conflitMail = changeMail && conflitCompteDemo(d, compte.id, null, compte.email);
+    if (!avant && (conflitTel || conflitMail)) throw Erreur('ACCOUNT_MAYBE_EXISTS', PHRASE_COMPTE_EXISTE);
+    if (conflitTel) {
+      throw Erreur('PHONE_ALREADY_USED', 'Ce numéro de téléphone est peut-être déjà associé à un compte GoShip Express. ' +
+                   'Utilisez un autre numéro ou contactez le service client.');
+    }
+    if (conflitMail) {
+      throw Erreur('EMAIL_ALREADY_USED', 'Cette adresse email est peut-être déjà associée à un compte GoShip Express. ' +
+                   'Utilisez une autre adresse ou contactez le service client.');
+    }
+  }
+
+  // apres_changement_compte : le numéro au format international, son historique, la marque
+  // « à revoir » qui tombe quand le conflit a disparu. (La démonstration n'envoie aucun avis.)
+  function apresChangementDemo(d, moi, compte, ancienE164, ancienEmail, source) {
+    var e164 = normaliserTelephone(compte.telephone, compte.pays);
+    compte.telephone_e164 = e164;
+    if (e164 !== ancienE164) {
+      if (source !== 'verification') {
+        compte.telephone_verifie_le = null;
+        source = !moi ? 'systeme' : moi.id === compte.id ? 'client' : 'equipe';
+      }
+      d.telephonesHistorique.push({ id: d.telephonesHistorique.length + 1, client_id: compte.id, ancien: ancienE164 || null,
+                                    nouveau: e164, source: source, auteur_id: moi ? moi.id : null, cree_le: maintenant() });
+    }
+    var tels = [ancienE164, e164].filter(Boolean), mails = [emailCle(ancienEmail), emailCle(compte.email)].filter(Boolean);
+    d.comptes.forEach(function (c) {
+      if (!c.doublon_a_revoir) return;
+      if (tels.indexOf(normaliserTelephone(c.telephone, c.pays)) < 0 && mails.indexOf(emailCle(c.email)) < 0) return;
+      if (compteActifDemo(c) && conflitCompteDemo(d, c.id, normaliserTelephone(c.telephone, c.pays), c.email)) return;
+      c.doublon_a_revoir = false;
+      journaliser(d, null, 'client.modification', 'client', c.id, { doublon_a_revoir: true }, { doublon_a_revoir: false },
+                  'Plus de doublon : marque retirée');
+    });
+  }
+
+  function avantageDemo(d, e164, programme) {
+    return (d.avantagesTelephone || []).some(function (a) { return a.e164 === e164 && a.programme === programme; });
+  }
+  // accorder_bienvenue : refusée à un numéro qui l'a déjà eue, même sur un compte supprimé depuis
+  function bienvenueDemo(d, compte) {
+    var e164 = compte.telephone_e164 || null;
+    if (e164 && (d.avantagesTelephone || []).some(function (a) {
+      return a.e164 === e164 && a.programme === 'bienvenue' && a.client_id !== compte.id;
+    })) return null;
+    var id = pointsAttribuerDemo(d, compte.id, 'account_created', 'compte:' + compte.id);
+    if (id != null && e164 && !avantageDemo(d, e164, 'bienvenue')) {
+      d.avantagesTelephone.push({ e164: e164, programme: 'bienvenue', client_id: compte.id });
+    }
+    return id;
+  }
+
+  // fiche_compte_doublon : ce qu'il faut pour décider, numéro et adresse masqués
+  function ficheDoublonDemo(d, c) {
+    var e164 = normaliserTelephone(c.telephone, c.pays);
+    var factures = d.factures.filter(function (f) { return f.client_id === c.id; });
+    var parent = c.fusionne_dans ? clientDemo(d, c.fusionne_dans) : null;
+    var points = programmesDemo(d);
+    return {
+      id: c.id, code: c.code, nom_complet: c.nom_complet, cree_le: c.cree_le, pays: c.pays || null, ville: c.ville || null,
+      telephone: masquerTelephone(e164), telephone_lisible: !!e164 || !String(c.telephone || '').trim(),
+      email: masquerEmail(c.email), telephone_verifie: !!c.telephone_verifie_le, doublon_a_revoir: !!c.doublon_a_revoir,
+      supprime: !!c.supprime_le, fusionne_dans: parent ? parent.code : null, fusionne_le: c.fusionne_le || null,
+      colis: d.colis.filter(function (x) { return x.client_id === c.id; }).length,
+      colis_en_cours: d.colis.filter(function (x) { return x.client_id === c.id && x.statut !== 'livre'; }).length,
+      factures: factures.length,
+      solde_usd: arrondi(factures.filter(function (f) { return f.statut === 'a_payer'; })
+        .reduce(function (s, f) { return s + factureComplete(d, f).solde_usd; }, 0)),
+      prealertes_en_attente: (d.prealertes || []).filter(function (x) { return x.client_id === c.id && x.statut === 'attente'; }).length,
+      points: soldePoints(points, c.id),
+      comptes_fusionnes: d.comptes.filter(function (x) { return x.fusionne_dans === c.id; })
+        .sort(function (a, b) { return a.fusionne_le < b.fusionne_le ? -1 : 1; }).map(function (x) { return x.code; })
+    };
+  }
+
+  // empechements_fusion : vide = possible
+  function empechementsFusionDemo(d, p, s) {
+    if (!p || !s) return ['introuvable'];
+    var v = [];
+    if (p.id === s.id) v.push('meme_compte');
+    if (p.role !== 'client' || s.role !== 'client') v.push('pas_client');
+    if (p.supprime_le || s.supprime_le) v.push('supprime');
+    if (p.fusionne_dans || s.fusionne_dans) v.push('archive');
+    if (d.factures.some(function (f) { return f.client_id === s.id && f.statut === 'a_payer' && factureComplete(d, f).solde_usd > 0; })) {
+      v.push('solde');
+    }
+    if (d.colis.some(function (x) { return x.client_id === s.id && x.statut !== 'livre'; })) v.push('colis_en_cours');
+    return v;
   }
 
   /* -- Anniversaires -- */
@@ -5209,6 +5480,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return echec('email-invalide');
       if (trouverCompte(d, email)) return echec('email-existe');
       if (String(x.motDePasse || '').length < MDP_MINIMUM) return echec('mot-de-passe-faible');
+      reglagesComptesDemo(d);
       // Comme la base : e-mail et mot de passe, donc date de naissance obligatoire et vérifiée
       var naissance;
       try { naissance = validerNaissanceDemo(x.date_naissance); } catch (e) { return echec(e.code); }
@@ -5220,6 +5492,8 @@
         sexe: x.sexe === 'M' || x.sexe === 'F' ? x.sexe : null,
         type_document: x.type_document === 'passeport' || x.type_document === 'cedula' ? x.type_document : null
       };
+      try { garderCompteDemo(d, null, compte, null, ''); } catch (e) { return rejeter(e); }
+      compte.telephone_e164 = normaliserTelephone(compte.telephone, compte.pays);
       d.comptes.push(compte);
       programmesCompteCreeDemo(d, compte, x.code_parrainage);
       // À part des comptes, comme la table profils_naissance : publicProfil ne la montre jamais
@@ -5473,9 +5747,117 @@
       var moi = compteConnecte(d);
       if (!moi) return echec('non-autorise');
       var c = choisir(champs, CHAMPS_PROFIL);
+      reglagesComptesDemo(d);
+      var avant = { telephone: moi.telephone, pays: moi.pays, email: moi.email };
+      var apres = {};
+      Object.keys(moi).forEach(function (k) { apres[k] = moi[k]; });
+      Object.keys(c).forEach(function (k) { apres[k] = c[k]; });
+      try { garderCompteDemo(d, moi, apres, avant, ''); } catch (e) { return rejeter(e); }
+      var ancien = normaliserTelephone(avant.telephone, avant.pays);
       Object.keys(c).forEach(function (k) { moi[k] = c[k]; });
+      apresChangementDemo(d, moi, moi, ancien, avant.email, '');
       ecrireDonnees(d);
       return plusTard(publicProfil(moi));
+    },
+
+    /* Le numéro vérifié : la démonstration n'envoie aucun SMS, le code est toujours 123456.
+       Mêmes limites et mêmes refus que mon_telephone / preparer_telephone et la recopie. */
+    monTelephone: function () {
+      var d = lireDonnees();
+      var moi = compteConnecte(d);
+      if (!moi) return echec('non-autorise');
+      var r = reglagesComptesDemo(d), e164 = normaliserTelephone(moi.telephone, moi.pays);
+      ecrireDonnees(d);
+      return plusTard({
+        telephone: moi.telephone || '', e164: e164, verifie: !!(moi.telephone_verifie_le && e164),
+        verifie_le: moi.telephone_verifie_le || null,
+        verification_requise: !!(r.verification_obligatoire && moi.role === 'client'
+                                 && moi.cree_le >= (r.verification_depuis || '9999') && !moi.telephone_verifie_le),
+        changement_par_code: r.changement_par_code
+      });
+    },
+
+    preparerTelephone: function (telephone) {
+      var d = lireDonnees();
+      var moi = compteConnecte(d);
+      // exiger_permission('clients.edit', auth.uid()) : le client, pour son propre compte (:own)
+      if (!moi || !peutCompte(moi, 'clients.edit', moi.id) || moi.supprime_le || moi.fusionne_dans) return echec('non-autorise');
+      reglagesComptesDemo(d);
+      d.telephonesDemandes = d.telephonesDemandes || [];
+      var t = Date.now();
+      var mien = d.telephonesDemandes.filter(function (x) { return x.client_id === moi.id; });
+      if (mien.filter(function (x) { return t - Date.parse(x.cree_le) < 3600e3; }).length >= 3 ||
+          mien.filter(function (x) { return t - Date.parse(x.cree_le) < 86400e3; }).length >= 6) {
+        return rejeter(Erreur('OTP_TOO_MANY', 'Trop de demandes de code. Réessayez plus tard, ou contactez le service client.'));
+      }
+      var e164 = normaliserTelephone(telephone, moi.pays), actuel = normaliserTelephone(moi.telephone, moi.pays);
+      if (!e164) return rejeter(Erreur('PHONE_INVALID', PHRASE_TEL_INVALIDE));
+      var connecte = Number(stockage('lire', CLE_CONNECTE_LE)) || 0;
+      if (actuel && e164 !== actuel && t - connecte > 600e3) {
+        return rejeter(Erreur('REAUTH_REQUIRED', 'Pour changer de numéro, reconnectez-vous d\'abord (mot de passe ou Google).'));
+      }
+      var raison = moi.role === 'client' && conflitCompteDemo(d, moi.id, e164, null) ? 'indisponible' : null;
+      var dem = { id: d.telephonesDemandes.length + 1, client_id: moi.id, telephone_e164: e164, refusee: raison,
+                  cree_le: new Date(t).toISOString(), expire_le: new Date(t + 900e3).toISOString(), utilisee_le: null };
+      d.telephonesDemandes.push(dem);
+      ecrireDonnees(d);
+      if (raison) return plusTard({ ok: false, raison: raison, message: PHRASE_COMPTE_EXISTE });
+      return plusTard({ ok: true, telephone: e164, expire_le: dem.expire_le });
+    },
+
+    envoyerCodeTelephone: function (e164) {
+      var d = lireDonnees();
+      var moi = compteConnecte(d);
+      if (!moi) return echec('non-autorise');
+      if (!normaliserTelephone(e164, '')) return echec('PHONE_INVALID');
+      d.codesTelephone = d.codesTelephone || {};
+      d.codesTelephone[moi.id] = { e164: e164, expire: Date.now() + 600e3 };
+      ecrireDonnees(d);
+      return plusTard(true);
+    },
+
+    verifierCodeTelephone: function (e164, code) {
+      var d = lireDonnees();
+      var moi = compteConnecte(d);
+      if (!moi) return echec('non-autorise');
+      var attente = d.codesTelephone && d.codesTelephone[moi.id];
+      if (!attente || attente.e164 !== e164 || attente.expire < Date.now() ||
+          String(code || '').replace(/\D/g, '') !== CODE_SMS_DEMO) return echec('code-invalide');
+      var r = reglagesComptesDemo(d), t = Date.now(), actuel = normaliserTelephone(moi.telephone, moi.pays);
+      var dem = (d.telephonesDemandes || []).filter(function (x) {
+        return x.client_id === moi.id && x.telephone_e164 === e164 && !x.refusee && !x.utilisee_le && Date.parse(x.expire_le) > t;
+      }).pop();
+      if (r.changement_par_code && moi.role === 'client' && !dem && actuel !== e164) {
+        return rejeter(Erreur('PHONE_CHANGE_NOT_PREPARED',
+          'Ce changement de numéro n\'a pas été demandé depuis votre compte. Recommencez depuis « Mon compte ».'));
+      }
+      // Un numéro pris entre-temps : la recopie échoue, la page reçoit la réponse neutre
+      if (actuel !== e164) {
+        var apres = {};
+        Object.keys(moi).forEach(function (k) { apres[k] = moi[k]; });
+        apres.telephone = e164;
+        try { garderCompteDemo(d, moi, apres, moi, 'verification'); } catch (e) { return echec('telephone-indisponible'); }
+        moi.telephone = e164;
+      }
+      if (dem) dem.utilisee_le = new Date(t).toISOString();
+      moi.telephone_verifie_le = new Date(t).toISOString();
+      apresChangementDemo(d, moi, moi, actuel, moi.email, 'verification');
+      delete d.codesTelephone[moi.id];
+      // accorder_bienvenue_apres_verification
+      if (r.verification_obligatoire && moi.role === 'client' && moi.cree_le >= (r.verification_depuis || '9999')) {
+        try { bienvenueDemo(d, moi); } catch (e) { noterErreurProgramme(programmesDemo(d), 'compte', 'verifie', moi.id, e.code || e.message); }
+      }
+      ecrireDonnees(d);
+      return plusTard(publicProfil(moi));
+    },
+
+    reconnecter: function (motDePasse) {
+      var d = lireDonnees();
+      var moi = compteConnecte(d);
+      if (!moi) return echec('non-autorise');
+      if (!moi.mdp || moi.mdp !== empreinte(motDePasse)) return echec('identifiants');
+      stockage('ecrire', CLE_CONNECTE_LE, String(Date.now()));
+      return plusTard(true);
     },
 
     mesColis: function () {
@@ -5607,6 +5989,11 @@
         var valeur = champs.valeur_usd == null || champs.valeur_usd === '' ? null : Number(champs.valeur_usd);
         if (!['nom_complet', 'telephone', 'pays', 'ville'].every(function (k) { return String(moi[k] || '').trim(); })) {
           return echec('PROFILE_INCOMPLETE');
+        }
+        var rc = reglagesComptesDemo(d);
+        if (rc.verification_obligatoire && moi.role === 'client' && moi.cree_le >= (rc.verification_depuis || '9999')
+            && !moi.telephone_verifie_le) {
+          return rejeter(Erreur('PHONE_NOT_VERIFIED', 'Confirmez d\'abord votre numéro de téléphone (code reçu par SMS) dans « Mon compte ».'));
         }
         if (!magasin) return echec('PREALERT_STORE_REQUIRED');
         if (!desc) return echec('PREALERT_DESCRIPTION_REQUIRED');
@@ -5754,6 +6141,157 @@
         try { exiger(d, 'clients.view'); } catch (e) { return echec(e.code); }
         var c = d.comptes.filter(function (x) { return x.id === id; })[0];
         return plusTard({ sexe: c && c.sexe || null, type_document: c && c.type_document || null });
+      },
+
+      /* Gestion des doublons : copie de doublons_comptes, chercher_comptes, comparer_comptes,
+         fusionner_comptes, comptes_lies (supabase-comptes-uniques.sql) */
+      doublons: function () {
+        var d = lireDonnees();
+        try { exiger(d, 'clients.merge'); } catch (e) { return echec(e.code); }
+        var r = reglagesComptesDemo(d), groupes = [];
+        var actifs = d.comptes.filter(compteActifDemo).sort(function (a, b) { return a.cree_le < b.cree_le ? -1 : 1; });
+        var grouper = function (cle, valeurDe, masque) {
+          var par = {};
+          actifs.forEach(function (c) { var v = valeurDe(c); if (v) (par[v] = par[v] || []).push(c); });
+          Object.keys(par).forEach(function (v) {
+            if (par[v].length > 1) {
+              groupes.push({ cle: cle, valeur: masque(par[v][0]), comptes: par[v].map(function (c) { return ficheDoublonDemo(d, c); }) });
+            }
+          });
+        };
+        grouper('telephone', function (c) { return normaliserTelephone(c.telephone, c.pays); },
+                function (c) { return masquerTelephone(normaliserTelephone(c.telephone, c.pays)); });
+        grouper('email', function (c) { return emailCle(c.email); }, function (c) { return masquerEmail(c.email); });
+        groupes.sort(function (a, b) { return a.cle !== b.cle ? (a.cle < b.cle ? -1 : 1) : (a.valeur < b.valeur ? -1 : a.valeur > b.valeur ? 1 : 0); });
+        ecrireDonnees(d);
+        return plusTard({ reglages: { verification_obligatoire: r.verification_obligatoire, verification_depuis: r.verification_depuis,
+                                      changement_par_code: r.changement_par_code },
+                          a_revoir: actifs.filter(function (c) { return c.doublon_a_revoir; }).length, groupes: groupes });
+      },
+
+      chercherComptes: function (texte) {
+        var d = lireDonnees();
+        try { exiger(d, 'clients.merge'); } catch (e) { return echec(e.code); }
+        var v = String(texte || '').trim(), chiffres = v.replace(/\D/g, ''), bas = v.toLowerCase().replace(/[%_]/g, '');
+        if (v.length < 2) return plusTard([]);
+        return plusTard(d.comptes.filter(function (c) {
+          var e164 = normaliserTelephone(c.telephone, c.pays) || '';
+          return c.role === 'client' && (String(c.code || '').toUpperCase() === v.toUpperCase()
+            || String(c.nom_complet || '').toLowerCase().indexOf(bas) >= 0
+            || (chiffres.length >= 4 && e164.slice(-chiffres.length) === chiffres)
+            || (v.indexOf('@') >= 0 && emailCle(c.email).indexOf(bas) === 0));
+        }).sort(function (a, b) { return a.cree_le < b.cree_le ? 1 : -1; }).slice(0, 20)
+          .map(function (c) { return ficheDoublonDemo(d, c); }));
+      },
+
+      comparerComptes: function (principal, secondaire) {
+        var d = lireDonnees();
+        try { exiger(d, 'clients.merge'); } catch (e) { return echec(e.code); }
+        var p = clientDemo(d, principal), s = clientDemo(d, secondaire);
+        return plusTard({
+          principal: p ? ficheDoublonDemo(d, p) : null, secondaire: s ? ficheDoublonDemo(d, s) : null,
+          empechements: empechementsFusionDemo(d, p, s),
+          deplacera: {
+            prealertes: (d.prealertes || []).filter(function (x) { return x.client_id === secondaire && x.statut === 'attente'; }).length,
+            points: soldePoints(programmesDemo(d), secondaire),
+            appareils: 0   // la démonstration n'inscrit aucun téléphone
+          }
+        });
+      },
+
+      fusionnerComptes: function (principal, secondaire, motif, confirmation) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'clients.merge'); } catch (e) { return echec(e.code); }
+        var m = String(motif || '').trim();
+        if (m.length < 10) return rejeter(Erreur('REASON_REQUIRED', 'Indiquez le motif de la fusion (10 caractères au moins).'));
+        var p = clientDemo(d, principal), s = clientDemo(d, secondaire);
+        if (!p || !s) return rejeter(Erreur('CLIENT_NOT_FOUND', 'Compte introuvable.'));
+        if (!s.code || String(confirmation || '').trim().toUpperCase() !== String(s.code).toUpperCase()) {
+          return rejeter(Erreur('MERGE_CONFIRMATION', 'Pour confirmer, tapez le code du compte à archiver (' + (s.code || '') + ').'));
+        }
+        var emp = empechementsFusionDemo(d, p, s);
+        if (emp.length) {
+          var a = function (k) { return emp.indexOf(k) >= 0; };
+          return rejeter(Erreur('MERGE_BLOCKED',
+            a('solde') ? 'Le compte à archiver a une facture à payer : réglez-la d\'abord.'
+            : a('colis_en_cours') ? 'Le compte à archiver a un colis pas encore livré : attendez sa livraison.'
+            : a('meme_compte') ? 'Choisissez deux comptes différents.'
+            : a('archive') ? 'Un de ces comptes a déjà été fusionné.'
+            : a('supprime') ? 'Un de ces comptes a été supprimé.'
+            : 'Seuls deux comptes clients peuvent être fusionnés.'));
+        }
+        reglagesComptesDemo(d);
+        var avant = { principal: ficheDoublonDemo(d, p), secondaire: ficheDoublonDemo(d, s) };
+        var prealertes = 0;
+        (d.prealertes || []).forEach(function (x) { if (x.client_id === s.id && x.statut === 'attente') { x.client_id = p.id; prealertes++; } });
+        var points = soldePoints(programmesDemo(d), s.id);
+        if (points > 0) {
+          pointsEcrireDemo(d, s.id, 'correction', -points, 'fusion', 'fusion:' + s.id, 'fusion:debit:' + s.id, m, moi.id);
+          pointsEcrireDemo(d, p.id, 'correction', points, 'fusion', 'fusion:' + s.id, 'fusion:credit:' + s.id, m, moi.id);
+        }
+        d.fusions = d.fusions || [];
+        var fusion = d.fusions.length + 1;
+        var deplace = { prealertes: prealertes, points: points, appareils: 0 };
+        d.fusions.push({ id: fusion, principal_id: p.id, secondaire_id: s.id, motif: m, auteur_id: moi.id, avant: avant,
+                         deplace: deplace, cree_le: maintenant() });
+        // Archivé, jamais effacé ; sa connexion bloquée (plus d'adresse ni de mot de passe)
+        var ancienE164 = normaliserTelephone(s.telephone, s.pays), ancienEmail = s.email;
+        s.fusionne_dans = p.id; s.fusionne_le = maintenant(); s.doublon_a_revoir = false;
+        s.mdp = null; s.email = 'fusionne-' + s.id + '@goship.invalid';
+        apresChangementDemo(d, null, s, ancienE164, ancienEmail, '');
+        apresChangementDemo(d, null, p, normaliserTelephone(p.telephone, p.pays), p.email, '');
+        journaliser(d, moi, 'client.fusion', 'client', s.id, { code: s.code, principal: p.code },
+                    { fusion: fusion, prealertes: prealertes, points: points, appareils: 0 },
+                    'Fusion dans ' + p.code + ' : ' + m);
+        ecrireDonnees(d);
+        return plusTard({ fusion: fusion, principal: ficheDoublonDemo(d, p), secondaire: ficheDoublonDemo(d, s), deplace: deplace });
+      },
+
+      comptesLies: function (id) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'clients.view'); } catch (e) { return echec(e.code); }
+        reglagesComptesDemo(d);
+        var c = clientDemo(d, id);
+        if (!c) return plusTard(null);
+        var parent = c.fusionne_dans ? clientDemo(d, c.fusionne_dans) : null;
+        return plusTard({
+          telephone_verifie_le: c.telephone_verifie_le || null, doublon_a_revoir: !!c.doublon_a_revoir,
+          fusionne_dans: parent ? { id: parent.id, le: c.fusionne_le, code: parent.code } : null,
+          fusionnes: d.comptes.filter(function (x) { return x.fusionne_dans === c.id; })
+            .sort(function (a, b) { return a.fusionne_le < b.fusionne_le ? -1 : 1; })
+            .map(function (x) { return { id: x.id, code: x.code, le: x.fusionne_le }; }),
+          historique_telephone: peutCompte(moi, 'clients.edit')
+            ? d.telephonesHistorique.filter(function (h) { return h.client_id === c.id; }).slice(-20).reverse()
+                .map(function (h) { return { ancien: h.ancien, nouveau: h.nouveau, source: h.source, le: h.cree_le }; })
+            : null
+        });
+      },
+
+      comptesReglages: function () {
+        var d = lireDonnees();
+        try { exiger(d, 'clients.view'); } catch (e) { return echec(e.code); }
+        var r = reglagesComptesDemo(d);
+        ecrireDonnees(d);
+        return plusTard({ verification_obligatoire: r.verification_obligatoire, verification_depuis: r.verification_depuis,
+                          changement_par_code: r.changement_par_code });
+      },
+
+      reglerComptes: function (champs, motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var m = String(motif || '').trim();
+        if (m.length < 5) return rejeter(Erreur('REASON_REQUIRED', 'Indiquez un motif (5 caractères au moins).'));
+        var r = reglagesComptesDemo(d), c = champs || {};
+        var avant = { verification_obligatoire: r.verification_obligatoire, changement_par_code: r.changement_par_code };
+        var verif = typeof c.verification_obligatoire === 'boolean' ? c.verification_obligatoire : r.verification_obligatoire;
+        if (verif && !r.verification_obligatoire) r.verification_depuis = maintenant();
+        r.verification_obligatoire = verif;
+        if (typeof c.changement_par_code === 'boolean') r.changement_par_code = c.changement_par_code;
+        journaliser(d, moi, 'comptes.reglage', 'reglage', 'comptes', avant,
+                    { verification_obligatoire: r.verification_obligatoire, changement_par_code: r.changement_par_code }, m);
+        ecrireDonnees(d);
+        return plusTard({ verification_obligatoire: r.verification_obligatoire, verification_depuis: r.verification_depuis,
+                          changement_par_code: r.changement_par_code });
       },
 
       // Même contrat que creer_colis : { colis, facture, deja }
@@ -8071,7 +8609,8 @@
     surSessionPerdue: function () { return function () {}; },
     envoyerLienMotDePasse: ferme, attendreRecuperation: function () { return Promise.resolve(false); },
     fournisseursConnexion: function () { return Promise.resolve([]); }, connecterAvec: ferme,
-    changerMotDePasse: ferme, modifierProfil: ferme, mesColis: ferme, mesFactures: ferme, monResume: ferme,
+    changerMotDePasse: ferme, modifierProfil: ferme, mesColis: ferme,
+    monTelephone: ferme, preparerTelephone: ferme, envoyerCodeTelephone: ferme, verifierCodeTelephone: ferme, reconnecter: ferme, mesFactures: ferme, monResume: ferme,
     mesSuivis: ferme, annoncerAchat: ferme,
     surveiller: function () { return function () {}; },
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
@@ -8223,6 +8762,7 @@
     remplirEtapes: remplirEtapes, remplirHistorique: remplirHistorique, copier: copier,
     prixColis: prixColis, totauxFacture: totauxFacture, totauxAvecFrais: totauxAvecFrais, tarifDe: tarifDe, arrondi: arrondi,
     enDevise: enDevise, argentDevise: argentDevise,
+    normaliserTelephone: normaliserTelephone, masquerTelephone: masquerTelephone, afficherTelephone: afficherTelephone, masquerEmail: masquerEmail,
     etatFacture: etatFacture, soldeDe: soldeDe, payeDe: payeDe,
     // Les jours d'une période de rapport (aperçu du formulaire) : la base refait le
     // calcul (rapport_bornes) et c'est le sien qui compte

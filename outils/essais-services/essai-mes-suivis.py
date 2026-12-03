@@ -66,7 +66,7 @@ def main():
                             (JEAN, 'jean@exemple.com', 'Jean Pierre')):
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
                   values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville",
-                          "telephone":"+509 3000 0000"}'::jsonb);""" % (uid, email, nom))
+                          "telephone":"+509 3%s"}'::jsonb);""" % (uid, email, nom, '%07d' % (int(uid.replace('-', ''), 16) % 10 ** 7)))
     db.sql("select public.definir_admin('equipe@goship.test');")
     jsonq(db, ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
     db.sql("select public.definir_reglage('suivi_17track_cle', 'cle-essai-17track');")

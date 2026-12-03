@@ -53,7 +53,7 @@ def main():
                             (MARIE, 'marie@exemple.com', 'Marie-Ange Dorvil'), (JEAN, 'jean@exemple.com', 'Jean')):
         db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
                   values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Pétion-Ville",
-                          "adresse":"12 rue Capois","telephone":"+509 3000 0000"}'::jsonb);""" % (uid, email, nom))
+                          "adresse":"12 rue Capois","telephone":"+509 3%s"}'::jsonb);""" % (uid, email, nom, '%07d' % (int(uid.replace('-', ''), 16) % 10 ** 7)))
     db.sql("select public.definir_admin('equipe@goship.test'); select public.definir_admin('equipe2@goship.test');")
     base = {'client_id': MARIE, 'description': 'Chaussures Nike', 'poids_lb': 4.2, 'service': 'aerien',
             'pays_destination': 'HT', 'destination': 'Pétion-Ville', 'suivi_transporteur': 'TBA304918577000'}
