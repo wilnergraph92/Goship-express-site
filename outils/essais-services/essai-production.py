@@ -715,10 +715,11 @@ def serveur_neuf(recue, nom, cle, comptes_source, lancer):
                  q('postgres', "select string_agg(rolname || ':' || rolcanlogin || ':' || rolbypassrls, ' ' order by rolname) "
                                "from pg_roles where rolname in %s;" % ROLES),
                  'anon:false:false authenticated:false:false authenticator:false:false service_role:false:true')
-        verifier('… déclencheurs recréés sur auth.users (profil client, bienvenue)',
+        # Le troisième recopie le numéro vérifié par Supabase Auth (supabase-comptes-uniques.sql, n° 49)
+        verifier('… déclencheurs recréés sur auth.users (profil client, bienvenue, numéro vérifié)',
                  q('goship_neuf', "select string_agg(tgname, ' ' order by tgname) from pg_trigger "
                                   "where tgrelid = 'auth.users'::regclass and not tgisinternal;"),
-                 'courriels_bienvenue_confirmation creer_profil_client')
+                 'courriels_bienvenue_confirmation creer_profil_client synchroniser_telephone_auth')
         verifier('… comptes restaurés avec identités et empreintes de mot de passe',
                  (q('goship_neuf', 'select count(*) from auth.users;'), q('goship_neuf', 'select count(*) from auth.identities;'),
                   q('goship_neuf', "select count(*) from auth.users where coalesce(encrypted_password, '') <> '';"),
