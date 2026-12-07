@@ -803,6 +803,17 @@ propre dans la copie publiée seulement** (`outils/production/liens_propres.py`,
 `nos-services`, `index.html` → `./`. Le dépôt garde ses liens en `.html` (le site doit
 s'ouvrir depuis le disque) ; `admin.html` n'est jamais réécrit.
 
+**Informations légales** (`legal-information.html`, demande du propriétaire du 07/12/2026) : page guide
+(`legal-information.guide.html`, même adresse dans les quatre langues), liée depuis le pied de toutes les
+pages (`PIED_CONFIDENTIALITE` dans `build.py`) et depuis le Profil de l'application. Elle ne dit que ce que
+portent les certificats ; Goship Express est une SRL dominicaine et n'est pas propriétaire de l'entrepôt de
+Miami (exploité par un partenaire). Les trois PDF de `assets/documents/legal/` sont les copies caviardées
+fournies par le propriétaire, **réécrites en une seule révision** par `outils/documents-legaux/nettoyer_pdf.py`
+(les fichiers fournis gardaient, dans leurs révisions précédentes, des données caviardées) : ne jamais déposer
+un PDF fourni tel quel, ni un original non caviardé, dans le dépôt (public). Banc :
+`essai-documents-legaux.py` (`--originaux` : comparaison au pixel avec les fichiers fournis, gardés hors du
+dépôt ; `--interdits` : textes caviardés à chercher, liste gardée hors du dépôt).
+
 **Les pages guides** (rapport SEO du 19/11/2026) : `envoi-colis-haiti`,
 `envoi-colis-republique-dominicaine`, `adresse-miami`, `tarifs`, `faq`. Chacune répond à
 une recherche de nos clients. Écrites dans `outils/generateur/pages/*.guide.html`,

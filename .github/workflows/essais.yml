@@ -92,6 +92,10 @@ jobs:
         run: python3 outils/production/essai-liens-propres.py
       - name: version.json, les mises à jour annoncées au tableau de bord (version_publiee.py)
         run: python3 outils/production/version_publiee.py --essai
+      - name: Copies publiques des certificats (legal-information) - une seule révision, rien de caché
+        run: |
+          pip install pypdf==6.17.0
+          python3 outils/documents-legaux/essai-documents-legaux.py
 
   # Le script de sauvegarde du code tourne sur le Mac du propriétaire (launchd) : il est
   # éprouvé sur macOS, avec le bash 3.2 de /bin/bash et les outils BSD, comme là-bas
