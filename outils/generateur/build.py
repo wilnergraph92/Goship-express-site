@@ -173,6 +173,14 @@ GUIDE_PAGES = [
     ('faq.html', 'FAQ : envoi de colis vers Haïti et Santo Domingo — Goship Express',
      "Adresse à Miami, prix à la livre, délais, douane, livraison en province : les réponses aux questions "
      "fréquentes sur l'envoi de colis vers Haïti et Santo Domingo."),
+    # Informations légales (demande du propriétaire, 07/12/2026) : l'identité de la société et
+    # ses trois certificats, en copie publique caviardée. Adresse voulue : /legal-information,
+    # la même dans les quatre langues (en/legal-information…). Chaque donnée de la page se lit
+    # dans un des certificats : rien n'y est ajouté. Les PDF publiés viennent de
+    # outils/documents-legaux/nettoyer_pdf.py, jamais des fichiers fournis tels quels.
+    ('legal-information.html', 'Informations légales et immatriculation — Goship Express',
+     "Goship Express SRL, société dominicaine : RNC 1-33-79976-6, Registre du commerce 207810PSD, "
+     "nom commercial ONAPI 939718. Siège, contact et certificats officiels."),
 ]
 
 # Pictogrammes (traits, 24 × 24)
@@ -217,6 +225,7 @@ ICONES = {
     'arrow-up': '<path d="m18 15-6-6-6 6"/>',
     'arrow-down': '<path d="m6 9 6 6 6-6"/>',
     'chart': '<path d="M3 3v18h18"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>',
+    'phone': '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
     'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
 }
 
@@ -1787,7 +1796,7 @@ def build_guides():
         if len(title) > 65:
             fail(f'{out} : titre de {len(title)} signes, Google le couperait (65 au plus)')
         gabarit = out.replace('.html', '.guide.html')
-        main = open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n')
+        main = poser_icones(open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n'))
         if '[[' in main:
             fail(f'{out}: repère non remplacé')
         head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, mesure=True)
@@ -1804,6 +1813,7 @@ def build_guides():
 # « #adresse » sur l'accueil lui-même, « index.html#adresse » ailleurs
 PIED_SERVICES = r'<a href="(?:index\.html)?#adresse" class="hv-accent" style="color:#a4b3d6">Adresse de réception USA</a>'
 PIED_NAVIGATION = '<a href="contacts.html" class="hv-accent" style="color:#a4b3d6">Contacts</a>'
+PIED_CONFIDENTIALITE = '<a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Confidentialité</a>'
 
 
 def lien_pied(cible, texte):
@@ -1829,6 +1839,9 @@ def liens_du_pied(body, page):
     # La société est une SRL (décision du propriétaire, 01/12/2026) : les maquettes
     # disaient « LLC », Facebook « SRL ». Une IA qui lit deux noms légaux doute que ce
     # soit la même entreprise (audit GEO du 26/11/2026).
+    # Informations légales, à côté de Confidentialité, sur toutes les pages
+    fin = replace_once(fin, PIED_CONFIDENTIALITE, PIED_CONFIDENTIALITE + '\n      '
+                       + lien_pied('legal-information.html', 'Informations légales'), page)
     if '© 2026 Goship Express LLC' in fin:
         fin = replace_once(fin, '© 2026 Goship Express LLC', '© 2026 Goship Express SRL', page)
     return tete + fin

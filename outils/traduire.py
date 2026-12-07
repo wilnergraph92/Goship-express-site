@@ -746,7 +746,8 @@ LLMS_PAGES = [
                 ('faq.html', 'Questions fréquentes')]),
     ('Services et règles', [('nos-services.html', 'Nos services'),
                             ('marchandises-dangereuses.html', 'Marchandises dangereuses'),
-                            ('termes-et-conditions.html', 'Termes et conditions')]),
+                            ('termes-et-conditions.html', 'Termes et conditions'),
+                            ('legal-information.html', 'Informations légales et certificats de la société')]),
 ]
 
 
