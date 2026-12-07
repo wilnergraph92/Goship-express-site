@@ -1377,3 +1377,37 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-guide-voir{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .gs-guide-voir a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #d6ddec;border-radius:999px;color:var(--ink);font-weight:700;font-size:15px}
 .gs-guide-voir a:hover{border-color:var(--accent);color:var(--accent)}
+/* Informations légales (legal-information.html) : la fiche d'identité de la société et
+   les trois certificats. Mêmes couleurs, rayons et ombres que les cartes des guides. */
+.gs-legal-fiche{margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px}
+.gs-legal-fiche__ligne{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:15px 0;border-bottom:1px solid var(--mist)}
+.gs-legal-fiche dt{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-fiche dd{margin:0;font-size:16.5px;line-height:1.6;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.gs-legal-fiche address{font-style:normal}
+.gs-legal-fiche__officiel{display:block;font-size:14px;font-weight:500;font-style:italic;color:#5d6b8a}
+.gs-legal-num{font-family:'IBM Plex Mono',monospace;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.gs-legal-docs{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.gs-legal-doc{position:relative;display:flex;flex-direction:column;min-width:0;padding:clamp(20px,2.4vw,28px);border:1px solid var(--mist);border-radius:20px;background:var(--cream);transition:border-color .2s ease,box-shadow .25s ease,transform .25s cubic-bezier(.2,.7,.3,1)}
+.gs-legal-doc:hover,.gs-legal-doc:focus-within{border-color:#c9d4ea;box-shadow:0 30px 60px -44px rgba(6,26,63,.55)}
+.gs-legal-doc__icone{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--ink);color:#fff}
+.gs-legal-doc__icone .gs-ico{width:24px;height:24px}
+.gs-guide-carte .gs-legal-doc h3{margin-top:16px;font-size:clamp(17px,1.6vw,19px);line-height:1.3}
+.gs-guide-carte .gs-legal-doc__resume{margin-top:6px;font-size:14.5px;line-height:1.55;color:#5d6b8a}
+.gs-legal-doc__infos{margin:16px 0 0;display:grid;gap:10px}
+.gs-legal-doc__infos div{display:grid;gap:2px}
+.gs-legal-doc__infos dt{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-doc__infos dd{margin:0;font-size:15px;line-height:1.5;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.gs-legal-doc__actions{margin-top:auto;padding-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.gs-legal-doc__actions .gs-bouton{min-height:48px;padding:0 16px;font-size:15px}
+.gs-legal-doc__actions .gs-bouton:focus-visible,.gs-legal-contact a:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+.gs-legal-doc__actions .gs-bouton:active{transform:translateY(0) scale(.98)}
+.gs-legal-doc__actions .gs-ico{width:18px;height:18px;flex:none}
+.gs-guide-carte .gs-legal-doc__note{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;color:#5d6b8a}
+.gs-legal-doc__note .gs-ico{width:16px;height:16px;flex:none;color:#15803d}
+.gs-legal-contact{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.gs-legal-contact li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 14px;padding:16px 18px;border:1px solid var(--mist);border-radius:16px;background:var(--cream)}
+.gs-legal-contact .gs-ico{grid-row:span 2;color:var(--accent)}
+.gs-legal-contact li>span:first-of-type{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-contact a,.gs-legal-contact li>span+span{font-size:16.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.gs-legal-contact a:hover{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.gs-legal-doc{transition:none}}
