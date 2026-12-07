@@ -684,6 +684,12 @@ par `lire_suivi_courriels` (`outils/supabase-suivi-courriels.sql`,
 `essai-suivi-courriels.py`) : Brevo accepte d'abord (201) puis peut refuser en
 différé. Sa demande en cours est `suivi_requete`, jamais `accuse_requete`, que
 `lire_accuses_push` relit quel que soit le canal.
+Un e-mail « ADRESSE_BLOQUEE » reçoit ensuite sa **cause** (`outils/supabase-courriels-bloques.sql`,
+07/12/2026) : `lire_causes_blocages` (tâche `goship-causes-blocages`) lit chez Brevo les événements de
+l'adresse du client sur 90 jours et garde le dernier événement définitif d'avant le blocage
+(`blocage_cause` : `inexistante`, `invalide`, `plainte`, `desinscription`, `inconnue` ; `blocage_le`), rendu
+par `envois_colis` (redéfinie ici : relancer `supabase-notifications.sql` impose de relancer ce fichier) et
+dit par `admin.js` (`CAUSES_BLOCAGE`). Rien n'est débloqué chez Brevo. Banc : `essai-courriels-bloques.py`.
 L'e-mail de « Colis reçu » et « Colis disponible » porte le tableau des détails du colis
 (`outils/supabase-courriel-colis.sql`, qui remplace `expedier_envoi` : ne pas relancer
 `supabase-notifications.sql` après lui) ; les autres e-mails gardent leur phrase seule. Le pied de tous les e-mails (`courriel_gabarit`) porte les boutons Google Play / App Store
@@ -792,7 +798,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

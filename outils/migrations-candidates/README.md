@@ -339,6 +339,13 @@ Les autres copies du tableau suivent la même union (`supabase.sql`, `supabase-n
 `supabase-suivi-externe.sql`, `supabase-compta.sql`, copie démo d'`api.js`). La chaîne officielle
 compte désormais 48 fichiers, et les douze candidates la ferment toujours, en dernier
 (`outils/migrations.txt`). Dans `controle-securite.sql`, les candidates passent aux numéros 49 à 60
-(les 40 à 48 vont aux fichiers de `main`). Le contrôle F-09 de ce fichier (fonction privilégiée ouverte aux comptes connectés sans contrôle de l'appelant) signalait deux fonctions de `main` : `tarifs()`, qui rend le tarif public, et `annoncer_achat()`, qui délègue à `creer_prealerte` et `regler_suivis_prealerte` (elles contrôlent l'appelant). Elles rejoignent la liste attendue, avec leur raison. Deux essais de `main` ont suivi : `essai-balance-devise.py` écarte les candidates en vérifiant la fin de la chaîne, et le banc du Centre attend 48 fichiers officiels au lieu de 39. Les empreintes du dossier de revue
+(les 40 à 48 vont aux fichiers de `main`). Le contrôle F-09 de ce fichier (fonction privilégiée ouverte aux comptes connectés sans contrôle de l'appelant) signalait deux fonctions de `main` : `tarifs()`, qui rend le tarif public, et `annoncer_achat()`, qui délègue à `creer_prealerte` et `regler_suivis_prealerte` (elles contrôlent l'appelant). Elles rejoignent la liste attendue, avec leur raison. Deux essais de `main` ont suivi : `essai-balance-devise.py` écarte les candidates en vérifiant la fin de la chaîne, et le banc du Centre attend 48 fichiers officiels au lieu de 39.
+
+**Troisième fusion de `main` (07/12/2026, PR #82).** `supabase-courriels-bloques.sql` (la cause d'un e-mail
+bloqué par Brevo) rejoint la chaîne officielle, qui compte maintenant **49 fichiers** ; les candidates la
+ferment toujours, et prennent les numéros 50 à 61 dans `controle-securite.sql`. Aucune candidate ne
+redéfinit ses deux fonctions (`lire_causes_blocages`, fermée à tous ; `envois_colis`, qui contrôle
+l'appelant) : rien à changer dans les candidates. Le banc du Centre attend 49 fichiers officiels.
+`essai-balance-devise.py` reprend la version de `main`, qui ne dépend plus de la fin de la chaîne. Les empreintes du dossier de revue
 (`COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md`) restent celles de `b417029` : les candidates
 006, 007, 008, 010 et 012 ont changé depuis.

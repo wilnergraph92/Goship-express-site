@@ -154,7 +154,10 @@ colonnes_attendues(table_name, column_name, fichier) as (values
   ('factures', 'taux_paiement', 'supabase-balance-devise.sql'),
   ('factures', 'taux_source', 'supabase-balance-devise.sql'),
   ('factures', 'taux_le', 'supabase-balance-devise.sql'),
-  ('factures', 'taux_par', 'supabase-balance-devise.sql')),
+  ('factures', 'taux_par', 'supabase-balance-devise.sql'),
+  ('notification_envois', 'blocage_requete', 'supabase-courriels-bloques.sql'),
+  ('notification_envois', 'blocage_cause', 'supabase-courriels-bloques.sql'),
+  ('notification_envois', 'blocage_le', 'supabase-courriels-bloques.sql')),
 -- Une migration de la chaîne officielle = un objet qu'elle seule installe
 migrations(ordre, fichier, present) as (values
   (1,  'supabase.sql',                 to_regprocedure('public.permissions_du_role(text)') is not null),
@@ -207,23 +210,24 @@ migrations(ordre, fichier, present) as (values
   (46, 'supabase-compta-rapprochement.sql', exists (select 1 from pg_proc where proname = 'banque_rapprocher')),
   (47, 'supabase-suivis-associes.sql', exists (select 1 from pg_proc where proname = 'controler_suivi')),
   (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture')),
+  (49, 'supabase-courriels-bloques.sql', exists (select 1 from pg_proc where proname = 'lire_causes_blocages')),
   -- Communication Center (étape C11, 23/11/2026) : ces douze fichiers ferment la chaîne pour
   -- les essais et la CI. Absents de la production tant que la garde d'appliquer-chaine.sh
   -- n'est pas levée par une autorisation écrite : leur absence y est une INFO, pas une alerte.
-  (49, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
-  (50, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
-  (51, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
-  (52, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
-  (53, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
-  (54, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
-  (55, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
-  (56, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
-  (57, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
-  (58, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
-  (59, 'migrations-candidates/011-communication-reglages-decides.sql',
+  (50, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
+  (51, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
+  (52, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
+  (53, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
+  (54, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
+  (55, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
+  (56, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
+  (57, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
+  (58, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
+  (59, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
+  (60, 'migrations-candidates/011-communication-reglages-decides.sql',
        exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
                 where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
-  (60, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
+  (61, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,
