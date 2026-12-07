@@ -105,9 +105,9 @@ def main():
     db.sql(S.DOUBLURES)
 
     print('A. Installation par-dessus une base en service')
-    verifier('ce fichier est le dernier de la chaîne officielle, après supabase-suivis-associes.sql',
-             (CHAINE[-1], CHAINE[CHAINE.index(NOUVEAU) - 1]) if NOUVEAU in CHAINE else None,
-             (NOUVEAU, 'supabase-suivis-associes.sql'))
+    verifier('ce fichier suit supabase-suivis-associes.sql dans la chaîne officielle',
+             CHAINE[CHAINE.index(NOUVEAU) - 1] if NOUVEAU in CHAINE else None,
+             'supabase-suivis-associes.sql')
     for f in CHAINE[:CHAINE.index(NOUVEAU)]:
         db.fichier(M.chemin(f))
     for uid, email, nom in ((ADMIN, 'equipe@goship.test', 'Ada Admin'), (EMPLOYE, 'employe@goship.test', 'Emma Employée'),
