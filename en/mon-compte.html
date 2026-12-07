@@ -220,6 +220,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Store order number <span class="gs-facultatif">(optional)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="E.g. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>Did the carrier change along the way? Add its number</summary>
+              <p>For example, SHEIN ships with Yun Express, then GOFO delivers the last mile to Miami with another number. Enter it here: we will find your package with either one.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Other tracking number</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Carrier <span class="gs-facultatif">(optional)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="E.g. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">This number is the one</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">of the last carrier (delivery to Miami)</option>
+                    <option value="initial">of the first carrier</option>
+                    <option value="intermediaire">of an intermediate carrier</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>Where to find this number?</summary>
               <ul>
@@ -602,6 +628,7 @@
   <p data-t="facture-total">Total {montant}</p>
   <p data-t="facture-paye">Paid {montant}</p>
   <p data-t="facture-reste">Balance due {montant}</p>
+  <p data-t="facture-devise">That is {montant} to pay in {devise} (1 USD = {taux} {devise})</p>
   <p data-t="facture-paiement">{montant} received on {date}</p>
   <p data-t="facture-etablie">Issued on {date}</p>
   <p data-t="facture-echeance">due by {date}</p>
@@ -750,6 +777,10 @@
   <p data-t="erreur-INVALID_VALUE">The value must be between $0 and $100,000.</p>
   <p data-t="erreur-INVALID_SERVICE">Unknown shipping mode.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">This tracking number is already announced: the purchase is in your list.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">The order number and the tracking number are two different references: please check them.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Five other tracking numbers at most.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Choose what the other tracking number is.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Order number too long (60 characters at most).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">This package has already reached Miami: it is in “My packages”.</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">You already have 60 announced purchases pending.</p>
   <p data-t="offres-etat-actif">You receive our offers this way.</p>
@@ -820,7 +851,7 @@
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · All rights reserved</span>
+    <span>© 2026 Goship Express SRL · All rights reserved</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Terms &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Dangerous goods</a>

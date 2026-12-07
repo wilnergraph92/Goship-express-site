@@ -39,7 +39,10 @@ as $fonction$
       'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
       'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
       'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-      'tracking.view', 'tracking.manage', 'communications.view',
+      'tracking.view', 'tracking.manage',
+      'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+      'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+      'communications.view',
       'communications.templates.manage', 'communications.consents.view',
       'communications.queue.retry', 'communications.campaigns.view',
       'communications.campaigns.manage', 'communications.campaigns.approve']
@@ -50,7 +53,8 @@ as $fonction$
       'invoices.view', 'invoices.create', 'invoices.edit', 'invoices.cancel',
       'payments.view', 'payments.create', 'payments.cancel',
       'reports.view', 'reports.create', 'users.view',
-      'birthdays.view', 'programs.view', 'tracking.view', 'communications.view',
+      'birthdays.view', 'programs.view', 'tracking.view',
+      'accounting.view', 'expenses.create', 'communications.view',
       'communications.campaigns.view', 'communications.campaigns.manage']
     when 'employe' then array[
       'clients.view', 'clients.create',

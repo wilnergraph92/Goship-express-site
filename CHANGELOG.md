@@ -7,6 +7,128 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Publié le 03/12/2026 — mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
+
+Le tableau de bord dit quand le site a été remis en ligne pendant qu'il était ouvert (« Le tableau de bord
+a été mis à jour », bouton *Actualiser*, jamais pendant une saisie), dans un navigateur comme dans
+l'application de bureau. L'application de bureau installée signale une nouvelle version publiée
+(« Télécharger X.Y.Z ») : chaque version de `bureau/package.json` devient, sur `main`, une publication
+GitHub `bureau-vX.Y.Z` avec ses trois installateurs (Mac Intel, Mac Apple Silicon, Windows), annoncée par
+`version.json` (écrit à chaque mise en ligne). Pas d'installation silencieuse : les applications ne sont
+pas encore signées. Bancs : `version_publiee.py --essai`, `essai-mises-a-jour-navigateur.mjs`.
+Publication `bureau-v1.0.1` faite le 03/12/2026. Correctif du même jour : le `.htaccess` de goshipexpress.net
+refusait tout `.json` (fichiers de travail), donc aussi `version.json` ; il le sert désormais, seul et sans cache,
+et `surveiller.sh` vérifie qu'il est servi.
+
+## Publié le 02/12/2026 — la Balance d'une facture et la devise de paiement du client (02/12/2026)
+
+**Balance** (facultative) : depuis la fenêtre d'une facture à payer, l'équipe (`invoices.edit`) inscrit un montant que
+le client doit payer en plus (un ancien solde…). Il s'ajoute au total, entre dans le « reste à payer », s'imprime sur
+sa ligne « Balance ajoutée » ; le motif est obligatoire et gardé au journal. Un regroupement ou une sortie de
+regroupement ne la perd jamais. **Devise de paiement** : à l'enregistrement d'un colis, l'employé choisit USD, HTG ou
+DOP. La facture reste en dollars ; elle montre en plus son montant dans cette devise (écran, « Encaisser », fiche,
+facture imprimée, « Mon compte »), au taux FIGÉ ce jour-là : le dernier taux vérifié de Comptabilité > Taux (HTG =
+taux USD ÷ taux HTG), ou un taux saisi à la main (refusé s'il s'écarte de plus de moitié du taux vérifié). Ce taux
+n'entre jamais dans la comptabilité. Migration 48 (`supabase-balance-devise.sql`) : **exécutée en
+production le 02/12/2026** (accord écrit du propriétaire, sauvegarde à la demande juste avant, contrôle conforme),
+avant la publication du site. Bancs : `essai-balance-devise.py`, `.js`,
+`-navigateur.mjs`.
+
+## Non publié — plusieurs numéros de suivi pour un même colis (01/12/2026)
+
+Un colis peut porter plusieurs numéros de suivi : celui du premier transporteur (Yun Express pour SHEIN), un
+intermédiaire, celui du dernier kilomètre (GOFO jusqu'à Miami). Le numéro lu à la réception reste le numéro principal ;
+les autres s'ajoutent depuis la fiche du colis, le formulaire d'enregistrement, l'onglet Pré-alertes ou « Annoncer un
+achat » de « Mon compte », avec leur transporteur et leur type. Le colis se retrouve par n'importe lequel d'entre eux
+(recherche, poste de scan, suivi public) ; un numéro déjà porté par un autre colis est refusé, jamais un second colis.
+Le numéro de commande du magasin est un champ à part. Rien ne s'efface : un numéro se retire avec un motif, et tout est
+journalisé. L'étiquette dit lequel est l'initial et lequel est le dernier. Migration 47 (`supabase-suivis-associes.sql`) :
+**exécutée en production le 01/12/2026** (accord écrit du propriétaire, sauvegarde juste avant), juste après la
+publication du site. Conception :
+`docs/suivis-associes.md`.
+
+## Non publié — centre comptable, Phase 8 : recette complète (01/12/2026)
+
+Le centre comptable est éprouvé de bout en bout (les 17 parcours du cahier des charges, sur une base jetable) et toute
+la suite d'essais du site est relancée. L'onglet Comptabilité gagne « Nouvelle écriture » (frais bancaires, soldes
+d'ouverture, corrections). Guide d'exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md`. Rien n'est en
+production : non — **mis à jour le 01/12/2026 : migrations 40 à 46 exécutées en production** (accord écrit du propriétaire, sauvegarde juste avant, contrôles conformes), site publié ensuite. Banc : `essai-compta-recette.py`.
+
+## Non publié — centre comptable, Phase 7 : rapprochement bancaire, états financiers, contrôles (01/12/2026)
+
+L'administrateur importe le relevé de la banque (fichier CSV) et le rapproche des écritures : suggestions, rapprochement
+automatique de l'évidence, écart toujours visible jusqu'à l'écriture qui l'explique, rien n'est modifié ni effacé. Le
+gérant et l'administrateur lisent le compte de résultat, le bilan, les flux de trésorerie et le grand livre, une liste
+de contrôles, et ce qui reste à faire avant de clôturer un mois. La sauvegarde quotidienne contient la comptabilité, et
+sa restauration est éprouvée. Migration `outils/supabase-compta-rapprochement.sql` (46e, **non exécutée en
+production**). Bancs : `essai-compta-rapprochement.py`, `essai-compta-navigateur.mjs`, `essai-production.py`.
+
+## Non publié — centre comptable, Phase 6 : centre fiscal, préparation pour le comptable (01/12/2026)
+
+Une rubrique « Fiscalité » dans l'onglet Comptabilité (administrateur seulement) : règles fiscales datées, saisies avec
+leur source et vérifiées (aucun taux n'est écrit dans le logiciel), séquences de NCF autorisées par la DGII, NCF et
+données fiscales des achats et des ventes, NCF annulés, formulaires 606, 607, 608 et 609 préparés avec leurs
+avertissements, export CSV noté au journal, revue du comptable mois par mois. Tout porte la mention « Brouillon —
+préparation pour le comptable, non transmise à la DGII » : rien n'est déclaré ni transmis, aucun NCF n'est attribué.
+Migration `outils/supabase-compta-fiscal.sql` (45e, **non exécutée en production**). Bancs : `essai-compta-fiscal.py`,
+`essai-compta-navigateur.mjs`.
+
+## Non publié — centre comptable, Phase 5 : l'onglet « Comptabilité » (01/12/2026)
+
+L'administrateur et le gérant ont un onglet « Comptabilité » dans le tableau de bord : vue d'ensemble (marge brute,
+trésorerie, ce que doivent les clients et ce qui est dû aux fournisseurs), écritures et leur détail, balance,
+créances, fournisseurs et leurs factures, dépenses à approuver, taux de change, clôture des mois et plan comptable,
+dans les quatre langues. Chaque geste dépend de la permission du compte ; en mode démonstration, l'onglet dit qu'il
+n'a pas de données. Rien à exécuter en base de plus que les migrations 40 à 44 (**non exécutées en production**) ;
+`supabase-compta-fournisseurs.sql` a deux lectures complétées. Banc : `essai-compta-navigateur.mjs`.
+
+## Non publié — centre comptable, Phase 4 : multi-devise (01/12/2026)
+
+Une facture en dollars reste en comptabilité au taux du jour où elle a été émise ; quand elle est payée, l'argent
+est compté au taux du jour du paiement, dans la devise vraiment reçue (gourdes MonCash, pesos Azul, à noter sur le
+paiement), et la différence est un gain ou une perte de change, à part du chiffre d'affaires. Même règle pour les
+fournisseurs payés en dollars. Conversion entre devises, change réalisé de la période, marge brute en pesos
+(jamais appelée bénéfice net). Migration `outils/supabase-compta-devises.sql` (44e, **non exécutée en
+production**). Banc : `essai-compta-devises.py`.
+
+## Non publié — centre comptable, Phase 3b : fournisseurs, dépenses, trésorerie (01/12/2026)
+
+Fournisseurs (dont le transporteur, qui facture colis par colis), leurs factures (doublons refusés) et leurs
+paiements (partiels, jamais de trop-payé), dépenses soumises par le gérant ou l'administrateur et approuvées
+par l'administrateur, soldes de trésorerie (caisse, banques, portefeuilles). La dette est notée à la facture,
+la charge au paiement. Migration `outils/supabase-compta-fournisseurs.sql` (43e, **non exécutée en
+production**). Aucun écran encore. Banc : `essai-compta-fournisseurs.py`.
+
+## Non publié — centre comptable, Phase 3a : créances et encaissements (01/12/2026)
+
+La comptabilité suit ce que doivent les clients dès la facture et compte le revenu **à l'encaissement**
+(décision du propriétaire). Migration `outils/supabase-compta-clients.sql` (42e, **non exécutée en
+production**) : rien ne change tant que l'administrateur n'a pas fixé la date de démarrage
+(`compta_demarrer`) ; ensuite chaque facture et chaque paiement passent leurs écritures d'eux-mêmes,
+sans jamais pouvoir faire échouer une facture ou un paiement. Compte de chaque client et créances par
+ancienneté, qui concordent avec les factures. Aucun écran encore. Banc : `essai-compta-clients.py`.
+
+## Non publié — centre comptable, Phase 2 : promotion et coût du transporteur (01/12/2026)
+
+L'administrateur allume, change ou éteint une **promotion sur le transport** depuis l'onglet Équipe
+(« Tarif du transport ») : tant qu'elle est allumée, chaque nouveau colis prend son tarif (par exemple
+4,90 $/lb) au lieu de 5 $/lb ; le formulaire « Enregistrer un colis » le préremplit et le dit. Les colis
+déjà enregistrés gardent leur prix. Migration `outils/supabase-compta-tarifs.sql` (41e, **non exécutée en
+production**) : `tarifs()` rend le tarif en vigueur, tarif du transporteur 169 DOP/lb (Haïti et République
+dominicaine, aérien ; maritime sur devis), instantané comptable de chaque colis à sa facture. Textes dans les
+quatre langues. Bancs : `essai-compta-tarifs.py`, `.js`, `-navigateur.mjs`.
+
+## Non publié — centre comptable, Phase 1 : la fondation (01/12/2026)
+
+Base d'une comptabilité en partie double dans la base de GoShip (cahier des charges :
+`docs/accounting-center/`). Migration `outils/supabase-compta.sql` (40e de la chaîne, **non exécutée
+en production**) : devises (DOP, devise de la comptabilité ; USD ; HTG), taux de change datés et
+vérifiés, plan comptable de départ (à valider par un comptable), périodes mensuelles clôturables,
+écritures (brouillon, publiée, extourne), immuables une fois publiées, clé de source contre les
+doublons, journal. Nouvelles permissions `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`
+(administrateur ; gérant en lecture). Aucun écran encore, aucune écriture automatique, aucune donnée
+existante touchée. Banc : `outils/essais-services/essai-compta.py`.
+
 ## Non publié — déconnexion après un moment sans activité (20/11/2026)
 
 Le tableau de bord et « Mon compte » se déconnectent seuls après 5 minutes sans souris, clavier,

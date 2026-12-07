@@ -661,6 +661,7 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-achats__ou{margin-top:12px;font-size:14px;line-height:1.5;color:#55627e}
 .gs-achats__ou summary{cursor:pointer;font-weight:700;color:#10308f}
 .gs-achats__ou ul{margin:8px 0 0;padding-left:18px}
+.gs-achats__autre .gs-achats__champs{margin-top:8px}
 .gs-achats__ou li+li{margin-top:4px}
 .gs-achats__ou p{margin-top:8px}
 .gs-achats__form .gs-form__boutons{margin-top:16px}
@@ -964,6 +965,14 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-case{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid #d9e4f5;border-radius:12px;background:#f4f8ff;font-size:14.5px;line-height:1.45;color:#2d3850;cursor:pointer}
 .gs-case input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
 .gs-case strong{color:var(--ink)}
+/* La devise de paiement (formulaires colis et facture) : le choix, la case
+   « taux à la main », le champ du taux et l'équivalent, empilés */
+.gs-devise{display:flex;flex-direction:column;gap:8px}
+.gs-devise__taux{display:flex;flex-direction:column;gap:6px;max-width:240px}
+.gs-devise__equivalent{font-weight:700;color:var(--ink)}
+/* La case « taux à la main » vit dans un .gs-champ : elle garde l'allure d'une case
+   (les règles des champs de saisie la dessineraient comme un champ de texte) */
+.gs-dialogue .gs-champ .gs-case input,.gs-champ .gs-case input{flex:none;width:18px;height:18px;margin:2px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--accent);cursor:pointer}
 .gs-envois{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .gs-envoi{padding:14px 16px;border:1px solid #e3e8f2;border-radius:14px;background:#fff}
 .gs-envoi__tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}

@@ -417,7 +417,7 @@
       attente: 'En attente', envoi: 'En cours', envoye: 'Envoyé', livre: 'Livré',
       echec: 'En échec', annule: 'Annulé', incertain: 'Incertain', a_traiter: 'En attente',
       traite: 'Traité', reessai: 'Nouvel essai', arret_demande: 'Arrêt demandé',
-      arret_confirme: 'Arrêt confirmé', actif: 'Actif'
+      arret_confirme: 'Arrêt confirmé', actif: 'Envois autorisés'
     };
     return valeurs[statut] || statut || 'État inconnu';
   }

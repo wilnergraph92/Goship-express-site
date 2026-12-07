@@ -25,6 +25,7 @@ import os
 import re
 import sys
 from collections import Counter
+from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOSSIER_TRAD = os.path.join(RACINE, 'outils', 'traductions')
@@ -489,6 +490,359 @@ def poser_canonique(src, langue, page):
     return src
 
 
+def texte_brut(fragment):
+    """Le texte d'un fragment HTML tel qu'on le lit à l'écran : balises retirées
+    (un lien devient son texte), entités décodées, espaces resserrés."""
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', fragment))).strip()
+
+
+def fil_d_ariane(src, langue, page):
+    """Le fil d'Ariane affiché, en (nom, adresse publique) ; [] si la page n'en a pas.
+
+    Pages guides : `nav.gs-guide-fil` (« Accueil / Destinations / Haïti »), dont chaque
+    maillon est un lien, sauf le dernier, la page elle-même. Articles : « Accueil › Blog »
+    sous le titre, puis l'article (son `h1`). Un maillon sans lien ailleurs qu'en dernier
+    arrête la génération : une machine ne saurait où il mène.
+    """
+    ici = adresse_publique(langue, page)
+    nav = re.search(r'<nav class="gs-guide-fil"[^>]*>(.*?)</nav>', src, re.S)
+    if nav:
+        maillons = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>|<span>(.*?)</span>', nav.group(1), re.S)
+        fil = []
+        for n, (lien, nom_lien, nom_seul) in enumerate(maillons, 1):
+            if lien:
+                fil.append((texte_brut(nom_lien), adresse_publique(langue, lien.split('#')[0])))
+            elif n == len(maillons):
+                fil.append((texte_brut(nom_seul), ici))
+            else:
+                sys.exit(f'{page} ({langue}) : maillon « {texte_brut(nom_seul)} » du fil d\'Ariane sans lien')
+        return fil
+    if page.startswith('article-'):
+        haut = re.search(r'<a href="index.html" class="hv-white"[^>]*>(.*?)</a>\s*<span[^>]*></span>\s*'
+                         r'<a href="blog.html" class="hv-white"[^>]*>(.*?)</a>', src, re.S)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        if not (haut and titre):
+            sys.exit(f'{page} ({langue}) : fil « Accueil › Blog » introuvable')
+        return [(texte_brut(haut.group(1)), adresse_publique(langue, 'index.html')),
+                (texte_brut(haut.group(2)), adresse_publique(langue, 'blog.html')),
+                (texte_brut(titre.group(1)), ici)]
+    return []
+
+
+MOIS = {'janv.': 1, 'févr.': 2, 'mars': 3, 'avr.': 4, 'mai': 5, 'juin': 6, 'juil.': 7, 'août': 8,
+        'sept.': 9, 'oct.': 10, 'nov.': 11, 'déc.': 12}
+
+
+def date_publication(src_fr):
+    """La date affichée sous le titre d'un article français (« Comparatif · 17 juil. 2026 »),
+    en AAAA-MM-JJ ; None si la page n'en a pas exactement une."""
+    trouvees = re.findall(r'>[^<>]{1,40} · (\d{1,2}) ([a-zéû]+\.?) (\d{4})</span>', src_fr)
+    if len(trouvees) != 1 or trouvees[0][1] not in MOIS:
+        return None
+    jour, mois, annee = trouvees[0]
+    return f'{annee}-{MOIS[mois]:02d}-{int(jour):02d}'
+
+
+def poser_donnees_structurees(src, langue, page, source_fr=None):
+    """Les données structurées (JSON-LD) qu'il faut l'adresse du site pour écrire.
+
+    Audit GEO du 26/11/2026 : l'entreprise n'était décrite que sur l'accueil et
+    Contacts, sans identifiant, sans adresse de site ni logo, et les 14 réponses de
+    la FAQ n'étaient balisées nulle part. Les moteurs d'IA cherchent d'abord qui
+    publie une page et sous quelle forme est la réponse.
+
+    - Le bloc LocalBusiness que build.py écrit (accueil, Contacts) reçoit son
+      identifiant (`@id`), l'adresse du site, son nom de marque, son logo et son
+      service client. Les faits (téléphone, adresse, horaires, réseaux) restent ceux de
+      LOCAL_BUSINESS dans build.py : rien n'est recopié ici.
+    - Toute page publique reçoit un bloc WebSite qui désigne l'entreprise par son
+      identifiant : les quatre langues, un seul site, un seul éditeur.
+    - La FAQ reçoit un FAQPage lu dans la page elle-même, déjà traduite : chaque
+      question (`h3`) et sa réponse (`p`) mot pour mot, jamais un texte qui ne serait
+      pas affiché.
+    - Chaque article du blog reçoit un BlogPosting : titre (`h1`), description et image
+      de la page traduite, date de publication lue dans la page française
+      (`source_fr`, « Rubrique · 17 juil. 2026 » : une date traduite se lirait mal),
+      l'entreprise pour auteur et éditeur (aucun article n'est signé). Pas de
+      dateModified : elle ne se poserait qu'avec une vraie date de révision.
+    - Les pages guides et les articles reçoivent leur fil d'Ariane (BreadcrumbList),
+      lu dans celui que la page affiche (fil_d_ariane).
+    - Tarifs et les deux guides de destination reçoivent un Service (titre et
+      description de la page, pays servis) ; celui de Tarifs porte les trois prix de
+      « Nos prix en bref », dont le montant est vérifié contre api.js, les guides le
+      désignent (isRelatedTo) : les prix ne sont balisés qu'à un endroit.
+
+    Une page « noindex » (espace client) n'en reçoit pas, comme pour canonical.
+    Rejouable : le bloc ajouté vit entre ses repères, l'enrichissement ne fait que
+    poser des clés.
+    """
+    src = re.sub(r'\n?<!--donnees-structurees-->.*?<!--/donnees-structurees-->', '', src, flags=re.S)
+    if not SITE_URL or 'name="robots" content="noindex' in src:
+        return src
+    racine = SITE_URL + '/'
+    entreprise = {'@id': racine + '#entreprise'}
+    logo = racine + 'assets/img/logo-goship-grand.png'
+
+    def enrichir(m):
+        try:
+            donnees = json.loads(m.group(2))
+        except ValueError:
+            return m.group(0)
+        if donnees.get('@type') != 'LocalBusiness':
+            return m.group(0)
+        faits = {k: v for k, v in donnees.items() if not k.startswith('@')}
+        service = {'@type': 'ContactPoint', 'contactType': 'customer service'}
+        service.update({k: faits[k] for k in ('telephone', 'email') if k in faits})
+        if faits.get('openingHoursSpecification'):
+            service['hoursAvailable'] = faits['openingHoursSpecification']
+        nouveau = {'@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': entreprise['@id'],
+                   'name': faits.pop('name', 'Goship Express SRL'), 'alternateName': 'Goship Express',
+                   'url': racine,
+                   'logo': {'@type': 'ImageObject', 'url': logo, 'width': 640, 'height': 214},
+                   'image': logo}
+        autres = faits.pop('contactPoint', [])
+        for cle in ('alternateName', 'url', 'logo', 'image'):
+            faits.pop(cle, None)
+        nouveau.update(faits)
+        # Le service client principal en tête, puis les contacts que LOCAL_BUSINESS
+        # déclare lui-même (le numéro dominicain), sans doublon d'une génération à l'autre
+        nouveau['contactPoint'] = [service] + [c for c in autres if c.get('telephone') != service.get('telephone')]
+        return m.group(1) + json.dumps(nouveau, ensure_ascii=False) + m.group(3)
+
+    src = re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', enrichir, src, flags=re.S)
+
+    graphe = [{'@type': 'WebSite', '@id': racine + '#site', 'url': racine, 'name': 'Goship Express',
+               'alternateName': 'Goship Express SRL', 'inLanguage': ORDRE_MENU, 'publisher': entreprise}]
+    if page == 'faq.html':
+        questions = []
+        for carte in re.findall(r'<div class="gs-guide-carte">(.*?)</div>', src, re.S):
+            for q, r in re.findall(r'<h3>(.*?)</h3>\s*<p>(.*?)</p>', carte, re.S):
+                questions.append({'@type': 'Question', 'name': texte_brut(q),
+                                  'acceptedAnswer': {'@type': 'Answer', 'text': texte_brut(r)}})
+        if not questions:
+            sys.exit(f'faq.html ({langue}) : aucune question trouvée pour le FAQPage')
+        adresse = adresse_publique(langue, page)
+        graphe.append({'@type': 'FAQPage', '@id': adresse + '#faq', 'url': adresse, 'inLanguage': langue,
+                       'isPartOf': {'@id': racine + '#site'}, 'publisher': entreprise,
+                       'mainEntity': questions})
+    services = {'tarifs.html': ['HT', 'DO'], 'envoi-colis-haiti.html': ['HT'],
+                'envoi-colis-republique-dominicaine.html': ['DO']}
+    if page in services:
+        adresse = adresse_publique(langue, page)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        description = re.search(r'<meta name="description" content="([^"]*)"', src)
+        service = {'@type': 'Service', '@id': adresse + '#service', 'url': adresse,
+                   'name': texte_brut(titre.group(1)), 'description': html.unescape(description.group(1)),
+                   'provider': entreprise, 'areaServed': services[page], 'inLanguage': langue}
+        tarifs = adresse_publique(langue, 'tarifs.html') + '#service'
+        if page == 'tarifs.html':
+            # Les trois chiffres de « Nos prix en bref », tels que la page les affiche :
+            # le libellé (traduit) nomme l'offre, le montant doit être celui d'api.js.
+            tarif, frais = tarifs_api()
+            offres = []
+            for valeur, libelle in re.findall(r'<span class="gs-guide-chiffre__valeur">(.*?)</span>'
+                                              r'<span class="gs-guide-chiffre__libelle">(.*?)</span>', src, re.S):
+                valeur, libelle = texte_brut(valeur), texte_brut(libelle).rstrip('.')
+                montant = float(re.search(r'\d+(?:[.,]\d+)?', valeur).group(0).replace(',', '.'))
+                montant = int(montant) if montant.is_integer() else montant
+                # Le nom de l'offre se lit comme sur la carte : « 10 $ de frais de service,
+                # une seule fois par facture… », « 5 $ la livre – fret aérien, au poids ».
+                suite = libelle[:1].lower() + libelle[1:]
+                offre = {'@type': 'Offer', 'priceCurrency': 'USD'}
+                if montant == tarif:
+                    offre['name'] = f'{valeur} – {suite}'
+                    offre['priceSpecification'] = {'@type': 'UnitPriceSpecification', 'price': montant,
+                                                   'priceCurrency': 'USD', 'unitCode': 'LBR'}
+                elif montant in (frais, 0):
+                    offre['name'] = f'{valeur} {suite}'
+                    offre['price'] = montant
+                else:
+                    sys.exit(f'tarifs.html ({langue}) : « {texte_brut(valeur)} » ne correspond ni au prix '
+                             f'de la livre ni aux frais de service d\'api.js')
+                offres.append(offre)
+            if len(offres) != 3:
+                sys.exit(f'tarifs.html ({langue}) : {len(offres)} prix lus dans « Nos prix en bref » au lieu de 3')
+            service['offers'] = offres
+        else:
+            service['isRelatedTo'] = {'@id': tarifs}
+        graphe.append(service)
+    if page.startswith('article-'):
+        adresse = adresse_publique(langue, page)
+        titre = re.search(r'<h1[^>]*>(.*?)</h1>', src, re.S)
+        description = re.search(r'<meta name="description" content="([^"]*)"', src)
+        image = re.search(r'<meta property="og:image" content="([^"]*)"', src)
+        publie = date_publication(source_fr or src)
+        if not (titre and description and publie):
+            sys.exit(f'{page} ({langue}) : titre, description ou date introuvable pour le BlogPosting')
+        article = {'@type': 'BlogPosting', '@id': adresse + '#article', 'mainEntityOfPage': adresse,
+                   'headline': texte_brut(titre.group(1)), 'description': html.unescape(description.group(1)),
+                   'datePublished': publie, 'inLanguage': langue,
+                   'author': entreprise, 'publisher': entreprise, 'isPartOf': {'@id': racine + '#site'}}
+        if image:
+            article['image'] = html.unescape(image.group(1))
+        graphe.append(article)
+    fil = fil_d_ariane(src, langue, page)
+    if fil:
+        graphe.append({'@type': 'BreadcrumbList', '@id': adresse_publique(langue, page) + '#fil',
+                       'itemListElement': [{'@type': 'ListItem', 'position': i, 'name': nom, 'item': lien}
+                                           for i, (nom, lien) in enumerate(fil, 1)]})
+    bloc = ('<script type="application/ld+json">'
+            + json.dumps({'@context': 'https://schema.org', '@graph': graphe}, ensure_ascii=False)
+            + '</script>')
+    return src.replace('</head>', f'<!--donnees-structurees-->\n{bloc}\n<!--/donnees-structurees-->\n</head>', 1)
+
+
+FICHIER_DATES = os.path.join(RACINE, 'outils', 'dates-pages.json')
+
+
+def empreinte_page(src):
+    """Ce qu'un lecteur lit sur la page : son titre et le texte de son corps, sans
+    balises, scripts ni styles. Une retouche technique (en-tête, données structurées,
+    empreinte d'un script) ne la change pas ; un mot changé à l'écran, si."""
+    titre = re.search(r'<title>(.*?)</title>', src, re.S)
+    corps = re.search(r'<body[^>]*>(.*)</body>', src, re.S)
+    corps = re.sub(r'<(script|style)\b.*?</\1>', '', corps.group(1) if corps else src, flags=re.S)
+    texte = texte_brut((titre.group(1) if titre else '') + ' ' + corps)
+    return hashlib.sha1(texte.encode('utf-8')).hexdigest()[:16]
+
+
+def dates_de_modification(pages):
+    """La date à laquelle le texte de chaque page a changé pour la dernière fois.
+
+    Le plan du site la donne en <lastmod> (audit GEO du 26/11/2026 : Bing et les
+    robots d'IA s'en servent pour savoir quoi relire). Ni la date du fichier ni celle
+    du commit ne conviennent : chaque génération réécrit toutes les pages, et une
+    retouche de l'en-tête touche les 112 d'un coup. outils/dates-pages.json garde
+    donc, pour chaque page et chaque langue, l'empreinte de son texte et le jour où
+    elle a changé : la date ne bouge que si le texte bouge, et le fichier reste
+    identique d'une génération à l'autre.
+    """
+    try:
+        with open(FICHIER_DATES, encoding='utf-8') as f:
+            anciennes = json.load(f)
+    except (OSError, ValueError):
+        anciennes = {}
+    aujourd_hui = date.today().isoformat()
+    dates = {}
+    for langue in ORDRE_MENU:
+        for p in pages:
+            cle = url_page(langue, p)
+            with open(os.path.join(RACINE, cle), encoding='utf-8') as f:
+                empreinte = empreinte_page(f.read())
+            ancienne = anciennes.get(cle, {})
+            jour = ancienne.get('date') if ancienne.get('empreinte') == empreinte else aujourd_hui
+            dates[cle] = {'empreinte': empreinte, 'date': jour or aujourd_hui}
+    ecrire_si_change(FICHIER_DATES, json.dumps(dates, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
+    return {cle: v['date'] for cle, v in dates.items()}
+
+
+# Les pages que llms.txt présente, dans l'ordre, avec le nom de leur lien. Leur
+# description est leur balise meta description : elle suit la page toute seule.
+LLMS_PAGES = [
+    ('Guides', [('tarifs.html', 'Tarifs'),
+                ('envoi-colis-haiti.html', 'Envoi de colis vers Haïti'),
+                ('envoi-colis-republique-dominicaine.html', 'Envoi de colis vers la République dominicaine'),
+                ('adresse-miami.html', 'Adresse gratuite à Miami'),
+                ('faq.html', 'Questions fréquentes')]),
+    ('Services et règles', [('nos-services.html', 'Nos services'),
+                            ('marchandises-dangereuses.html', 'Marchandises dangereuses'),
+                            ('termes-et-conditions.html', 'Termes et conditions')]),
+]
+
+
+def tarifs_api():
+    """Le prix de la livre et les frais de service, lus dans api.js (TARIF_LB_DEFAUT,
+    FRAIS_SERVICE, les constantes gelées d'API.tarifs) : les mêmes que les factures."""
+    with open(os.path.join(RACINE, 'assets', 'js', 'api.js'), encoding='utf-8') as f:
+        api = f.read()
+    return (float(re.search(r'var TARIF_LB_DEFAUT = ([0-9.]+);', api).group(1)),
+            float(re.search(r'var FRAIS_SERVICE = ([0-9.]+);', api).group(1)))
+
+
+def nombre(valeur):
+    """5.0 → « 5 », 4.9 → « 4.9 » : un prix tel qu'on l'écrit."""
+    return f'{valeur:g}'
+
+
+def ecrire_llms(sources):
+    """llms.txt : la présentation du site pour les robots d'IA (audit GEO du 26/11/2026).
+
+    Rien n'y est écrit à la main qui vive ailleurs : les prix viennent de api.js
+    (TARIF_LB_DEFAUT, FRAIS_SERVICE, les constantes d'API.tarifs), les coordonnées du
+    bloc LocalBusiness de Contacts (LOCAL_BUSINESS de build.py), la description de
+    chaque page de sa balise meta description, ses adresses d'adresse_publique.
+    """
+    tarif, frais = (nombre(v) for v in tarifs_api())
+    entreprise = {}
+    for brut in re.findall(r'<script type="application/ld\+json">(.*?)</script>', sources['contacts.html'], re.S):
+        donnees = json.loads(brut)
+        if donnees.get('@type') == 'LocalBusiness':
+            entreprise = donnees
+    if not entreprise:
+        sys.exit("llms.txt : pas de bloc LocalBusiness dans contacts.html")
+    adresse = entreprise['address']
+    horaires = entreprise['openingHoursSpecification'][0]
+    jours = 'du lundi au samedi' if horaires['dayOfWeek'] == ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
+                                                               'Saturday'] else None
+    if not jours:
+        sys.exit('llms.txt : jours d\'ouverture à décrire (ecrire_llms)')
+
+    lignes = ['# Goship Express', '',
+              f"> Goship Express reçoit vos achats aux États-Unis à son entrepôt de {adresse['addressLocality']} "
+              f"(Miami, Floride) et les livre en Haïti et en République dominicaine : adresse de réception "
+              f"gratuite, regroupement des colis, dédouanement et livraison. Par avion : {tarif} $ la livre, "
+              f"plus {frais} $ de frais de service une fois par facture ; par bateau : sur devis. "
+              f"Site en français, anglais, espagnol et créole haïtien.", '']
+    for titre, pages in LLMS_PAGES:
+        lignes.append(f'## {titre}')
+        for page, nom in pages:
+            m = re.search(r'<meta name="description" content="([^"]*)"', sources[page])
+            description = html.unescape(m.group(1)) if m else ''
+            lignes.append(f'- [{nom}]({adresse_publique("fr", page)})' + (f': {description}' if description else ''))
+        lignes.append('')
+    tel = entreprise['telephone']
+
+    def heure(hhmm):  # « 08:00 » → « 8 h », « 18:30 » → « 18 h 30 »
+        h, m = hhmm.split(':')
+        return f'{int(h)} h' + (f' {m}' if m != '00' else '')
+
+    # Pas d'adresse postale : sa forme (« Apt » ou code client) reste à trancher par le
+    # propriétaire (audit GEO du 26/11/2026) ; Contacts la donne.
+    lignes += ['## Contact',
+               f"- [Contacts]({adresse_publique('fr', 'contacts.html')}): {tel}, {entreprise['email']}, "
+               f"{jours} de {heure(horaires['opens'])} à {heure(horaires['closes'])}", '',
+               '## Autres langues']
+    lignes += [f"- [{LANGUES[l]['nom']}]({adresse_publique(l, 'index.html')})" for l in ORDRE_MENU if l != 'fr']
+    ecrire_si_change(os.path.join(RACINE, 'llms.txt'), '\n'.join(lignes) + '\n')
+
+
+# Les montants s'écrivent « 10 $ » et « 30,00 $ » en français ; l'anglais met le
+# signe devant et un point décimal (« $10 », « $30.00 »), l'espagnol du site écrit
+# « US$10 » (comme « US$5 por libra »). Le créole garde l'écriture française.
+SIGNE_DOLLAR = {'en': '$', 'es': 'US$'}
+MONTANT_FR = re.compile(r'(?<![\w$.,])(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:,(\d{2}))?[ \u00a0\u202f]?\$(?![\w/])')
+
+
+def montants_locaux(src, langue):
+    """Récrit les montants à la française restés dans le texte d'une page traduite.
+
+    Le traducteur ne touche pas un texte sans lettre (« 10 $ », « 4 × 5 $ + 10 $ »,
+    « 30,00 $ ») : il ne passe donc par aucun dictionnaire et restait en français sur
+    les pages anglaises et espagnoles. Seul le texte affiché est touché, jamais un
+    script, un style, un attribut ni une donnée structurée.
+    """
+    signe = SIGNE_DOLLAR.get(langue)
+    if not signe:
+        return src
+
+    def montant(m):
+        entier = re.sub(r'[ \u00a0\u202f]', ',', m.group(1))
+        return signe + entier + ('.' + m.group(2) if m.group(2) else '')
+
+    morceaux = re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)', src, flags=re.S)
+    return ''.join(m if i % 2 else MONTANT_FR.sub(montant, m) for i, m in enumerate(morceaux))
+
+
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
     src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
@@ -576,6 +930,7 @@ def main():
     for p in pages:
         src = poser_alternates(poser_selecteurs(sources[p], 'fr', p), p)
         src = poser_canonique(src, 'fr', p)
+        src = poser_donnees_structurees(src, 'fr', p)
         ecrire_si_change(os.path.join(RACINE, p), src)
         sources[p] = src
     chemin_404 = os.path.join(RACINE, '404.html')
@@ -590,27 +945,32 @@ def main():
         manquants = set()
         for p in pages:
             src = Page(p, sources[p]).traduire(dico, manquants)
+            src = montants_locaux(src, langue)
             src = adapter_sous_dossier(poser_selecteurs(src, langue, p), langue)
             src = poser_canonique(src, langue, p)
+            src = poser_donnees_structurees(src, langue, p, sources[p])
             ecrire_si_change(os.path.join(RACINE, LANGUES[langue]['dossier'], p), src)
         rapport[langue] = manquants
 
     # 3. Plan du site (si l'adresse publique est connue) : chaque page dans chaque
-    #    langue, avec ses trois sœurs, pour que Google montre la bonne langue. Pas de
-    #    date de modification : le fichier changerait à chaque génération.
+    #    langue, avec ses trois sœurs, pour que Google montre la bonne langue, et le
+    #    jour où son texte a changé pour la dernière fois (dates_de_modification).
     if SITE_URL:
         publiques = [p for p in pages if 'name="robots" content="noindex' not in sources[p]]
+        modifiees = dates_de_modification(publiques)
         urls = []
         for p in publiques:
             soeurs = ''.join(f'    <xhtml:link rel="alternate" hreflang="{l}" href="{adresse_publique(l, p)}"/>\n'
                              for l in ORDRE_MENU)
             soeurs += f'    <xhtml:link rel="alternate" hreflang="x-default" href="{adresse_publique("fr", p)}"/>\n'
             for l in ORDRE_MENU:
-                urls.append(f'  <url>\n    <loc>{adresse_publique(l, p)}</loc>\n{soeurs}  </url>\n')
+                urls.append(f'  <url>\n    <loc>{adresse_publique(l, p)}</loc>\n'
+                            f'    <lastmod>{modifiees[url_page(l, p)]}</lastmod>\n{soeurs}  </url>\n')
         ecrire_si_change(os.path.join(RACINE, 'sitemap.xml'),
                          '<?xml version="1.0" encoding="UTF-8"?>\n'
                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                          'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(urls) + '</urlset>\n')
+        ecrire_llms(sources)
         ecrire_si_change(os.path.join(RACINE, 'robots.txt'),
                          'User-agent: *\nAllow: /\nDisallow: /admin\n\n'
                          f'Sitemap: {SITE_URL}/sitemap.xml\n')

@@ -40,6 +40,9 @@
 <link rel="canonical" href="https://goshipexpress.net/en/connexion">
 <meta property="og:url" content="https://goshipexpress.net/en/connexion">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -279,6 +282,7 @@
   <p data-t="facture-total">Total {montant}</p>
   <p data-t="facture-paye">Paid {montant}</p>
   <p data-t="facture-reste">Balance due {montant}</p>
+  <p data-t="facture-devise">That is {montant} to pay in {devise} (1 USD = {taux} {devise})</p>
   <p data-t="facture-paiement">{montant} received on {date}</p>
   <p data-t="facture-etablie">Issued on {date}</p>
   <p data-t="facture-echeance">due by {date}</p>
@@ -427,6 +431,10 @@
   <p data-t="erreur-INVALID_VALUE">The value must be between $0 and $100,000.</p>
   <p data-t="erreur-INVALID_SERVICE">Unknown shipping mode.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">This tracking number is already announced: the purchase is in your list.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">The order number and the tracking number are two different references: please check them.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Five other tracking numbers at most.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Choose what the other tracking number is.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Order number too long (60 characters at most).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">This package has already reached Miami: it is in “My packages”.</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">You already have 60 announced purchases pending.</p>
   <p data-t="offres-etat-actif">You receive our offers this way.</p>
@@ -497,7 +505,7 @@
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · All rights reserved</span>
+    <span>© 2026 Goship Express SRL · All rights reserved</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Terms &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Dangerous goods</a>

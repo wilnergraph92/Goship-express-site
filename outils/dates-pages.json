@@ -1,0 +1,450 @@
+{
+ "a-propos.html": {
+  "date": "2026-12-01",
+  "empreinte": "fb6a70356d8a2844"
+ },
+ "adresse-miami.html": {
+  "date": "2026-12-01",
+  "empreinte": "fd6f04d22583ab66"
+ },
+ "article-boutiques-chinoises.html": {
+  "date": "2026-12-01",
+  "empreinte": "fd6d0ccbfb0a39c4"
+ },
+ "article-conseils-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "429bc0d5e0a7632d"
+ },
+ "article-entreprise-fiable.html": {
+  "date": "2026-12-01",
+  "empreinte": "4fb0713d52a0e767"
+ },
+ "article-impact-ecommerce.html": {
+  "date": "2026-12-01",
+  "empreinte": "8535cb0a911fe9cf"
+ },
+ "article-maritime-vs-aerien.html": {
+  "date": "2026-12-01",
+  "empreinte": "4246004b2bd6a532"
+ },
+ "article-optimiser-expeditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "6260e0884287b712"
+ },
+ "article-partenaire-colis-etranger.html": {
+  "date": "2026-12-01",
+  "empreinte": "2dffb4707960b598"
+ },
+ "article-pourquoi-goship-express.html": {
+  "date": "2026-12-01",
+  "empreinte": "1ebda2115a37a344"
+ },
+ "article-premiere-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "dabac30bfb7b1d1e"
+ },
+ "article-service-de-messagerie.html": {
+  "date": "2026-12-01",
+  "empreinte": "b9b74f0cd53f70f8"
+ },
+ "article-tendances-2026.html": {
+  "date": "2026-12-01",
+  "empreinte": "fa8f43e6964b236f"
+ },
+ "blog.html": {
+  "date": "2026-12-01",
+  "empreinte": "65c33b7bfecc508b"
+ },
+ "confidentialite.html": {
+  "date": "2026-12-07",
+  "empreinte": "b7f0d274ad8d2866"
+ },
+ "connexion.html": {
+  "date": "2026-12-07",
+  "empreinte": "3a5e61a2969cf59f"
+ },
+ "contacts.html": {
+  "date": "2026-12-01",
+  "empreinte": "280e5fabac1c50fe"
+ },
+ "en/a-propos.html": {
+  "date": "2026-12-01",
+  "empreinte": "d07ac2d0e8a6cfe7"
+ },
+ "en/adresse-miami.html": {
+  "date": "2026-12-01",
+  "empreinte": "a142b67f92c83f7f"
+ },
+ "en/article-boutiques-chinoises.html": {
+  "date": "2026-12-01",
+  "empreinte": "fd46f1a0e175ca02"
+ },
+ "en/article-conseils-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "ac2650c68eefe425"
+ },
+ "en/article-entreprise-fiable.html": {
+  "date": "2026-12-01",
+  "empreinte": "1e745f4f7f15f3ae"
+ },
+ "en/article-impact-ecommerce.html": {
+  "date": "2026-12-01",
+  "empreinte": "1e3be30b35eee8ff"
+ },
+ "en/article-maritime-vs-aerien.html": {
+  "date": "2026-12-01",
+  "empreinte": "ac7099be0fe1ad7c"
+ },
+ "en/article-optimiser-expeditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "8663db329ab9beb0"
+ },
+ "en/article-partenaire-colis-etranger.html": {
+  "date": "2026-12-01",
+  "empreinte": "45b857da1c11850c"
+ },
+ "en/article-pourquoi-goship-express.html": {
+  "date": "2026-12-01",
+  "empreinte": "d3707f50e87ea095"
+ },
+ "en/article-premiere-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "5dc46ac29896ea36"
+ },
+ "en/article-service-de-messagerie.html": {
+  "date": "2026-12-01",
+  "empreinte": "73ab0ae865e70ca5"
+ },
+ "en/article-tendances-2026.html": {
+  "date": "2026-12-01",
+  "empreinte": "981ee02211beb51a"
+ },
+ "en/blog.html": {
+  "date": "2026-12-01",
+  "empreinte": "8f4bdbaa1a62152f"
+ },
+ "en/confidentialite.html": {
+  "date": "2026-12-07",
+  "empreinte": "80d26c24eeaa0ee9"
+ },
+ "en/connexion.html": {
+  "date": "2026-12-07",
+  "empreinte": "68266f7c4c7ad855"
+ },
+ "en/contacts.html": {
+  "date": "2026-12-01",
+  "empreinte": "5cb90096e354dbf5"
+ },
+ "en/envoi-colis-haiti.html": {
+  "date": "2026-12-01",
+  "empreinte": "51b12d4d64516872"
+ },
+ "en/envoi-colis-republique-dominicaine.html": {
+  "date": "2026-12-01",
+  "empreinte": "c9047dbc743d9221"
+ },
+ "en/faq.html": {
+  "date": "2026-12-01",
+  "empreinte": "82cd4f898a423989"
+ },
+ "en/fermer-un-compte.html": {
+  "date": "2026-12-01",
+  "empreinte": "702887bfeee01b0b"
+ },
+ "en/index.html": {
+  "date": "2026-12-01",
+  "empreinte": "f2bc710dfd9d8245"
+ },
+ "en/inscription.html": {
+  "date": "2026-12-07",
+  "empreinte": "cecc78bfc389b52a"
+ },
+ "en/marchandises-dangereuses.html": {
+  "date": "2026-12-01",
+  "empreinte": "886b4742920ace4a"
+ },
+ "en/nos-services.html": {
+  "date": "2026-12-01",
+  "empreinte": "97944efd8aadc631"
+ },
+ "en/support.html": {
+  "date": "2026-12-01",
+  "empreinte": "7b1c0b6f1e86c128"
+ },
+ "en/tarifs.html": {
+  "date": "2026-12-01",
+  "empreinte": "738b815cecb9fa29"
+ },
+ "en/termes-et-conditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "3b804b447ced7557"
+ },
+ "envoi-colis-haiti.html": {
+  "date": "2026-12-01",
+  "empreinte": "92f3b6d7c483198d"
+ },
+ "envoi-colis-republique-dominicaine.html": {
+  "date": "2026-12-01",
+  "empreinte": "3025bd882dc45f7c"
+ },
+ "es/a-propos.html": {
+  "date": "2026-12-01",
+  "empreinte": "496f8d68f6e47a50"
+ },
+ "es/adresse-miami.html": {
+  "date": "2026-12-01",
+  "empreinte": "0463c6f7515e07db"
+ },
+ "es/article-boutiques-chinoises.html": {
+  "date": "2026-12-01",
+  "empreinte": "108e15bb1ed98d37"
+ },
+ "es/article-conseils-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "1f9a25958b0e866e"
+ },
+ "es/article-entreprise-fiable.html": {
+  "date": "2026-12-01",
+  "empreinte": "bf39d5fddb784751"
+ },
+ "es/article-impact-ecommerce.html": {
+  "date": "2026-12-01",
+  "empreinte": "c251cfdb78084cdd"
+ },
+ "es/article-maritime-vs-aerien.html": {
+  "date": "2026-12-01",
+  "empreinte": "0cf07187000e39d3"
+ },
+ "es/article-optimiser-expeditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "b115af00e5379c60"
+ },
+ "es/article-partenaire-colis-etranger.html": {
+  "date": "2026-12-01",
+  "empreinte": "12fe566cb931d752"
+ },
+ "es/article-pourquoi-goship-express.html": {
+  "date": "2026-12-01",
+  "empreinte": "d981257e7ec179fe"
+ },
+ "es/article-premiere-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "cddefadcc900e141"
+ },
+ "es/article-service-de-messagerie.html": {
+  "date": "2026-12-01",
+  "empreinte": "b0da105527d4e847"
+ },
+ "es/article-tendances-2026.html": {
+  "date": "2026-12-01",
+  "empreinte": "ffeb4d9a979016ba"
+ },
+ "es/blog.html": {
+  "date": "2026-12-01",
+  "empreinte": "d0d59da0472c0887"
+ },
+ "es/confidentialite.html": {
+  "date": "2026-12-07",
+  "empreinte": "8f0a4d652d699a47"
+ },
+ "es/connexion.html": {
+  "date": "2026-12-07",
+  "empreinte": "c0ab21a526689820"
+ },
+ "es/contacts.html": {
+  "date": "2026-12-01",
+  "empreinte": "0358137cfa18c06f"
+ },
+ "es/envoi-colis-haiti.html": {
+  "date": "2026-12-01",
+  "empreinte": "8b0d624a5e2e617c"
+ },
+ "es/envoi-colis-republique-dominicaine.html": {
+  "date": "2026-12-01",
+  "empreinte": "a8cf6a5be0250bb9"
+ },
+ "es/faq.html": {
+  "date": "2026-12-01",
+  "empreinte": "2985dbc5aa8c4a20"
+ },
+ "es/fermer-un-compte.html": {
+  "date": "2026-12-01",
+  "empreinte": "08e6351e73fc3f08"
+ },
+ "es/index.html": {
+  "date": "2026-12-01",
+  "empreinte": "0a25bbb23b9b50bc"
+ },
+ "es/inscription.html": {
+  "date": "2026-12-07",
+  "empreinte": "965ef988cb47c3b9"
+ },
+ "es/marchandises-dangereuses.html": {
+  "date": "2026-12-01",
+  "empreinte": "e1fb24e367427043"
+ },
+ "es/nos-services.html": {
+  "date": "2026-12-01",
+  "empreinte": "9b2caf72ea7cd480"
+ },
+ "es/support.html": {
+  "date": "2026-12-01",
+  "empreinte": "9bd08271fddef597"
+ },
+ "es/tarifs.html": {
+  "date": "2026-12-01",
+  "empreinte": "b36a3c8feedaa2e0"
+ },
+ "es/termes-et-conditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "affb9094d8c2cdb5"
+ },
+ "faq.html": {
+  "date": "2026-12-01",
+  "empreinte": "20c9497e7797c676"
+ },
+ "fermer-un-compte.html": {
+  "date": "2026-12-01",
+  "empreinte": "2127a22b5cf82cad"
+ },
+ "ht/a-propos.html": {
+  "date": "2026-12-01",
+  "empreinte": "35ca80866693b4e8"
+ },
+ "ht/adresse-miami.html": {
+  "date": "2026-12-01",
+  "empreinte": "7708e33449681d42"
+ },
+ "ht/article-boutiques-chinoises.html": {
+  "date": "2026-12-01",
+  "empreinte": "512614e4bccbe089"
+ },
+ "ht/article-conseils-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "c698dbb93f215875"
+ },
+ "ht/article-entreprise-fiable.html": {
+  "date": "2026-12-01",
+  "empreinte": "01eabbf3bbd9b769"
+ },
+ "ht/article-impact-ecommerce.html": {
+  "date": "2026-12-01",
+  "empreinte": "36508d33c52470a4"
+ },
+ "ht/article-maritime-vs-aerien.html": {
+  "date": "2026-12-01",
+  "empreinte": "557a1b263e68be44"
+ },
+ "ht/article-optimiser-expeditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "aea0e53189b54633"
+ },
+ "ht/article-partenaire-colis-etranger.html": {
+  "date": "2026-12-01",
+  "empreinte": "f3de56cb691a8ddf"
+ },
+ "ht/article-pourquoi-goship-express.html": {
+  "date": "2026-12-01",
+  "empreinte": "3ade101a2a1a6e39"
+ },
+ "ht/article-premiere-livraison.html": {
+  "date": "2026-12-01",
+  "empreinte": "0e3d2b371f938ca3"
+ },
+ "ht/article-service-de-messagerie.html": {
+  "date": "2026-12-01",
+  "empreinte": "70aad382df53e8a4"
+ },
+ "ht/article-tendances-2026.html": {
+  "date": "2026-12-01",
+  "empreinte": "382f92bc849e4ae6"
+ },
+ "ht/blog.html": {
+  "date": "2026-12-01",
+  "empreinte": "d6ed62e9f78a5683"
+ },
+ "ht/confidentialite.html": {
+  "date": "2026-12-07",
+  "empreinte": "48cc14203b637b66"
+ },
+ "ht/connexion.html": {
+  "date": "2026-12-07",
+  "empreinte": "3cbb2b6157717ac2"
+ },
+ "ht/contacts.html": {
+  "date": "2026-12-01",
+  "empreinte": "4e861e884661dd4a"
+ },
+ "ht/envoi-colis-haiti.html": {
+  "date": "2026-12-01",
+  "empreinte": "af0ae5f712e71834"
+ },
+ "ht/envoi-colis-republique-dominicaine.html": {
+  "date": "2026-12-01",
+  "empreinte": "7ba3b0a06ff987d3"
+ },
+ "ht/faq.html": {
+  "date": "2026-12-01",
+  "empreinte": "ff4b35af020b5085"
+ },
+ "ht/fermer-un-compte.html": {
+  "date": "2026-12-01",
+  "empreinte": "00f9683a88ad5f18"
+ },
+ "ht/index.html": {
+  "date": "2026-12-01",
+  "empreinte": "2e33d758dbac7113"
+ },
+ "ht/inscription.html": {
+  "date": "2026-12-07",
+  "empreinte": "a051d8af798f287e"
+ },
+ "ht/marchandises-dangereuses.html": {
+  "date": "2026-12-01",
+  "empreinte": "088cb0a2c79b0183"
+ },
+ "ht/nos-services.html": {
+  "date": "2026-12-01",
+  "empreinte": "56b0dacf7314b60c"
+ },
+ "ht/support.html": {
+  "date": "2026-12-01",
+  "empreinte": "24b707f910e75b94"
+ },
+ "ht/tarifs.html": {
+  "date": "2026-12-01",
+  "empreinte": "9447d36d8fa97397"
+ },
+ "ht/termes-et-conditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "d710ab7ca5d11b33"
+ },
+ "index.html": {
+  "date": "2026-12-01",
+  "empreinte": "f14a7efe78e4c8ae"
+ },
+ "inscription.html": {
+  "date": "2026-12-07",
+  "empreinte": "def8a73f6a9f888c"
+ },
+ "marchandises-dangereuses.html": {
+  "date": "2026-12-01",
+  "empreinte": "ea0511aae1ebac76"
+ },
+ "nos-services.html": {
+  "date": "2026-12-01",
+  "empreinte": "850fd73214521003"
+ },
+ "support.html": {
+  "date": "2026-12-01",
+  "empreinte": "37ecd80d1171765e"
+ },
+ "tarifs.html": {
+  "date": "2026-12-01",
+  "empreinte": "d08476c01a48f7d0"
+ },
+ "termes-et-conditions.html": {
+  "date": "2026-12-01",
+  "empreinte": "09bdbc353930da2e"
+ }
+}

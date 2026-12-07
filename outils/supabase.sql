@@ -318,6 +318,15 @@ $$;
 --                      (supabase-suivi-externe.sql)
 --   tracking.manage    régler un fournisseur de suivi : conformité, activation,
 --                      plafond (supabase-suivi-externe.sql)
+--   accounting.view    lire la comptabilité : plan comptable, écritures, balance,
+--                      taux de change, périodes (supabase-compta.sql)
+--   accounting.post    saisir, publier, extourner une écriture
+--   accounting.manage  plan comptable, taux de change (saisie et vérification)
+--   accounting.close   clôturer ou rouvrir une période comptable
+--   expenses.create    saisir une dépense ; expenses.approve : l'approuver et la
+--                      publier (Phase 3 du centre comptable)
+--   bank.reconcile     rapprochement bancaire (Phase 7)
+--   tax.view, tax.manage  centre fiscal, brouillons pour le comptable (Phase 6)
 --   communications.*   Communication Center (outils/migrations-candidates/, Phase 2) :
 --                      view (supervision, admin et gérant) ; templates.manage,
 --                      consents.view, queue.retry (admin) ; campaigns.view et
@@ -345,7 +354,10 @@ as $$
       'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
       'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
       'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-      'tracking.view', 'tracking.manage', 'communications.view',
+      'tracking.view', 'tracking.manage',
+      'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+      'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+      'communications.view',
       'communications.templates.manage', 'communications.consents.view',
       'communications.queue.retry', 'communications.campaigns.view',
       'communications.campaigns.manage', 'communications.campaigns.approve',
@@ -359,7 +371,9 @@ as $$
       'reports.view', 'reports.create',
       'users.view',
       'birthdays.view', 'programs.view',
-      'tracking.view', 'communications.view',
+      'tracking.view',
+      'accounting.view', 'expenses.create',
+      'communications.view',
       'communications.campaigns.view', 'communications.campaigns.manage']
     when 'employe' then array[
       'clients.view', 'clients.create',

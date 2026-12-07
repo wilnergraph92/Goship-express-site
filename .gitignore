@@ -90,3 +90,6 @@ search-work/
 finder-out/
 leads-out/
 /queue/
+
+# Graphe de graphify (/graphify) : carte du code, jamais publiée ni versionnée.
+graphify-out/

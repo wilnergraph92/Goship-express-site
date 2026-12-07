@@ -69,9 +69,15 @@
   // ses colonnes, son client et le colis qui l'a rapprochée. Lecture seule — la
   // règle prealertes_lecture (outils/supabase.sql, partie 9) l'ouvre à
   // shipments.view ; rien ici n'écrit dans prealertes.
+  // Une liste exacte (jamais « * » : cle_envoi, suivi_externe_id… ne regardent pas la page),
+  // commande et autres numéros annoncés compris (supabase-suivis-associes.sql). Une base
+  // d'avant ce fichier n'a pas ces deux colonnes : la page relit alors avec l'ancienne liste.
   var CHAMPS_PREALERTE = 'id, client_id, magasin, description, suivi_transporteur, valeur_usd, service, statut, ' +
-                         'colis_id, cree_le, client:clients(id, code, nom_complet, telephone), ' +
-                         'colis:colis(id, numero, statut)';
+                         'colis_id, cree_le, numero_commande, suivis_associes, ' +
+                         'client:clients(id, code, nom_complet, telephone), colis:colis(id, numero, statut)';
+  var CHAMPS_PREALERTE_AVANT = CHAMPS_PREALERTE.replace('numero_commande, suivis_associes, ', '');
+  // Une colonne inconnue de la base (42703) : elle n'a pas encore supabase-suivis-associes.sql
+  function colonneAbsente(res) { return !!(res && res.error && ['42703', 'PGRST100'].indexOf(res.error.code) >= 0); }
   var STATUTS_PREALERTE = ['attente', 'recu', 'annulee'];
 
   // La ligne de la base (client et colis imbriqués) → une ligne à plat, la même
@@ -84,8 +90,38 @@
       telephone_client: client.telephone || null, magasin: p.magasin || '', description: p.description || '',
       suivi_transporteur: p.suivi_transporteur || '', valeur_usd: p.valeur_usd == null ? null : Number(p.valeur_usd),
       service: p.service || 'aerien', statut: p.statut, colis_id: p.colis_id || null,
-      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le
+      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le,
+      numero_commande: p.numero_commande || '', suivis_associes: (p.suivis_associes || []).map(function (x) {
+        return { numero: x.numero || '', transporteur: x.transporteur || '', type: x.type || 'intermediaire' };
+      })
     };
+  }
+
+  /* ---- Plusieurs numéros de suivi pour un colis -------------------------------
+     outils/supabase-suivis-associes.sql : le numéro principal reste
+     colis.suivi_transporteur ; les autres (initial, intermédiaire, dernier
+     kilomètre) sont des lignes à part, jamais effacées (retirées, avec motif). La
+     commande du commerçant est un champ distinct, jamais un numéro de suivi. */
+  var TYPES_SUIVI = ['initial', 'intermediaire', 'dernier_km'];
+  // Transporteurs proposés dans les formulaires (on peut en écrire un autre)
+  var TRANSPORTEURS_CONNUS = ['Yun Express', 'GOFO', 'UPS', 'USPS', 'FedEx', 'DHL', 'Amazon Logistics', 'OnTrac',
+                              'LaserShip', 'Cainiao', '4PX', 'YunExpress', 'J&T Express', 'Uni Uni', 'Veho'];
+  // Une liste de numéros annoncés, telle que la base la range : 5 au plus, sans doublon
+  function suivisAnnonces(liste, principal) {
+    var vus = [suiviNormalise(principal)], res = [];
+    (liste || []).forEach(function (x) {
+      var n = suiviNormalise(x && typeof x === 'object' ? x.numero : x);
+      if (!n || vus.indexOf(n) >= 0) return;
+      if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+        throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : ' + n.slice(0, 60) + ' (lettres, chiffres et tirets, de 4 à 60).');
+      }
+      var type = (x && x.type) || 'intermediaire';
+      if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+      vus.push(n);
+      res.push({ numero: n, type: type, transporteur: String((x && x.transporteur) || '').trim().slice(0, 40) });
+    });
+    if (res.length > 5) throw Erreur('TOO_MANY_TRACKINGS', 'Cinq autres numéros de suivi au plus.');
+    return res;
   }
 
   // Un numéro de suivi tel que la base le range (creer_prealerte, regles_colis) :
@@ -120,7 +156,10 @@
             'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
             'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
             'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-            'tracking.view', 'tracking.manage', 'communications.view',
+            'tracking.view', 'tracking.manage',
+            'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+            'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+            'communications.view',
             'communications.templates.manage', 'communications.consents.view', 'communications.queue.retry',
             'communications.campaigns.view', 'communications.campaigns.manage', 'communications.campaigns.approve',
             'communications.emergency_stop'],
@@ -132,7 +171,9 @@
              'reports.view', 'reports.create',
              'users.view',
              'birthdays.view', 'programs.view',
-             'tracking.view', 'communications.view',
+             'tracking.view',
+             'accounting.view', 'expenses.create',
+             'communications.view',
              'communications.campaigns.view', 'communications.campaigns.manage'],
     employe: ['clients.view', 'clients.create',
               'shipments.view', 'shipments.create', 'shipments.edit',
@@ -170,6 +211,132 @@
     if (brut == null || brut === '') return TARIF_LB_DEFAUT;
     var t = Number(brut);
     return isFinite(t) && t >= 0 ? t : TARIF_LB_DEFAUT;
+  }
+
+  /* ---- Le centre comptable (outils/supabase-compta*.sql) ----------------------
+     Chaque méthode de API.admin.compta est une fonction de la base, ses paramètres
+     dans l'ordre : la base contrôle, calcule et journalise tout ; la page ne fait que
+     lire et transmettre. Le mode démonstration n'a PAS de copie de la comptabilité :
+     des chiffres comptables inventés dans un navigateur seraient trompeurs (cahier des
+     charges : « no fabricated financial data »). Ses méthodes existent quand même
+     (règle des deux implémentations) : etat() dit { demo: true }, les autres refusent
+     avec DEMO_COMPTA, et l'onglet l'explique. */
+  var COMPTA_FONCTIONS = {
+    etat: ['compta_etat', []],
+    demarrer: ['compta_demarrer', ['p_date', 'p_motif']],
+    publierEnAttente: ['compta_publier_en_attente', []],
+    rattraper: ['compta_rattraper', []],
+    anomalies: ['compta_anomalies_liste', ['p_limite']],
+    margeBrute: ['compta_marge_brute', ['p_du', 'p_au']],
+    changeRealise: ['compta_change_realise', ['p_du', 'p_au']],
+    ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
+    ecriture: ['compta_ecriture', ['p_ecriture']],
+    publier: ['compta_publier_ecriture', ['p_ecriture']],
+    creerEcriture: ['compta_creer_ecriture', ['p_ecriture', 'p_publier', 'p_cle']],
+    extourner: ['compta_extourner_ecriture', ['p_ecriture', 'p_motif', 'p_date']],
+    balance: ['compta_balance', ['p_du', 'p_au']],
+    plan: ['compta_plan_comptable', []],
+    creerCompte: ['compta_creer_compte', ['p_compte']],
+    taux: ['compta_taux_change', ['p_devise', 'p_limite']],
+    saisirTaux: ['compta_saisir_taux', ['p_devise', 'p_dop_par_unite', 'p_effectif_le', 'p_source', 'p_reference', 'p_verifie', 'p_cle']],
+    verifierTaux: ['compta_verifier_taux', ['p_taux', 'p_reference']],
+    retirerTaux: ['compta_retirer_taux', ['p_taux', 'p_motif']],
+    periodes: ['compta_periodes', ['p_annee']],
+    changerPeriode: ['compta_changer_periode', ['p_mois', 'p_statut', 'p_motif']],
+    creances: ['compta_creances_agees', []],
+    compteClient: ['compta_compte_client', ['p_client']],
+    noterDeviseRecue: ['noter_devise_recue', ['p_paiement', 'p_devise', 'p_montant', 'p_note']],
+    dettes: ['compta_dettes_agees', []],
+    fournisseurs: ['fournisseurs_liste', []],
+    creerFournisseur: ['creer_fournisseur', ['p_fournisseur']],
+    facturesFournisseurs: ['factures_fournisseurs_liste', ['p_filtres', 'p_page']],
+    enregistrerFactureFournisseur: ['enregistrer_facture_fournisseur', ['p_facture', 'p_cle']],
+    payerFactureFournisseur: ['payer_facture_fournisseur', ['p_facture', 'p_paiement', 'p_cle']],
+    annulerFactureFournisseur: ['annuler_facture_fournisseur', ['p_facture', 'p_motif']],
+    depenses: ['depenses_liste', ['p_filtres', 'p_page']],
+    soumettreDepense: ['soumettre_depense', ['p_depense', 'p_cle']],
+    deciderDepense: ['decider_depense', ['p_depense', 'p_approuver', 'p_motif']],
+    annulerDepense: ['annuler_depense', ['p_depense', 'p_motif']],
+    tresorerie: ['compta_tresorerie', []],
+    // Le centre fiscal (supabase-compta-fiscal.sql) : préparation pour le comptable, rien n'est transmis
+    fiscalEtat: ['fiscal_etat', []],
+    fiscalRegles: ['fiscal_regles_liste', []],
+    fiscalSaisirRegle: ['fiscal_saisir_regle', ['p_regle']],
+    fiscalVerifierRegle: ['fiscal_verifier_regle', ['p_regle', 'p_reference']],
+    fiscalRetirerRegle: ['fiscal_retirer_regle', ['p_regle', 'p_motif']],
+    fiscalSequences: ['fiscal_sequences', []],
+    fiscalAjouterSequence: ['fiscal_ajouter_sequence', ['p_sequence']],
+    fiscalRetirerSequence: ['fiscal_retirer_sequence', ['p_sequence', 'p_motif']],
+    fiscalNoterAchat: ['fiscal_noter_achat', ['p_source_type', 'p_source_id', 'p_champs', 'p_motif']],
+    fiscalNoterVente: ['fiscal_noter_vente', ['p_facture', 'p_champs', 'p_motif']],
+    fiscalAnnulerNcf: ['fiscal_annuler_ncf', ['p_annulation']],
+    fiscalMois: ['fiscal_mois_liste', ['p_annee']],
+    fiscalMarquerRevu: ['fiscal_marquer_revu', ['p_mois', 'p_comptable', 'p_revu_le', 'p_note']],
+    fiscalRouvrirMois: ['fiscal_rouvrir_mois', ['p_mois', 'p_motif']],
+    fiscalRapport: ['fiscal_rapport', ['p_format', 'p_mois']],
+    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']],
+    // Rapprochement bancaire, états financiers, contrôles (supabase-compta-rapprochement.sql)
+    banqueImporter: ['banque_importer', ['p_compte', 'p_releve', 'p_cle']],
+    banqueRapprocher: ['banque_rapprocher', ['p_ligne', 'p_lignes_compta', 'p_note']],
+    banqueRapprocherAuto: ['banque_rapprocher_auto', ['p_compte', 'p_devise', 'p_jours']],
+    banqueIgnorer: ['banque_ignorer', ['p_ligne', 'p_motif']],
+    banqueDefaire: ['banque_defaire', ['p_ligne', 'p_motif']],
+    banqueLignes: ['banque_lignes_liste', ['p_filtres', 'p_page']],
+    banqueCandidats: ['banque_candidats', ['p_compte', 'p_devise', 'p_ligne', 'p_limite']],
+    banqueEtat: ['banque_etat', ['p_compte', 'p_devise', 'p_au']],
+    tresorerieRapprochee: ['compta_tresorerie_rapprochee', []],
+    resultat: ['compta_resultat', ['p_du', 'p_au']],
+    bilan: ['compta_bilan', ['p_au']],
+    flux: ['compta_flux_tresorerie', ['p_du', 'p_au']],
+    grandLivre: ['compta_grand_livre', ['p_compte', 'p_du', 'p_au', 'p_page']],
+    controles: ['compta_controles', []],
+    avantCloture: ['compta_avant_cloture', ['p_mois']]
+  };
+
+  // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base
+  // prend alors sa valeur par défaut
+  function comptaBase(appeler) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      var def = COMPTA_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  // La version « démonstration » : aucune donnée comptable inventée
+  function comptaDemo(plusTardDemo, echecDemo) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_COMPTA'); };
+    });
+    o.etat = function () { return plusTardDemo({ demo: true }); };
+    return o;
+  }
+
+  // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
+  // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
+  // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
+  // tarif_client_en_vigueur (début inclus, fin exclue, dernier jour en jours de Santo Domingo).
+  function promotionDemo(d, moment) {
+    var t = (moment ? new Date(moment) : new Date()).getTime();
+    return ((d && d.promotions) || []).filter(function (p) {
+      return new Date(p.debut).getTime() <= t && (!p.fin || new Date(p.fin).getTime() > t);
+    }).sort(function (a, b) { return new Date(b.debut) - new Date(a.debut); })[0] || null;
+  }
+
+  function tarifEnVigueurDemo(d, moment) {
+    var p = promotionDemo(d, moment);
+    return {
+      par_livre: p ? p.par_livre : TARIF_LB_DEFAUT,
+      normal: TARIF_LB_DEFAUT,
+      promotion: p ? { id: p.id, par_livre: p.par_livre, debut: p.debut, fin: p.fin || null,
+                       dernier_jour: p.fin ? jourSD(new Date(new Date(p.fin).getTime() - 1).toISOString()) : null } : null
+    };
   }
 
   // Poids × tarif. Même calcul que public.prix_transport dans la base, qui
@@ -406,20 +573,43 @@
     return payeDe(f) > 0 ? 'partielle' : 'a_payer';
   }
 
+  // L'équivalent d'un montant en dollars dans une autre devise, au taux donné
+  // (unités pour 1 USD), arrondi au centime
+  function enDevise(montantUsd, taux) {
+    return arrondi(arrondi(montantUsd) * (Number(taux) || 0));
+  }
+
+  // La devise de paiement d'une facture (outils/supabase-balance-devise.sql) : la
+  // facture reste en dollars ; elle montre en plus son total et son reste dans la
+  // devise choisie, au taux FIGÉ sur elle. null : dollars seulement.
+  function deviseFacture(f, grandTotal, reste) {
+    var taux = Number(f.taux_paiement);
+    if (!f.devise_paiement || !(taux > 0)) return null;
+    return { code: f.devise_paiement, taux: taux, source: f.taux_source || '', le: f.taux_le || null,
+             total: enDevise(grandTotal, taux), reste: enDevise(reste, taux) };
+  }
+
   // Les montants d'une facture, pour l'écran et le papier. Le grand total est
   // « montant_usd », arrêté à la création : on ne le refait pas à partir des
-  // lignes. Les colis valent le total moins les frais de service.
+  // lignes. Les colis valent le total moins les frais de service et la balance
+  // inscrite (balance_usd, comprise dans le total). Attention : « balance » est le
+  // reste à payer (le mot imprimé depuis toujours) ; la balance INSCRITE sur la
+  // facture est « balanceAjoutee ».
   function totauxFacture(facture) {
     var f = facture || {};
     var frais = arrondi(f.frais_service_usd);
+    var ajoutee = arrondi(f.balance_usd);
     var grandTotal = arrondi(f.montant_usd);
+    var reste = soldeDe(f);
     return {
-      colis: arrondi(Math.max(grandTotal - frais, 0)),
+      colis: arrondi(Math.max(grandTotal - frais - ajoutee, 0)),
       frais: frais,
+      balanceAjoutee: ajoutee,
       grandTotal: grandTotal,
       paye: payeDe(f),
-      balance: soldeDe(f),
-      etat: etatFacture(f)
+      balance: reste,
+      etat: etatFacture(f),
+      devise: deviseFacture(f, grandTotal, reste)
     };
   }
 
@@ -433,6 +623,8 @@
     var paye = payeDe(f);
     var montant = arrondi((Number(f.montant_usd) || 0) + FRAIS_SERVICE);
     return totauxFacture({ frais_service_usd: FRAIS_SERVICE, montant_usd: montant, paye_usd: paye,
+                           balance_usd: f.balance_usd, devise_paiement: f.devise_paiement,
+                           taux_paiement: f.taux_paiement, taux_source: f.taux_source, taux_le: f.taux_le,
                            solde_usd: arrondi(Math.max(montant - paye, 0)),
                            etat_paiement: montant - paye > 0 ? (paye > 0 ? 'partielle' : 'a_payer') : 'payee' });
   }
@@ -928,13 +1120,20 @@
     // inchangée). cle : tirée une fois par formulaire (un double envoi n'en crée qu'un).
     annoncerAchat: function (champs, cle) {
       champs = champs || {};
+      var commande = String(champs.numero_commande || '').trim();
+      var autres = champs.suivis_associes || [];
       return supabaseAPI.session().then(function (s) {
         if (!s) throw Erreur('non-autorise');
-        return appelBase('creer_prealerte', {
+        var base = {
           p_cle: cle || null, p_magasin: champs.magasin || '', p_description: champs.description || '',
           p_suivi: champs.suivi || '', p_valeur: champs.valeur_usd == null || champs.valeur_usd === '' ? null : Number(champs.valeur_usd),
           p_service: champs.service || 'aerien'
-        });
+        };
+        // Sans commande ni autre numéro : la fonction de toujours (celle de l'application mobile)
+        if (!commande && !autres.length) return appelBase('creer_prealerte', base);
+        base.p_commande = commande;
+        base.p_suivis = autres;
+        return appelBase('annoncer_achat', base);
       });
     },
 
@@ -1343,6 +1542,39 @@
           .then(resultat);
       },
 
+      /* ---- Les numéros de suivi d'un colis (supabase-suivis-associes.sql) ----
+         Lire : shipments.view ; écrire : shipments.edit. Une base sans ce fichier
+         répond « absent » : la fiche n'affiche pas la section. */
+      suivisColis: function (colisId) {
+        return appelBase('suivis_du_colis', { p_colis: colisId });
+      },
+      // Qui porte déjà ce numéro ? { numero, lisible, colis: { id, numero, client } | null }
+      controlerSuivi: function (numero, colisId) {
+        return appelBase('controler_suivi', { p_numero: String(numero || ''), p_colis: colisId || null });
+      },
+      ajouterSuiviColis: function (colisId, s) {
+        s = s || {};
+        return appelBase('ajouter_suivi_colis', { p_colis: colisId, p_numero: String(s.numero || ''),
+                                                  p_transporteur: String(s.transporteur || ''),
+                                                  p_type: s.type || 'intermediaire', p_note: String(s.note || '') });
+      },
+      modifierSuiviColis: function (id, s, motif) {
+        s = s || {};
+        return appelBase('modifier_suivi_colis', { p_suivi: id, p_transporteur: String(s.transporteur || ''),
+                                                   p_type: s.type || 'intermediaire', p_motif: String(motif || '') });
+      },
+      retirerSuiviColis: function (id, motif) {
+        return appelBase('retirer_suivi_colis', { p_suivi: id, p_motif: String(motif || '') });
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        return appelBase('regler_commande_colis', { p_colis: colisId, p_commande: String(commande || '') });
+      },
+      // La commande et les autres numéros d'une pré-alerte en attente (liste entière)
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        return appelBase('regler_suivis_prealerte', { p_prealerte: id, p_commande: String(commande || ''),
+                                                      p_suivis: suivis || [], p_motif: String(motif || '') });
+      },
+
       /* ---- Les pré-alertes : ce que les clients ont annoncé ----------------
          Elles naissent dans l'application mobile (creer_prealerte) et passent
          à « reçue » toutes seules quand un colis du même client porte leur
@@ -1365,18 +1597,23 @@
             : Promise.resolve({ data: [] });
           return parClient.then(function (rc) {
             if (rc.error) throw erreurSupabase(rc.error);
-            var q = c.from('prealertes').select(CHAMPS_PREALERTE, { count: 'exact' })
-              .order('cree_le', { ascending: false })
-              .range(page * parPage, page * parPage + parPage - 1);
-            if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
-            if (t) {
-              var ou = ['suivi_transporteur', 'magasin', 'description']
-                .map(function (k) { return k + '.ilike."*' + t + '*"'; });
-              var ids = (rc.data || []).map(function (x) { return x.id; });
-              if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
-              q = q.or(ou.join(','));
-            }
-            return q;
+            var lire = function (champs) {
+              var q = c.from('prealertes').select(champs, { count: 'exact' })
+                .order('cree_le', { ascending: false })
+                .range(page * parPage, page * parPage + parPage - 1);
+              if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
+              if (t) {
+                var ou = ['suivi_transporteur', 'magasin', 'description']
+                  .map(function (k) { return k + '.ilike."*' + t + '*"'; });
+                var ids = (rc.data || []).map(function (x) { return x.id; });
+                if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
+                q = q.or(ou.join(','));
+              }
+              return q;
+            };
+            return lire(CHAMPS_PREALERTE).then(function (res) {
+              return colonneAbsente(res) ? lire(CHAMPS_PREALERTE_AVANT) : res;
+            });
           });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
@@ -1392,9 +1629,14 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return Promise.resolve([]);
         return sb().then(function (c) {
-          return c.from('prealertes').select(CHAMPS_PREALERTE)
-            .eq('statut', 'attente').eq('suivi_transporteur', r)
-            .order('cree_le', { ascending: true }).limit(20);
+          var lire = function (associes) {
+            var q = c.from('prealertes').select(associes ? CHAMPS_PREALERTE : CHAMPS_PREALERTE_AVANT).eq('statut', 'attente');
+            q = associes ? q.or('suivi_transporteur.eq.' + r + ',suivis_associes.cs.' + JSON.stringify([{ numero: r }]))
+                         : q.eq('suivi_transporteur', r);
+            return q.order('cree_le', { ascending: true }).limit(20);
+          };
+          // Une base d'avant les numéros associés n'a pas les colonnes : on relit sans elles
+          return lire(true).then(function (res) { return colonneAbsente(res) ? lire(false) : res; });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
           return (res.data || []).map(function (p) { return prealerteAPlat(p, p.client, p.colis); });
@@ -1414,6 +1656,33 @@
       supprimerPrealerte: function (id, motif) {
         return appelBase('supprimer_prealerte', { p_prealerte: id, p_motif: String(motif || '') });
       },
+
+      // Le tarif du transport en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) :
+      // { par_livre, normal, promotion: { par_livre, debut, fin, dernier_jour } | null }.
+      // Une base d'avant ce fichier ne dit que par_livre : ni promotion, ni réglage.
+      tarifEnVigueur: function () {
+        return appelBase('tarifs', {}).then(function (t) {
+          t = t || {};
+          return { par_livre: Number(t.par_livre != null ? t.par_livre : TARIF_LB_DEFAUT),
+                   normal: Number(t.normal != null ? t.normal : TARIF_LB_DEFAUT),
+                   promotion: t.promotion || null, reglable: 'normal' in t };
+        });
+      },
+
+      // Allumer (ou changer) la promotion à partir de maintenant ; dernierJour 'AAAA-MM-JJ'
+      // facultatif, inclus. L'éteindre : le tarif normal revient. Administrateur
+      // (settings.manage), journalisé. Les colis déjà enregistrés gardent leur prix.
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        return appelBase('regler_promotion', { p_par_livre: Number(parLivre), p_dernier_jour: dernierJour || null,
+                                               p_motif: String(motif || '') });
+      },
+
+      arreterPromotion: function (motif) {
+        return appelBase('arreter_promotion', { p_motif: String(motif || '') });
+      },
+
+      // Le centre comptable : voir COMPTA_FONCTIONS
+      compta: comptaBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -1684,6 +1953,34 @@
         return sb().then(function (c) {
           return c.rpc('changer_frais_service', { p_facture: id, p_appliquer: !!appliquer });
         }).then(resultat).then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+
+      /* ---- Balance et devise de paiement (outils/supabase-balance-devise.sql) ----
+         Une base sans ce fichier répond « absent » : la page n'affiche ni l'un ni l'autre. */
+
+      // La balance inscrite sur une facture (0 la retire), motif obligatoire ; elle
+      // s'ajoute au total. invoices.edit. Réponse : { facture, deja }.
+      changerBalance: function (id, montant, motif) {
+        return appelBase('changer_balance_facture', { p_facture: id, p_montant: montant,
+                                                      p_motif: String(motif || '') })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // La devise de paiement d'une facture : 'HTG', 'DOP', ou 'USD' (dollars seulement) ;
+      // taux null = le taux du jour de la comptabilité, sinon le taux saisi (unités pour
+      // 1 USD). Réponse : { facture, deja }.
+      reglerDevise: function (id, devise, taux, motif) {
+        return appelBase('regler_devise_facture', { p_facture: id, p_devise: devise || 'USD',
+                                                    p_taux: taux == null || taux === '' ? null : Number(taux),
+                                                    p_motif: motif ? String(motif) : null })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // Les taux proposés : { HTG: { taux, effectif_le, calcul } | null, DOP: … | null }.
+      // null : la base n'a pas cette fonction (aucune devise à proposer).
+      tauxDuJour: function () {
+        return appelBase('taux_du_jour', {}).catch(function (err) {
+          if (err && err.code === 'absent') return null;
+          throw err;
+        });
       },
 
       // « Encaisser » : les frais (oui / non) et le paiement, dans la même
@@ -2150,7 +2447,99 @@
     var r = String(reference || '').trim().toUpperCase();
     return d.colis.filter(function (x) { return x.numero === r; })[0] ||
       d.colis.filter(function (x) { return x.suivi_transporteur && x.suivi_transporteur === r; })
-        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || null;
+        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] ||
+      colisAssocieDemo(d, r);
+  }
+
+  /* ---- Plusieurs numéros de suivi, version démonstration ---------------------
+     La copie de supabase-suivis-associes.sql : d.colis_suivis tient les numéros
+     associés (jamais effacés, retirés avec motif), colis.numero_commande et les
+     prealertes.numero_commande / suivis_associes les mêmes champs que la base. */
+  function associesDemo(d) { d.colis_suivis = d.colis_suivis || []; return d.colis_suivis; }
+  // Le colis dont ce numéro est un numéro associé actif
+  function colisAssocieDemo(d, reference) {
+    var n = suiviNormalise(reference);
+    var s = associesDemo(d).filter(function (x) { return !x.retire_le && x.numero === n; })[0];
+    return s ? trouverColisDemo(d, s.colis_id) : null;
+  }
+  // Le colis (autre que sauf) qui porte déjà ce numéro, principal ou associé actif
+  function suiviDejaPorteDemo(d, n, sauf) {
+    var principal = d.colis.filter(function (c) {
+      return c.id !== sauf && c.suivi_transporteur && suiviNormalise(c.suivi_transporteur) === n;
+    })[0];
+    if (principal) return principal;
+    var x = associesDemo(d).filter(function (y) { return !y.retire_le && y.numero === n && y.colis_id !== sauf; })[0];
+    return x ? trouverColisDemo(d, x.colis_id) : null;
+  }
+  // commande_lisible : bornée, jamais un numéro de suivi de la même pré-alerte
+  function commandeDemo(texte) {
+    var v = String(texte == null ? '' : texte).trim();
+    if (v.length > 60) throw Erreur('INVALID_ORDER_NUMBER', 'Numéro de commande trop long (60 signes au plus).');
+    return v;
+  }
+  function commandeDistincteDemo(commande, principal, autres) {
+    var n = suiviNormalise(commande);
+    if (n && (n === suiviNormalise(principal) || (autres || []).some(function (x) { return x.numero === n; }))) {
+      throw Erreur('ORDER_NUMBER_IS_TRACKING',
+        'Le numéro de commande ne peut pas être un numéro de suivi : ce sont deux références distinctes.');
+    }
+  }
+  function auteurSuiviDemo(d, id) {
+    var c = id ? d.comptes.filter(function (x) { return x.id === id; })[0] : null;
+    return c ? (c.nom_complet || null) : null;
+  }
+  function suiviJsonDemo(d, x) {
+    return { id: x.id, colis_id: x.colis_id, numero: x.numero, transporteur: x.transporteur || '', type: x.type,
+             note: x.note || '', source: x.source, actif: !x.retire_le, ajoute_le: x.ajoute_le,
+             ajoute_par: auteurSuiviDemo(d, x.ajoute_par), modifie_le: x.modifie_le || null,
+             modifie_par: auteurSuiviDemo(d, x.modifie_par), retire_le: x.retire_le || null,
+             retire_par: auteurSuiviDemo(d, x.retire_par), motif_retrait: x.motif_retrait || '' };
+  }
+  // colis_suivi_ajouter_interne : ajoute, ou rend { deja } ; lève TRACKING_ALREADY_LINKED
+  function ajouterSuiviDemo(d, moi, c, numero, transporteur, type, note, source) {
+    var n = suiviNormalise(numero);
+    type = type || 'intermediaire';
+    if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+      throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : lettres, chiffres et tirets seulement, de 4 à 60.');
+    }
+    if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+    if (suiviNormalise(c.suivi_transporteur) === n) return { suivi: null, deja: true, principal: true };
+    var deja = associesDemo(d).filter(function (x) { return x.colis_id === c.id && x.numero === n && !x.retire_le; })[0];
+    if (deja) return { suivi: suiviJsonDemo(d, deja), deja: true };
+    var autre = suiviDejaPorteDemo(d, n, c.id);
+    if (autre) {
+      throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + n + ' est déjà celui du colis ' + autre.numero +
+                   ' : retirez-le de ce colis d’abord s’il s’agit d’une erreur.');
+    }
+    var x = { id: identifiant(), colis_id: c.id, numero: n, transporteur: String(transporteur || '').trim().slice(0, 40),
+              type: type, note: String(note || '').trim().slice(0, 200), source: source, ajoute_par: moi ? moi.id : null,
+              ajoute_le: maintenant(), modifie_par: null, modifie_le: null, retire_par: null, retire_le: null, motif_retrait: '' };
+    associesDemo(d).push(x);
+    journaliser(d, moi, 'colis.suivi.ajout', 'colis', c.id, null,
+                { numero: x.numero, transporteur: x.transporteur, type: x.type, source: x.source });
+    return { suivi: suiviJsonDemo(d, x), deja: false };
+  }
+  // Tous les numéros d'un colis : le principal et les associés actifs
+  function numerosDuColisDemo(d, c) {
+    var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+    if (c.suivi_transporteur) l.unshift(suiviNormalise(c.suivi_transporteur));
+    return l;
+  }
+  // garder_ancien_suivi : l'ancien numéro principal devient un numéro associé ; un
+  // numéro associé devenu principal quitte la liste
+  function garderAncienSuiviDemo(d, moi, c, ancien) {
+    var a = suiviNormalise(ancien), n = suiviNormalise(c.suivi_transporteur);
+    if (a === n) return;
+    associesDemo(d).forEach(function (x) {
+      if (n && x.colis_id === c.id && x.numero === n && !x.retire_le) {
+        x.retire_le = maintenant(); x.retire_par = moi ? moi.id : null; x.motif_retrait = 'Devenu le numéro principal du colis';
+        journaliser(d, moi, 'colis.suivi.retrait', 'colis', c.id, { numero: n }, { raison: x.motif_retrait });
+      }
+    });
+    if (/^[A-Z0-9-]{4,60}$/.test(a) && !associesDemo(d).some(function (x) { return x.numero === a && !x.retire_le; })) {
+      var initial = associesDemo(d).some(function (x) { return x.colis_id === c.id && x.type === 'initial' && !x.retire_le; });
+      ajouterSuiviDemo(d, moi, c, a, '', initial ? 'intermediaire' : 'initial', 'Ancien numéro principal', 'ancien_principal');
+    }
   }
 
   /* ---- Les pré-alertes, version démonstration --------------------------------
@@ -2167,19 +2556,51 @@
     return prealerteAPlat(p, cl, c);
   }
 
+  // rapprocher_prealertes_colis (supabase-suivis-associes.sql) : tous les numéros du
+  // colis, tous ceux de la pré-alerte ; ses numéros et sa commande recopiés sur le colis
   function rapprocherPrealertesDemo(d, c) {
-    var suivi = String(c.suivi_transporteur || '').trim().toLowerCase();
-    if (!suivi || !c.client_id) return 0;
-    var n = 0;
+    if (!c.client_id) return 0;
+    var nums = numerosDuColisDemo(d, c);
+    if (!nums.length) return 0;
+    var n = 0, moi = compteConnecte(d);
     (d.prealertes || []).forEach(function (p) {
-      if (p.client_id === c.client_id && p.statut === 'attente' &&
-          String(p.suivi_transporteur || '').trim().toLowerCase() === suivi) {
-        p.statut = 'recu';
-        p.colis_id = c.id;
-        n++;
-      }
+      if (p.client_id !== c.client_id || p.statut !== 'attente') return;
+      var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+      if (p.suivi_transporteur) siens.unshift(suiviNormalise(p.suivi_transporteur));
+      if (!siens.some(function (x) { return nums.indexOf(x) >= 0; })) return;
+      p.statut = 'recu';
+      p.colis_id = c.id;
+      n++;
+      var aRecopier = (p.suivi_transporteur ? [{ numero: suiviNormalise(p.suivi_transporteur), type: 'initial', transporteur: '' }] : [])
+        .concat(p.suivis_associes || []);
+      aRecopier.forEach(function (x) {
+        if (!/^[A-Z0-9-]{4,60}$/.test(x.numero || '') || x.numero === suiviNormalise(c.suivi_transporteur)) return;
+        if (associesDemo(d).some(function (y) { return y.colis_id === c.id && y.numero === x.numero && !y.retire_le; })) return;
+        if (suiviDejaPorteDemo(d, x.numero, c.id)) {
+          journaliser(d, moi, 'prealerte.suivi_non_recopie', 'prealerte', p.id, null,
+                      { numero: x.numero, colis: c.numero, raison: 'Numéro déjà porté par un autre colis' });
+          return;
+        }
+        ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type || 'intermediaire', 'Annoncé par la pré-alerte du client', 'prealerte');
+      });
+      if (!c.numero_commande && p.numero_commande) c.numero_commande = p.numero_commande;
     });
     return n;
+  }
+  // rapprocher_prealerte_annoncee : une pré-alerte annoncée APRÈS l'arrivée, dont un numéro
+  // est un numéro associé d'un colis de ce client (ou dont un numéro annoncé « en plus »
+  // est le numéro principal d'un de ses colis)
+  function rapprocherPrealerteAnnonceeDemo(d, p) {
+    if (p.statut !== 'attente' || !p.client_id) return;
+    var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+    var principal = suiviNormalise(p.suivi_transporteur);
+    var c = d.colis.filter(function (c) {
+      if (c.client_id !== p.client_id) return false;
+      var assoc = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+      return assoc.some(function (x) { return x === principal || siens.indexOf(x) >= 0; }) ||
+             (c.suivi_transporteur && siens.indexOf(suiviNormalise(c.suivi_transporteur)) >= 0);
+    })[0];
+    if (c) rapprocherPrealertesDemo(d, c);
   }
 
   /* ---- Mes colis en route, version démonstration -----------------------------
@@ -2683,6 +3104,15 @@
         throw Erreur('TRACKING_ALREADY_EXISTS', 'Le numéro de suivi ' + c.suivi_transporteur +
                      ' est déjà celui du colis ' + autre.numero + '.');
       }
+      // garder_suivi_unique (supabase-suivis-associes.sql)
+      var lie = associesDemo(d).filter(function (x) {
+        return !x.retire_le && x.colis_id !== c.id && x.numero === suiviNormalise(c.suivi_transporteur);
+      })[0];
+      if (lie) {
+        throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + suiviNormalise(c.suivi_transporteur) + ' est déjà associé au colis ' +
+                     ((trouverColisDemo(d, lie.colis_id) || {}).numero || '?') +
+                     ' : ce n’est pas un nouveau colis. Cherchez ce numéro pour l’ouvrir.');
+      }
     }
 
     var auteur = compteConnecte(d);
@@ -2707,13 +3137,14 @@
       if (etaitFixe && !factureur) {
         throw Erreur('non-autorise', 'Un prix fixé à la main est réservé à qui peut modifier les factures.');
       }
-      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? TARIF_LB_DEFAUT : avant.tarif_lb_usd;
+      var tarifMaison = tarifEnVigueurDemo(d).par_livre;   // 5 $, ou la promotion allumée
+      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? tarifMaison : avant.tarif_lb_usd;
       if (change('tarif_lb_usd') && (c.tarif_lb_usd < 0 || c.tarif_lb_usd > 1000)) {
         throw Erreur('INVALID_RATE', 'Le tarif doit être compris entre 0 et 1 000 $ la livre.');
       }
       // Un tarif autre que celui de la maison est un geste de facturation
       if (!factureur &&
-          ((nouveau && c.tarif_lb_usd !== TARIF_LB_DEFAUT) ||
+          ((nouveau && c.tarif_lb_usd !== tarifMaison) ||
            (!nouveau && !etaitFixe && c.tarif_lb_usd !== avant.tarif_lb_usd))) {
         throw Erreur('non-autorise', 'Un tarif particulier est réservé à qui peut modifier les factures.');
       }
@@ -2847,7 +3278,8 @@
       id: 'fac-' + d.numeroFacture,
       statut: 'a_payer', note: '', lien_paiement: '', moyen: '', echeance_le: null,
       frais_service_usd: 0, cle_idempotence: null, cree_le: maintenant(), payee_le: null,
-      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null
+      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null,
+      balance_usd: 0, devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null
     }, choisir(champs, ['client_id', 'montant_usd', 'frais_service_usd', 'echeance_le', 'lien_paiement', 'note',
                         'cle_idempotence']));
     f.numero = numeroFactureDemo(d);
@@ -2973,6 +3405,110 @@
     return { facture: factureComplete(d, f), deja: false };
   }
 
+  /* ---- Balance et devise de paiement : la copie démo de supabase-balance-devise.sql ----
+     Mêmes refus, mêmes codes, mêmes phrases. La démo n'a pas de comptabilité : aucun
+     taux vérifié, donc pas de taux du jour ; une devise s'y choisit au taux manuel. */
+
+  // changer_balance_facture
+  function balanceDemo(d, moi, f, montant, motif) {
+    var v = Number(montant);
+    if (montant === null || montant === '' || !isFinite(v) || v < 0 || v > 100000) {
+      throw Erreur('INVALID_AMOUNT', 'La balance est un montant en dollars, de 0 à 100 000.');
+    }
+    v = arrondi(v);
+    motif = String(motif || '').trim().slice(0, 300);
+    var ancienne = arrondi(f.balance_usd);
+    if (ancienne === v) return { facture: factureComplete(d, f), deja: true };
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa balance ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero +
+                   ' est déjà entièrement payée : inscrivez la balance sur une autre facture.');
+    }
+    if (motif.length < 5) {
+      throw Erreur('REASON_REQUIRED', 'Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.');
+    }
+    var nouveau = arrondi(f.montant_usd - ancienne + v);
+    var paye = payeDe({ paiements: f.paiements || [] });
+    if (nouveau < paye) {
+      throw Erreur('INVALID_AMOUNT', 'La facture ' + f.numero + ' a déjà reçu ' + montantTexte(paye) +
+                   ' $ : avec cette balance, son total serait inférieur à ce qui est payé.');
+    }
+    var avant = { numero: f.numero, balance_usd: ancienne, montant_usd: f.montant_usd };
+    f.balance_usd = v;
+    f.montant_usd = nouveau;
+    recalculerFactureDemo(d, f);
+    journaliser(d, moi, 'facture.balance', 'facture', f.id, avant, { balance_usd: v, montant_usd: nouveau }, motif);
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // regler_devise_facture (sans taux du jour en démo : le taux se saisit)
+  function deviseDemo(d, moi, f, devise, taux, motif) {
+    var dev = String(devise || '').trim().toUpperCase();
+    if (dev === 'USD') dev = '';
+    if (dev && dev !== 'HTG' && dev !== 'DOP') throw Erreur('INVALID_CURRENCY', 'Devise de paiement inconnue : USD, HTG ou DOP.');
+    if (!peutCompte(moi, 'invoices.edit')) {
+      if (!(peutCompte(moi, 'shipments.create') && !f.devise_paiement && f.statut === 'a_payer' &&
+            !paiementsValides(f).length)) {
+        throw Erreur('non-autorise');
+      }
+    }
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa devise ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero + ' est déjà entièrement payée : sa devise ne change plus.');
+    }
+    var t = null, source = null;
+    if (dev) {
+      if (taux === null || taux === undefined || taux === '') {
+        throw Erreur('RATE_MISSING', 'Aucun taux vérifié pour ' + dev + ' dans Comptabilité > Taux : saisissez le taux à la main.');
+      }
+      t = Math.round(Number(taux) * 10000) / 10000;
+      if (!isFinite(t) || t <= 0 || t > 1000000) {
+        throw Erreur('INVALID_RATE', 'Le taux est un nombre supérieur à zéro (unités pour 1 USD).');
+      }
+      source = 'manuel';
+    }
+    if ((f.devise_paiement || '') === dev && (f.taux_paiement == null ? null : Number(f.taux_paiement)) === t &&
+        (f.taux_source || null) === source) {
+      return { facture: factureComplete(d, f), deja: true };
+    }
+    var avant = { numero: f.numero, devise: f.devise_paiement || null, taux: f.taux_paiement == null ? null : Number(f.taux_paiement),
+                  source: f.taux_source || null };
+    Object.assign(f, { devise_paiement: dev || null, taux_paiement: t, taux_source: source,
+                       taux_le: dev ? maintenant() : null, taux_par: dev ? moi.id : null });
+    journaliser(d, moi, 'facture.devise', 'facture', f.id, avant, { devise: dev || null, taux: t, source: source },
+                String(motif || '').trim().slice(0, 300));
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // heriter_balance_devise : les factures remplacées passent leur balance à la nouvelle
+  // (dans son total), et leur devise si elles ont toutes la même
+  function heriterBalanceDeviseDemo(d, moi, anciennes, n) {
+    if (!n || n.statut !== 'a_payer') return;
+    var ajout = arrondi(anciennes.reduce(function (s, f) { return s + (Number(f.balance_usd) || 0); }, 0));
+    if (ajout > 0) {
+      var avant = { numero: n.numero, balance_usd: arrondi(n.balance_usd) };
+      n.balance_usd = arrondi((Number(n.balance_usd) || 0) + ajout);
+      n.montant_usd = arrondi(n.montant_usd + ajout);
+      recalculerFactureDemo(d, n);
+      journaliser(d, moi, 'facture.balance', 'facture', n.id, avant,
+                  { balance_usd: n.balance_usd, reprise_de: anciennes.filter(function (f) { return f.balance_usd > 0; })
+                    .map(function (f) { return f.numero; }).join(', ') });
+    }
+    var cle = function (f) { return f.devise_paiement ? f.devise_paiement + '|' + Number(f.taux_paiement) + '|' + f.taux_source : ''; };
+    var cles = anciennes.map(cle).filter(function (k, i, t) { return t.indexOf(k) === i; });
+    if (anciennes.length && cles.length === 1 && cles[0]) {
+      var a = anciennes.slice().sort(function (x, y) { return String(y.taux_le).localeCompare(String(x.taux_le)); })[0];
+      Object.assign(n, { devise_paiement: a.devise_paiement, taux_paiement: a.taux_paiement, taux_source: a.taux_source,
+                         taux_le: a.taux_le, taux_par: a.taux_par });
+    } else {
+      Object.assign(n, { devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null });
+    }
+  }
+
   // regrouper : des factures et des colis d'un client, avec ou sans frais (mêmes
   // refus, même ordre que la base)
   function regrouperDemo(d, moi, factureIds, colisIds, frais, cle) {
@@ -3052,6 +3588,7 @@
       frais_service_usd: fs, echeance_le: echeance, cle_idempotence: cle || null
     }, colis.sort(function (a, b) { return new Date(a.recu_le) - new Date(b.recu_le); }));
     choisies.forEach(function (f) { f.remplacee_par = n.id; });
+    heriterBalanceDeviseDemo(d, moi, choisies, n);
     journaliser(d, moi, 'facture.regroupement', 'facture', n.id,
                 { factures: numeros, colis_ajoutes: libres.map(function (c) { return c.numero; }).sort() },
                 { numero: n.numero, montant_usd: n.montant_usd, frais_service_usd: n.frais_service_usd });
@@ -5319,16 +5856,26 @@
         if (d.prealertes.filter(function (p) { return p.client_id === moi.id && p.statut === 'attente'; }).length >= 60) {
           return echec('TOO_MANY_PREALERTS');
         }
+        // La commande et les autres numéros (annoncer_achat, supabase-suivis-associes.sql)
+        var commande, autres;
+        try {
+          commande = commandeDemo(champs.numero_commande);
+          autres = suivisAnnonces(champs.suivis_associes, suivi);
+          commandeDistincteDemo(commande, suivi, autres);
+        } catch (e) { return rejeter(e); }
         deja = { id: identifiant(), client_id: moi.id, magasin: magasin, description: desc, suivi_transporteur: suivi,
                  valeur_usd: valeur == null ? null : arrondi(valeur), service: service, statut: 'attente', colis_id: null,
-                 cle_envoi: cle || null, cree_le: new Date().toISOString(), nouvelle: true };
+                 cle_envoi: cle || null, cree_le: new Date().toISOString(), numero_commande: commande,
+                 suivis_associes: autres, nouvelle: true };
         d.prealertes.push(deja);
+        rapprocherPrealerteAnnonceeDemo(d, deja);
         ecrireDonnees(d);
         prevenir('colis');
       }
       var reponse = { id: deja.id, magasin: deja.magasin, description: deja.description,
                       suivi_transporteur: deja.suivi_transporteur, valeur_usd: deja.valeur_usd, service: deja.service,
-                      statut: deja.statut, cree_le: deja.cree_le, deja: !deja.nouvelle };
+                      statut: deja.statut, cree_le: deja.cree_le, numero_commande: deja.numero_commande || '',
+                      suivis_associes: deja.suivis_associes || [], deja: !deja.nouvelle };
       delete deja.nouvelle;
       return plusTard(reponse);
     },
@@ -5344,7 +5891,8 @@
       var d = lireDonnees();
       var n = String(numero || '').trim().toUpperCase();
       if (n.length < 4) return plusTard(null);
-      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0];
+      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0] ||
+              colisAssocieDemo(d, n);
       if (!c) return plusTard(null);
       var x = avecHistorique(d, c);
       return plusTard({
@@ -5551,7 +6099,10 @@
           }
           reglesColis(d, nouveau, c);
           var diff = difference(c, nouveau, RESUME_COLIS);
+          var ancienSuivi = c.suivi_transporteur;
           Object.assign(c, nouveau, { maj_le: maintenant() });
+          // L'ancien numéro principal n'est jamais perdu (garder_ancien_suivi)
+          garderAncienSuiviDemo(d, moi, c, ancienSuivi);
           // rapprocher_prealerte se déclenche aussi quand le numéro ou le client d'un colis change
           if ('suivi_transporteur' in champs || 'client_id' in champs) rapprocherPrealertesDemo(d, c);
           if (diff) journaliser(d, moi, 'colis.modification', 'colis', c.id, diff.avant, diff.apres, champs.motif);
@@ -5680,9 +6231,131 @@
         var n = String(reference || '').trim().toUpperCase();
         if (n.length < 4) return plusTard(null);
         var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })
-          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0];
+          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || colisAssocieDemo(d, n);
         if (!c) return plusTard(null);
         return plusTard(Object.assign(detailsColis(d, c), { historique: avecHistorique(d, c, true).historique }));
+      },
+
+      // Les numéros de suivi d'un colis : la copie de supabase-suivis-associes.sql
+      suivisColis: function (colisId) {
+        var d = lireDonnees();
+        try {
+          exiger(d, 'shipments.view');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id; }).sort(function (a, b) {
+            return (!!a.retire_le - !!b.retire_le) || (a.ajoute_le < b.ajoute_le ? -1 : a.ajoute_le > b.ajoute_le ? 1 : 0) ||
+                   (a.numero < b.numero ? -1 : 1);
+          });
+          return plusTard({ colis_id: c.id, numero: c.numero, suivi_transporteur: c.suivi_transporteur || '',
+                            numero_commande: c.numero_commande || '', suivis: l.map(function (x) { return suiviJsonDemo(d, x); }) });
+        } catch (e) { return rejeter(e); }
+      },
+      controlerSuivi: function (numero, colisId) {
+        var d = lireDonnees();
+        try { exiger(d, 'shipments.view'); } catch (e) { return rejeter(e); }
+        var n = suiviNormalise(numero);
+        if (!/^[A-Z0-9-]{4,60}$/.test(n)) return plusTard({ numero: n, lisible: false, colis: null });
+        var autre = suiviDejaPorteDemo(d, n, colisId || null);
+        if (!autre) return plusTard({ numero: n, lisible: true, colis: null });
+        var cl = d.comptes.filter(function (x) { return x.id === autre.client_id; })[0];
+        return plusTard({ numero: n, lisible: true, principal: suiviNormalise(autre.suivi_transporteur) === n,
+                          colis: { id: autre.id, numero: autre.numero, statut: autre.statut,
+                                   client: peutCompte(compteConnecte(d), 'clients.view') && cl
+                                     ? { code: cl.code, nom_complet: cl.nom_complet } : null } });
+      },
+      ajouterSuiviColis: function (colisId, x) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          x = x || {};
+          var r = ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type, x.note, 'equipe');
+          if (!r.deja) rapprocherPrealertesDemo(d, c);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+      modifierSuiviColis: function (id, x, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) throw Erreur('RECORD_LOCKED', 'Ce numéro est retiré : ajoutez-le de nouveau.');
+          x = x || {};
+          var transp = String(x.transporteur || '').trim().slice(0, 40), type = x.type || '';
+          if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu.');
+          if (transp === s.transporteur && type === s.type) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          var avant = { numero: s.numero, transporteur: s.transporteur, type: s.type };
+          s.transporteur = transp; s.type = type; s.modifie_par = moi ? moi.id : null; s.modifie_le = maintenant();
+          journaliser(d, moi, 'colis.suivi.modification', 'colis', s.colis_id, avant,
+                      { numero: s.numero, transporteur: transp, type: type }, motif);
+          ecrireDonnees(d);
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      retirerSuiviColis: function (id, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var m = String(motif || '').trim().slice(0, 300);
+          if (m.length < 5) throw Erreur('REASON_REQUIRED', 'Indiquez pourquoi ce numéro est retiré (5 caractères au moins).');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          s.retire_le = maintenant(); s.retire_par = moi ? moi.id : null; s.motif_retrait = m;
+          journaliser(d, moi, 'colis.suivi.retrait', 'colis', s.colis_id,
+                      { numero: s.numero, transporteur: s.transporteur, type: s.type }, null, m);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var v = commandeDemo(commande), deja = (c.numero_commande || '') === v;
+          if (!deja) {
+            journaliser(d, moi, 'colis.modification', 'colis', c.id, { numero_commande: c.numero_commande || '' },
+                        { numero_commande: v });
+            c.numero_commande = v;
+            ecrireDonnees(d);
+          }
+          return plusTard({ colis_id: c.id, numero_commande: v, deja: deja });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var p = (d.prealertes || []).filter(function (x) { return x.id === id; })[0];
+          if (!p) throw Erreur('PREALERT_NOT_FOUND', 'Pré-alerte introuvable.');
+          if (p.client_id !== moi.id) exiger(d, 'shipments.edit');
+          if (p.statut !== 'attente') {
+            throw Erreur('PREALERT_NOT_PENDING', 'Cette pré-alerte n’est plus en attente : complétez plutôt le colis qui l’a reçue.');
+          }
+          var v = commandeDemo(commande), l = suivisAnnonces(suivis, p.suivi_transporteur);
+          commandeDistincteDemo(v, p.suivi_transporteur, l);
+          if (v === (p.numero_commande || '') && JSON.stringify(l) === JSON.stringify(p.suivis_associes || [])) {
+            return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: true });
+          }
+          journaliser(d, moi, 'prealerte.suivis', 'prealerte', p.id,
+                      { numero_commande: p.numero_commande || '', suivis_associes: p.suivis_associes || [] },
+                      { numero_commande: v, suivis_associes: l }, motif);
+          p.numero_commande = v;
+          p.suivis_associes = l;
+          rapprocherPrealerteAnnonceeDemo(d, p);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: false });
+        } catch (e) { return rejeter(e); }
       },
 
       // Même contrat que la lecture en ligne : { lignes, total }, à plat
@@ -5709,7 +6382,8 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return plusTard([]);
         return plusTard((d.prealertes || []).filter(function (p) {
-          return p.statut === 'attente' && p.suivi_transporteur === r;
+          return p.statut === 'attente' && (p.suivi_transporteur === r ||
+                 (p.suivis_associes || []).some(function (x) { return x.numero === r; }));
         }).sort(function (a, b) { return new Date(a.cree_le) - new Date(b.cree_le); })
           .slice(0, 20).map(function (p) { return prealerteDemo(d, p); }));
       },
@@ -5777,6 +6451,54 @@
         prevenir('colis');
         return plusTard({ id: p.id, supprimee: true });
       },
+
+      // Les copies démo de tarifs(), regler_promotion et arreter_promotion
+      // (outils/supabase-compta-tarifs.sql) : mêmes refus, même journal, même réponse
+      tarifEnVigueur: function () {
+        var t = tarifEnVigueurDemo(lireDonnees());
+        t.reglable = true;
+        return plusTard(t);
+      },
+
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var tarif = Number(parLivre);
+        if (!isFinite(tarif) || tarif <= 0 || tarif > 1000 || arrondi(tarif) !== tarif) return echec('INVALID_RATE');
+        var maintenant = new Date(), fin = null;
+        if (dernierJour) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dernierJour)) || String(dernierJour) < jourSD(maintenant.toISOString())) {
+            return echec('INVALID_DATE');
+          }
+          fin = new Date(new Date(dernierJour + 'T00:00:00-04:00').getTime() + 864e5).toISOString();
+        }
+        d.promotions = d.promotions || [];
+        var avant = promotionDemo(d, maintenant);
+        if (avant) avant.fin = maintenant.toISOString();
+        var p = { id: identifiant(), par_livre: tarif, debut: maintenant.toISOString(), fin: fin,
+                  motif: String(motif || '').trim().slice(0, 300) };
+        d.promotions.push(p);
+        journaliser(d, moi, 'tarif.promotion', 'tarif', p.id, avant ? JSON.parse(JSON.stringify(avant)) : null,
+                    JSON.parse(JSON.stringify(p)), p.motif);
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      arreterPromotion: function (motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var avant = promotionDemo(d);
+        if (!avant) return echec('NO_PROMOTION');
+        var copie = JSON.parse(JSON.stringify(avant));
+        avant.fin = new Date().toISOString();
+        journaliser(d, moi, 'tarif.promotion_arret', 'tarif', avant.id, copie, JSON.parse(JSON.stringify(avant)),
+                    String(motif || '').trim().slice(0, 300));
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      // Le centre comptable n'a pas de copie démo (voir COMPTA_FONCTIONS) : il le dit
+      compta: comptaDemo(plusTard, echec),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus
@@ -6195,6 +6917,10 @@
               throw Erreur('INVALID_AMOUNT', 'Le nouveau total est inférieur à ce qui est déjà payé (' +
                            montantTexte(f.montant_paye_usd) + ' $).');
             }
+            if (n.montant_usd < arrondi(f.balance_usd)) {
+              throw Erreur('INVALID_AMOUNT', 'Le total de la facture ne peut pas être inférieur à sa balance (' +
+                           montantTexte(f.balance_usd) + ' $).');
+            }
             if (motif.length < 5) {
               throw Erreur('REASON_REQUIRED',
                            'Indiquez le motif de la correction du montant (5 caractères au moins) : il est gardé au journal.');
@@ -6368,6 +7094,39 @@
         } catch (e) { return rejeter(e); }
       },
 
+      changerBalance: function (id, montant, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'invoices.edit');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = balanceDemo(d, moi, f, montant, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      reglerDevise: function (id, devise, taux, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = deviseDemo(d, moi, f, devise, taux, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      // La démo n'a pas de comptabilité, donc aucun taux vérifié à proposer
+      tauxDuJour: function () {
+        var d = lireDonnees();
+        var moi = compteConnecte(d);
+        if (!moi || !(peutCompte(moi, 'shipments.create') || peutCompte(moi, 'invoices.view'))) return echec('non-autorise');
+        return plusTard({ HTG: null, DOP: null, lu_le: maintenant() });
+      },
+
       // encaisser_facture : les frais (oui / non) puis le paiement ; si le paiement
       // est refusé, les frais ne restent pas ajoutés (rien n'est écrit)
       encaisserFacture: function (id, v, frais, cle) {
@@ -6464,6 +7223,7 @@
           var s = nouvelle(colisDe(sortis), cle, false);
           var r = nouvelle(colisDe(reste), cle ? cle + ':reste' : null, f.frais_service_usd > 0);
           f.remplacee_par = r.id;
+          heriterBalanceDeviseDemo(d, moi, [f], r);
           journaliser(d, moi, 'facture.sortie_regroupement', 'facture', f.id,
                       { numero: f.numero, montant_usd: f.montant_usd },
                       { colis: numeros, facture: s.numero, reste: r.numero });
@@ -6550,9 +7310,12 @@
             }
           });
           var totalLignes = arrondi(lignes.reduce(function (s, l) { return s + l.montant_usd; }, 0));
-          if (f.statut !== 'annulee' && avecColis && arrondi(totalLignes + f.frais_service_usd) !== arrondi(f.montant_usd)) {
+          var balanceF = arrondi(f.balance_usd);
+          if (f.statut !== 'annulee' && avecColis &&
+              arrondi(totalLignes + f.frais_service_usd + balanceF) !== arrondi(f.montant_usd)) {
             signaler('total_incoherent', 'erreur', f, 'Total ' + montantTexte(f.montant_usd) + ' $ ; lignes ' +
-                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $.');
+                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $' +
+                     (balanceF > 0 ? ' + balance ' + montantTexte(balanceF) + ' $' : '') + '.');
           }
           if (paye > f.montant_usd || f.montant_paye_usd > f.montant_usd) {
             signaler('paye_depasse_total', 'erreur', f, 'Payé ' + montantTexte(paye) + ' $ pour un total de ' +
@@ -6705,8 +7468,10 @@
           var lettres = /[a-zÀ-ɏ]/i.test(ref);
           var mots = lettres ? ref.toLowerCase().split(/[^0-9a-zÀ-ɏ]+/).filter(Boolean) : [];
 
+          var associe = colisAssocieDemo(d, ref);
           r.colis = d.colis.map(function (c) {
-            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj));
+            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj)) ||
+                        (associe && associe.id === c.id);
             var trouve = exact || String(c.numero || '').indexOf(maj) === 0 ||
                          (code && String(c.numero || '').indexOf(code + '-') === 0);
             return trouve ? { c: c, exact: !!exact } : null;
@@ -7645,6 +8410,18 @@
     }
   }
 
+  // Un montant dans une autre devise (HTG, DOP), écrit selon la langue de la page :
+  // « 6 641,31 HTG » en français
+  function argentDevise(n, code) {
+    var v = Number(n) || 0;
+    try {
+      return new Intl.NumberFormat(LOCALES[LANGUE] || 'fr-FR',
+                                   { style: 'currency', currency: code, currencyDisplay: 'code' }).format(v);
+    } catch (e) {
+      return v.toFixed(2) + ' ' + code;
+    }
+  }
+
   // Étape du parcours (1 à 5) ; un incident garde l'étape précédente
   function etapeDe(statut, historique) {
     if (ETAPE[statut]) return ETAPE[statut];
@@ -7723,6 +8500,7 @@
     texte: texte, date: date, nombre: nombre, argent: argent, etapeDe: etapeDe,
     remplirEtapes: remplirEtapes, remplirHistorique: remplirHistorique, copier: copier,
     prixColis: prixColis, totauxFacture: totauxFacture, totauxAvecFrais: totauxAvecFrais, tarifDe: tarifDe, arrondi: arrondi,
+    enDevise: enDevise, argentDevise: argentDevise,
     etatFacture: etatFacture, soldeDe: soldeDe, payeDe: payeDe,
     // Les jours d'une période de rapport (aperçu du formulaire) : la base refait le
     // calcul (rapport_bornes) et c'est le sien qui compte
@@ -7743,6 +8521,12 @@
     libellesStatut: Object.freeze(LIBELLES), operationsScanner: Object.freeze(OPERATIONS_SCANNER.slice()),
     moyensPaiement: Object.freeze(MOYENS_PAIEMENT.slice()),
     permissionsDesRoles: Object.freeze(PERMISSIONS_DES_ROLES), rolesEquipe: Object.freeze(ROLES_EQUIPE.slice())
+  });
+  // Les numéros de suivi d'un colis : leurs types, les transporteurs proposés, et la
+  // mise en forme d'une liste annoncée (la base refait les mêmes contrôles)
+  api.suivis = Object.freeze({
+    types: Object.freeze(TYPES_SUIVI.slice()), transporteurs: Object.freeze(TRANSPORTEURS_CONNUS.slice()),
+    normaliser: suiviNormalise, annonces: suivisAnnonces
   });
   window.GoshipAPI = api;
 })();

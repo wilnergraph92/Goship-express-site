@@ -35,6 +35,7 @@
 <script src="assets/js/programmes.js" defer></script>
 <script src="assets/js/prealertes.js" defer></script>
 <script src="assets/js/supervision.js" defer></script>
+<script src="assets/js/compta.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -67,6 +68,7 @@
       <p class="gs-td__rubrique" id="menu-finance">Finance</p>
       <div class="gs-td__nav" role="tablist" aria-labelledby="menu-finance" aria-orientation="vertical">
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="factures" data-permission="invoices.view" tabindex="-1" title="Factures">[[ico:file-text]]<span class="gs-td__libelle">Factures</span><span class="gs-admin-onglets__total" data-total="factures"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="comptabilite" data-permission="accounting.view" tabindex="-1" title="Comptabilité">[[ico:card]]<span class="gs-td__libelle">Comptabilité</span></button>
       </div>
       <!-- Encaissements et créances : le module « Finances » des Analytics, ouvert directement -->
       <div class="gs-td__nav">
@@ -165,6 +167,9 @@
     <!-- Un compte de l'équipe sans double authentification (ma_double_auth, outils/supabase-double-auth.sql) -->
     <p class="gs-td__bandeau gs-td__bandeau--double-auth" data-double-auth-bandeau role="status" hidden><strong>Protégez votre compte.</strong> Activez la double authentification : un code à 6 chiffres de votre téléphone, en plus du mot de passe. <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--plein" data-action="double-auth-activer">Activer</button></p>
     <p class="gs-td__bandeau" data-bureau-ancien role="status" hidden><strong>Mettez à jour l'application GoShip Express.</strong> Cette version du poste de travail est trop ancienne pour certaines fonctions du tableau de bord.</p>
+    <!-- Les mises à jour (version.json, publié à chaque mise en ligne : admin.js, « Les mises à jour ») -->
+    <p class="gs-td__bandeau gs-td__bandeau--maj" data-site-nouveau role="status" hidden><strong>Le tableau de bord a été mis à jour.</strong> Actualisez la page pour utiliser la nouvelle version. <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--plein" data-action="site-actualiser">Actualiser</button></p>
+    <p class="gs-td__bandeau gs-td__bandeau--maj" data-bureau-nouveau role="status" hidden><strong>Une nouvelle version de l'application GoShip Express est disponible.</strong> Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée. <a class="gs-bouton gs-bouton--petit gs-bouton--plein" data-bureau-telecharger href="#" target="_blank" rel="noopener">Télécharger <span data-bureau-nouveau-version></span></a></p>
     <section class="gs-rapide__resultats" data-rapide-resultats aria-label="Résultats de la recherche rapide" aria-live="polite" hidden></section>
 
 <main id="contenu-principal" tabindex="-1" class="gs-admin">
@@ -842,6 +847,37 @@
       <div class="gs-analytics__corps" data-analytics-corps aria-live="polite"></div>
     </div>
 
+    <!-- Le centre comptable (assets/js/compta.js, docs/accounting-center/) : partie double en DOP,
+         créances et revenu à l'encaissement, fournisseurs, dépenses, trésorerie, taux, périodes.
+         Tout vient des fonctions de la base (outils/supabase-compta*.sql) ; cette page ne calcule
+         aucun total. Lecture : accounting.view ; les gestes demandent chacun leur permission. -->
+    <div class="gs-admin-vue gs-cpt" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Comptabilité</h2>
+          <p class="gs-rapports__intro">Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.</p>
+        </div>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques de la comptabilité">
+        <button type="button" role="tab" aria-selected="true" data-cpt-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="ecritures">Écritures</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="balance">Balance</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="etats">États financiers</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="clients">Clients</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fournisseurs">Fournisseurs</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="depenses">Dépenses</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="tresorerie">Trésorerie</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="rapprochement">Rapprochement</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="taux">Taux de change</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="periodes">Périodes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="controles">Contrôles</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="plan">Plan comptable</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fiscal" data-permission="tax.view">Fiscalité</button>
+      </div>
+      <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
+      <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
     <!-- Les programmes (assets/js/programmes.js) : anniversaires, offre de bienvenue, parrainage,
          GOPOINTS et avantages accordés. Tout est lu et réglé par les fonctions de la base
          (outils/supabase-fidelite.sql, -anniversaires.sql, -campagnes.sql) ; cette page n'en calcule rien. -->
@@ -1110,6 +1146,16 @@
       <div class="gs-equipe__double-auth" data-double-auth-obligatoire data-permission="settings.manage" hidden>
         <p><strong>Double authentification obligatoire :</strong> <span data-double-auth-obligatoire-etat></span></p>
         <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="double-auth-obligatoire"></button>
+      </div>
+      <!-- Le tarif du transport et sa promotion (regler_promotion, arreter_promotion, settings.manage,
+           outils/supabase-compta-tarifs.sql) : montré seulement quand la base la connaît -->
+      <div class="gs-equipe__double-auth" data-promotion data-permission="settings.manage" hidden>
+        <p><strong>Tarif du transport :</strong> <span data-promotion-normal></span> <span>(tarif normal)</span> ·
+          <span data-promotion-aucune>Aucune promotion</span>
+          <span data-promotion-allumee hidden><strong>Promotion</strong> <span data-promotion-valeur></span>
+            <span data-promotion-jusqua><span>jusqu’au</span> <span data-promotion-dernier-jour></span> <span>inclus</span></span><span data-promotion-sans-fin>sans date de fin</span></span></p>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-regler">Allumer ou changer la promotion</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-arreter" hidden>Éteindre la promotion</button>
       </div>
       <div class="gs-tableau-cadre">
         <table class="gs-tableau gs-tableau--equipe">
@@ -1395,6 +1441,20 @@
         <div class="gs-champ">
           <label for="col-suivi">N° de suivi du vendeur <span class="gs-facultatif">(facultatif)</span></label>
           <input id="col-suivi" name="suivi_transporteur" maxlength="60" placeholder="Ex. TBA304918577000" autocomplete="off" spellcheck="false">
+          <p class="gs-champ__aide">Le numéro principal : celui qu'on lit sur le carton à la réception.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="col-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="col-commande" name="numero_commande" maxlength="60" placeholder="Ex. TMSC26111503190730" autocomplete="off" spellcheck="false" data-numero-commande>
+          <p class="gs-champ__aide">La commande SHEIN, Amazon… : ce n'est pas un numéro de suivi.</p>
+        </div>
+        <!-- Les autres numéros de suivi du colis (supabase-suivis-associes.sql) : facultatifs ;
+             ajoutés après l'enregistrement, chacun contrôlé par la base -->
+        <div class="gs-champ gs-champ--large gs-suivis-autres" data-suivis-autres hidden>
+          <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+          <p class="gs-champ__aide">Quand le colis a changé de transporteur en route (par exemple Yun Express, puis GOFO pour le dernier kilomètre). Le numéro ci-dessus reste le numéro principal. Les numéros déjà associés se gèrent depuis la fiche du colis.</p>
+          <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+          <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
         </div>
         <div class="gs-champ">
           <label for="col-poids">Poids (lb)</label>
@@ -1405,6 +1465,9 @@
           <label for="col-tarif">Tarif (US $ / lb)</label>
           <input id="col-tarif" name="tarif_lb_usd" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="5" data-tarif-lb>
           <p class="gs-champ__aide">Tarif de la maison : 5 $/lb. À ne changer que pour un accord particulier.</p>
+          <!-- La promotion allumée par l'administrateur (tarifs(), outils/supabase-compta-tarifs.sql) :
+               le champ est déjà prérempli avec son tarif -->
+          <p class="gs-champ__aide gs-champ__aide--promotion" data-aide-promotion hidden><strong>Promotion en cours :</strong> <span data-promotion-tarif></span> <span data-promotion-fin><span>jusqu’au</span> <span data-promotion-jour></span> <span>inclus</span></span></p>
         </div>
         <div class="gs-champ">
           <label for="col-prix">Prix du colis (US $)</label>
@@ -1415,6 +1478,26 @@
           <input type="checkbox" name="prix_manuel" data-prix-manuel>
           <span><strong>Fixer le prix à la main</strong> au lieu du calcul poids × tarif (forfait, accord particulier)</span>
         </label>
+        <!-- La devise dans laquelle le client veut payer (supabase-balance-devise.sql) : la
+             facture reste en dollars, elle montre en plus l'équivalent au taux figé ce jour-là -->
+        <div class="gs-champ gs-champ--large gs-devise" data-bloc-devise="colis" hidden>
+          <label for="col-devise">Devise de paiement du client</label>
+          <select id="col-devise" name="devise_paiement" data-devise-choix>
+            <option value="USD">Dollars US (USD)</option>
+            <option value="HTG">Gourdes (HTG)</option>
+            <option value="DOP">Pesos dominicains (DOP)</option>
+          </select>
+          <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+          <label class="gs-case" data-devise-manuel-case hidden>
+            <input type="checkbox" data-devise-manuel>
+            <span>Saisir le taux à la main</span>
+          </label>
+          <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+            <label for="col-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+            <input id="col-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+          </div>
+          <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
+        </div>
         <div class="gs-champ">
           <label for="col-service">Service</label>
           <select id="col-service" name="service">
@@ -1494,9 +1577,11 @@
       <div class="gs-recap" data-recap-facture hidden>
         <div class="gs-recap__ligne"><span>Total colis</span><strong data-recap="colis">0,00 $</strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-recap="frais">10,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-ajoutee hidden><span>Balance ajoutée</span><strong data-recap="ajoutee">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Grand total</span><strong data-recap="grand">0,00 $</strong></div>
         <div class="gs-recap__ligne" data-recap-emise><span>Déjà payé</span><strong data-recap="paye">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance" data-recap-emise><span>Reste à payer</span><strong data-recap="balance">0,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-devise hidden><span data-recap-devise-libelle>À payer en devise</span><strong data-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
@@ -1508,6 +1593,38 @@
           <label for="fac-echeance">À payer avant le</label>
           <input id="fac-echeance" name="echeance_le" type="date">
         </div>
+      </div>
+      <!-- La Balance (supabase-balance-devise.sql) : un montant que le client doit payer en
+           plus, ajouté au total ; la base exige le motif et le garde au journal -->
+      <div class="gs-form__grille" data-bloc-balance hidden>
+        <div class="gs-champ">
+          <label for="fac-balance">Balance (US $) <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="fac-balance" name="balance_usd" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="0,00" data-balance>
+          <p class="gs-champ__aide">Un montant que le client doit payer en plus (ancien solde…) : il s’ajoute au total de la facture.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="fac-balance-motif">Motif de la balance</label>
+          <input id="fac-balance-motif" name="balance_motif" maxlength="300" autocomplete="off" placeholder="Ex. solde impayé de novembre" data-balance-motif>
+          <p class="gs-champ__aide">Obligatoire dès que la balance est inscrite ou changée : gardé au journal.</p>
+        </div>
+      </div>
+      <div class="gs-champ gs-devise" data-bloc-devise="facture" hidden>
+        <label for="fac-devise">Devise de paiement du client</label>
+        <select id="fac-devise" name="devise_paiement" data-devise-choix>
+          <option value="USD">Dollars US (USD)</option>
+          <option value="HTG">Gourdes (HTG)</option>
+          <option value="DOP">Pesos dominicains (DOP)</option>
+        </select>
+        <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+        <label class="gs-case" data-devise-manuel-case hidden>
+          <input type="checkbox" data-devise-manuel>
+          <span>Saisir le taux à la main</span>
+        </label>
+        <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+          <label for="fac-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+          <input id="fac-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+        </div>
+        <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
       </div>
       <div class="gs-champ">
         <label for="fac-lien">Lien de paiement (facultatif)</label>
@@ -1570,9 +1687,11 @@
       <div class="gs-recap">
         <div class="gs-recap__ligne"><span>Montant initial</span><strong data-paiement-recap="initial"></strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-paiement-recap="frais"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-ajoutee hidden><span>Balance ajoutée</span><strong data-paiement-recap="ajoutee"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Total de la facture</span><strong data-paiement-recap="total"></strong></div>
         <div class="gs-recap__ligne"><span>Déjà payé</span><strong data-paiement-recap="paye"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance"><span>Reste à payer</span><strong data-paiement-recap="solde"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-devise hidden><span data-paiement-devise-libelle>Soit, en devise</span><strong data-paiement-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
@@ -1613,6 +1732,76 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer le paiement</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Les formulaires du centre comptable (compta.js) : une seule fenêtre, remplie par la page
+     selon le geste (démarrer, taux, dépense, facture fournisseur…) ; la base contrôle tout -->
+<dialog class="gs-dialogue" data-dialogue="compta-formulaire" aria-labelledby="dlg-cpt-titre">
+  <form class="gs-form" data-form="compta" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cpt-titre" data-cpt-titre></h2>
+        <p class="gs-dialogue__sous-titre" data-cpt-sous-titre></p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide" data-cpt-aide></p>
+      <div class="gs-cpt__champs" data-cpt-champs></div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-cpt-valider></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Une écriture comptable (compta.js) : en-tête, lignes dans leur devise et en DOP, et ses gestes -->
+<dialog class="gs-dialogue gs-dialogue--large gs-cpt__fenetre-ecriture" data-dialogue="compta-ecriture" aria-labelledby="dlg-cpt-ecriture-titre">
+  <div class="gs-dialogue__tete">
+    <div>
+      <h2 id="dlg-cpt-ecriture-titre" data-cpt-ecriture-titre></h2>
+      <p class="gs-dialogue__sous-titre" data-cpt-ecriture-sous-titre></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+  </div>
+  <div class="gs-dialogue__corps" data-cpt-ecriture-corps></div>
+  <div class="gs-dialogue__pied" data-cpt-ecriture-actions></div>
+</dialog>
+
+<!-- Allumer ou changer la promotion sur le transport (regler_promotion, settings.manage) -->
+<dialog class="gs-dialogue" data-dialogue="promotion" aria-labelledby="dlg-promotion-titre">
+  <form class="gs-form" data-form="promotion" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-promotion-titre">Promotion sur le transport</h2>
+        <p class="gs-dialogue__sous-titre">Tarif normal : 5 $/lb</p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer">[[ico:x]]</button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide">Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.</p>
+      <div class="gs-champ">
+        <label for="promotion-tarif">Tarif de la promotion (US $ / lb)</label>
+        <input id="promotion-tarif" name="par_livre" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="4,90" required>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-fin">Dernier jour <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="promotion-fin" name="dernier_jour" type="date">
+        <p class="gs-champ__aide">Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.</p>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
+        <textarea id="promotion-motif" name="motif" rows="2" maxlength="300"></textarea>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein">Allumer la promotion</button>
     </div>
   </form>
 </dialog>
@@ -2055,9 +2244,18 @@
           <input id="pa-suivi" name="suivi_transporteur" type="text" maxlength="60" autocomplete="off" spellcheck="false">
         </div>
         <div class="gs-champ">
+          <label for="pa-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="pa-commande" name="numero_commande" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="gs-champ">
           <label for="pa-valeur">Valeur (US $)</label>
           <input id="pa-valeur" name="valeur_usd" type="number" min="0" max="100000" step="0.01" inputmode="decimal">
         </div>
+      </div>
+      <div class="gs-champ gs-suivis-autres" data-suivis-autres hidden>
+        <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+        <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+        <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
       </div>
       <div class="gs-champ">
         <label for="pa-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
@@ -2094,6 +2292,54 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--danger" data-envoyer>Supprimer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Un numéro de suivi d'un colis (supabase-suivis-associes.sql) : l'ajouter, changer son
+     transporteur ou son type, ou le retirer (motif). La base contrôle tout et journalise. -->
+<dialog class="gs-dialogue gs-dialogue--confirmation" data-dialogue="suivi-colis" aria-labelledby="dlg-suivi-colis-titre">
+  <form class="gs-form" data-form="suivi-colis" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-suivi-colis-titre" data-suivi-titre>Ajouter un numéro de suivi</h2>
+        <p class="gs-dialogue__sous-titre" data-suivi-colis></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-champ" data-suivi-champ="numero">
+        <label for="sc-numero">Numéro de suivi</label>
+        <input id="sc-numero" name="numero" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        <p class="gs-champ__aide gs-champ__aide--alerte" data-suivi-controle hidden></p>
+      </div>
+      <div class="gs-form__grille" data-suivi-champ="details">
+        <div class="gs-champ">
+          <label for="sc-transporteur">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="sc-transporteur" name="transporteur" type="text" maxlength="40" list="transporteurs-suivi" autocomplete="off">
+        </div>
+        <div class="gs-champ">
+          <label for="sc-type">Type</label>
+          <select id="sc-type" name="type">
+            <option value="initial">Initial</option>
+            <option value="intermediaire">Intermédiaire</option>
+            <option value="dernier_km">Dernier kilomètre</option>
+          </select>
+        </div>
+      </div>
+      <div class="gs-champ" data-suivi-champ="note">
+        <label for="sc-note">Note <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="sc-note" name="note" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <div class="gs-champ" data-suivi-champ="motif">
+        <label for="sc-motif" data-suivi-motif-libelle>Motif</label>
+        <input id="sc-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-dialogue__aide" data-suivi-aide></p>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -2203,6 +2449,7 @@
 
 <datalist id="villes-livraison"></datalist>
 
+<datalist id="transporteurs-suivi"></datalist>
 <datalist id="expediteurs-frequents">
   <option value="Amazon"></option>
   <option value="SHEIN"></option>

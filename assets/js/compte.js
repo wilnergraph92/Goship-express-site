@@ -903,9 +903,14 @@
         cleAchat = cleAchat || cleEnvoi();
         var el = formAchat.elements;
         attente(formAchat, 'attente-enregistrement');
+        // La commande et un autre numéro (colis passé d'un transporteur à l'autre) : facultatifs
+        // (annoncer_achat, outils/supabase-suivis-associes.sql). Sans eux, l'envoi de toujours.
+        var autre = el.suivi2 ? el.suivi2.value.trim() : '';
         API.annoncerAchat({
           magasin: el.magasin.value, description: el.description.value, valeur_usd: el.valeur_usd.value,
-          service: el.service.value, suivi: el.suivi.value
+          service: el.service.value, suivi: el.suivi.value,
+          numero_commande: el.numero_commande ? el.numero_commande.value : '',
+          suivis_associes: autre ? [{ numero: autre, transporteur: el.transporteur2.value, type: el.type2.value }] : []
         }, cleAchat).then(function () {
           attente(formAchat);
           ouvrirFormAchat(false);
@@ -1001,6 +1006,19 @@
           morceau.appendChild(document.createTextNode(modele[1] || ''));
           soldes.appendChild(morceau);
         });
+        soldes.hidden = false;
+      }
+      // La devise du client (outils/supabase-balance-devise.sql) : le reste à payer
+      // converti au taux FIGÉ sur la facture, le même que sur la facture imprimée
+      if (totaux.devise && totaux.balance > 0 && totaux.etat !== 'annulee') {
+        var enDevise = document.createElement('span');
+        enDevise.className = 'gs-facture__devise';
+        enDevise.textContent = t('facture-devise', {
+          montant: O.argentDevise(totaux.devise.reste, totaux.devise.code),
+          devise: totaux.devise.code,
+          taux: String(totaux.devise.taux).replace('.', ',')
+        });
+        soldes.appendChild(enDevise);
         soldes.hidden = false;
       }
 

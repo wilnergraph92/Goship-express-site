@@ -34,6 +34,7 @@
     CLIENT_NOT_FOUND: 'Client introuvable : choisissez un client existant.',
     INVALID_WEIGHT: 'Poids invalide : indiquez un nombre de livres supérieur à zéro.',
     INVALID_RATE: 'Tarif invalide : entre 0 et 1 000 $ la livre.',
+    NO_PROMOTION: 'Aucune promotion n’est allumée.',
     INVALID_DESCRIPTION: 'Décrivez le contenu du colis.',
     INVALID_SERVICE: 'Service inconnu.',
     INVALID_DESTINATION: 'Destination inconnue.',
@@ -573,6 +574,18 @@
   // L'étiquette d'expédition : 4 × 6 pouces, une page par colis
   function imprimerEtiquettes(liste) {
     if (!IMP || !liste.length) return;
+    // Les autres numéros de chaque colis (supabase-suivis-associes.sql), lus juste avant :
+    // l'étiquette dit lequel est l'initial et lequel est celui du dernier transporteur.
+    // Sans réponse (base sans ce fichier, réseau), l'étiquette sort comme avant.
+    var lire = suivisAbsents === true || !API.admin.suivisColis || liste.length > 50 ? Promise.resolve(liste)
+      : Promise.all(liste.map(function (colis) {
+          return API.admin.suivisColis(colis.id).then(function (r) {
+            return Object.assign({}, colis, { suivis_associes: (r.suivis || []).filter(function (x) { return x.actif; }) });
+          }, function () { return colis; });
+        }));
+    lire.then(imprimerEtiquettesLues);
+  }
+  function imprimerEtiquettesLues(liste) {
     var noeuds = liste.map(function (colis) { return IMP.etiquette(colis); });
     imprimer(noeuds, {
       papier: '4in 6in',
@@ -1033,6 +1046,9 @@
   var listeColisFacture = $('[data-liste-colis-facture]', formFacture);
   var blocPaiements = $('[data-bloc-paiements]', formFacture);
   var blocActionsFacture = $('[data-bloc-actions-facture]', formFacture);
+  var blocBalance = $('[data-bloc-balance]', formFacture);
+  var champBalance = $('[data-balance]', formFacture);
+  var champMotifBalance = $('[data-balance-motif]', formFacture);
   var factureEditee = null;
   var clientFacture = null;
   var rechercheFacture = null;
@@ -1074,6 +1090,194 @@
   }
 
   function argent(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' $'; }
+
+  /* ---- La devise de paiement (outils/supabase-balance-devise.sql) -------------
+     La facture reste en dollars ; elle montre EN PLUS son montant dans la devise
+     que le client veut payer (HTG, DOP), au taux FIGÉ sur elle. Le taux proposé est
+     le dernier taux VÉRIFIÉ de Comptabilité > Taux (taux_du_jour) ; l'employé peut
+     le remplacer à la main, et la base refuse un taux qui s'en écarte de plus de
+     moitié (virgule oubliée). Ce taux n'entre jamais dans la comptabilité. */
+  var promesseTaux = null;
+  var tauxLusLe = 0;
+
+  // La réponse de taux_du_jour, gardée cinq minutes ; null : la base n'a pas cette
+  // fonction (ni balance ni devise à montrer)
+  function lireTauxDuJour() {
+    if (!promesseTaux || Date.now() - tauxLusLe > 300000) {
+      tauxLusLe = Date.now();
+      promesseTaux = API.admin.tauxDuJour
+        ? API.admin.tauxDuJour().catch(function () { return {}; })
+        : Promise.resolve(null);
+    }
+    return promesseTaux;
+  }
+
+  function texteTaux(t) {
+    var v = Number(t) || 0;
+    return String(Math.round(v * 10000) / 10000).replace('.', ',');
+  }
+
+  function argentDevise(n, code) {
+    return O.argentDevise ? O.argentDevise(n, code) : (Number(n) || 0).toFixed(2).replace('.', ',') + ' ' + code;
+  }
+
+  // Le bloc d'un formulaire (colis ou facture) : racine [data-bloc-devise], et le
+  // montant en dollars dont on montre l'équivalent (une fonction, relue à chaque fois)
+  function blocDevise(racine, montantUsd) {
+    var choix = $('[data-devise-choix]', racine);
+    var aide = $('[data-devise-aide]', racine);
+    var caseManuel = $('[data-devise-manuel]', racine);
+    var zoneCase = $('[data-devise-manuel-case]', racine);
+    var zoneTaux = $('[data-devise-manuel-champ]', racine);
+    var champTaux = $('[data-devise-taux-saisi]', racine);
+    var libelleTaux = $('[data-devise-taux-libelle]', racine);
+    var equivalent = $('[data-devise-equivalent]', racine);
+    var taux = {};       // taux_du_jour
+    var fige = null;     // { devise, taux, source, le } : ce qui est déjà sur la facture
+
+    function auto() {
+      var x = taux && taux[choix.value];
+      return x && Number(x.taux) > 0 ? x : null;
+    }
+    function garderFige() { return fige && fige.devise === choix.value && !caseManuel.checked; }
+    // Le taux qui sera montré et envoyé (null : aucun)
+    function tauxChoisi() {
+      if (choix.value === 'USD') return null;
+      if (caseManuel.checked) { var v = nombreSaisi(champTaux.value); return v > 0 ? v : null; }
+      if (garderFige()) return fige.taux;
+      var a = auto();
+      return a ? Number(a.taux) : null;
+    }
+
+    function maj() {
+      var dev = choix.value;
+      var etranger = dev !== 'USD';
+      var a = auto();
+      zoneCase.hidden = !etranger;
+      if (etranger && !a && !garderFige()) caseManuel.checked = true;
+      zoneTaux.hidden = !etranger || !caseManuel.checked;
+      libelleTaux.textContent = 'Taux (' + dev + ' pour 1 USD)';
+      // Des phrases de forme fixe : tableau-langue.js les traduit (REGLES)
+      if (!etranger) {
+        aide.textContent = 'La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.';
+      } else if (garderFige()) {
+        aide.textContent = 'Taux figé sur la facture le ' + O.date(fige.le) + ' : 1 USD = ' + texteTaux(fige.taux) + ' ' + dev +
+          ' (' + (fige.source === 'manuel' ? 'saisi à la main' : 'taux de la comptabilité') + ').';
+      } else if (a && !caseManuel.checked) {
+        aide.textContent = 'Taux du jour, vérifié par la comptabilité le ' + O.date(String(a.effectif_le).slice(0, 10) + 'T12:00:00') + ' : 1 USD = ' +
+          texteTaux(a.taux) + ' ' + dev + (a.calcul === 'croise'
+            ? ', calculé de ' + texteTaux(a.usd_dop) + ' DOP ÷ ' + texteTaux(a.htg_dop) + ' DOP pour 1 HTG' : '') +
+          '. Il sera figé sur la facture.';
+      } else if (a) {
+        var saisi = tauxChoisi();
+        var ecart = saisi ? Math.abs(saisi / Number(a.taux) - 1) : 0;
+        aide.textContent = ecart > 0.05
+          ? 'Taux vérifié de la comptabilité : 1 USD = ' + texteTaux(a.taux) + ' ' + dev + '. Attention : votre taux s’en écarte de ' + Math.round(ecart * 100) + ' %.'
+          : 'Taux vérifié de la comptabilité : 1 USD = ' + texteTaux(a.taux) + ' ' + dev + '.';
+      } else {
+        aide.textContent = 'Aucun taux vérifié pour ' + dev + ' dans Comptabilité > Taux : saisissez le taux à la main.';
+      }
+      var t = tauxChoisi();
+      var m = O.arrondi(montantUsd() || 0);
+      equivalent.hidden = !(etranger && t && m > 0);
+      if (!equivalent.hidden) {
+        equivalent.textContent = 'Soit ' + argentDevise(O.enDevise(m, t), dev) + ' pour ' + argent(m) +
+          ' (1 USD = ' + texteTaux(t) + ' ' + dev + ').';
+      }
+    }
+
+    choix.addEventListener('change', function () { caseManuel.checked = false; champTaux.value = ''; maj(); });
+    caseManuel.addEventListener('change', function () {
+      // Le taux de départ : celui de la facture, ou celui de la comptabilité
+      if (caseManuel.checked && !champTaux.value) {
+        var a = auto();
+        if (fige && fige.devise === choix.value) champTaux.value = texteTaux(fige.taux);
+        else if (a) champTaux.value = texteTaux(a.taux);
+      }
+      maj();
+      if (caseManuel.checked) champTaux.focus();
+    });
+    champTaux.addEventListener('input', maj);
+
+    return {
+      // visible : le bloc peut-il se montrer ; facture : celle qu'on ouvre (sa devise figée)
+      preparer: function (visible, facture) {
+        racine.hidden = true;
+        fige = facture && facture.devise_paiement
+          ? { devise: facture.devise_paiement, taux: Number(facture.taux_paiement), source: facture.taux_source,
+              le: facture.taux_le } : null;
+        choix.value = fige ? fige.devise : 'USD';
+        caseManuel.checked = false;
+        champTaux.value = '';
+        taux = {};
+        maj();
+        if (!visible) return;
+        lireTauxDuJour().then(function (r) {
+          if (r === null) return;   // base sans la fonction : rien à montrer
+          taux = r || {};
+          racine.hidden = false;
+          maj();
+        });
+      },
+      maj: maj,
+      // { change, devise, taux (null = celui de la comptabilité) } ou { erreur }
+      lire: function () {
+        if (racine.hidden) return { change: false };
+        var dev = choix.value;
+        if (dev === 'USD') return { change: !!fige, devise: 'USD', taux: null };
+        if (caseManuel.checked) {
+          var v = nombreSaisi(champTaux.value);
+          if (!(v > 0)) return { erreur: 'Indiquez le taux de change : combien de ' + dev + ' pour 1 USD (ex. 132,50).' };
+          v = Math.round(v * 10000) / 10000;
+          return { change: !fige || fige.devise !== dev || fige.taux !== v, devise: dev, taux: v };
+        }
+        if (garderFige()) return { change: false };
+        if (!auto()) return { erreur: 'Aucun taux vérifié pour ' + dev + ' : cochez « Saisir le taux à la main ».' };
+        return { change: true, devise: dev, taux: null };
+      },
+      desactiver: function (oui) {
+        [choix, caseManuel, champTaux].forEach(function (n) { n.disabled = !!oui; });
+      }
+    };
+  }
+
+  // Le montant d'une facture dans la devise du client, en une ligne (fiche, WhatsApp)
+  function texteDevise(t, quoi) {
+    if (!t.devise) return '';
+    return argentDevise(t.devise[quoi], t.devise.code) + ' (1 USD = ' + texteTaux(t.devise.taux) + ' ' + t.devise.code + ')';
+  }
+
+  // Le lien PayPal fabriqué par la page porte le montant : après un changement du
+  // total (balance), on le refait. Un lien collé à la main (Azul…) n'est pas touché.
+  function rafraichirLienPaiement(avant, apres) {
+    if (!avant || !apres || !avant.lien_paiement) return Promise.resolve(apres);
+    if (Number(avant.montant_usd) === Number(apres.montant_usd)) return Promise.resolve(apres);
+    if (avant.lien_paiement !== lienCarte(avant.numero, Number(avant.montant_usd))) return Promise.resolve(apres);
+    var lien = lienCarte(apres.numero, Number(apres.montant_usd));
+    if (!lien || lien === avant.lien_paiement) return Promise.resolve(apres);
+    return API.admin.poserLienPaiement(apres.id, lien)
+      .then(function () { apres.lien_paiement = lien; return apres; })
+      .catch(function () { return apres; });
+  }
+
+  // La balance saisie (vide = 0), ou NaN si illisible
+  function balanceSaisie() {
+    var v = champBalance.value.trim();
+    return v ? nombreSaisi(v) : 0;
+  }
+
+  // Ce que la facture vaudra, en dollars, pour l'aperçu de la devise : son total (ou
+  // les colis cochés) avec la balance saisie à la place de l'ancienne
+  function totalApercuFacture() {
+    var b = balanceSaisie();
+    b = b >= 0 ? b : 0;
+    if (factureEditee) {
+      var t = O.totauxFacture(factureEditee);
+      return O.arrondi(t.balance - t.balanceAjoutee + b);
+    }
+    return O.arrondi((Number(String(formFacture.montant_usd.value).replace(',', '.')) || 0) + b);
+  }
+  var deviseFacture = blocDevise($('[data-bloc-devise="facture"]', formFacture), totalApercuFacture);
 
   // Une facture de colis, à payer, sans aucun paiement : elle peut se regrouper
   function regroupable(f) {
@@ -1145,7 +1349,8 @@
         var texte = modele
           .replace('{nom}', (client.nom_complet || '').split(' ')[0])
           .replace('{numero}', facture.numero)
-          .replace('{montant}', argent(reste ? t.balance : t.grandTotal))
+          .replace('{montant}', argent(reste ? t.balance : t.grandTotal) +
+                   (t.devise ? ' (' + argentDevise(reste ? t.devise.reste : t.devise.total, t.devise.code) + ')' : ''))
           .replace('{lien}', facture.lien_paiement ? '\n' + facture.lien_paiement : '');
         var numero = String(client.telephone).replace(/\D/g, '');
         window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(texte), '_blank', 'noopener');
@@ -1322,19 +1527,28 @@
     var recap = $('[data-recap-facture]');
     recap.hidden = !choisis.length;
     $$('[data-recap-emise]', recap).forEach(function (n) { n.hidden = true; });
+    $('[data-recap-devise]', recap).hidden = true;
     if (choisis.length) {
+      // La balance saisie s'ajoutera au total après la création (changer_balance_facture)
+      var b = balanceSaisie();
+      b = b > 0 ? O.arrondi(b) : 0;
       $('[data-recap="colis"]', recap).textContent = argent(totalColis);
       $('[data-recap="frais"]', recap).textContent = argent(frais);
-      $('[data-recap="grand"]', recap).textContent = argent(grand);
+      $('[data-recap="ajoutee"]', recap).textContent = argent(b);
+      $('[data-recap-ajoutee]', recap).hidden = !(b > 0);
+      $('[data-recap="grand"]', recap).textContent = argent(O.arrondi(grand + b));
       formFacture.montant_usd.value = grand.toFixed(2);
       formFacture.montant_usd.readOnly = true;
       $('[data-aide-montant]', formFacture).textContent =
-        choisis.length + (choisis.length > 1 ? ' colis' : ' colis') + ', sans frais de service : ils s’ajoutent à l’encaissement.';
+        choisis.length + (choisis.length > 1 ? ' colis' : ' colis') + ', sans frais de service ni balance : ils s’ajoutent à part.';
     } else if (!factureEditee) {
       formFacture.montant_usd.readOnly = false;
       $('[data-aide-montant]', formFacture).textContent = 'Cochez des colis, ou saisissez un montant libre.';
     }
+    deviseFacture.maj();
   }
+  champBalance.addEventListener('input', function () { if (factureEditee) majRecapEmise(); else majTotauxFacture(); });
+  formFacture.montant_usd.addEventListener('input', function () { deviseFacture.maj(); });
 
   $('[data-tout-colis-facture]', formFacture).addEventListener('change', function (e) {
     casesColisFacture().forEach(function (i) { i.checked = e.target.checked; });
@@ -1383,6 +1597,33 @@
     $('[data-paiements-vide]', formFacture).hidden = paiements.length > 0;
   }
 
+  // Le récapitulatif d'une facture émise : ses montants tels que la base les a arrêtés,
+  // et, si l'on change la balance, l'aperçu de ce qu'elle deviendra (la base refait le
+  // compte : changer_balance_facture)
+  function majRecapEmise() {
+    if (!factureEditee) return;
+    var recap = $('[data-recap-facture]');
+    var t = O.totauxFacture(factureEditee);
+    var b = balanceSaisie();
+    var ecart = b >= 0 && !blocBalance.hidden ? O.arrondi(b - t.balanceAjoutee) : 0;
+    $('[data-recap="colis"]', recap).textContent = argent(t.colis);
+    $('[data-recap="frais"]', recap).textContent = argent(t.frais);
+    $('[data-recap="ajoutee"]', recap).textContent = argent(O.arrondi(t.balanceAjoutee + ecart));
+    $('[data-recap-ajoutee]', recap).hidden = !(t.balanceAjoutee + ecart > 0);
+    $('[data-recap="grand"]', recap).textContent = argent(O.arrondi(t.grandTotal + ecart));
+    $('[data-recap="paye"]', recap).textContent = argent(t.paye);
+    $('[data-recap="balance"]', recap).textContent = argent(O.arrondi(Math.max(t.balance + ecart, 0)));
+    var ligneDevise = $('[data-recap-devise]', recap);
+    ligneDevise.hidden = !t.devise || t.etat === 'annulee';
+    if (t.devise) {
+      $('[data-recap-devise-libelle]', recap).textContent = 'Reste à payer en ' + t.devise.code +
+        ' (1 USD = ' + texteTaux(t.devise.taux) + ')';
+      $('[data-recap="devise"]', recap).textContent =
+        argentDevise(O.enDevise(Math.max(t.balance + ecart, 0), t.devise.taux), t.devise.code);
+    }
+    deviseFacture.maj();
+  }
+
   // La fenêtre d'une facture : nouvelle (client, colis, montant), ou émise
   // (échéance, note, lien ; ses totaux, ses paiements, et ce qu'on peut en faire)
   function ouvrirFacture(facture) {
@@ -1410,7 +1651,17 @@
       : '';
     var enregistrer = $('button[type="submit"]', formFacture);
     enregistrer.hidden = false;
-    $$('input, textarea', formFacture).forEach(function (n) { n.disabled = false; });
+    $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = false; });
+    // La balance et la devise : sur une facture encore à payer (ou nouvelle), si la base
+    // les connaît (taux_du_jour répond). Changer la balance demande invoices.edit.
+    var ouverte = !facture || facture.statut === 'a_payer';
+    champBalance.value = facture && Number(facture.balance_usd) > 0 ? String(facture.balance_usd).replace('.', ',') : '';
+    champMotifBalance.value = '';
+    blocBalance.hidden = true;
+    if (ouverte && peut('invoices.edit')) {
+      lireTauxDuJour().then(function (r) { if (r !== null && dlgFacture.open) blocBalance.hidden = false; });
+    }
+    deviseFacture.preparer(ouverte && (facture ? peut('invoices.edit') : peut('invoices.create')), facture);
 
     if (facture) {
       var client = facture.clients || {};
@@ -1427,11 +1678,7 @@
       // Les totaux tels que la base les a arrêtés et tels que les paiements
       // les ont amenés : rien n'est recalculé ici.
       var recap = $('[data-recap-facture]');
-      $('[data-recap="colis"]', recap).textContent = argent(t.colis);
-      $('[data-recap="frais"]', recap).textContent = argent(t.frais);
-      $('[data-recap="grand"]', recap).textContent = argent(t.grandTotal);
-      $('[data-recap="paye"]', recap).textContent = argent(t.paye);
-      $('[data-recap="balance"]', recap).textContent = argent(t.balance);
+      majRecapEmise();
       $$('[data-recap-emise]', recap).forEach(function (n) { n.hidden = false; });
       recap.hidden = false;
       $('[data-aide-montant]', formFacture).textContent = 'Total arrêté à la création de la facture.';
@@ -1445,7 +1692,7 @@
           (facture.motif_annulation ? ' — ' + facture.motif_annulation : '') + '. Elle garde son numéro et ne se modifie plus.';
         annulee.hidden = false;
         enregistrer.hidden = true;
-        $$('input, textarea', formFacture).forEach(function (n) { n.disabled = true; });
+        $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = true; });
       } else {
         var regrouper = regroupable(facture) && peut('invoices.create') && peut('invoices.cancel');
         var sortir = sortable(facture);
@@ -1464,7 +1711,7 @@
         // Sans invoices.edit, la facture se consulte sans se modifier
         if (!peut('invoices.edit')) {
           enregistrer.hidden = true;
-          $$('input, textarea', formFacture).forEach(function (n) { n.disabled = true; });
+          $$('input, textarea, select', formFacture).forEach(function (n) { n.disabled = true; });
         }
       }
     } else {
@@ -1499,11 +1746,36 @@
     // Corriger le montant d'une facture émise est une rectification : la base exige
     // un motif (modifier_facture) ; on le demande avant de partir.
     var motif = factureEditee ? formFacture.motif.value.trim() : '';
-    if (factureEditee && O.arrondi(montant) !== O.arrondi(Number(factureEditee.montant_usd)) && motif.length < 5) {
+    var montantChange = factureEditee && O.arrondi(montant) !== O.arrondi(Number(factureEditee.montant_usd));
+    if (montantChange && motif.length < 5) {
       erreurFormulaire(formFacture, 'Vous corrigez le montant de la facture : indiquez-en le motif (5 caractères au moins), il sera gardé au journal.');
       formFacture.motif.focus();
       return;
     }
+
+    // La balance (s'ajoute au total, motif obligatoire) et la devise du client : posées
+    // par leurs fonctions, après la facture elle-même
+    var balance = blocBalance.hidden ? null : balanceSaisie();
+    if (balance !== null && !(balance >= 0 && balance <= 100000)) {
+      erreurFormulaire(formFacture, 'La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).');
+      champBalance.focus();
+      return;
+    }
+    if (balance !== null) balance = O.arrondi(balance);
+    var balanceAvant = factureEditee ? O.arrondi(Number(factureEditee.balance_usd) || 0) : 0;
+    var balanceChange = balance !== null && balance !== balanceAvant;
+    var motifBalance = champMotifBalance.value.trim();
+    if (balanceChange && motifBalance.length < 5) {
+      erreurFormulaire(formFacture, 'Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.');
+      champMotifBalance.focus();
+      return;
+    }
+    if (balanceChange && montantChange) {
+      erreurFormulaire(formFacture, 'Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.');
+      return;
+    }
+    var devise = deviseFacture.lire();
+    if (devise.erreur) { erreurFormulaire(formFacture, devise.erreur); return; }
 
     var champs = {
       client_id: clientFacture.id,
@@ -1519,13 +1791,34 @@
     // le total d'une facture libre — se changent.
     var bouton = $('button[type="submit"]', formFacture);
     var fin = attente(bouton, 'Enregistrement…');
+    var avant = factureEditee;
+    // La balance puis la devise, sur la facture que la base vient de rendre. Une
+    // nouvelle facture garde sa clé jusqu'au bout : renvoyée, creer_facture rend la même.
+    function completer(f) {
+      var suite = Promise.resolve(f);
+      if (balanceChange) {
+        suite = suite.then(function (x) {
+          return API.admin.changerBalance(x.id, balance, motifBalance).then(function (r) { return r.facture; });
+        });
+      }
+      if (devise.change) {
+        suite = suite.then(function (x) {
+          return API.admin.reglerDevise(x.id, devise.devise, devise.taux).then(function (r) { return r.facture; });
+        });
+      }
+      return suite;
+    }
     var action = factureEditee
-      ? API.admin.modifierFacture(factureEditee.id, champs, motif)
+      ? API.admin.modifierFacture(factureEditee.id, champs, motif).then(completer).then(function (f) {
+          return rafraichirLienPaiement(avant, f);
+        })
       : API.admin.creerFacture(champs, choisis.map(function (c) { return c.id; }), cleFacture)
-          .then(function (r) {
+          .then(function (r) { return completer(r.facture); })
+          .then(function (f) {
             cleFacture = null;
-            // Aucun lien fourni : on en fabrique un avec l'adresse PayPal des réglages
-            return champs.lien_paiement ? r.facture : ajouterLienPaiement(r.facture);
+            // Aucun lien fourni : on en fabrique un avec l'adresse PayPal des réglages,
+            // au montant final (balance comprise)
+            return champs.lien_paiement ? f : ajouterLienPaiement(f);
           });
     action.then(function (f) {
       dlgFacture.close();
@@ -1581,6 +1874,14 @@
     var t = totauxPaiement();
     $('[data-paiement-recap="initial"]', dlgPaiement).textContent = argent(t.colis);
     $('[data-paiement-recap="frais"]', dlgPaiement).textContent = argent(t.frais);
+    $('[data-paiement-recap="ajoutee"]', dlgPaiement).textContent = argent(t.balanceAjoutee);
+    $('[data-paiement-ajoutee]', dlgPaiement).hidden = !(t.balanceAjoutee > 0);
+    $('[data-paiement-devise]', dlgPaiement).hidden = !t.devise;
+    if (t.devise) {
+      $('[data-paiement-devise-libelle]', dlgPaiement).textContent = 'Soit, en ' + t.devise.code +
+        ' (1 USD = ' + texteTaux(t.devise.taux) + ')';
+      $('[data-paiement-recap="devise"]', dlgPaiement).textContent = argentDevise(t.devise.reste, t.devise.code);
+    }
     $('[data-paiement-recap="total"]', dlgPaiement).textContent = argent(t.grandTotal);
     $('[data-paiement-recap="paye"]', dlgPaiement).textContent = argent(t.paye);
     $('[data-paiement-recap="solde"]', dlgPaiement).textContent = argent(t.balance);
@@ -2286,8 +2587,80 @@
     });
   });
 
+  /* ---- Le tarif du transport et sa promotion (outils/supabase-compta-tarifs.sql) ----
+     L'administrateur (settings.manage) allume une promotion, la change ou l'éteint quand
+     il veut ; tant qu'elle est allumée, chaque nouveau colis prend son tarif. La base
+     arrête l'ancienne, journalise, et les colis déjà enregistrés gardent leur prix. Une
+     base sans ce fichier (tarifEnVigueur().reglable faux) : le bloc reste caché. */
+  var blocPromotion = $('[data-promotion]');
+  var dlgPromotion = $('[data-dialogue="promotion"]');
+  var formPromotion = $('form[data-form="promotion"]');
+
+  function afficherPromotion() {
+    if (!peut('settings.manage')) { blocPromotion.hidden = true; return Promise.resolve(); }
+    return rafraichirTarifCourant().then(function () {
+      blocPromotion.hidden = !tarifCourant.reglable;
+      var p = tarifCourant.promotion;
+      $('[data-promotion-aucune]', blocPromotion).hidden = !!p;
+      $('[data-promotion-allumee]', blocPromotion).hidden = !p;
+      $('[data-promotion-normal]', blocPromotion).textContent = argent(tarifCourant.normal) + ' / lb';
+      if (p) {
+        $('[data-promotion-valeur]', blocPromotion).textContent = argent(p.par_livre) + ' / lb';
+        $('[data-promotion-jusqua]', blocPromotion).hidden = !p.dernier_jour;
+        $('[data-promotion-sans-fin]', blocPromotion).hidden = !!p.dernier_jour;
+        $('[data-promotion-dernier-jour]', blocPromotion).textContent = p.dernier_jour ? dateCourte(p.dernier_jour) : '';
+      }
+      $('[data-action="promotion-arreter"]', blocPromotion).hidden = !p;
+    });
+  }
+
+  $('[data-action="promotion-regler"]').addEventListener('click', function () {
+    formPromotion.reset();
+    erreurFormulaire(formPromotion, '');
+    var p = tarifCourant.promotion;
+    formPromotion.par_livre.value = p ? texteTarif(p.par_livre) : '';
+    formPromotion.dernier_jour.value = p && p.dernier_jour ? p.dernier_jour : '';
+    dlgPromotion.showModal();
+    formPromotion.par_livre.focus();
+  });
+
+  formPromotion.addEventListener('submit', function (e) {
+    e.preventDefault();
+    erreurFormulaire(formPromotion, '');
+    var tarif = nombreSaisi(formPromotion.par_livre.value);
+    if (!(tarif > 0 && tarif <= 1000) || Math.round(tarif * 100) / 100 !== tarif) {
+      erreurFormulaire(formPromotion, 'Indiquez le tarif de la promotion, en dollars la livre (par exemple 4,90).');
+      return;
+    }
+    var bouton = $('button[type="submit"]', formPromotion);
+    var fin = attente(bouton, 'Enregistrement…');
+    API.admin.reglerPromotion(tarif, formPromotion.dernier_jour.value || null, formPromotion.motif.value.trim())
+      .then(function () {
+        dlgPromotion.close();
+        toast('Promotion allumée : les nouveaux colis prennent ce tarif.');
+        return afficherPromotion();
+      })
+      .catch(function (err) { erreurFormulaire(formPromotion, messageErreur(err)); })
+      .then(fin);
+  });
+
+  $('[data-action="promotion-arreter"]').addEventListener('click', function () {
+    demanderMotif({
+      titre: 'Éteindre la promotion',
+      aide: 'Les nouveaux colis reprendront le tarif normal. Les colis déjà enregistrés gardent leur prix.',
+      bouton: 'Éteindre la promotion',
+      attente: 'Enregistrement…'
+    }, function (motif) {
+      return API.admin.arreterPromotion(motif).then(function () {
+        toast('Promotion éteinte : tarif normal pour les nouveaux colis.');
+        return afficherPromotion();
+      });
+    });
+  });
+
   function afficherEquipe(membres, protections) {
     afficherObligatoire(protections);
+    afficherPromotion();
     var appareils = {};
     ((protections && protections.comptes) || []).forEach(function (c) { appareils[c.id] = c.appareils; });
     corpsEquipe.textContent = '';
@@ -2478,8 +2851,181 @@
   });
 
   // Enregistrer ou modifier un colis
+  /* ---- Plusieurs numéros de suivi pour un colis -----------------------------
+     outils/supabase-suivis-associes.sql. Le numéro principal reste le champ « N° de
+     suivi du vendeur » ; les autres (initial, intermédiaire, dernier kilomètre) sont
+     des lignes à part, ajoutées, modifiées ou retirées une à une par la base, qui
+     contrôle tout et journalise. La page ne fait qu'afficher et transmettre. */
+  var TYPES_SUIVI = { initial: 'Initial', intermediaire: 'Intermédiaire', dernier_km: 'Dernier kilomètre' };
+  var SOURCES_SUIVI = { equipe: 'Ajouté par l’équipe', prealerte: 'Annoncé par le client',
+                        ancien_principal: 'Ancien numéro principal' };
+  // null : pas encore su ; true : la base n'a pas ce fichier (rien ne s'affiche)
+  var suivisAbsents = null;
+  (function () {
+    var dl = $('#transporteurs-suivi');
+    if (!dl || !API.suivis) return;
+    API.suivis.transporteurs.forEach(function (t) { var o = el('option'); o.value = t; dl.appendChild(o); });
+  })();
+  function suivisPossibles() {
+    if (suivisAbsents !== null || !API.admin.controlerSuivi) return Promise.resolve(!suivisAbsents && !!API.admin.controlerSuivi);
+    return API.admin.controlerSuivi('SONDE0000').then(function () { suivisAbsents = false; return true; },
+      function (err) { if (err && err.code === 'absent') suivisAbsents = true; return !suivisAbsents; });
+  }
+
+  // L'éditeur des « autres numéros » d'un formulaire (colis, pré-alerte) : des lignes
+  // numéro / transporteur / type. options.controler(numero) → { colis } : dit qui porte
+  // déjà un numéro (le formulaire refuse alors de partir, et la base aussi).
+  function editeurSuivis(zone, options) {
+    options = options || {};
+    var lignes = $('[data-suivis-lignes]', zone);
+    var bouton = $('[data-suivi-ajouter-ligne]', zone);
+    var max = options.max || 5;
+    function maj() { bouton.hidden = lignes.children.length >= max; }
+    function ligne(x) {
+      x = x || {};
+      var div = el('div', 'gs-suivis-autres__ligne');
+      var num = el('input');
+      num.type = 'text'; num.maxLength = 60; num.autocomplete = 'off'; num.spellcheck = false;
+      num.placeholder = 'Numéro de suivi'; num.setAttribute('aria-label', 'Numéro de suivi');
+      num.setAttribute('data-suivi-numero', ''); num.value = x.numero || '';
+      var transp = el('input');
+      transp.type = 'text'; transp.maxLength = 40; transp.autocomplete = 'off';
+      transp.placeholder = 'Transporteur'; transp.setAttribute('aria-label', 'Transporteur');
+      transp.setAttribute('list', 'transporteurs-suivi'); transp.setAttribute('data-suivi-transporteur', '');
+      transp.value = x.transporteur || '';
+      var type = el('select');
+      type.setAttribute('aria-label', 'Type de numéro'); type.setAttribute('data-suivi-type', '');
+      Object.keys(TYPES_SUIVI).forEach(function (k) { var o = el('option', '', TYPES_SUIVI[k]); o.value = k; type.appendChild(o); });
+      type.value = x.type || 'intermediaire';
+      var enlever = el('button', 'gs-lien-bouton', 'Retirer');
+      enlever.type = 'button';
+      enlever.setAttribute('aria-label', 'Retirer cette ligne');
+      enlever.addEventListener('click', function () { lignes.removeChild(div); maj(); });
+      var alerte = el('p', 'gs-champ__aide gs-champ__aide--alerte gs-suivis-autres__alerte');
+      alerte.hidden = true;
+      alerte.setAttribute('data-suivi-alerte', '');
+      [num, transp, type, enlever, alerte].forEach(function (n) { div.appendChild(n); });
+      var controle = null;   // le dernier numéro contrôlé : le même n'est pas recontrôlé
+      function controler() {
+        var n = API.suivis.normaliser(num.value);
+        if (n && n === controle) return;
+        controle = n;
+        div.removeAttribute('data-conflit');
+        alerte.hidden = true;
+        if (!n || !options.controler) return;
+        options.controler(n).then(function (r) {
+          if (API.suivis.normaliser(num.value) !== n || !r) return;
+          var texte = !r.lisible ? 'Numéro illisible : lettres, chiffres et tirets seulement, de 4 à 60.'
+            : (r.colis ? 'Déjà le numéro du colis ' + r.colis.numero +
+                         (r.colis.client ? ' (' + [r.colis.client.code, r.colis.client.nom_complet].filter(Boolean).join(' · ') + ')' : '') +
+                         ' : ce n’est pas un autre colis.' : '');
+          if (!texte) return;
+          alerte.textContent = texte;
+          alerte.hidden = false;
+          div.setAttribute('data-conflit', texte);
+        }, function () { /* contrôle indisponible : la base refusera elle-même */ });
+      }
+      num.addEventListener('change', controler);
+      if (x.numero) controler();
+      return div;
+    }
+    bouton.addEventListener('click', function () {
+      lignes.appendChild(ligne());
+      maj();
+      $('[data-suivi-numero]', lignes.lastChild).focus();
+    });
+    return {
+      remplir: function (liste) {
+        lignes.textContent = '';
+        (liste || []).slice(0, max).forEach(function (x) { lignes.appendChild(ligne(x)); });
+        maj();
+      },
+      // Les lignes remplies, rangées comme la base les rangera
+      lire: function () {
+        return $$('.gs-suivis-autres__ligne', lignes).map(function (d) {
+          return { numero: API.suivis.normaliser($('[data-suivi-numero]', d).value),
+                   transporteur: $('[data-suivi-transporteur]', d).value.trim(),
+                   type: $('[data-suivi-type]', d).value };
+        }).filter(function (x) { return x.numero; });
+      },
+      conflit: function () {
+        var d = $('[data-conflit]', lignes);
+        return d ? d.getAttribute('data-conflit') : null;
+      }
+    };
+  }
+  window.GoshipSuivis = { editeur: editeurSuivis, types: TYPES_SUIVI, possibles: suivisPossibles };
+
   var dlgColis = $('[data-dialogue="colis"]');
   var formColis = $('form[data-form="colis"]', dlgColis);
+  var zoneSuivisColis = $('[data-suivis-autres]', formColis);
+  var champCommande = $('[data-numero-commande]', formColis);
+  var editeurColis = editeurSuivis(zoneSuivisColis, {
+    controler: function (n) { return API.admin.controlerSuivi(n, colisEdite ? colisEdite.id : null); }
+  });
+  // La commande telle que la base l'avait à l'ouverture (null : inconnue, on n'y touche pas)
+  var commandeChargee = null;
+
+  // Le formulaire s'ouvre : les autres numéros et la commande. Un colis existant relit
+  // sa commande dans la base ; un colis reçu pour une pré-alerte reprend ce que le client
+  // a annoncé (la base le recopierait de toute façon au rapprochement : rien en double).
+  function preparerSuivisColis(options) {
+    var f = formColis.elements;
+    var principal = API.suivis ? API.suivis.normaliser(f.suivi_transporteur.value) : '';
+    var pa = !colisEdite && options.prealerte;
+    var lignes = [];
+    if (pa) {
+      if (pa.suivi_transporteur && API.suivis.normaliser(pa.suivi_transporteur) !== principal) {
+        lignes.push({ numero: pa.suivi_transporteur, type: 'initial', transporteur: '' });
+      }
+      (pa.suivis_associes || []).forEach(function (x) { if (x.numero !== principal) lignes.push(x); });
+    }
+    editeurColis.remplir(lignes);
+    commandeChargee = colisEdite ? null : '';
+    champCommande.value = pa ? (pa.numero_commande || '') : '';
+    champCommande.disabled = !!colisEdite;
+    zoneSuivisColis.hidden = true;
+    champCommande.closest('.gs-champ').hidden = true;
+    suivisPossibles().then(function (oui) {
+      if (!oui || !dlgColis.open) return;
+      zoneSuivisColis.hidden = false;
+      champCommande.closest('.gs-champ').hidden = false;
+      if (!colisEdite) return;
+      var id = colisEdite.id;
+      API.admin.suivisColis(id).then(function (r) {
+        if (!colisEdite || colisEdite.id !== id) return;
+        commandeChargee = r.numero_commande || '';
+        champCommande.value = commandeChargee;
+        champCommande.disabled = false;
+      }, function () { /* commande illisible : le champ reste fermé, on n'y touche pas */ });
+    });
+  }
+
+  // Après l'enregistrement : la commande (si elle a changé) et chaque nouveau numéro,
+  // un par un. Rend la phrase des numéros refusés (le colis, lui, est enregistré).
+  function completerSuivisColis(colis) {
+    if (zoneSuivisColis.hidden) return Promise.resolve('');
+    var refus = [];
+    var commande = champCommande.value.trim();
+    var suite = Promise.resolve();
+    if (commandeChargee !== null && commande !== commandeChargee) {
+      suite = suite.then(function () {
+        return API.admin.reglerCommandeColis(colis.id, commande).catch(function (err) {
+          refus.push('commande ' + commande + ' : ' + messageErreur(err));
+        });
+      });
+    }
+    editeurColis.lire().forEach(function (x) {
+      suite = suite.then(function () {
+        return API.admin.ajouterSuiviColis(colis.id, x).catch(function (err) {
+          refus.push(x.numero + ' : ' + messageErreur(err));
+        });
+      });
+    });
+    return suite.then(function () {
+      return refus.length ? 'Colis ' + colis.numero + ' enregistré, mais pas : ' + refus.join(' ; ') : '';
+    });
+  }
   var champCode = $('[data-code-client]', formColis);
   var infoClient = $('[data-client-trouve]', formColis);
   var listeClients = $('[data-completion-client]', formColis);
@@ -2626,6 +3172,37 @@
   // Le tarif à la livre change ce que paiera le client : réservé à qui peut
   // modifier les factures (la base refuse de toute façon un autre tarif).
   var champPrix = $('[data-prix-colis]', formColis);
+
+  // Le tarif en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) : 5 $/lb, ou la
+  // promotion que l'administrateur a allumée. Relu à chaque nouveau colis : le formulaire
+  // préremplit toujours le tarif que la base appliquera (un autre serait un « tarif
+  // particulier », refusé à qui ne peut pas modifier les factures).
+  var tarifCourant = { par_livre: API.tarifs.parLivre, normal: API.tarifs.parLivre, promotion: null };
+  var aidePromotion = $('[data-aide-promotion]', formColis);
+  // 5 → « 5 » ; 4.9 → « 4,90 » (comme la base lit les deux)
+  function texteTarif(n) {
+    var x = Number(n);
+    return (x % 1 ? x.toFixed(2) : String(x)).replace('.', ',');
+  }
+  // « AAAA-MM-JJ » (un jour de Santo Domingo, tel que la base le rend) → « JJ/MM/AAAA »
+  function dateCourte(jour) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(jour || ''));
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+  }
+  function afficherAidePromotion() {
+    var p = tarifCourant.promotion;
+    aidePromotion.hidden = !p;
+    if (!p) return;
+    $('[data-promotion-tarif]', aidePromotion).textContent = argent(p.par_livre) + ' / lb';
+    $('[data-promotion-fin]', aidePromotion).hidden = !p.dernier_jour;
+    $('[data-promotion-jour]', aidePromotion).textContent = p.dernier_jour ? dateCourte(p.dernier_jour) : '';
+  }
+  function rafraichirTarifCourant() {
+    return API.admin.tarifEnVigueur()
+      .then(function (r) { tarifCourant = r; })
+      .catch(function () { /* base injoignable : on garde le dernier tarif connu */ })
+      .then(afficherAidePromotion);
+  }
   var aidePrix = $('[data-calcul-prix]', formColis);
   // « Fixer le prix à la main » : le prix saisi remplace poids × tarif
   // (prix_fixe_usd). Comme un tarif particulier, c'est un geste de facturation :
@@ -2669,7 +3246,7 @@
 
   // Champ vide : le tarif de la maison. Zéro reste zéro (un envoi offert).
   function tarifSaisi() {
-    if (!champTarif.value.trim()) return API.tarifs.parLivre;
+    if (!champTarif.value.trim()) return tarifCourant.par_livre;
     return nombreSaisi(champTarif.value);
   }
 
@@ -2870,6 +3447,16 @@
 
   var cleColis = null;
 
+  // La devise dans laquelle le client veut payer : choisie à l'enregistrement, posée
+  // sur la facture née avec le colis (regler_devise_facture), au taux du jour figé.
+  // Un colis modifié ne la montre pas : elle se change sur sa facture.
+  var deviseColis = blocDevise($('[data-bloc-devise="colis"]', formColis), function () {
+    return nombreSaisi(champPrix.value) || 0;
+  });
+  // Après les écouteurs des champs (le prix vient d'être recalculé)
+  formColis.addEventListener('input', function () { deviseColis.maj(); });
+  formColis.addEventListener('change', function () { deviseColis.maj(); });
+
   function ouvrirColis(options) {
     options = options || {};
     colisEdite = options.colis || null;
@@ -2905,7 +3492,7 @@
       casePrixManuel.checked = colisEdite.prix_fixe_usd != null && colisEdite.prix_fixe_usd !== '';
       if (casePrixManuel.checked) {
         ecrireMontant(champPrix, Number(colisEdite.prix_fixe_usd));
-        if (!champTarif.value) champTarif.value = String(API.tarifs.parLivre);
+        if (!champTarif.value) champTarif.value = texteTarif(tarifCourant.par_livre);
       }
     } else {
       f.code.value = options.code || etat.colis.clientCode || '';
@@ -2915,7 +3502,9 @@
       // pré-alerte à « reçue » dans la base (rapprocher_prealerte) : rien d'autre à faire.
       var pa = options.prealerte;
       if (pa) {
-        f.suivi_transporteur.value = pa.suivi_transporteur || '';
+        // Scanné au poste : le numéro lu sur le carton est le principal (celui de la
+        // pré-alerte, s'il est autre, devient un numéro associé : preparerSuivisColis)
+        f.suivi_transporteur.value = options.suivi || pa.suivi_transporteur || '';
         f.expediteur.value = pa.magasin || '';
         f.description.value = pa.description || '';
         if (pa.service) f.service.value = pa.service;
@@ -2925,14 +3514,27 @@
       // Aucun lieu par défaut : le personnel dit où le colis est reçu (Miami, Santo Domingo,
       // Port-au-Prince…), et le client le lit dans son e-mail « Colis reçu à… ».
       f.lieu.value = '';
-      champTarif.value = String(API.tarifs.parLivre);
+      champTarif.value = texteTarif(tarifCourant.par_livre);
       casePrixManuel.checked = false;
       champPrix.value = '';
     }
     $('[data-bloc-motif-colis]', formColis).hidden = !colisEdite;
+    preparerSuivisColis(options);
     remplirVilles();
     appliquerModePrix();
+    afficherAidePromotion();
+    deviseColis.preparer(!colisEdite && peut('shipments.create'), null);
     dlgColis.showModal();
+    // Le tarif relu dans la base : il remplace le préremplissage tant que personne n'y a touché
+    if (!colisEdite) {
+      var prerempli = champTarif.value;
+      rafraichirTarifCourant().then(function () {
+        if (dlgColis.open && !colisEdite && champTarif.value === prerempli) {
+          champTarif.value = texteTarif(tarifCourant.par_livre);
+          recalculerPrix();
+        }
+      });
+    }
     if (f.code.value) chercherClient(!colisEdite);
     (f.code.value ? f.description : f.code).focus();
   }
@@ -3001,6 +3603,13 @@
       champPrix.focus();
       return;
     }
+    var conflit = zoneSuivisColis.hidden ? null : editeurColis.conflit();
+    if (conflit) {
+      erreurFormulaire(formColis, conflit + ' Retirez cette ligne, ou ouvrez ce colis-là.');
+      return;
+    }
+    var devise = colisEdite ? { change: false } : deviseColis.lire();
+    if (devise.erreur) { erreurFormulaire(formColis, devise.erreur); return; }
     attente(bouton, 'Enregistrement…');
     (clientChoisi ? Promise.resolve(clientChoisi) : chercherClient(false)).then(function (client) {
       if (!client) {
@@ -3042,8 +3651,14 @@
       var prevenir = creation && f.prevenir.checked;
       var action = creation ? API.admin.creerColis(donnees, cleColis)
                             : API.admin.modifierColis(colisEdite.id, donnees, colisEdite.maj_le);
+      var avertissement = '';
       return action.then(function (r) {
         var colis = creation ? r.colis : r;
+        return completerSuivisColis(colis).then(function (avert) { avertissement = avert; return r; });
+      }).then(function (r) {
+        var colis = creation ? r.colis : r;
+        // Des numéros refusés : le colis est enregistré, on le dit après le reste
+        if (avertissement) setTimeout(function () { toast(avertissement, true); }, 2500);
         attente(bouton);
         dlgColis.close();
         // L'onglet Pré-alertes et le poste de scan se mettent à jour (une pré-alerte a pu être rapprochée)
@@ -3066,9 +3681,21 @@
           toast('Colis ' + colis.numero + ' déjà enregistré : rien n\u2019a été créé en double.');
           return colis;
         }
-        // Colis et facture sont nés ensemble ; seul le lien de paiement reste
-        // à poser, et son échec ne retire rien au reste.
-        return ajouterLienPaiement(r.facture).then(function (facture) {
+        // Colis et facture sont nés ensemble ; restent la devise du client et le
+        // lien de paiement. Leur échec ne retire rien au reste : on le dit.
+        var suite = Promise.resolve(r.facture);
+        if (devise.change && r.facture) {
+          suite = API.admin.reglerDevise(r.facture.id, devise.devise, devise.taux)
+            .then(function (x) { return x.facture || r.facture; })
+            .catch(function (err) {
+              setTimeout(function () {
+                toast('Colis enregistré, mais la devise n’a pas été posée sur la facture : ' + messageErreur(err) +
+                      ' Ouvrez la facture pour la choisir.', true);
+              }, 2500);
+              return r.facture;
+            });
+        }
+        return suite.then(ajouterLienPaiement).then(function (facture) {
           if (prevenir) notifier([{ colis: colis, client: client }], 'recu', { apresEnregistrement: true });
           else toast('Colis ' + colis.numero + ' enregistré pour ' + client.nom_complet +
                      (facture ? ' · facture ' + facture.numero : '') + '.');
@@ -5481,6 +6108,75 @@
   window.addEventListener('offline', majConnexion);
   majConnexion();
 
+  /* ---- Les mises à jour : site remis en ligne, nouvelle version de l'application --
+     Chaque mise en ligne publie version.json (deploy.yml,
+     outils/production/version_publiee.py) : l'empreinte du site publié et la
+     dernière version publiée de l'application de bureau (bureau-vX.Y.Z,
+     bureau.yml). La page le relit à l'ouverture, toutes les 5 minutes et quand on
+     revient sur la fenêtre :
+       - le site a changé depuis l'ouverture de la page → « Actualiser » (dans un
+         navigateur comme dans l'application, qui ouvre le même site) ;
+       - dans l'application, une version publiée plus récente que celle installée
+         → « Télécharger ».
+     Rien ne se recharge ni ne s'installe tout seul : une saisie en cours serait
+     perdue, et macOS refuse d'installer en silence une application non signée.
+     Sans version.json (dépôt ouvert sur le disque, démo, essais), rien ne s'affiche. */
+  var bandeauSiteNouveau = $('[data-site-nouveau]');
+  var bandeauBureauNouveau = $('[data-bureau-nouveau]');
+  var siteDeLaPage = null;          // l'empreinte relevée à l'ouverture de la page
+  var dernierReleve = 0;
+  // a est-elle une version plus récente que b ? (Majeur.Mineur.Correctif)
+  function versionPlusRecente(a, b) {
+    var x = String(a || '').split('.'), y = String(b || '').split('.');
+    for (var i = 0; i < 3; i++) {
+      var p = parseInt(x[i], 10) || 0, q = parseInt(y[i], 10) || 0;
+      if (p !== q) return p > q;
+    }
+    return false;
+  }
+  // Le fichier de ce poste : le .exe sous Windows ; sur Mac, la page de la
+  // publication (Intel et Apple Silicon y sont nommés), la page ne sachant pas
+  // sur quel processeur elle tourne. Jamais une adresse hors de GitHub.
+  function adresseTelechargement(b) {
+    var f = b.fichiers || {};
+    var adresse = BUREAU.plateforme === 'windows' && f['windows-x64'] ? f['windows-x64'] : b.page;
+    return /^https:\/\/github\.com\//.test(String(adresse || '')) ? adresse : null;
+  }
+  function releverVersions(force) {
+    if (!window.fetch || (!force && Date.now() - dernierReleve < 60000)) return;
+    dernierReleve = Date.now();
+    fetch('version.json', { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        if (!v || typeof v.site !== 'string' || !v.site) return;
+        if (siteDeLaPage === null) siteDeLaPage = v.site;
+        bandeauSiteNouveau.hidden = v.site === siteDeLaPage;
+        var b = v.bureau, adresse = null;
+        if (BUREAU && b && /^\d+\.\d+\.\d+$/.test(String(b.version)) &&
+            versionPlusRecente(b.version, BUREAU.version)) adresse = adresseTelechargement(b);
+        if (adresse) {
+          $('[data-bureau-nouveau-version]', bandeauBureauNouveau).textContent = b.version;
+          $('[data-bureau-telecharger]', bandeauBureauNouveau).href = adresse;
+        }
+        bandeauBureauNouveau.hidden = !adresse;
+      })
+      .catch(function () { /* hors ligne, ou fichier absent : on réessaiera */ });
+  }
+  $('[data-action="site-actualiser"]').addEventListener('click', function () {
+    // Une fenêtre où l'on a commencé à écrire : la saisie serait perdue
+    if (document.querySelector('dialog[open][data-saisie]')) {
+      toast('Enregistrez ou fermez la fenêtre ouverte, puis actualisez.', true);
+      return;
+    }
+    location.reload();
+  });
+  setInterval(releverVersions, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') releverVersions();
+  });
+  window.addEventListener('online', function () { releverVersions(true); });
+  releverVersions(true);
+
   // Session terminée sans « Déconnexion » (jeton expiré ou révoqué) : retour à la
   // connexion, avec la raison. Rien n'est effacé côté serveur.
   API.surSessionPerdue(function () {
@@ -6382,6 +7078,7 @@
       }));
     }
     parcoursColis(colis, null);
+    sectionSuivisColis(colis);
     sectionTransporteurColis(colis);
     var hist = sectionFiche('Historique', true);
     var ol = el('ol', 'gs-chrono');
@@ -6536,9 +7233,17 @@
     sectionFiche('Montants');
     champFiche('Total colis', argent(t.colis));
     champFiche('Frais de service', argent(t.frais));
+    champFiche('Balance ajoutée', t.balanceAjoutee > 0 ? argent(t.balanceAjoutee) : '');
     champFiche('Grand total', argent(t.grandTotal));
     champFiche('Déjà payé', argent(t.paye));
     champFiche('Reste à payer', argent(t.balance));
+    if (t.devise) {
+      champFiche('Devise du client', t.devise.code + ' · 1 USD = ' + texteTaux(t.devise.taux) + ' ' + t.devise.code +
+                 ' (' + (t.devise.source === 'manuel' ? 'saisi à la main' : 'Comptabilité') +
+                 (t.devise.le ? ', ' + O.date(t.devise.le) : '') + ')');
+      champFiche('Total en ' + t.devise.code, argentDevise(t.devise.total, t.devise.code));
+      champFiche('Reste en ' + t.devise.code, argentDevise(t.devise.reste, t.devise.code));
+    }
     var lignes = facture.facture_lignes || [];
     if (lignes.length) {
       var sl = sectionFiche('Colis facturés');
@@ -6822,6 +7527,157 @@
 
   // Dans la fiche d'un colis : ce qu'en dit son transporteur, pour l'équipe qui suit les
   // transporteurs (tracking.view). Rien quand le numéro n'est pas suivi.
+  // Les numéros de suivi du colis (supabase-suivis-associes.sql) : le principal, les
+  // autres avec leur transporteur, leur type, qui les a ajoutés et quand ; les numéros
+  // retirés restent visibles, barrés, avec leur motif. La commande du commerçant à part.
+  function sectionSuivisColis(colis) {
+    if (suivisAbsents === true || !API.admin.suivisColis) return;
+    var section = sectionFiche('Numéros de suivi', true);
+    section.setAttribute('data-fiche-suivis', '');
+    var attente = el('p', 'gs-fiche__attente', 'Chargement…');
+    section.appendChild(attente);
+    var demande = ficheDemande;
+    API.admin.suivisColis(colis.id).then(function (r) {
+      if (demande !== ficheDemande) return;
+      suivisAbsents = false;
+      attente.parentNode.removeChild(attente);
+      var g = grilleFiche;
+      grilleFiche = $('dl', section);
+      champFiche('N° de commande du commerçant', r.numero_commande || '');
+      grilleFiche = g;
+      var ul = el('ul', 'gs-fiche__liste gs-suivis');
+      if (r.suivi_transporteur) {
+        var transp = window.GoshipTransporteur && window.GoshipTransporteur(r.suivi_transporteur);
+        ul.appendChild(ligneSuiviFiche(r.suivi_transporteur, ['Numéro principal (lu à la réception)', transp ? transp.nom : ''], [], true));
+      }
+      (r.suivis || []).forEach(function (x) {
+        var details = [[TYPES_SUIVI[x.type] || x.type, x.transporteur, SOURCES_SUIVI[x.source] || ''].filter(Boolean).join(' · '),
+                       'Ajouté le ' + O.date(x.ajoute_le, true) + (x.ajoute_par ? ' par ' + x.ajoute_par : '')];
+        if (x.modifie_le) details.push('Modifié le ' + O.date(x.modifie_le, true) + (x.modifie_par ? ' par ' + x.modifie_par : ''));
+        if (x.note) details.push(x.note);
+        if (!x.actif) {
+          details.push('Retiré le ' + O.date(x.retire_le, true) + (x.retire_par ? ' par ' + x.retire_par : '') +
+                       (x.motif_retrait ? ' : ' + x.motif_retrait : ''));
+        }
+        var boutons = [];
+        if (x.actif && peut('shipments.edit')) {
+          boutons.push(boutonFiche('Modifier', 'gs-lien-bouton', function () { ouvrirSuiviColis('modifier', colis, x); }));
+          boutons.push(boutonFiche('Retirer', 'gs-lien-bouton', function () { ouvrirSuiviColis('retirer', colis, x); }));
+        }
+        ul.appendChild(ligneSuiviFiche(x.numero, details, boutons, x.actif));
+      });
+      if (!ul.children.length) section.appendChild(el('p', 'gs-fiche__attente', 'Aucun numéro de suivi.'));
+      section.appendChild(ul);
+      if (peut('shipments.edit')) {
+        section.appendChild(boutonFiche('Ajouter un numéro de suivi', 'gs-lien-bouton', function () {
+          ouvrirSuiviColis('ajout', colis, null);
+        }));
+      }
+    }).catch(function (err) {
+      if (demande !== ficheDemande) return;
+      if (err && err.code === 'absent') { suivisAbsents = true; section.parentNode.removeChild(section); return; }
+      attente.textContent = messageErreur(err);
+    });
+  }
+
+  function ligneSuiviFiche(numero, details, boutons, actif) {
+    var li = el('li', 'gs-fiche__ligne gs-suivis__ligne' + (actif ? '' : ' gs-suivis__ligne--retire'));
+    li.setAttribute('data-suivi-ligne', numero);
+    var corps = el('div', 'gs-fiche__ligne-corps');
+    var texte = el('span', 'gs-fiche__ligne-texte');
+    texte.appendChild(el(actif ? 'span' : 's', 'gs-fiche__valeur gs-suivis__numero', numero));
+    details.filter(Boolean).forEach(function (d) { texte.appendChild(el('span', 'gs-fiche__sous', d)); });
+    corps.appendChild(texte);
+    if (boutons.length) {
+      var droite = el('span', 'gs-fiche__ligne-droite gs-suivis__actions');
+      boutons.forEach(function (b) { droite.appendChild(b); });
+      corps.appendChild(droite);
+    }
+    li.appendChild(corps);
+    return li;
+  }
+
+  // La fenêtre d'un numéro : ajouter, modifier (transporteur, type), retirer (motif)
+  var dlgSuivi = $('[data-dialogue="suivi-colis"]');
+  var formSuivi = dlgSuivi && $('form', dlgSuivi);
+  var cibleSuivi = null;
+  function ouvrirSuiviColis(mode, colis, x) {
+    if (!dlgSuivi) return;
+    cibleSuivi = { mode: mode, colis: colis, suivi: x };
+    formSuivi.reset();
+    erreurFormulaire(formSuivi, '');
+    var f = formSuivi.elements;
+    var titres = { ajout: 'Ajouter un numéro de suivi', modifier: 'Modifier le numéro ' + (x ? x.numero : ''),
+                   retirer: 'Retirer le numéro ' + (x ? x.numero : '') };
+    $('[data-suivi-titre]', dlgSuivi).textContent = titres[mode];
+    $('[data-suivi-colis]', dlgSuivi).textContent = 'Colis ' + colis.numero + (colis.nom_client ? ' · ' + colis.nom_client : '');
+    $('[data-suivi-champ="numero"]', dlgSuivi).hidden = mode !== 'ajout';
+    $('[data-suivi-champ="details"]', dlgSuivi).hidden = mode === 'retirer';
+    $('[data-suivi-champ="note"]', dlgSuivi).hidden = mode !== 'ajout';
+    $('[data-suivi-champ="motif"]', dlgSuivi).hidden = mode === 'ajout';
+    $('[data-suivi-motif-libelle]', dlgSuivi).textContent = mode === 'retirer'
+      ? 'Motif (obligatoire, gardé au journal)' : 'Motif (facultatif, gardé au journal)';
+    $('[data-suivi-controle]', dlgSuivi).hidden = true;
+    $('[data-suivi-aide]', dlgSuivi).textContent = {
+      ajout: 'Le numéro reste celui du même colis : il ne crée jamais un autre colis. Un numéro déjà porté par un autre colis est refusé.',
+      modifier: 'Le numéro lui-même ne change pas : pour une faute de frappe, retirez-le et ajoutez le bon.',
+      retirer: 'Le numéro ne trouvera plus ce colis. Il reste dans l’historique du colis, barré, avec votre motif.'
+    }[mode];
+    var envoyer = $('[data-envoyer]', formSuivi);
+    envoyer.textContent = mode === 'retirer' ? 'Retirer' : 'Enregistrer';
+    envoyer.className = 'gs-bouton ' + (mode === 'retirer' ? 'gs-bouton--danger' : 'gs-bouton--plein');
+    f.type.value = x ? x.type : 'dernier_km';
+    f.transporteur.value = x ? (x.transporteur || '') : '';
+    dlgSuivi.showModal();
+    (mode === 'ajout' ? f.numero : (mode === 'retirer' ? f.motif : f.transporteur)).focus();
+  }
+  if (formSuivi) {
+    formSuivi.elements.numero.addEventListener('change', function () {
+      var n = API.suivis.normaliser(this.value), zone = $('[data-suivi-controle]', dlgSuivi);
+      zone.hidden = true;
+      if (!n || !cibleSuivi) return;
+      API.admin.controlerSuivi(n, cibleSuivi.colis.id).then(function (r) {
+        if (!r || API.suivis.normaliser(formSuivi.elements.numero.value) !== n) return;
+        if (!r.lisible) zone.textContent = 'Numéro illisible : lettres, chiffres et tirets seulement, de 4 à 60.';
+        else if (r.colis) zone.textContent = 'Déjà le numéro du colis ' + r.colis.numero + ' : il ne sera pas ajouté ici.';
+        else return;
+        zone.hidden = false;
+      }, function () {});
+    });
+    formSuivi.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!cibleSuivi) return;
+      erreurFormulaire(formSuivi, '');
+      var f = formSuivi.elements, c = cibleSuivi, bouton = $('[data-envoyer]', formSuivi);
+      var details = { numero: f.numero.value, transporteur: f.transporteur.value.trim(), type: f.type.value, note: f.note.value.trim() };
+      if (c.mode === 'ajout' && !API.suivis.normaliser(details.numero)) {
+        erreurFormulaire(formSuivi, 'Indiquez le numéro de suivi.');
+        f.numero.focus();
+        return;
+      }
+      if (c.mode === 'retirer' && f.motif.value.trim().length < 5) {
+        erreurFormulaire(formSuivi, 'Indiquez pourquoi ce numéro est retiré (5 caractères au moins).');
+        f.motif.focus();
+        return;
+      }
+      var fin = attente(bouton, 'Enregistrement…');
+      var action = c.mode === 'ajout' ? API.admin.ajouterSuiviColis(c.colis.id, details)
+        : (c.mode === 'modifier' ? API.admin.modifierSuiviColis(c.suivi.id, details, f.motif.value.trim())
+                                 : API.admin.retirerSuiviColis(c.suivi.id, f.motif.value.trim()));
+      action.then(function (r) {
+        cibleSuivi = null;
+        dlgSuivi.close();
+        toast(r && r.deja ? 'Rien à changer : ce numéro est déjà ainsi.'
+          : { ajout: 'Numéro ajouté au colis ', modifier: 'Numéro modifié sur le colis ', retirer: 'Numéro retiré du colis ' }[c.mode] +
+            c.colis.numero + '.');
+        // La fiche se relit (les numéros, leur historique)
+        ouvrirFicheColis(c.colis);
+      }).catch(function (err) {
+        erreurFormulaire(formSuivi, messageErreur(err));
+      }).then(fin);
+    });
+  }
+
   function sectionTransporteurColis(colis) {
     if (!colis.suivi_transporteur || !peut('tracking.view') || !API.admin.suiviExterne) return;
     var section = sectionFiche('Chez le transporteur', true);

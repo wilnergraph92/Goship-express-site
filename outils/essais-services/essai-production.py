@@ -276,6 +276,27 @@ def main():
         verifier('index %s(%s)' % (t, col), present, True)
 
     print('\nF. Sauvegarde chiffrée → restauration dans une base neuve')
+    # La comptabilité dans la sauvegarde (centre comptable, Phase 7) : des écritures PUBLIÉES
+    # (que leurs déclencheurs interdisent de réinsérer une à une), un relevé de banque et un
+    # rapprochement. La restauration doit tout rendre, et tout doit rester verrouillé.
+    auj = un(db, "select (now() at time zone 'America/Santo_Domingo')::date;")
+    jsonq(db, M.ADMIN, "select public.compta_saisir_taux('USD', 60, (date '%s' - 60)::timestamptz, 'banque_centrale', 'BCRD', true);" % auj)
+    jsonq(db, M.ADMIN, "select public.compta_demarrer('%s', 'Démarrage de la comptabilité (essai)');" % auj)
+    fc = S.creer(db, M.ADMIN, {'client_id': M.MARIE, 'description': 'Compta', 'service': 'aerien', 'pays_destination': 'DO',
+                               'destination': 'Santo Domingo', 'expediteur': 'Shein', 'lieu': 'Miami (Medley), FL',
+                               'poids_lb': 10})['facture']['id']
+    jsonq(db, M.ADMIN, "select public.enregistrer_paiement('%s', '{\"montant_usd\": 50, \"moyen\": \"banque\"}'::jsonb, null);" % fc)
+    rel = jsonq(db, M.ADMIN, "select public.banque_importer('1110', '{\"devise\":\"USD\",\"lignes\":[{\"date\":\"%s\","
+                             "\"libelle\":\"Deposito\",\"montant\":\"50.00\"}]}'::jsonb, 'essai-production');" % auj)
+    ligne_b = un(db, "select id from public.banque_lignes where releve_id = '%s';" % rel['releve'])
+    ligne_c = un(db, "select l.id from public.compta_lignes l join public.compta_comptes c on c.id = l.compte_id "
+                     "join public.compta_ecritures e on e.id = l.ecriture_id where c.code = '1110' and e.statut = 'publiee' limit 1;")
+    jsonq(db, M.ADMIN, "select public.banque_rapprocher('%s', array[%s]::bigint[], 'essai');" % (ligne_b, ligne_c))
+    compta_avant = un(db, "select count(*) filter (where statut = 'publiee') || ':' || sum(total_dop) "
+                          "from public.compta_ecritures;")
+    verifier('la base sauvegardée contient de la comptabilité publiée et un rapprochement',
+             (int(compta_avant.split(':')[0]) >= 2, un(db, "select count(*) from public.banque_rapprochements;")), (True, '1'))
+
     travail = tempfile.mkdtemp(prefix='goship-sauvegarde-')
     cle = os.path.join(travail, 'cle.txt')
     subprocess.run(['age-keygen', '-o', cle], capture_output=True, check=True)
@@ -293,7 +314,7 @@ def main():
               '.public.dump.age', '.public.dump.age.sha256'])
     manifeste = json.loads(subprocess.run(['age', '-d', '-i', cle, os.path.join(travail, 'sortie', nom + '.manifeste.json.age')],
                                           capture_output=True, text=True, check=True).stdout)
-    verifier('le manifeste compte les lignes (27 colis)', manifeste['lignes_par_table'].get('colis'), 27)
+    verifier('le manifeste compte les lignes (28 colis, dont celui de la comptabilité)', manifeste['lignes_par_table'].get('colis'), 28)
     brut = open(os.path.join(travail, 'sortie', nom + '.public.dump.age'), 'rb').read()
     verifier('rien de lisible dans le fichier chiffré (ni e-mail, ni numéro)',
              (b'marie@exemple.com' in brut, b'GSE-' in brut, brut.startswith(b'age-encryption.org')), (False, False, True))
@@ -365,6 +386,17 @@ def main():
     verifier('contrôle d\'intégrité de la base restaurée : tout vert', sorted(set(integ)), ['OK'])
     secu = sorted((c, o) for c, v, o, _d in lignes_controle(db, RESTAUREE, 'controle-securite.sql') if v == 'ALERTE')
     verifier('contrôle de sécurité de la base restaurée : mêmes seules alertes', secu, attendues)
+    verifier('la comptabilité restaurée : mêmes écritures publiées, mêmes totaux, toujours équilibrée',
+             (psql_dans(db, RESTAUREE, "select count(*) filter (where statut = 'publiee') || ':' || sum(total_dop) "
+                                       "from public.compta_ecritures;").strip(),
+              psql_dans(db, RESTAUREE, "select sum(debit_dop) = sum(credit_dop) from public.compta_lignes l "
+                                       "join public.compta_ecritures e on e.id = l.ecriture_id where e.statut = 'publiee';").strip()),
+             (compta_avant, 't'))
+    verifier('… et toujours verrouillée : une écriture publiée, une ligne de relevé ne se modifient pas',
+             ['ENTRY_POSTED' in psql_dans(db, RESTAUREE, "update public.compta_ecritures set libelle = 'x' where statut = 'publiee';",
+                                          echec_permis=True),
+              'RECORD_LOCKED' in psql_dans(db, RESTAUREE, "update public.banque_lignes set montant = 1;", echec_permis=True)],
+             [True, True])
     r = subprocess.run(['bash', os.path.join(PRODUCTION, 'restaurer.sh'), os.path.join(travail, 'sortie'), nom, cle],
                        env=dict(env_pg(cible), CIBLE_DB_URL=cible, RESTORE_TARGET='essai'), capture_output=True, text=True)
     verifier('une deuxième restauration sur cette base (non vide) : refusée',

@@ -16,6 +16,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Audit du commit `46543ea` (26/11/2026, rédigé par une IA) : NO-GO, 4 blocages critiques | ✅ lot approuvé par la CEO et corrigé le 30/11/2026 : F-01 à F-04, F-06 à F-10, F-14 (`outils/migrations-candidates/README.md`) ; banc 760/760, image Supabase réelle 51/51 |
 | Nouvelle revue du commit corrigé | ✅ revue de `16cdeac` faite par Claude Code à la demande de la CEO (07/12/2026), **non indépendante** : 1 défaut (R-1) reproduit puis corrigé, 4 points mineurs (R-2 à R-5, `outils/migrations-candidates/README.md`) |
 | Revue humaine indépendante du commit corrigé | 🔒 souhaitée par l'audit ; la CEO décide |
+| Fusion de `main` dans la branche de la PR #65 | ✅ autorisée par la CEO et faite le 07/12/2026 : 15 fichiers en conflit réglés ; permissions comptables ajoutées aux candidates 007, 008 et 010 (`outils/migrations-candidates/README.md`) |
 | Validations juridiques (D2, STOP, conservation) | 🔒 juriste |
 
 ## Phase 2 — Database & backend (local)

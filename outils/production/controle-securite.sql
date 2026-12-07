@@ -52,7 +52,11 @@ ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_
 --   que si un événement a été corrigé. communication_consentement_texte_actuel : le texte
 --   d'accord validé, que le client lit avant d'accepter.
 connectes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel'),
-  ('communication_consentement_texte_actuel'), ('evenement_corrige')),
+  ('communication_consentement_texte_actuel'), ('evenement_corrige'),
+  -- Fusion de main (07/12/2026) : tarifs() rend le tarif public du transport ;
+  -- annoncer_achat() délègue à creer_prealerte et regler_suivis_prealerte, qui
+  -- contrôlent l'appelant (auth.uid(), exiger_permission).
+  ('tarifs'), ('annoncer_achat')),
 -- Les verrous des règles métier : sans eux, une page pourrait écrire ce que seule
 -- la base doit décider (statut, rôle, montants payés, historique).
 verrous_attendus(nom, role) as (values
@@ -139,7 +143,18 @@ colonnes_attendues(table_name, column_name, fichier) as (values
   ('fournisseurs_suivi', 'suivre_prealertes', 'supabase-synchro-suivi.sql'),
   ('suivis_externes', 'origine', 'supabase-synchro-suivi.sql'),
   ('suivis_externes', 'fin_motif', 'supabase-synchro-suivi.sql'),
-  ('suivis_externes', 'livre_vu_le', 'supabase-synchro-suivi.sql')),
+  ('suivis_externes', 'livre_vu_le', 'supabase-synchro-suivi.sql'),
+  ('compta_lignes', 'dop_fixe', 'supabase-compta-devises.sql'),
+  ('compta_ecritures', 'solde_change', 'supabase-compta-devises.sql'),
+  ('colis', 'numero_commande', 'supabase-suivis-associes.sql'),
+  ('prealertes', 'numero_commande', 'supabase-suivis-associes.sql'),
+  ('prealertes', 'suivis_associes', 'supabase-suivis-associes.sql'),
+  ('factures', 'balance_usd', 'supabase-balance-devise.sql'),
+  ('factures', 'devise_paiement', 'supabase-balance-devise.sql'),
+  ('factures', 'taux_paiement', 'supabase-balance-devise.sql'),
+  ('factures', 'taux_source', 'supabase-balance-devise.sql'),
+  ('factures', 'taux_le', 'supabase-balance-devise.sql'),
+  ('factures', 'taux_par', 'supabase-balance-devise.sql')),
 -- Une migration de la chaîne officielle = un objet qu'elle seule installe
 migrations(ordre, fichier, present) as (values
   (1,  'supabase.sql',                 to_regprocedure('public.permissions_du_role(text)') is not null),
@@ -183,23 +198,32 @@ migrations(ordre, fichier, present) as (values
   (37, 'supabase-battement.sql',       exists (select 1 from pg_proc where proname = 'battement')),
   (38, 'supabase-prealertes-equipe.sql', exists (select 1 from pg_proc where proname = 'modifier_prealerte')),
   (39, 'supabase-index-cles.sql',      exists (select 1 from pg_indexes where indexname = 'suivis_externes_journal_suivi_idx')),
-  -- Communication Center (étape C11, 23/11/2026) : ces onze fichiers ferment la chaîne pour
+  (40, 'supabase-compta.sql',          exists (select 1 from pg_proc where proname = 'compta_publier_ecriture')),
+  (41, 'supabase-compta-tarifs.sql',   exists (select 1 from pg_proc where proname = 'regler_promotion')),
+  (42, 'supabase-compta-clients.sql',  exists (select 1 from pg_proc where proname = 'compta_demarrer')),
+  (43, 'supabase-compta-fournisseurs.sql', exists (select 1 from pg_proc where proname = 'soumettre_depense')),
+  (44, 'supabase-compta-devises.sql',  exists (select 1 from pg_proc where proname = 'noter_devise_recue')),
+  (45, 'supabase-compta-fiscal.sql',   exists (select 1 from pg_proc where proname = 'fiscal_rapport')),
+  (46, 'supabase-compta-rapprochement.sql', exists (select 1 from pg_proc where proname = 'banque_rapprocher')),
+  (47, 'supabase-suivis-associes.sql', exists (select 1 from pg_proc where proname = 'controler_suivi')),
+  (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture')),
+  -- Communication Center (étape C11, 23/11/2026) : ces douze fichiers ferment la chaîne pour
   -- les essais et la CI. Absents de la production tant que la garde d'appliquer-chaine.sh
   -- n'est pas levée par une autorisation écrite : leur absence y est une INFO, pas une alerte.
-  (40, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
-  (41, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
-  (42, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
-  (43, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
-  (44, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
-  (45, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
-  (46, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
-  (47, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
-  (48, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
-  (49, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
-  (50, 'migrations-candidates/011-communication-reglages-decides.sql',
+  (49, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
+  (50, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
+  (51, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
+  (52, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
+  (53, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
+  (54, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
+  (55, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
+  (56, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
+  (57, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
+  (58, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
+  (59, 'migrations-candidates/011-communication-reglages-decides.sql',
        exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
                 where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
-  (51, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
+  (60, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,

@@ -325,3 +325,20 @@ Restent hors de ce lot : F-05 (coût du contrôle « contact partagé », sans e
 (conservation et purge), F-13 (pg_net et Brevo réels, sur autorisation) et F-15. Les essais : §7 de
 `docs/communication-center/COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md`. Les verrous : §5 de
 `docs/communication-center/COMMUNICATION_CENTER_VERROUS_CANDIDATES.md`.
+
+### Fusion de `main` dans la branche (07/12/2026)
+
+`main` avait avancé de 49 commits (centre comptable, suivis associés, balance en devises, nom
+légal SRL…). La fusion, autorisée par écrit par la CEO, a touché les candidates sur un seul point :
+
+| Changement | Pourquoi | Candidates |
+|---|---|---|
+| Les tableaux de `permissions_du_role` reçoivent les permissions comptables de `main` (`accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*` pour l'administrateur ; `accounting.view`, `expenses.create` pour le gérant). | Chaque candidate redéfinit la fonction entière. Sans cet ajout, installer les candidates **retirerait** la comptabilité à l'administrateur et au gérant. | 007, 008, 010 |
+
+Les autres copies du tableau suivent la même union (`supabase.sql`, `supabase-naissance.sql`,
+`supabase-suivi-externe.sql`, `supabase-compta.sql`, copie démo d'`api.js`). La chaîne officielle
+compte désormais 48 fichiers, et les douze candidates la ferment toujours, en dernier
+(`outils/migrations.txt`). Dans `controle-securite.sql`, les candidates passent aux numéros 49 à 60
+(les 40 à 48 vont aux fichiers de `main`). Le contrôle F-09 de ce fichier (fonction privilégiée ouverte aux comptes connectés sans contrôle de l'appelant) signalait deux fonctions de `main` : `tarifs()`, qui rend le tarif public, et `annoncer_achat()`, qui délègue à `creer_prealerte` et `regler_suivis_prealerte` (elles contrôlent l'appelant). Elles rejoignent la liste attendue, avec leur raison. Deux essais de `main` ont suivi : `essai-balance-devise.py` écarte les candidates en vérifiant la fin de la chaîne, et le banc du Centre attend 48 fichiers officiels au lieu de 39. Les empreintes du dossier de revue
+(`COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md`) restent celles de `b417029` : les candidates
+006, 007, 008, 010 et 012 ont changé depuis.

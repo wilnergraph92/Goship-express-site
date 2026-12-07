@@ -51,6 +51,15 @@ supabase-double-auth.sql
 supabase-battement.sql
 supabase-prealertes-equipe.sql
 supabase-index-cles.sql
+supabase-compta.sql
+supabase-compta-tarifs.sql
+supabase-compta-clients.sql
+supabase-compta-fournisseurs.sql
+supabase-compta-devises.sql
+supabase-compta-fiscal.sql
+supabase-compta-rapprochement.sql
+supabase-suivis-associes.sql
+supabase-balance-devise.sql
 migrations-candidates/001-communication-foundation.sql
 migrations-candidates/002-communication-supervision.sql
 migrations-candidates/003-communication-consentements.sql

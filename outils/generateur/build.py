@@ -1501,7 +1501,7 @@ def og_image_for(body):
 LOCAL_BUSINESS = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    'name': 'Goship Express LLC',
+    'name': 'Goship Express SRL',
     'description': "Réception, consolidation, transport et livraison de colis entre les États-Unis, Santo Domingo et Haïti.",
     'telephone': '+1-849-538-6262',
     'email': 'infos@goshipexpress.net',
@@ -1521,6 +1521,15 @@ LOCAL_BUSINESS = {
     }],
     'areaServed': ['US', 'HT', 'DO'],
     'sameAs': [FACEBOOK, INSTAGRAM, TIKTOK],
+    # Le second numéro de Contacts (PHONE2), le numéro dominicain : un contact de plus
+    # pour la République dominicaine (décision du propriétaire, 01/12/2026). Le numéro
+    # principal reste `telephone`, que traduire.py met en tête des contacts.
+    'contactPoint': [{
+        '@type': 'ContactPoint',
+        'contactType': 'customer service',
+        'telephone': '+1-809-317-6686',
+        'areaServed': 'DO',
+    }],
 }
 
 
@@ -1667,8 +1676,54 @@ def convert(src, out, title=None, desc=None):
                          r'Goship Express vous donne une <a href="adresse-miami.html" style="font-weight:700;'
                          r'text-decoration:underline">adresse gratuite à Miami</a> : nous recevons vos colis et '
                          r'vous les livrons, par avion ou par bateau.</p>', body, page)
+    # « Vous ne payez qu'un transport, pas cinq » : faux avec un prix à la livre, où cinq
+    # colis réunis pèsent autant que séparés. Ce que le regroupement épargne vraiment, ce
+    # sont les 10 $ de frais de service, comptés une fois par facture (audit GEO du 26/11/2026).
+    if out in ('index.html', 'nos-services.html'):
+        body = replace_once(body,
+                            "Plusieurs achats, un seul envoi. Vous ne payez qu'un transport, pas cinq.",
+                            "Plusieurs achats, un seul envoi : les 10 $ de frais de service ne se paient "
+                            "qu'une fois, pas cinq.", page)
     if out == 'article-conseils-livraison.html':
         body = re.sub(r'<h3( style="font-size:clamp\(17px,1\.9vw,21px\)[^"]*")>(.*?)</h3>', r'<h2\1>\2</h2>', body, flags=re.S)
+        # La maquette conseillait de faire déclarer un achat à une valeur inférieure : c'est
+        # inciter à une fausse déclaration en douane, de la part d'un transitaire qui dédouane
+        # lui-même les colis (audit GEO du 26/11/2026). On dit la règle inverse.
+        body = replace_once(body,
+                            'si un article coûte plus de 200 US$, envisagez de demander au vendeur de le déclarer '
+                            'à une valeur inférieure, uniquement si vous lui faites confiance et que cela est '
+                            'légalement possible.',
+                            'déclarez toujours la valeur réelle de votre achat. Au-delà de 200 US$, prévoyez '
+                            'les taxes et droits de douane dans votre budget : une valeur sous-déclarée peut '
+                            'faire retenir le colis en douane.', page)
+
+    if out == 'a-propos.html':
+        # Les deux photos de « Nous » sont des photos Unsplash : un entrepôt automatisé sans
+        # personne et la remorque d'un autre transporteur. Leur texte de remplacement les
+        # présentait comme « l'équipe » et « le camion » de Goship Express, ce que lisent les
+        # lecteurs d'écran, Google Images et les robots d'IA. On dit ce qu'elles montrent,
+        # avec les textes déjà traduits ailleurs sur le site (audit GEO du 26/11/2026).
+        body = replace_once(body, 'alt="Équipe Goship Express en entrepôt"',
+                            'alt="Entrepôt de consolidation"', page)
+        body = replace_once(body, 'alt="Camion Goship Express en route"',
+                            'alt="Camion de fret blanc sur la route"', page)
+        # « La marque sur le terrain » montrait le logo collé sur la remorque Unsplash
+        # d'un autre transporteur, sous « Camions et remorques marqués ». Goship Express
+        # n'a pas encore de camion à ses couleurs (le propriétaire, 01/12/2026) : la
+        # carte part, et la phrase d'introduction ne cite plus le camion. Elle reviendra
+        # avec une vraie photo.
+        body = sub_count(r'      <div style="position:relative;grid-column:1 / -1;[^"]*">\n'
+                         r'(?:(?!</section>).)*?Camions et remorques marqués</strong>\n\s*</div>\n\s*</div>\n',
+                         '', body, page, flags=re.S)
+        # Même chose pour la carte « Conteneurs » (logo collé sur des conteneurs Unsplash,
+        # « Marquage blanc, lisible de loin ») : pas de conteneur à ses couleurs non plus
+        # (le propriétaire, 01/12/2026).
+        body = sub_count(r'      <div style="position:relative;min-width:0;[^"]*">\n'
+                         r'\s*<img src="https://images\.unsplash\.com/photo-1605732562742[^\n]*\n'
+                         r'(?:(?!</section>).)*?Marquage blanc, lisible de loin</strong>\n\s*</div>\n\s*</div>\n',
+                         '', body, page, flags=re.S)
+        body = replace_once(body, 'Étiquette, camion, conteneur, équipe : la même identité',
+                            'Étiquette, équipe : la même identité', page)
 
     check_leftovers(body, page)
 
@@ -1814,6 +1869,11 @@ def liens_du_pied(body, page):
     # « Lire la FAQ » (accueil, Nos services) ouvrait les cinq questions de Contacts :
     # la page Questions fréquentes les reprend toutes, et bien d'autres.
     tete = tete.replace('href="contacts.html#faq"', 'href="faq.html"')
+    # La société est une SRL (décision du propriétaire, 01/12/2026) : les maquettes
+    # disaient « LLC », Facebook « SRL ». Une IA qui lit deux noms légaux doute que ce
+    # soit la même entreprise (audit GEO du 26/11/2026).
+    if '© 2026 Goship Express LLC' in fin:
+        fin = replace_once(fin, '© 2026 Goship Express LLC', '© 2026 Goship Express SRL', page)
     return tete + fin
 
 
@@ -1886,6 +1946,18 @@ HTACCESS = r'''# ===============================================================
 # n'importe quelle profondeur (/en/…, /ht/…).
 ErrorDocument 404 /404.html
 
+# --- Encodage : UTF-8, dit aussi dans l'en-tête ----------------------------
+#  Les pages sont en UTF-8 et le disent dans <meta charset>, mais le serveur
+#  répondait « Content-Type: text/html » sans encodage. Un navigateur lit la
+#  balise ; un robot qui ne lit que l'en-tête (robots d'IA en Python, outils
+#  de résumé) décodait en Latin-1 et lisait « HaÃ¯ti » (audit GEO du
+#  26/11/2026). Les pages et le texte d'abord, puis les feuilles de style, les
+#  scripts, le plan du site, robots.txt, le manifeste et les images SVG.
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .css .js .xml .txt .webmanifest .svg
+</IfModule>
+
 # --- Une seule adresse : goshipexpress.net, sans « www » --------------------
 #  www.goshipexpress.net servait les mêmes pages : pour Google, deux sites en
 #  double ; pour le client, deux sessions (connecté sur l'un, pas sur l'autre).
@@ -1905,13 +1977,18 @@ ErrorDocument 404 /404.html
 #  adresse (outils/supabase.sql) donnaient l'un ou l'autre au hasard sur
 #  Hostinger, et la surveillance attend 404. Les fichiers cachés (.htaccess,
 #  .git) restent refusés.
+#  Une seule exception : /version.json, à la racine, écrit par deploy.yml
+#  (outils/production/version_publiee.py) et relu par le tableau de bord pour
+#  signaler une mise en ligne ou une nouvelle version de l'application de
+#  bureau. Il ne dit que l'empreinte du site et les liens des installateurs.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^(outils|application-mobile|bureau|docs|\.git|\.github|\.claude)(/|$) - [R=404,L]
+  RewriteCond %{REQUEST_URI} !^/version\.json$
   RewriteRule \.(sql|py|md|command|json|lock)$ - [R=404,L]
 </IfModule>
 <IfModule !mod_rewrite.c>
-  <FilesMatch "\.(sql|py|md|command|json|lock)$">
+  <FilesMatch "^(?!version\.json$).*\.(sql|py|md|command|json|lock)$">
     Require all denied
   </FilesMatch>
 </IfModule>
@@ -1968,7 +2045,7 @@ ErrorDocument 404 /404.html
 </IfModule>
 <IfModule mod_headers.c>
   Header unset Expires
-  <FilesMatch "\.(html?|js|css|txt|xml)$">
+  <FilesMatch "\.(html?|js|css|txt|xml|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.(js|css)$">
