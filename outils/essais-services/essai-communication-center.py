@@ -2197,6 +2197,37 @@ def tester_f01_ambigu(db, numero_base):
               q("select count(*) from public.communication_interface_audit where action = 'entrant_ambigu_decide';")),
              ('COMMUNICATION_EVENT_DECISION_NOT_SAFE', '3'))
 
+    # Revue du 07/12/2026 (R-1) : un STOP, ou une opposition de l'équipe, reçu pendant qu'une
+    # suspension « revue_ambigue » attend la décision devient l'exclusion ; « Écarter » le
+    # message ambigu ne la lève plus.
+    actives = ("select count(*) || '|' || coalesce(string_agg(raison, ','), '') "
+               "from public.communication_contact_suppressions where canal = 'whatsapp' "
+               "and cible_empreinte = '%s' and leve_le is null;" % empreinte)
+    lever = ("update public.communication_contact_suppressions set leve_le = now() "
+             "where cible_empreinte = '%s' and leve_le is null;" % empreinte)
+    db.sql(lever)
+    recevoir_p08(db, 'meta:r1-ambigu-1', '+17865550105', 'Je veux me désabonner')
+    appeler_worker_p08(db)
+    recevoir_p08(db, 'meta:r1-stop', '+17865550105', 'STOP')
+    appeler_worker_p08(db)
+    verifier('R-1 : un STOP reçu pendant la suspension la transforme en STOP',
+             (q("select resultat from public.communication_evenements_traitement where evenement_id = %s;"
+                % evt('meta:r1-stop')), q(actives)), ('STOP_APPLIQUE', '1|stop'))
+    S.jsonq(db, ADMIN, decider % (evt('meta:r1-ambigu-1'), 'ecarter'))
+    verifier('R-1 : « Écarter » le message ambigu ne lève pas l’exclusion du STOP', q(actives), '1|stop')
+    db.sql(lever)
+    recevoir_p08(db, 'meta:r1-ambigu-2', '+17865550105', 'Je veux me désabonner')
+    appeler_worker_p08(db)
+    verifier('R-1 : l’empreinte WhatsApp de l’opposition est celle de la suspension',
+             (q(actives), q("select public.communication_campagne_empreinte('%s', 'whatsapp') = '%s';"
+                            % (CLIENT5, empreinte))), ('1|revue_ambigue', 't'))
+    S.jsonq(db, EMPLOYEE, "select public.communication_opposition_enregistrer('%s', array['whatsapp']::text[], "
+                          "'telephone');" % CLIENT5)
+    verifier('R-1 : une opposition de l’équipe pendant la suspension la transforme en opposition',
+             q(actives), '1|opposition_equipe')
+    S.jsonq(db, ADMIN, decider % (evt('meta:r1-ambigu-2'), 'ecarter'))
+    verifier('R-1 : « Écarter » le message ambigu ne lève pas l’opposition', q(actives), '1|opposition_equipe')
+
 
 def tester_p08_worker_et_recus(db, numero_base):
     print('\nP-08 atomique, STOP, reprise et reçus Expo — base neuve %d' % numero_base)

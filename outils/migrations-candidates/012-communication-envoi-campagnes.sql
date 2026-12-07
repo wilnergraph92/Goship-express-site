@@ -1208,7 +1208,11 @@ begin
     if v_empreinte is not null then
       insert into public.communication_contact_suppressions (canal, cible_empreinte, raison, evenement_id)
       values (v_canal, v_empreinte, 'opposition_equipe', v_opposition)
-      on conflict (canal, cible_empreinte) where leve_le is null do nothing;
+      -- Revue du 07/12/2026 (R-1) : une suspension « revue_ambigue » encore active devient
+      -- une opposition ; « Écarter » le message ambigu ne peut plus la lever.
+      on conflict (canal, cible_empreinte) where leve_le is null do update
+         set raison = 'opposition_equipe', evenement_id = excluded.evenement_id
+       where public.communication_contact_suppressions.raison = 'revue_ambigue';
     end if;
     select * into v_consent from public.communication_consentements_clients k
      where k.client_id = p_client and k.canal = v_canal and k.finalite = 'marketing'

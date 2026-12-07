@@ -378,7 +378,11 @@ begin
     insert into public.communication_contact_suppressions
       (canal, cible_empreinte, raison, evenement_id)
     values ('whatsapp', v_file.cible_empreinte, 'stop', p_evenement)
-    on conflict (canal, cible_empreinte) where leve_le is null do nothing;
+    -- Revue du 07/12/2026 (R-1) : une suspension « revue_ambigue » encore active devient
+    -- un STOP. Sinon, « Écarter » le message ambigu lèverait l'exclusion de ce STOP.
+    on conflict (canal, cible_empreinte) where leve_le is null do update
+       set raison = 'stop', evenement_id = excluded.evenement_id
+     where public.communication_contact_suppressions.raison = 'revue_ambigue';
 
     for v_demande in
       select d.id, d.code_secret_id

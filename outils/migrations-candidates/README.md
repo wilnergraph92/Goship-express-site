@@ -306,6 +306,21 @@ candidates existantes**, qui restent rejouables. Aucune nouvelle migration n'est
 | F-10 | Nouveau statut `valide_direction` pour un texte d'accord validé par la direction, distinct de `atteste_juridique`. Les textes e-mail de la CEO l'utilisent. | 003, 012, `outils/production/textes-accord-email-v1.sql` |
 | F-14 | Le jeton de désinscription est comparé par empreintes SHA-256 de longueur fixe. | 012 |
 
+### Revue du commit corrigé `16cdeac` (07/12/2026)
+
+Faite par Claude Code à la demande de la CEO ; elle n'est **pas indépendante** (même auteur que
+les corrections). Un défaut, reproduit sur base jetable puis corrigé :
+
+| Constat | Correction | Candidate |
+|---|---|---|
+| R-1 | Un STOP WhatsApp, ou une opposition saisie par l'équipe, reçu pendant qu'une suspension `revue_ambigue` (F-01) attend la décision gardait la raison `revue_ambigue` (`on conflict do nothing`) ; « Écarter » le message ambigu levait alors l'exclusion. La suspension devient désormais `stop` ou `opposition_equipe` (`on conflict … do update … where raison = 'revue_ambigue'`). Essai : « R-1 » dans `tester_f01_ambigu`. | 006, 012 |
+
+Points mineurs, sans correction dans ce lot : R-2 (un retour Brevo non rattaché ne peut être que
+clos ; le rattachement par identifiant de message n'est prouvé que par un envoi réel, E-12) ;
+R-3 (le verrou de lancement attend au lieu de passer son tour) ; R-4 (le contrôle F-09 compte une
+simple mention de `auth.uid()` comme contrôle de l'appelant) ; R-5 (nouveaux boutons Admin en
+français seulement, comme le reste de l'écran).
+
 Restent hors de ce lot : F-05 (coût du contrôle « contact partagé », sans effet à 74 clients), F-11
 (conservation et purge), F-13 (pg_net et Brevo réels, sur autorisation) et F-15. Les essais : §7 de
 `docs/communication-center/COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md`. Les verrous : §5 de
