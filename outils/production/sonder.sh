@@ -90,7 +90,8 @@ supabase-compta-devises.sql|compta_marge_brute|p_du=2026-01-01&p_au=2026-01-31|n
 supabase-compta-fiscal.sql|fiscal_etat||non
 supabase-compta-rapprochement.sql|compta_controles||non
 supabase-suivis-associes.sql|controler_suivi|p_numero=SONDE0000|non
-supabase-balance-devise.sql|taux_du_jour||non'
+supabase-balance-devise.sql|taux_du_jour||non
+supabase-courriels-bloques.sql|lire_causes_blocages||non'
 
 echo "== Base : ${URL%%.*}… (clé publique seulement, appels GET en lecture seule)"
 printf '%-30s %-26s %-6s %s\n' "MIGRATION" "FONCTION TÉMOIN" "CODE" "ÉTAT"

@@ -7,6 +7,19 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## À publier — pourquoi Brevo bloque l'adresse d'un client (07/12/2026)
+
+Le 07/12/2026, l'avis « Colis reçu » d'un client a échoué avec « adresse e-mail bloquée par Brevo », sans dire quoi
+faire. La cause était plus ancienne : l'e-mail de confirmation de son inscription, le 02/12, avait été rejeté par
+Gmail (« cette adresse n'existe pas »), et Brevo bloque ensuite l'adresse. **Migration à passer** :
+`supabase-courriels-bloques.sql` (49e ; contrôle attendu `3 | 1 | false | true | 1`). Toutes les 5 minutes
+(tâche `goship-causes-blocages`), `lire_causes_blocages` lit chez Brevo les événements de l'adresse (90 jours) de
+chaque e-mail « ADRESSE_BLOQUEE » des 30 derniers jours et garde la cause et sa date (`blocage_cause`,
+`blocage_le`) ; `envois_colis` les rend, et le tableau de bord écrit par exemple « adresse e-mail inexistante,
+refusée définitivement le 2 déc. 2026 : demandez au client sa bonne adresse ». Le statut et le code ne changent
+pas ; le texte de Brevo n'est pas recopié ; rien n'est débloqué chez Brevo. Sans la migration, le tableau de bord
+garde la phrase d'avant. Banc : `essai-courriels-bloques.py` (43).
+
 ## Publié le 03/12/2026 — mises à jour signalées dans le tableau de bord et l'application de bureau (02/12/2026)
 
 Le tableau de bord dit quand le site a été remis en ligne pendant qu'il était ouvert (« Le tableau de bord

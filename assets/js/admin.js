@@ -3958,10 +3958,27 @@
     };
   }
 
+  // Pourquoi Brevo bloque l'adresse (supabase-courriels-bloques.sql) : la cause est dans un
+  // événement plus ancien de la même adresse, lu après coup par la base. La phrase dit quoi
+  // faire : une adresse inexistante ou invalide se corrige avec le client ; rien ne se
+  // débloque chez Brevo.
+  var CAUSES_BLOCAGE = {
+    inexistante: 'adresse e-mail inexistante, refusée définitivement$ : demandez au client sa bonne adresse',
+    invalide: 'adresse e-mail invalide$ : demandez au client sa bonne adresse',
+    plainte: 'le client a signalé un de nos e-mails comme indésirable$ : Brevo ne lui écrit plus',
+    desinscription: 'le client s’est désinscrit de nos e-mails$ : Brevo ne lui écrit plus'
+  };
+  function raisonEnvoi(e) {
+    if (!e.code_erreur) return '';
+    var cause = e.code_erreur === 'ADRESSE_BLOQUEE' && CAUSES_BLOCAGE[e.blocage_cause];
+    if (cause) return cause.replace('$', e.blocage_le ? ' le ' + O.date(e.blocage_le) : '');
+    return RAISONS[e.code_erreur] || e.code_erreur;
+  }
+
   // « E-mail : non envoyé (canal non configuré) », « Téléphone : envoyé »…
   function etatEnvoi(e) {
     var texte = ETATS_ENVOI[e.statut] || e.statut;
-    var raison = e.code_erreur ? (RAISONS[e.code_erreur] || e.code_erreur) : '';
+    var raison = raisonEnvoi(e);
     if (e.statut === 'attente' && e.tentative > 0) texte = 'nouvel essai prévu';
     return (CANAUX[e.canal] || e.canal) + ' : ' + texte + (raison ? ' (' + raison + ')' : '');
   }
