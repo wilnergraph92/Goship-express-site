@@ -43,6 +43,8 @@ jobs:
             --exclude '.git' \
             --exclude '.github' \
             --exclude '.claude' \
+            --exclude '.agents' \
+            --exclude 'AGENTS.md' \
             --exclude '_site' \
             --exclude 'outils' \
             --exclude 'application-mobile' \
