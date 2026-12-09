@@ -11,7 +11,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 |---|---|
 | Décisions A–J prises sur délégation | ✅ `COMMUNICATION_CENTER_DECISIONS_DELEGUEES.md` |
 | Hiérarchie des verrous des candidates | ✅ `COMMUNICATION_CENTER_VERROUS_CANDIDATES.md` |
-| Questions Q1–Q7 adaptées aux candidates, version figée par empreinte | ✅ `COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md` (11 empreintes SHA-256, points R-1 à R-8 à examiner en priorité) ; commit de la version figée : **`c7702cb5afa4f4fde14500072b5c4762619606ae`** (23/11/2026) |
+| Questions Q1–Q7 adaptées aux candidates, version figée par empreinte | ✅ `COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md` (11 empreintes SHA-256, points R-1 à R-8 à examiner en priorité) ; commit de la version figée : **`c7702cb5afa4f4fde14500072b5c4762619606ae`** (23/11/2026). **Mis à jour le 09/12/2026** avec l'autorisation de la CEO : 12 empreintes, points N-1 à N-6, garanties d'envoi, scénarios T01–T16 et critères d'acceptation de l'avis du 08/12/2026 ; version figée : commit **`2f23717398caf742d4ca2ac083186a6749a4136a`** (09/12/2026 ; étiquette `revue-communication-2026-12-09` à poser par la CEO) |
 | Revue indépendante humaine PostgreSQL | 🔒 la CEO envoie la demande de devis (D5 §6) |
 | Audit du commit `46543ea` (26/11/2026, rédigé par une IA) : NO-GO, 4 blocages critiques | ✅ lot approuvé par la CEO et corrigé le 30/11/2026 : F-01 à F-04, F-06 à F-10, F-14 (`outils/migrations-candidates/README.md`) ; banc 760/760, image Supabase réelle 51/51 |
 | Nouvelle revue du commit corrigé | ✅ revue de `16cdeac` faite par Claude Code à la demande de la CEO (07/12/2026), **non indépendante** : 1 défaut (R-1) reproduit puis corrigé, 4 points mineurs (R-2 à R-5, `outils/migrations-candidates/README.md`) |
