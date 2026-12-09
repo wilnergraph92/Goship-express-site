@@ -10,22 +10,25 @@
 La CEO a autorisé le 09/12/2026 :
 
 - les essais encore manquants, sur une base jetable locale ;
-- l'essai de restauration et de retour arrière, sur une base jetable.
+- l'essai de restauration et de retour arrière, sur une base jetable ;
+- la correction de `restaurer.sh` (constat C-1), sur une base jetable.
 
 Ces essais respectent quatre règles :
 
 - **Aucun fichier examiné par le spécialiste n'a changé.** Les 12 candidates et les fichiers du tableau
   d'empreintes de `COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md` sont identiques octet pour octet :
   27 empreintes vérifiées, 0 différence.
-- **Seuls de nouveaux fichiers d'essai ont été ajoutés.** Aucune ligne SQL n'a été ajoutée aux
-  migrations, et il n'existe aucun script de désinstallation.
+- **Seuls de nouveaux fichiers d'essai ont été ajoutés**, plus la correction autorisée de
+  `outils/production/restaurer.sh`. Aucune ligne SQL n'a été ajoutée aux migrations, et il n'existe
+  aucun script de désinstallation.
 - **Rien n'a touché la production ni un fournisseur.** Aucune clé réelle n'a servi.
 - **Les conteneurs Supabase tournaient sans réseau** (`--network none`) et ont été supprimés à la fin.
 
 | Fichier | Base | Résultat |
 |---|---|---|
 | `outils/essais-services/essai-communication-complements.py` | pgserver, jetable | **55/55** |
-| `outils/essais-supabase-reel/pannes-restauration.py` | image `ghcr.io/supabase/postgres:17.4.1.054`, 3 conteneurs jetables | **29/29** |
+| `outils/essais-supabase-reel/pannes-restauration.py` | image `ghcr.io/supabase/postgres:17.4.1.054`, 4 conteneurs jetables | **31/31** |
+| `outils/production/essai-production.py` (non-régression de `restaurer.sh` corrigé) | PostgreSQL jetable | **156/156** |
 
 Les deux essais sont ajoutés à `.github/workflows/essais.yml` : le premier dans la matrice des bancs, le
 second dans le travail « Base réelle ». Deux listes figées accompagnent le premier :
@@ -122,16 +125,25 @@ Après le redémarrage :
 
 ### E-04 — retour arrière par la sauvegarde (image Supabase)
 
-Deux copies ont été faites, avec les mêmes options que `sauvegarder.sh`. Chacune a été prise seulement
-quand l'empreinte de la base était la même avant et après la copie :
+Deux sauvegardes ont été faites **par le vrai `sauvegarder.sh`** (chiffrées par `age` avec une clé
+jetable, manifeste et SHA-256 compris). Les outils PostgreSQL tournent dans le conteneur, par des relais
+`docker exec` ; les scripts tournent tels quels sur la machine d'essai. Chaque sauvegarde n'est gardée
+que si l'empreinte de la base est la même avant et après :
 
 - **« avant »** : chaîne officielle et données, sans les candidates ;
 - **« après »** : candidates installées, consentement enregistré, arrêt confirmé.
 
-Chacune a été restaurée dans un conteneur neuf, dans l'ordre de `restaurer.sh`, puis la chaîne a été
-rejouée. L'empreinte compare : fonctions avec leur définition et leurs droits, colonnes, index,
-contraintes, déclencheurs, règles RLS, droits sur les tables, tâches `pg_cron`, schéma
-`communication_edge`, rôles du centre, séquences, nombres de lignes, et contenu de dix tables.
+Chacune a été restaurée dans un conteneur neuf **par le vrai `restaurer.sh`** (`RESTORE_TARGET=essai`),
+puis la chaîne a été rejouée. L'empreinte compare : fonctions avec leur définition et leurs droits, colonnes, index,
+contraintes, déclencheurs, règles RLS, droits sur les tables, privilèges par défaut du schéma `public`,
+tâches `pg_cron`, schéma `communication_edge`, rôles du centre, séquences, nombres de lignes, et contenu
+de dix tables.
+
+- **Témoin** : l'ancienne commande de `restaurer.sh`, rejouée dans un quatrième conteneur neuf, s'arrête
+  exactement sur les trois privilèges par défaut de `supabase_admin` (séquences, fonctions, tables), et
+  sur rien d'autre. Le constat C-1 reste donc reproduit à chaque passage.
+- **`restaurer.sh` corrigé** dit « Privilèges par défaut de supabase_admin déjà présents dans la cible, non
+  reposés : FUNCTIONS, SEQUENCES, TABLES », puis « Lignes restaurées : … identiques au manifeste ».
 
 - **« avant » restaurée** : identique à la base d'avant l'installation, et aucun objet du centre ne
   revient. **C'est le retour arrière.**
@@ -143,7 +155,7 @@ contraintes, déclencheurs, règles RLS, droits sur les tables, tâches `pg_cron
 
 | N° | Constat | Gravité | Suite proposée |
 |---|---|---|---|
-| C-1 | **La restauration dans un projet Supabase neuf s'arrêterait.** La sauvegarde contient trois `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public` (tables, fonctions, séquences). `postgres` n'a pas le droit de les reposer, et `restaurer.sh` ne tolère que `schema "public" already exists`. C'est le risque **m2** noté « NON PROUVÉ » dans `outils/README-backup.md` : il est maintenant reproduit sur l'image Supabase. Ces erreurs existent **sans le centre** (copie « avant »). En les écartant, tout le reste de la base est identique : le projet neuf porte déjà ces privilèges. | Élevée pour l'exploitation : un retour arrière réel échouerait, visiblement et sans dégât | Appliquer la correction déjà prévue par `README-backup.md` : sauter les entrées `DEFAULT ACL` à la restauration. **Demande une autorisation écrite**, puis une épreuve sur un projet hébergé. |
+| C-1 | **La restauration dans un projet Supabase neuf s'arrêterait.** La sauvegarde contient trois `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public` (tables, fonctions, séquences). `postgres` n'a pas le droit de les reposer, et `restaurer.sh` ne tolère que `schema "public" already exists`. C'est le risque **m2** noté « NON PROUVÉ » dans `outils/README-backup.md` : il est maintenant reproduit sur l'image Supabase. Ces erreurs existent **sans le centre** (copie « avant »). En les écartant, tout le reste de la base est identique : le projet neuf porte déjà ces privilèges. | Élevée pour l'exploitation : un retour arrière réel échouerait, visiblement et sans dégât | **Corrigé le 09/12/2026** (autorisation de la CEO, base jetable) : `restaurer.sh` ne repose plus une entrée `DEFAULT ACL` de `supabase_admin` dans `public` quand la cible a déjà la même ; il le dit. Toute autre erreur l'arrête toujours. Éprouvé sur l'image Supabase avec les vrais scripts (31/31) et sur PostgreSQL seul (`essai-production.py`, 156/156). **Reste à autoriser** : l'épreuve dans un projet Supabase hébergé (A3b). |
 | C-2 | **Le poivre des empreintes n'est pas dans la sauvegarde** (Vault n'y est pas). Restaurée sans lui, la base ne retrouve aucun consentement : aucune correspondance n'est devinée. Avec le même poivre, elle les retrouve. | Élevée le jour d'une restauration | Garder le secret `communication_poivre` hors de la base, en lieu sûr, avec la procédure de restauration. |
 | C-3 | La sauvegarde ne contient pas non plus les rôles, les tâches `pg_cron` ni le schéma `communication_edge`. Rejouer la chaîne avec les candidates les recrée tous, à l'identique. | Information | Rien à changer ; à écrire dans la procédure de restauration. |
 | C-4 | Rejouer la chaîne sur une base restaurée ajoute la colonne `numero_commande` à la vue `colis_details`. La vue est créée avec `c.*`, et la colonne n'arrive qu'avec les suivis associés. Une contrainte relue par `pg_dump` revient aussi avec d'autres parenthèses. Les deux viennent de la chaîne officielle, pas du centre. | Sans effet | Aucune. L'essai les nomme exactement et ne tolère rien d'autre. |
@@ -152,7 +164,8 @@ contraintes, déclencheurs, règles RLS, droits sur les tables, tâches `pg_cron
 
 ## 4. Ce qui reste hors de ces essais
 
-- Une restauration dans un **projet Supabase hébergé**. L'image Supabase la représente au plus près,
-  mais ce n'est pas le service hébergé.
+- Une restauration dans un **projet Supabase hébergé** (A3b), avec `restaurer.sh` corrigé. L'image
+  Supabase la représente au plus près, mais ce n'est pas le service hébergé. Elle demande sa propre
+  autorisation écrite.
 - La revue humaine indépendante des candidates.
 - Les essais qui demandent un fournisseur réel ou un appareil (hors local, par nature).
