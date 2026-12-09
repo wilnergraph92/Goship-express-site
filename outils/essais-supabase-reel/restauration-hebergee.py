@@ -43,6 +43,7 @@ Les outils PostgreSQL 17 (psql, pg_restore) et age doivent être dans le PATH. D
 L'adresse n'est jamais affichée.
 """
 import importlib.util
+import re
 import os
 import shutil
 import subprocess
@@ -179,6 +180,20 @@ def auth_comme_un_projet(a, dossier):
     for nom in ('auth', 'migrations'):
         subprocess.run(['docker', 'cp', '-q', os.path.join(extrait, nom), '%s:/tmp/gotrue-%s' % (a.nom, nom)],
                        check=True, capture_output=True)
+    # plateforme.sql (appliqué par Conteneur) a déjà ajouté à auth.users quelques colonnes de
+    # GoTrue, dont email_confirmed_at. Or la migration 20210710035447 de GoTrue ne renomme
+    # confirmed_at en email_confirmed_at que si celle-ci manque, et 20210722035447 n'ajoute la
+    # confirmed_at CALCULÉE que si confirmed_at manque : sur ce schéma retouché, confirmed_at
+    # resterait ordinaire (constaté le 09/12/2026, second passage, arrêté par la comparaison).
+    # On retire donc ces colonnes, absentes du schéma d'origine (table encore vide), pour que
+    # GoTrue migre le schéma de départ comme dans un vrai projet. La liste est lue dans
+    # plateforme.sql même : elle ne peut pas s'en écarter.
+    ajoutees = re.findall(r'^alter table auth\.users add column if not exists (\w+)',
+                          open(os.path.join(ICI, 'plateforme.sql'), encoding='utf-8').read(), re.M)
+    if a.sql('select count(*) from auth.users;') != '0' or not ajoutees:
+        raise SystemExit('Source inattendue : auth.users n’est pas vide, ou plateforme.sql n’ajoute rien à auth.users.')
+    a.sql('alter table auth.users %s;' % ', '.join('drop column if exists %s' % c for c in ajoutees),
+          role='supabase_admin')
     a.sql("alter role supabase_auth_admin password '%s';" % P.MDP, role='supabase_admin')
     r = subprocess.run(['docker', 'exec',
                         '-e', 'GOTRUE_DB_DRIVER=postgres',

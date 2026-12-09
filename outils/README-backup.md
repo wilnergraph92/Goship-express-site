@@ -226,7 +226,10 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   désormais migrée par les vraies migrations de GoTrue (binaire copié de l'image
   `ghcr.io/supabase/gotrue`, conteneur toujours sans réseau), et l'essai compare les
   colonnes de `auth.users` et `auth.identities` de la source et du projet **avant** de
-  vider celui-ci. À retenir pour une vraie restauration : la sauvegarde des comptes
+  vider celui-ci. Second passage arrêté par cette comparaison, sans rien vider :
+  `plateforme.sql` avait déjà ajouté `email_confirmed_at`, et GoTrue laissait alors
+  `confirmed_at` ordinaire ; ces colonnes sont retirées de la source avant GoTrue (la
+  simulation locale, refaite comme un vrai projet, l'a reproduit puis validé). À retenir pour une vraie restauration : la sauvegarde des comptes
   dépend du schéma `auth` de GoTrue ; un projet de destination dont GoTrue aurait
   retiré une colonne encore présente dans la sauvegarde refuserait l'import des comptes
   (en entier, rien à moitié).
