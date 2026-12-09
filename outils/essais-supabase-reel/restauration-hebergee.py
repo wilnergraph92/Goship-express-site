@@ -14,9 +14,19 @@ restaurer.sh corrigé le 09/12/2026, dans un vrai projet Supabase hébergé, pui
 s'y rejoue, et la base obtenue est la même que celle qu'on a sauvegardée.
 
   1. SOURCE : un conteneur de l'image Supabase SANS RÉSEAU (celui de pannes-restauration.py),
-     chaîne officielle et données synthétiques (deux comptes, un colis ; aucun appareil, donc
-     aucun push possible), sauvegarde par sauvegarder.sh (clé age jetable).
+     schéma des comptes (auth) mis à niveau par les VRAIES migrations de GoTrue, chaîne
+     officielle et données synthétiques (deux comptes, un colis ; aucun appareil, donc aucun
+     push possible), sauvegarde par sauvegarder.sh (clé age jetable).
      Aucune donnée de production n'est lue ni copiée.
+     Pourquoi GoTrue : l'image PostgreSQL seule porte le schéma auth de 2018 (plateforme.sql n'y
+     ajoute que quelques colonnes) ; dans un vrai projet, le service GoTrue l'a migré, et
+     auth.users.confirmed_at, auth.identities.email y sont des colonnes CALCULÉES, que COPY
+     refuse. Le premier passage du 09/12/2026 s'est arrêté là (« confirmed_at is a generated
+     column ») : écart de la source d'essai, pas de la production, dont pg_dump n'exporte
+     jamais une colonne calculée. Le binaire et les migrations sont copiés depuis l'image GoTrue
+     dans le conteneur, qui reste sans réseau. Avant de vider le projet, les colonnes de
+     auth.users et auth.identities (nom, calculée ou non) de la source et du projet sont
+     comparées : un écart arrête l'essai sans rien toucher.
   2. CIBLE : le projet d'essai. Refusé si l'adresse est celle de la production, si elle ne
      porte pas la référence attendue, ou si la base a des colis, des clients ou des comptes.
      Vidé : tâches pg_cron goship-* retirées, schéma communication_edge et objets du schéma
@@ -143,6 +153,45 @@ select (select count(*) from pg_class c where c.relnamespace = 'public'::regname
                              and d.deptype = 'e'))
      + (select count(*) from cron.job where jobname like 'goship-%');"""
 
+# Version de GoTrue dont les migrations donnent à la source le schéma auth d'un projet hébergé.
+# v2.199.0 mène auth.schema_migrations à 20261116120000, la version du projet d'essai le
+# 09/12/2026 ; la comparaison des colonnes (plus bas) dit si un projet plus récent a bougé.
+IMAGE_GOTRUE = os.environ.get('IMAGE_GOTRUE', 'ghcr.io/supabase/gotrue:v2.199.0')
+COLONNES_AUTH = ("select string_agg(table_name || '.' || column_name || ':' || is_generated, ','"
+                 " order by table_name, column_name) from information_schema.columns"
+                 " where table_schema = 'auth' and table_name in ('users', 'identities');")
+VERSION_AUTH = "select coalesce(max(version), '') from auth.schema_migrations;"
+
+
+def auth_comme_un_projet(a, dossier):
+    """Les migrations de GoTrue, jouées DANS le conteneur source, qui garde --network none :
+    le binaire (statique) et ses migrations sont copiés depuis l'image, jamais lancés à part."""
+    extrait = os.path.join(dossier, 'gotrue')
+    os.makedirs(extrait)
+    cid = subprocess.run(['docker', 'create', IMAGE_GOTRUE], check=True, capture_output=True,
+                         text=True).stdout.strip()
+    try:
+        for chemin, nom in (('/usr/local/bin/auth', 'auth'), ('/usr/local/etc/auth/migrations', 'migrations')):
+            subprocess.run(['docker', 'cp', '-q', '%s:%s' % (cid, chemin), os.path.join(extrait, nom)],
+                           check=True, capture_output=True)
+    finally:
+        subprocess.run(['docker', 'rm', cid], capture_output=True)
+    for nom in ('auth', 'migrations'):
+        subprocess.run(['docker', 'cp', '-q', os.path.join(extrait, nom), '%s:/tmp/gotrue-%s' % (a.nom, nom)],
+                       check=True, capture_output=True)
+    a.sql("alter role supabase_auth_admin password '%s';" % P.MDP, role='supabase_admin')
+    r = subprocess.run(['docker', 'exec',
+                        '-e', 'GOTRUE_DB_DRIVER=postgres',
+                        '-e', 'GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:%s@127.0.0.1:5432/postgres'
+                              '?sslmode=disable' % P.MDP,
+                        '-e', 'GOTRUE_DB_NAMESPACE=auth', '-e', 'GOTRUE_DB_MIGRATIONS_PATH=/tmp/gotrue-migrations',
+                        '-e', 'GOTRUE_SITE_URL=http://localhost', '-e', 'API_EXTERNAL_URL=http://localhost',
+                        '-e', 'GOTRUE_JWT_SECRET=jeton-jetable-de-l-essai-sans-valeur-0000',
+                        a.nom, '/tmp/gotrue-auth', 'migrate'], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('Les migrations de GoTrue ont échoué dans la source :\n%s' % (r.stdout + r.stderr)[-1500:])
+
+
 PAUSE_CRON = "select count(cron.alter_job(jobid, active := %s)) from cron.job where jobname like 'goship-%%';"
 SORTIES = ("select coalesce((select max(id) from net._http_response), 0) || ' '"
            " || (select count(*) from net.http_request_queue);")
@@ -178,6 +227,15 @@ def main():
         print('\n1. Source : image Supabase sans réseau, chaîne officielle, données synthétiques')
         relais, cle, publique = P.preparer_relais(dossier)
         a = P.Conteneur('a')
+        auth_comme_un_projet(a, dossier)
+        print('  schéma auth de la source migré par GoTrue (%s) : version %s'
+              % (IMAGE_GOTRUE.rsplit(':', 1)[-1], a.sql(VERSION_AUTH)))
+        verifier('colonnes de auth.users et auth.identities : les mêmes dans la source et dans le projet '
+                 '(colonnes calculées comprises)', a.sql(COLONNES_AUTH), h.sql(COLONNES_AUTH))
+        if not P.R[-1]:
+            print('  version du schéma auth du projet : %s' % h.sql(VERSION_AUTH))
+            raise SystemExit('Arrêt : le schéma des comptes de la source n’est pas celui du projet ; '
+                             'le projet n’est pas vidé.')
         n = a.appliquer(P.chaine(False))
         print('  chaîne officielle appliquée (%d fichiers, sans les candidates)' % n)
         P.preparer_donnees(a)
