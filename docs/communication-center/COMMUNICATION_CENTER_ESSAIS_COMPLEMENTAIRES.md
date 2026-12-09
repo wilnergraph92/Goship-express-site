@@ -1,0 +1,158 @@
+# GoShip Express — Centre de communication
+# Essais complémentaires, pannes et retour arrière (09/12/2026)
+
+> **Ce document rend compte d'essais. Il n'autorise aucune action.** Phase 1.3.1 : **NON VALIDÉE**.
+> Phase 2 : **NON AUTORISÉE**. Les brouillons SQL 40 à 43 ne s'exécutent nulle part ; les 12 candidates
+> restent interdites en production.
+
+## 1. Cadre
+
+La CEO a autorisé le 09/12/2026 :
+
+- les essais encore manquants, sur une base jetable locale ;
+- l'essai de restauration et de retour arrière, sur une base jetable.
+
+Ces essais respectent quatre règles :
+
+- **Aucun fichier examiné par le spécialiste n'a changé.** Les 12 candidates et les fichiers du tableau
+  d'empreintes de `COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md` sont identiques octet pour octet :
+  27 empreintes vérifiées, 0 différence.
+- **Seuls de nouveaux fichiers d'essai ont été ajoutés.** Aucune ligne SQL n'a été ajoutée aux
+  migrations, et il n'existe aucun script de désinstallation.
+- **Rien n'a touché la production ni un fournisseur.** Aucune clé réelle n'a servi.
+- **Les conteneurs Supabase tournaient sans réseau** (`--network none`) et ont été supprimés à la fin.
+
+| Fichier | Base | Résultat |
+|---|---|---|
+| `outils/essais-services/essai-communication-complements.py` | pgserver, jetable | **55/55** |
+| `outils/essais-supabase-reel/pannes-restauration.py` | image `ghcr.io/supabase/postgres:17.4.1.054`, 3 conteneurs jetables | **29/29** |
+
+Les deux essais sont ajoutés à `.github/workflows/essais.yml` : le premier dans la matrice des bancs, le
+second dans le travail « Base réelle ». Deux listes figées accompagnent le premier :
+`donnees/communication-droits-e05.txt` et `donnees/communication-contrats-e06.txt`. L'option `--figer`
+les régénère ; toute différence fait échouer l'essai.
+
+## 2. Ce que chaque essai prouve
+
+### E-02 — un retour de fournisseur pendant une demande d'arrêt
+
+- **Ligne de l'envoi tenue 5 s** (plus que le délai de verrou du travailleur) : le passage s'arrête sur
+  le délai, sans interblocage. La sortie préparée dans le même passage est annulée avec lui : rien ne
+  part et rien n'est à moitié fait. Le passage suivant transmet une fois et lit le retour une fois.
+- **Ligne tenue 2 s pendant que l'arrêt est demandé** :
+  - la demande répond `STOP_REQUESTED` sans attendre ;
+  - la confirmation attend la fin du travailleur, puis répond `STOP_PENDING` (`TRANSMISSIONS_EN_COURS`)
+    en moins de 3 s ;
+  - le retour est appliqué une seule fois, et l'envoi autorisé avant la demande est parti une seule
+    fois.
+- **Ensuite** : la porte reste fermée. La réponse lue, l'arrêt se confirme (`STOP_CONFIRMED`).
+
+### E-05 — droits, Vault et sécurité par ligne
+
+- Chaque fonction `SECURITY DEFINER` des candidates fixe son `search_path`.
+- Un visiteur (`anon`) ne peut exécuter qu'une seule fonction : le lien de désinscription.
+- Aucune fonction qui lit un secret en clair n'est ouverte à `anon` ou `authenticated`. Les clés d'envoi
+  (e-mail, WhatsApp) ne sont lues par aucune fonction qu'un rôle de connexion peut exécuter. La clé du
+  webhook n'est lue par aucune fonction ouverte à `anon`, `authenticated` ou `service_role`.
+- La sécurité par ligne (RLS) est active sur chaque table du centre. Aucune vue n'est lisible
+  directement par un client. `anon` n'a aucun privilège sur les tables, et `authenticated` n'écrit
+  directement dans aucune.
+- L'inventaire complet (160 lignes) est comparé à la liste figée.
+
+### E-06 — le contrat de la chaîne officielle
+
+Les candidates ne font disparaître aucune fonction de la chaîne officielle et ne changent aucun type de
+résultat. Aucun droit d'exécution ne s'élargit, pour aucun rôle, `service_role` compris.
+
+Cinq fonctions officielles sont redéfinies : `expedier_envoi`, `lire_reponse_envoi`,
+`permissions_du_role`, `texte_notification` et `traiter_notifications`. Deux changements sont des
+**restrictions volontaires**, inscrites dans la liste figée pour le spécialiste :
+
+- `texte_notification` passe en `SECURITY DEFINER` ;
+- `expedier_envoi` n'est plus exécutable par `service_role`.
+
+### E-08 — un retour refusé par la base ne laisse rien à moitié
+
+Un témoin vérifie d'abord qu'une réception aboutit. Ensuite, un déclencheur refuse l'écriture, tour à
+tour dans la file de traitement et dans la table des événements :
+
+- la réception échoue sur ce refus, et rien n'est écrit (ni l'événement, ni sa file) ;
+- le même événement, renvoyé plus tard, est accepté une fois (ce n'est pas un rejeu) ;
+- un troisième envoi est reconnu comme rejeu.
+
+### T09 — l'état de l'arrêt a disparu
+
+Dans une transaction annulée ensuite :
+
+- la porte répond `ARRET_INDISPONIBLE` ;
+- le travailleur ne transmet rien ;
+- la confirmation refuse (`ARRET_LIGNE_ABSENTE`).
+
+Après la transaction, la ligne est intacte et sa protection contre l'effacement fonctionne toujours.
+
+### T16 — purge quotidienne pendant une transmission
+
+- La purge des envois terminés depuis plus de 180 jours passe pendant une transmission, sans
+  l'attendre. Elle emporte leur historique.
+- Supprimer la ligne en cours de transmission attend le travailleur ; pendant l'attente, la ligne
+  existe encore.
+- Il n'y a ni échec ni interblocage. Le message part une fois.
+- La réponse tardive d'un envoi supprimé est ignorée, sans erreur.
+
+### T08 et T14 — arrêt brutal du serveur pendant un arrêt d'urgence (image Supabase)
+
+Le scénario :
+
+1. Le travailleur de `pg_net` est suspendu : une requête reste en file.
+2. L'arrêt est demandé, puis un second envoi est mis en file.
+3. Le serveur est tué (`SIGKILL`) puis redémarré.
+
+Après le redémarrage :
+
+- **L'état est durable.** L'arrêt est toujours demandé, et la porte refuse toute sortie
+  (`ARRET_URGENCE`).
+- **La file de `pg_net` est vide** (ses tables sont `UNLOGGED`). L'envoi reste traçable : statut,
+  numéro de requête et heure de verrou.
+- **La tâche `pg_cron` repasse sans erreur et ne transmet rien.**
+- **Tant qu'une transmission perdue n'est pas résolue, l'arrêt reste en attente** : pas de faux succès.
+  Chaque transmission perdue a une heure de verrou, y compris celle partie par le moteur officiel avant
+  l'installation des candidates.
+- **Au bout de 10 minutes sans réponse**, l'envoi redevient dû (`attente`, `RESEAU`, décision K), mais
+  la porte l'empêche de repartir. L'arrêt se confirme alors (`STOP_CONFIRMED`).
+
+### E-04 — retour arrière par la sauvegarde (image Supabase)
+
+Deux copies ont été faites, avec les mêmes options que `sauvegarder.sh`. Chacune a été prise seulement
+quand l'empreinte de la base était la même avant et après la copie :
+
+- **« avant »** : chaîne officielle et données, sans les candidates ;
+- **« après »** : candidates installées, consentement enregistré, arrêt confirmé.
+
+Chacune a été restaurée dans un conteneur neuf, dans l'ordre de `restaurer.sh`, puis la chaîne a été
+rejouée. L'empreinte compare : fonctions avec leur définition et leurs droits, colonnes, index,
+contraintes, déclencheurs, règles RLS, droits sur les tables, tâches `pg_cron`, schéma
+`communication_edge`, rôles du centre, séquences, nombres de lignes, et contenu de dix tables.
+
+- **« avant » restaurée** : identique à la base d'avant l'installation, et aucun objet du centre ne
+  revient. **C'est le retour arrière.**
+- **« après » restaurée**, chaîne rejouée avec les candidates : identique. L'arrêt confirmé est restauré
+  tel quel et la porte reste fermée. Les tâches `pg_cron` sont actives. Aucune réponse HTTP n'a été
+  reçue dans les trois conteneurs.
+
+## 3. Constats
+
+| N° | Constat | Gravité | Suite proposée |
+|---|---|---|---|
+| C-1 | **La restauration dans un projet Supabase neuf s'arrêterait.** La sauvegarde contient trois `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public` (tables, fonctions, séquences). `postgres` n'a pas le droit de les reposer, et `restaurer.sh` ne tolère que `schema "public" already exists`. C'est le risque **m2** noté « NON PROUVÉ » dans `outils/README-backup.md` : il est maintenant reproduit sur l'image Supabase. Ces erreurs existent **sans le centre** (copie « avant »). En les écartant, tout le reste de la base est identique : le projet neuf porte déjà ces privilèges. | Élevée pour l'exploitation : un retour arrière réel échouerait, visiblement et sans dégât | Appliquer la correction déjà prévue par `README-backup.md` : sauter les entrées `DEFAULT ACL` à la restauration. **Demande une autorisation écrite**, puis une épreuve sur un projet hébergé. |
+| C-2 | **Le poivre des empreintes n'est pas dans la sauvegarde** (Vault n'y est pas). Restaurée sans lui, la base ne retrouve aucun consentement : aucune correspondance n'est devinée. Avec le même poivre, elle les retrouve. | Élevée le jour d'une restauration | Garder le secret `communication_poivre` hors de la base, en lieu sûr, avec la procédure de restauration. |
+| C-3 | La sauvegarde ne contient pas non plus les rôles, les tâches `pg_cron` ni le schéma `communication_edge`. Rejouer la chaîne avec les candidates les recrée tous, à l'identique. | Information | Rien à changer ; à écrire dans la procédure de restauration. |
+| C-4 | Rejouer la chaîne sur une base restaurée ajoute la colonne `numero_commande` à la vue `colis_details`. La vue est créée avec `c.*`, et la colonne n'arrive qu'avec les suivis associés. Une contrainte relue par `pg_dump` revient aussi avec d'autres parenthèses. Les deux viennent de la chaîne officielle, pas du centre. | Sans effet | Aucune. L'essai les nomme exactement et ne tolère rien d'autre. |
+| C-5 | Point **L-1**. Si un retour de fournisseur tient la ligne d'un envoi plus longtemps que le délai de verrou, tout le passage du travailleur s'arrête, sorties comprises. Il n'y a ni doublon ni travail à moitié fait ; le passage suivant reprend. | Disponibilité seulement | Pour le spécialiste (déjà dans le dossier). |
+| C-6 | Un arrêt brutal pendant un arrêt d'urgence retarde la confirmation d'environ 10 minutes : le temps qu'une transmission perdue redevienne due (décision K). | Voulu | Aucune. La porte reste fermée pendant ce délai. |
+
+## 4. Ce qui reste hors de ces essais
+
+- Une restauration dans un **projet Supabase hébergé**. L'image Supabase la représente au plus près,
+  mais ce n'est pas le service hébergé.
+- La revue humaine indépendante des candidates.
+- Les essais qui demandent un fournisseur réel ou un appareil (hors local, par nature).
