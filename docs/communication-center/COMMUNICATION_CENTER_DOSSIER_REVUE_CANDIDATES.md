@@ -18,25 +18,28 @@ Phase 2 ; les brouillons ne sont plus que des références de conception.
 | Date | Version figée | Ce qui a changé |
 |---|---|---|
 | 23/11/2026 | commit `c7702cb` | 11 candidates (001 à 011), questions Q1–Q7, points R-1 à R-8. |
-| 09/12/2026 | étiquette Git **`revue-communication-2026-12-09`** | Empreintes recalculées. La candidate 012 (envoi des campagnes) est ajoutée, ainsi que les corrections de l'audit du 26/11 et de la revue du 07/12 (§3). Numéros de ligne mis à jour. Garanties d'envoi précisées (§4). Scénarios indépendants T01–T16 (§6) et critères d'acceptation (§7) ajoutés à la suite de l'avis professionnel du 08/12/2026. |
+| 09/12/2026 | commit **`2f23717`** (étiquette prévue : `revue-communication-2026-12-09`) | Empreintes recalculées. La candidate 012 (envoi des campagnes) est ajoutée, ainsi que les corrections de l'audit du 26/11 et de la revue du 07/12 (§3). Numéros de ligne mis à jour. Garanties d'envoi précisées (§4). Scénarios indépendants T01–T16 (§6) et critères d'acceptation (§7) ajoutés à la suite de l'avis professionnel du 08/12/2026. |
 
 ---
 
 ## 1. Objet de la revue : version figée
 
-La version examinée est **définie par l'étiquette Git `revue-communication-2026-12-09`** et par les
-empreintes SHA-256 ci-dessous. L'étiquette désigne le commit qui apporte cette mise à jour du dossier.
-Les candidates y sont identiques, octet pour octet, à celles de `main` au commit `446a953` (08/12/2026),
-celui qui est en ligne. Le relecteur vérifie chaque fichier reçu avec :
+La version examinée est **définie par le commit `2f23717398caf742d4ca2ac083186a6749a4136a`** (branche `ccr-056ddc8c-m7u4p1`, 09/12/2026)
+et par les empreintes SHA-256 ci-dessous. Un numéro de commit ne peut pas changer : c'est lui qui fait foi.
+L'étiquette Git `revue-communication-2026-12-09` est prévue sur ce même commit ; la session de Claude
+Code ne peut pas la publier, la CEO la pose depuis GitHub. Les commits qui suivent ne touchent que des
+documents hors du tableau ci-dessous. Les candidates y sont identiques, octet pour octet, à celles de
+`main` au commit `446a953` (08/12/2026), celui qui est en ligne. Le relecteur vérifie chaque fichier reçu
+avec :
 
 ```bash
+git checkout 2f23717398caf742d4ca2ac083186a6749a4136a
 shasum -a 256 <chemin>          # ou : sha256sum <chemin>
-git rev-parse revue-communication-2026-12-09
 ```
 
 **Règle de gel.** Aucun fichier de ce tableau ne change avant la remise du rapport. Toute correction
 demandée par le relecteur se fait ensuite sur une nouvelle version, avec de nouvelles empreintes et une
-nouvelle étiquette. La mise en service, si elle est autorisée, portera sur **exactement** la version
+nouveau commit de référence. La mise en service, si elle est autorisée, portera sur **exactement** la version
 relue, ou sur une version corrigée qui aura fait l'objet d'une revue ciblée.
 
 ### Migrations candidates (objet principal) — 12 fichiers, 8 263 lignes
@@ -78,7 +81,7 @@ Seuls 001, 002 et 011 n'ont pas changé depuis la version du 23/11. La 012 est n
 | `docs/communication-center/COMMUNICATION_CENTER_DECISIONS_DELEGUEES.md` | 84 | `2592989a6cd691161189742e5b9cdf2d27568b2d0317816507eb290fdee8f030` |
 | `docs/communication-center/PHASE_1_3_1_KILL_SWITCH_LOCK_PROOF.md` | 281 | `34970e7d9a2a48e699976ed381b3713bda05aac98aec6e278b01fdccf16e0a42` |
 
-Arbre Git du dossier `outils/communication-center-edge/` (fonctions Edge) à l'étiquette :
+Arbre Git du dossier `outils/communication-center-edge/` (fonctions Edge) à ce commit :
 `a6447ad75fe8616e0f3d0878dbb0bb0bc569a5f7` (inchangé depuis le 23/11).
 
 `COMMUNICATION_CENTER_VERROUS_CANDIDATES.md` et `COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md` datent
@@ -87,13 +90,13 @@ et dans le `README.md` des candidates.
 
 Les fichiers officiels que les candidates redéfinissent ou enveloppent (`supabase-notifications.sql`,
 `supabase-courriel-colis.sql`, `supabase-lieu-reception.sql`, `supabase-anniversaires.sql`,
-`supabase.sql`) font partie du contexte : le relecteur les lit à la même étiquette.
+`supabase.sql`) font partie du contexte : le relecteur les lit au même commit.
 
 ## 2. Pièces à transmettre (lecture seule)
 
-- **Le lien du dépôt public et le nom de l'étiquette** suffisent : tout y est lisible. Si une archive
+- **Le lien du dépôt public et le numéro du commit** suffisent : tout y est lisible. Si une archive
   est préférée :
-  `git archive revue-communication-2026-12-09 outils/migrations-candidates outils/production outils/essais-services outils/essais-supabase-reel outils/communication-center-edge outils/*.sql outils/migrations.txt docs/communication-center`.
+  `git archive 2f23717398caf742d4ca2ac083186a6749a4136a outils/migrations-candidates outils/production outils/essais-services outils/essais-supabase-reel outils/communication-center-edge outils/*.sql outils/migrations.txt docs/communication-center`.
   Il faut en **exclure** `outils/communication-center-edge/supabase/.temp/`.
 - `COMMUNICATION_CENTER_VERROUS_CANDIDATES.md` : hiérarchie V0–V4, règles anti-cycle, points L-1 à L-5.
 - `COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md` : ce qui est prouvé et ce qui ne l'est pas, au 23/11.
@@ -393,8 +396,8 @@ Supabase hébergé.
 Ces critères viennent de l'avis du 08/12/2026 (§8). La CEO décide de la mise en production. Ces
 critères en sont une condition, **pas une autorisation**.
 
-- [ ] Le rapport indépendant cite l'étiquette `revue-communication-2026-12-09` (ou une version suivante)
-      et ses empreintes SHA-256.
+- [ ] Le rapport indépendant cite le commit `2f23717398ca` (ou une version suivante) et ses empreintes
+      SHA-256.
 - [ ] Aucun défaut critique ou élevé ne reste ouvert sans décision écrite de la CEO.
 - [ ] Les trois garanties d'envoi du §4 sont confirmées, ou corrigées, pour chaque canal.
 - [ ] La file reste durable et reprend après un crash, un arrêt de worker ou une réponse perdue.
@@ -411,7 +414,7 @@ critères en sont une condition, **pas une autorisation**.
 ## 8. Livrable attendu du relecteur
 
 Un rapport signé qui :
-- cite l'étiquette et les empreintes du §1 ;
+- cite le commit et les empreintes du §1 ;
 - traite chaque question Q1 à Q7, chaque point R-1 à R-8, N-1 à N-6 et L-1 à L-5, chaque hypothèse
   H1–H6 et H4′, ainsi que les trois garanties du §4. Chaque point est déclaré confirmé, réfuté ou à
   corriger, avec un niveau de gravité ;
