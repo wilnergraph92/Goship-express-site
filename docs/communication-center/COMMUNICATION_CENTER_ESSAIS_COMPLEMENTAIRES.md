@@ -155,17 +155,68 @@ de dix tables.
 
 | N° | Constat | Gravité | Suite proposée |
 |---|---|---|---|
-| C-1 | **La restauration dans un projet Supabase neuf s'arrêterait.** La sauvegarde contient trois `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public` (tables, fonctions, séquences). `postgres` n'a pas le droit de les reposer, et `restaurer.sh` ne tolère que `schema "public" already exists`. C'est le risque **m2** noté « NON PROUVÉ » dans `outils/README-backup.md` : il est maintenant reproduit sur l'image Supabase. Ces erreurs existent **sans le centre** (copie « avant »). En les écartant, tout le reste de la base est identique : le projet neuf porte déjà ces privilèges. | Élevée pour l'exploitation : un retour arrière réel échouerait, visiblement et sans dégât | **Corrigé le 09/12/2026** (autorisation de la CEO, base jetable) : `restaurer.sh` ne repose plus une entrée `DEFAULT ACL` de `supabase_admin` dans `public` quand la cible a déjà la même ; il le dit. Toute autre erreur l'arrête toujours. Éprouvé sur l'image Supabase avec les vrais scripts (31/31) et sur PostgreSQL seul (`essai-production.py`, 156/156). **Reste à autoriser** : l'épreuve dans un projet Supabase hébergé (A3b). |
+| C-1 | **La restauration dans un projet Supabase neuf s'arrêterait.** La sauvegarde contient trois `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public` (tables, fonctions, séquences). `postgres` n'a pas le droit de les reposer, et `restaurer.sh` ne tolère que `schema "public" already exists`. C'est le risque **m2** noté « NON PROUVÉ » dans `outils/README-backup.md` : il est maintenant reproduit sur l'image Supabase. Ces erreurs existent **sans le centre** (copie « avant »). En les écartant, tout le reste de la base est identique : le projet neuf porte déjà ces privilèges. | Élevée pour l'exploitation : un retour arrière réel échouerait, visiblement et sans dégât | **Corrigé le 09/12/2026** (autorisation de la CEO, base jetable) : `restaurer.sh` ne repose plus une entrée `DEFAULT ACL` de `supabase_admin` dans `public` quand la cible a déjà la même ; il le dit. Toute autre erreur l'arrête toujours. Éprouvé sur l'image Supabase avec les vrais scripts (31/31) et sur PostgreSQL seul (`essai-production.py`, 156/156). **Éprouvé dans le projet Supabase hébergé d'essai (A3b) le 09/12/2026**, sur autorisation de la CEO : 11/11 (voir la section 4 bis). |
 | C-2 | **Le poivre des empreintes n'est pas dans la sauvegarde** (Vault n'y est pas). Restaurée sans lui, la base ne retrouve aucun consentement : aucune correspondance n'est devinée. Avec le même poivre, elle les retrouve. | Élevée le jour d'une restauration | Garder le secret `communication_poivre` hors de la base, en lieu sûr, avec la procédure de restauration. |
 | C-3 | La sauvegarde ne contient pas non plus les rôles, les tâches `pg_cron` ni le schéma `communication_edge`. Rejouer la chaîne avec les candidates les recrée tous, à l'identique. | Information | Rien à changer ; à écrire dans la procédure de restauration. |
 | C-4 | Rejouer la chaîne sur une base restaurée ajoute la colonne `numero_commande` à la vue `colis_details`. La vue est créée avec `c.*`, et la colonne n'arrive qu'avec les suivis associés. Une contrainte relue par `pg_dump` revient aussi avec d'autres parenthèses. Les deux viennent de la chaîne officielle, pas du centre. | Sans effet | Aucune. L'essai les nomme exactement et ne tolère rien d'autre. |
 | C-5 | Point **L-1**. Si un retour de fournisseur tient la ligne d'un envoi plus longtemps que le délai de verrou, tout le passage du travailleur s'arrête, sorties comprises. Il n'y a ni doublon ni travail à moitié fait ; le passage suivant reprend. | Disponibilité seulement | Pour le spécialiste (déjà dans le dossier). |
 | C-6 | Un arrêt brutal pendant un arrêt d'urgence retarde la confirmation d'environ 10 minutes : le temps qu'une transmission perdue redevienne due (décision K). | Voulu | Aucune. La porte reste fermée pendant ce délai. |
 
+## 4 bis. Restauration dans le projet Supabase hébergé d'essai (A3b) — 09/12/2026
+
+Autorisée par écrit par la CEO le 09/12/2026 : projet `goship-repetition-essai`, vidé au préalable,
+**jamais la production**, données **synthétiques** seulement. Lancée par le workflow « Restauration
+hébergée » (`.github/workflows/restauration-hebergee.yml`, run 48330870940, `main` au commit
+`e7ddce0`) et `outils/essais-supabase-reel/restauration-hebergee.py`.
+
+**Résultat : 11/11.**
+
+| Vérification | Résultat |
+|---|---|
+| Projet sans colis, sans client, sans compte avant l'essai | OK |
+| Colonnes de `auth.users` et `auth.identities` identiques entre source et projet (colonnes calculées comprises) | OK |
+| Source sans appareil (aucun push possible) | OK |
+| Projet vidé ; privilèges par défaut de `supabase_admin` gardés | OK |
+| `restaurer.sh` réussit : 71 tables, 119 lignes, identiques au manifeste | OK |
+| `restaurer.sh` dit les privilèges par défaut qu'il ne repose pas (FUNCTIONS, SEQUENCES, TABLES) | OK |
+| Chaîne officielle rejouée (49 migrations), sans erreur | OK |
+| Empreinte du projet = empreinte de la source, hors les deux écarts connus de C-4 | OK |
+| Tâches `pg_cron` goship-* remises en marche | OK |
+| Aucune requête sortante (`pg_net`) pendant deux minutes | OK |
+
+**C-1 est donc éprouvé dans un vrai projet hébergé** : `restaurer.sh` corrigé restaure une sauvegarde
+de `sauvegarder.sh`, et la base obtenue est la même que la source.
+
+**Ce que cet essai ne remplit pas** : l'étape A3b de `docs/production/go-no-go.md` reste à faire. Elle demande
+de restaurer la **vraie sauvegarde de production** dans un projet vide et d'en noter la durée réelle ;
+ici, seules des données synthétiques ont été restaurées. `docs/production/backup.md` (« jamais faite »)
+reste exact pour la production.
+
+Le résultat a demandé deux passages arrêtés, tous deux **dus à la source d'essai**, jamais à la
+production :
+
+1. **Passage 1** — arrêt à l'import des comptes (`confirmed_at is a generated column`). La transaction
+   unique s'est annulée : rien n'est resté dans le projet. L'image PostgreSQL seule porte le schéma
+   `auth` de 2018 ; dans un projet hébergé, GoTrue a rendu `confirmed_at` calculée. Sur un vrai
+   projet, `pg_dump` n'exporte jamais une colonne calculée. Correction (PR #87) : la source est migrée
+   par les vraies migrations de GoTrue (v2.199.0, schéma 20261116120000, celui du projet), et un
+   garde-fou compare les colonnes **avant** de vider le projet.
+2. **Passage 2** — arrêté par ce garde-fou, sans rien vider. `plateforme.sql` avait déjà ajouté
+   `email_confirmed_at`, et GoTrue laissait alors `confirmed_at` ordinaire. Ma simulation locale
+   préparait sa cible dans le même ordre et masquait l'écart. Correction (PR #88) : ces colonnes sont
+   retirées de la source avant GoTrue. La simulation, refaite comme un vrai projet, reproduisait
+   l'arrêt sans la correction et passait 11/11 avec.
+
+**État du projet d'essai après l'essai** (lecture seule) : 2 comptes, 2 clients et 1 colis
+synthétiques, aucun appareil, 10 tâches `goship-*` actives, file `pg_net` vide. Son coffre garde les
+4 réglages posés le 24/11 par la répétition (aucune clé de fournisseur). La répétition générale (#40)
+devra y être réinstallée.
+
+**Constat pour une vraie restauration** : la sauvegarde des comptes dépend du schéma `auth` de
+GoTrue. Si GoTrue retirait un jour une colonne encore présente dans une sauvegarde, l'import des
+comptes serait refusé, en entier (jamais à moitié). Noté dans `outils/README-backup.md`.
+
 ## 4. Ce qui reste hors de ces essais
 
-- Une restauration dans un **projet Supabase hébergé** (A3b), avec `restaurer.sh` corrigé. L'image
-  Supabase la représente au plus près, mais ce n'est pas le service hébergé. Elle demande sa propre
-  autorisation écrite.
 - La revue humaine indépendante des candidates.
 - Les essais qui demandent un fournisseur réel ou un appareil (hors local, par nature).
