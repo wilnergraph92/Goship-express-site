@@ -41,8 +41,10 @@ jobs:
                notifications, accuses, suivi-courriels, prealertes, suivi-externe, moteur-suivi, synchro-suivi, mes-suivis, alertes-suivi, supervision-suivi, double-auth, battement, prealertes-equipe, index-cles,
                compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques,
                # Communication Center (étape C11) : son banc, les essais de mise à niveau rejoués avec ses fichiers,
-               # et ses essais de concurrence (sessions simultanées)
-               communication-center, communication-non-regression, communication-concurrence]
+               # ses essais de concurrence (sessions simultanées) et les essais complémentaires du 09/12/2026
+               # (E-02, E-05, E-06, E-08, T09, T16)
+               communication-center, communication-non-regression, communication-concurrence,
+               communication-complements]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -109,11 +111,19 @@ jobs:
   supabase-reel:
     name: Base réelle — image Supabase PostgreSQL 17
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Chaîne appliquée deux fois, puis vérifications (outils/essais-supabase-reel)
         run: bash outils/essais-supabase-reel/lancer.sh
+      # Arrêt d'urgence et arrêt brutal du serveur (T08, T14), puis retour arrière par la
+      # sauvegarde : avant et après l'installation des candidates (E-04). Trois conteneurs
+      # jetables, sans réseau, supprimés à la fin.
+      # Les vrais sauvegarder.sh et restaurer.sh chiffrent avec age (clé jetable créée par l'essai)
+      - name: age (sauvegarde chiffrée)
+        run: sudo apt-get install -y -qq age
+      - name: Pannes et restauration du Centre de communication (outils/essais-supabase-reel)
+        run: python3 outils/essais-supabase-reel/pannes-restauration.py
 
   # Le script de sauvegarde du code tourne sur le Mac du propriétaire (launchd) : il est
   # éprouvé sur macOS, avec le bash 3.2 de /bin/bash et les outils BSD, comme là-bas

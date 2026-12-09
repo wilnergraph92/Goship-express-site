@@ -17,7 +17,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Nouvelle revue du commit corrigé | ✅ revue de `16cdeac` faite par Claude Code à la demande de la CEO (07/12/2026), **non indépendante** : 1 défaut (R-1) reproduit puis corrigé, 4 points mineurs (R-2 à R-5, `outils/migrations-candidates/README.md`) |
 | Revue humaine indépendante du commit corrigé | 🔒 souhaitée par l'audit ; la CEO décide |
 | Fusion de `main` dans la branche de la PR #65 | ✅ autorisée par la CEO et faite le 07/12/2026 : 15 fichiers en conflit réglés ; permissions comptables ajoutées aux candidates 007, 008 et 010 (`outils/migrations-candidates/README.md`) |
-| Validations juridiques (D2, STOP, conservation) | 🔒 juriste |
+| Validations juridiques (D2, STOP, conservation) | 🔒 juriste pour D2 ; **conservation et règles de consentement : décision de la CEO du 09/12/2026**, pas l'avis d'un juriste (`COMMUNICATION_CENTER_DECISION_CONSERVATION.md` : durées chiffrées, consentements = vie du compte + 4 ans, campagnes à fixer avec le comptable ; rien n'est appliqué) |
 
 ## Phase 2 — Database & backend (local)
 
@@ -33,6 +33,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | C10 — Étendre le harnais à `essai-accuses.py`, `essai-suivi-courriels.py` et `essai-programmes.py` (candidates appliquées après le fichier dont chaque essai éprouve la mise à niveau, puis après chaque fichier rejoué) | ✅ 36/36, 49/49 et 374/374 : aucune régression |
 | C10 — Plan d'essais adapté aux candidates, remplaçant les 78 essais | ✅ `COMMUNICATION_CENTER_PLAN_ESSAIS_CANDIDATES.md` : 18 couverts, 11 partiels, 4 à écrire, 2 hors local, 3 sans objet avant la Phase 3 ; 9 essais à écrire (E-01 à E-09) |
 | C11 — Intégration des candidates dans `outils/migrations.txt`, puis rejeu complet de la chaîne sur base jetable (autorisée par la CEO le 23/11/2026) | ✅ en local : chaîne de 50 fichiers ; garde-fou dans `appliquer-chaine.sh` (arrêt avant les candidates, refus en production), sonde et contrôle de sécurité (« réservées aux essais »), critère C14 de `go-no-go.md` ; 3 défauts corrigés ; banc 528/528, production 153/153, non-régression 36/36, 49/49 et 374/374, parcours WhatsApp 74/74, Node 9/9, 7/7 et 23/23, 30 bancs officiels sur 32 verts (analytics et mobile échouent de la même façon sans C11 sur ce Mac : temps et fuseau) |
+| Essais complémentaires (E-02, E-05, E-06, E-08, T09, T16), pannes du serveur (T08, T14) et retour arrière par la sauvegarde (E-04), autorisés par la CEO le 09/12/2026 sur base jetable | ✅ pgserver 55/55, image Supabase réelle sans réseau 31/31, avec les vrais `sauvegarder.sh` et `restaurer.sh` ; aucun fichier figé modifié (`COMMUNICATION_CENTER_ESSAIS_COMPLEMENTAIRES.md`). Constat C-1 : `restaurer.sh` s'arrêterait sur trois privilèges par défaut de `supabase_admin` dans un projet neuf (risque m2, sans lien avec le centre) — **corrigé le 09/12/2026** sur autorisation, éprouvé sur base jetable ; épreuve sur un projet hébergé (A3b) à autoriser ; C-2 : garder le poivre hors de la base |
 
 ## Phase 3 — Email + WhatsApp
 
@@ -42,7 +43,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Consentement marketing e-mail et lien de désinscription | ✅ candidate 012 ; `desabonnement.html` (4 langues), en-tête `List-Unsubscribe` |
 | Refus des offres reçu par l'équipe (téléphone, comptoir) | ✅ candidate 012 (25/11/2026, avis juridique) : fiche client, journal immuable, banc 670/670 |
 | Politique de confidentialité : section « Offres et nouvelles » | ✅ `confidentialite.html` (25/11/2026, 4 langues) |
-| Purge et conservation (F-11 de l'audit) | ⏳ |
+| Purge et conservation (F-11 de l'audit) | ⏳ durées décidées par la CEO le 09/12/2026 ; la purge s'écrira dans une nouvelle candidate **après** la revue indépendante, puis s'éprouvera et s'appliquera chacune avec sa propre autorisation |
 | Offres côté client : accord e-mail et WhatsApp depuis « Mon compte » | ✅ `offres.js`, panneau « Offres et nouvelles » (4 langues) |
 | Compte WhatsApp Business, modèles Meta, domaine d'envoi e-mail | 🔒 la CEO, auprès des fournisseurs |
 

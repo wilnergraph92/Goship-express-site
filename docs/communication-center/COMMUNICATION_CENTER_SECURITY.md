@@ -272,6 +272,12 @@ ou son jeton ; aucune ne renvoie de donnée personnelle.
 
 ### 7.1 Politique proposée au juriste (aucune durée appliquée d'office)
 
+> **Décision de la CEO du 09/12/2026** : ces durées sont retenues, avec **vie du compte + 4 ans** pour les
+> consentements ; la durée des campagnes reste à fixer avec le comptable. Les règles de consentement du §5
+> sont validées par la CEO. Rien n'est appliqué dans une base et la purge (F-11) n'est pas écrite :
+> `COMMUNICATION_CENTER_DECISION_CONSERVATION.md`. C'est une décision de la CEO, pas l'avis d'un juriste ;
+> le délai de 4 ans n'a été confirmé sur aucun texte.
+
 **[1.3]** Les durées ci-dessous sont des **pistes de travail pour le juriste**, pas des durées légales : dans la base,
 toutes restent **BLOQUÉES** (null) et aucune purge à l'échéance ne tourne. Inventaire complet après effacement
 d'une personne : `PHASE_1_3_TECHNICAL_CORRECTIONS.md` §6.

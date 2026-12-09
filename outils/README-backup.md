@@ -196,15 +196,20 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   `GRANT` de chaque table, fonction et séquence à `anon`, `authenticated` et
   `service_role`, et les `ALTER DEFAULT PRIVILEGES [FOR ROLE …] IN SCHEMA public`.
   Dans un projet Supabase, on restaure en tant que `postgres`, qui n'est pas
-  superutilisateur. Si le dump contient un `ALTER DEFAULT PRIVILEGES FOR ROLE
-  supabase_admin` ou une ligne sur le schéma que `postgres` n'a pas le droit
-  d'écrire, `pg_restore` le refuse. Or `restaurer.sh` ne tolère que l'erreur
-  `schema "public" already exists` : la restauration s'arrêterait en échec, sans
-  rien laisser passer en silence. **NON PROUVÉ** : sur une base jetable ces lignes
-  passent (le restaurateur y est superutilisateur). Aucune correction préventive
-  n'est faite. Si le test staging échoue sur ces lignes, la correction envisagée
-  (sauter les entrées `DEFAULT ACL`, `COMMENT - SCHEMA public` et `ACL - SCHEMA
-  public`, qu'un projet neuf porte déjà) sera faite et éprouvée à ce moment-là.
+  superutilisateur. **Reproduit le 09/12/2026 sur l'image Supabase**
+  (`ghcr.io/supabase/postgres:17.4.1.054`, `outils/essais-supabase-reel/pannes-restauration.py`) :
+  `pg_restore` refuse exactement trois entrées, `ALTER DEFAULT PRIVILEGES FOR ROLE
+  supabase_admin IN SCHEMA public` pour les tables, les fonctions et les séquences
+  (« permission denied to change default privileges »), et l'ancien `restaurer.sh`
+  s'arrêtait dessus. Le reste passe, `COMMENT` et `ACL` du schéma compris.
+  **Corrigé le 09/12/2026 (autorisation de la CEO, base jetable)** : `restaurer.sh` saute
+  une de ces entrées seulement si la cible porte déjà, pour `supabase_admin`, des
+  privilèges par défaut du même type (un projet Supabase neuf les a tous les trois) ; il
+  le dit (« non reposés : FUNCTIONS, SEQUENCES, TABLES »). Sur une base d'épreuve
+  ordinaire, rien ne change. Éprouvé avec les vrais `sauvegarder.sh` et `restaurer.sh` :
+  restauration réussie, base identique (privilèges par défaut compris). **Reste à faire :**
+  une restauration dans un projet Supabase **hébergé** (A3b), qui demande sa propre
+  autorisation.
 - *Comptes (m5).* `auth.users` et `auth.identities` se restaurent en données seules
   dans le schéma `auth` du projet. `verifier-restauration.sh` (lancé par le test de
   restauration) compare alors au manifeste : nombre de comptes, chaque profil client
