@@ -160,14 +160,45 @@ class Conteneur:
             raise SystemExit('pg_restore (comptes) : %s' % r.stderr.strip()[-500:])
         r = self.executer('sh', '-c', 'PGPASSWORD=%s pg_restore -h 127.0.0.1 -U postgres --no-owner '
                           '--dbname postgres /tmp/%s.public.dump' % (MDP, nom))
-        return [l for l in r.stderr.splitlines()
-                if l.startswith('pg_restore: error:') and 'schema "public" already exists' not in l]
+        # Chaque erreur avec la commande qui l'a causée (« Command was: … ») : on sait ainsi
+        # exactement quelle partie de la sauvegarde un projet neuf refuse.
+        erreurs, lignes = [], r.stderr.splitlines()
+        for i, l in enumerate(lignes):
+            if l.startswith('pg_restore: error:') and 'schema "public" already exists' not in l:
+                commande = next((x.split('Command was:', 1)[1].strip() for x in lignes[i + 1:i + 4]
+                                 if 'Command was:' in x), '')
+                erreurs.append((l.split('ERROR:', 1)[-1].strip(), commande))
+        return erreurs
 
 
 # ---------------------------------------------------------------------------------
 # Empreinte d'une base : objets (fonctions, tables, index, contraintes, déclencheurs,
 # règles RLS, droits), tâches pg_cron, schémas, rôles du centre, et données.
 # ---------------------------------------------------------------------------------
+
+# Les seules erreurs qu'un projet neuf oppose à la sauvegarde : les privilèges par défaut que
+# supabase_admin pose sur le schéma public. postgres n'est pas supabase_admin et ne peut pas les
+# reposer ; le projet neuf les a déjà. restaurer.sh ne tolère pas ces erreurs (constat du 09/12/2026).
+def privileges_par_defaut(erreurs):
+    return bool(erreurs) and all(e == 'permission denied to change default privileges'
+                                 and c.startswith('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
+                                 for e, c in erreurs)
+
+
+def ecarts_hors_chaine(diff):
+    """Retire deux écarts qui viennent de la chaîne officielle, pas du centre, et rend ce qui reste :
+    - une contrainte relue par pg_dump revient avec d'autres parenthèses (même règle) ;
+    - rejouer la chaîne sur une base existante recrée la vue colis_details (« c.* ») avec la colonne
+      numero_commande, ajoutée à colis après la création d'origine de la vue (suivis associés)."""
+    reste = dict(diff)
+    if 'contraintes' in reste:
+        sans = lambda l: sorted(x.replace('(', '').replace(')', '').replace(' ', '') for x in l)
+        if sans(reste['contraintes'][0]) == sans(reste['contraintes'][1]):
+            del reste['contraintes']
+    if reste.get('colonnes') == ([], ['public.colis_details.numero_commande text YES ']):
+        del reste['colonnes']
+    return reste
+
 
 TABLES_STABLES = ('clients', 'colis', 'colis_historique', 'notifications', 'factures', 'facture_lignes',
                   'communication_arret', 'communication_consentements_clients',
@@ -395,19 +426,32 @@ def tester_t08_t14(a):
 
     # Dix minutes sans réponse : décision K (transactionnel) — l'envoi redevient dû, il n'est
     # ni perdu, ni compté comme envoyé ; l'arrêt d'urgence l'empêche de repartir.
+    # Toutes les transmissions perdues au redémarrage (dont celle du premier colis, partie par le moteur
+    # officiel avant l'installation) ont une heure de verrou : sans elle, aucune ne serait jamais reprise
+    # et l'arrêt resterait en attente pour toujours.
+    verifier('T14 : chaque transmission perdue a une heure de verrou (elle sera reprise au bout de 10 min)',
+             a.sql("select count(*) filter (where verrouille_le is null) || '/' || count(*) "
+                   "from public.notification_envois where statut = 'envoi';").split('/')[0], '0')
     a.sql("update public.notification_envois set verrouille_le = now() - interval '11 minutes' "
-          "where id = %d;" % envoi)
+          "where statut = 'envoi';")
     a.sql('select public.traiter_notifications(5);')
-    verifier('T14 : après 10 min sans réponse, l’envoi redevient dû (attente, RESEAU), sans requête',
-             etat_envoi(a, envoi), 'attente|RESEAU|false')
+    # Décision K (005, lire_reponse_envoi) : le numéro de l'ancienne requête reste sur la ligne,
+    # comme trace ; il sera remplacé au prochain départ.
+    verifier('T14 : après 10 min sans réponse, l’envoi redevient dû (attente, RESEAU ; décision K)',
+             etat_envoi(a, envoi), 'attente|RESEAU|true')
     a.sql("update public.notification_envois set prochain_essai_le = now() where id = %d;" % envoi)
     a.sql('select public.traiter_notifications(5);')
     verifier('T14 : arrêt toujours en place, l’envoi dû ne repart pas',
              (etat_envoi(a, envoi).split('|')[0], a.sql('select count(*) from net.http_request_queue '
                                                         "where url ilike '%brevo%';")), ('attente', '0'))
     confirmation = a.service('select public.communication_confirmer_arret();')
-    verifier('T08 / T14 : l’arrêt se confirme une fois la transmission résolue (STOP_CONFIRMED)',
-             confirmation.get('etat'), 'STOP_CONFIRMED')
+    if not verifier('T08 / T14 : l’arrêt se confirme une fois la transmission résolue (STOP_CONFIRMED)',
+                    confirmation.get('etat'), 'STOP_CONFIRMED'):
+        print('       réponse : %r' % confirmation)
+        for l in a.lignes("select id || ' ' || canal || ' ' || statut || ' ' || coalesce(code_erreur, '') || ' ' "
+                          "|| tentative from public.notification_envois where statut in ('envoi', 'incertain') "
+                          "order by id;"):
+            print('       en cours : %s' % l)
     return envoi, second
 
 
@@ -438,13 +482,17 @@ def main():
         print('\nE-04 — retour arrière : la sauvegarde « avant » restaurée dans un projet neuf')
         b = Conteneur('b')
         erreurs = b.restaurer(dossier, 'avant')
-        verifier('restauration « avant » sans autre erreur que celle que restaurer.sh tolère', erreurs, [])
+        for e, cmd in erreurs:
+            print('       pg_restore : %s — %s' % (e, cmd[:110]))
+        verifier('restauration « avant » : seules erreurs = privilèges par défaut de supabase_admin '
+                 '(CONSTAT : restaurer.sh s’arrêterait sur elles)', privileges_par_defaut(erreurs), True)
         b.appliquer(chaine(False))  # appliquer-chaine.sh s'arrête par défaut avant les candidates
         restaure = empreinte(b)
         diff = ecarts(avant, restaure)
         montrer(diff)
         verifier('l’empreinte restaurée est identique à celle d’avant l’installation '
-                 '(objets, droits, tâches pg_cron, séquences, lignes, données)', diff, {})
+                 '(objets, droits, tâches pg_cron, séquences, lignes, données ; hors deux écarts '
+                 'de la chaîne officielle)', ecarts_hors_chaine(diff), {})
         verifier('aucun objet du centre ne revient (schéma, rôles, fonctions, tables)',
                  (restaure['schemas'], restaure['roles'],
                   [f for f in restaure['fonctions'] if f.startswith('public.communication_')],
@@ -454,12 +502,11 @@ def main():
         print('\nE-04 — la sauvegarde « après » (centre installé, arrêt confirmé) restaurée dans un projet neuf')
         c = Conteneur('c')
         erreurs = c.restaurer(dossier, 'apres')
-        roles_manquants = [l for l in erreurs if 'role "communication_' in l]
-        autres = [l for l in erreurs if 'role "communication_' not in l]
-        for l in erreurs[:8]:
-            print('       pg_restore : %s' % l[:170])
-        verifier('restauration « après » : seules erreurs = droits vers les rôles du centre, absents d’un '
-                 'projet neuf (les rôles ne sont pas dans la sauvegarde)', (bool(roles_manquants), autres), (True, []))
+        for e, cmd in erreurs:
+            print('       pg_restore : %s — %s' % (e, cmd[:110]))
+        verifier('restauration « après » : mêmes erreurs qu’« avant », aucune liée au centre '
+                 '(ses droits sont sur le schéma communication_edge, hors sauvegarde)',
+                 privileges_par_defaut(erreurs), True)
         c.appliquer(chaine(True))  # base jetable : APPLIQUER_CANDIDATES=oui
         verifier('chaîne rejouée avec les candidates sur la base restaurée : sans erreur', True, True)
         verifier('sans le poivre dans Vault, aucune empreinte de contact (aucune correspondance devinée)',
@@ -469,7 +516,8 @@ def main():
         diff = ecarts(apres, restaure)
         montrer(diff)
         verifier('l’empreinte restaurée est identique à celle d’après l’installation '
-                 '(objets, droits, rôles, schéma communication_edge, tâches pg_cron, lignes, données)', diff, {})
+                 '(objets, droits, rôles, schéma communication_edge, tâches pg_cron, lignes, données ; '
+                 'hors deux écarts de la chaîne officielle)', ecarts_hors_chaine(diff), {})
         verifier('l’arrêt confirmé est restauré tel quel : la porte reste fermée',
                  (c.sql('select etat from public.communication_arret;'),
                   c.sql("select public.communication_autoriser_sortie('envoi', 'email');")),
