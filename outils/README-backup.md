@@ -207,9 +207,16 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   privilèges par défaut du même type (un projet Supabase neuf les a tous les trois) ; il
   le dit (« non reposés : FUNCTIONS, SEQUENCES, TABLES »). Sur une base d'épreuve
   ordinaire, rien ne change. Éprouvé avec les vrais `sauvegarder.sh` et `restaurer.sh` :
-  restauration réussie, base identique (privilèges par défaut compris). **Reste à faire :**
-  une restauration dans un projet Supabase **hébergé** (A3b), qui demande sa propre
-  autorisation.
+  restauration réussie, base identique (privilèges par défaut compris). **Restauration dans
+  le projet Supabase hébergé d'essai (A3b)**, autorisée par la CEO le 09/12/2026 (projet
+  `goship-repetition-essai` vidé, jamais la production) : workflow « Restauration hébergée »
+  (`.github/workflows/restauration-hebergee.yml`, à la main, phrase de confirmation ;
+  environnement GitHub `essai-heberge`, secret `ESSAI_HEBERGE_DB_URL` = adresse Session
+  pooler du projet d'essai) et `outils/essais-supabase-reel/restauration-hebergee.py`.
+  Données **synthétiques** seulement : une sauvegarde faite dans un conteneur de l'image
+  Supabase sans réseau, restaurée par le vrai `restaurer.sh`, puis la chaîne rejouée et la
+  base comparée à la source ; aucune requête sortante. Le résultat est dans
+  `docs/communication-center/COMMUNICATION_CENTER_ESSAIS_COMPLEMENTAIRES.md`.
 - *Comptes (m5).* `auth.users` et `auth.identities` se restaurent en données seules
   dans le schéma `auth` du projet. `verifier-restauration.sh` (lancé par le test de
   restauration) compare alors au manifeste : nombre de comptes, chaque profil client

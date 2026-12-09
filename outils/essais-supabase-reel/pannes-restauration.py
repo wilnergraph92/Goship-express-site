@@ -435,6 +435,18 @@ def etat_envoi(c, envoi):
                  "from public.notification_envois where id = %d;" % envoi)
 
 
+def traiter(c, envoi, passages):
+    """Fait passer le travailleur jusqu'à ce que l'envoi quitte la file, au plus « passages » fois.
+    Un passage qui trouve des réponses de pg_net à lire (celle d'un envoi précédent, arrivée
+    avant que la tâche pg_cron ne la lise) ne fait QUE les lire et s'arrête sans rien envoyer :
+    c'est voulu (moteur officiel, candidate 004). Un seul appel ne suffit donc pas à prouver
+    qu'un envoi part ou ne part pas ; plusieurs passages, si."""
+    for _ in range(passages):
+        c.sql('select public.traiter_notifications(5);')
+        if not etat_envoi(c, envoi).startswith('attente|'):
+            break
+
+
 def pid_pg_net(c):
     return c.sql("select coalesce(max(pid)::text, '') from pg_stat_activity where backend_type ilike '%pg_net%';")
 
@@ -452,7 +464,7 @@ def tester_t08_t14(a):
     a.executer('kill', '-STOP', pid)
     envoi = creer_colis(a, 'pannes-2')
     a.sql("update public.notification_envois set prochain_essai_le = now() where id = %d;" % envoi)
-    a.sql('select public.traiter_notifications(5);')
+    traiter(a, envoi, 4)
     file_pg_net = a.sql('select count(*) from net.http_request_queue;')
     verifier('T14 : l’envoi est confié à pg_net (statut envoi, requête en file)',
              (etat_envoi(a, envoi), file_pg_net != '0'), ('envoi||true', True))
@@ -464,8 +476,9 @@ def tester_t08_t14(a):
              ('STOP_REQUESTED', 'STOP_PENDING', 'TRANSMISSIONS_EN_COURS'))
     second = creer_colis(a, 'pannes-3')
     a.sql("update public.notification_envois set prochain_essai_le = now() where id = %d;" % second)
-    a.sql('select public.traiter_notifications(5);')
-    verifier('T08 : après la demande, un nouvel envoi reste en file (porte fermée)',
+    traiter(a, second, 4)
+    verifier('T08 : après la demande, un nouvel envoi reste en file (porte fermée), quatre passages du '
+             'travailleur plus tard',
              etat_envoi(a, second).split('|')[0], 'attente')
 
     debut = a.sql('select now();')
@@ -522,8 +535,8 @@ def tester_t08_t14(a):
     verifier('T14 : après 10 min sans réponse, l’envoi redevient dû (attente, RESEAU ; décision K)',
              etat_envoi(a, envoi), 'attente|RESEAU|true')
     a.sql("update public.notification_envois set prochain_essai_le = now() where id = %d;" % envoi)
-    a.sql('select public.traiter_notifications(5);')
-    verifier('T14 : arrêt toujours en place, l’envoi dû ne repart pas',
+    traiter(a, envoi, 4)
+    verifier('T14 : arrêt toujours en place, l’envoi dû ne repart pas (quatre passages du travailleur)',
              (etat_envoi(a, envoi).split('|')[0], a.sql('select count(*) from net.http_request_queue '
                                                         "where url ilike '%brevo%';")), ('attente', '0'))
     confirmation = a.service('select public.communication_confirmer_arret();')

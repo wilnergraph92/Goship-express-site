@@ -1,0 +1,75 @@
+# ==========================================================================
+#  Restauration d'essai dans le PROJET SUPABASE D'ESSAI hébergé (A3b) — jamais la production
+# ==========================================================================
+#  Autorisée par la CEO le 09/12/2026 (« Vider le projet d'essai »). Actions > Restauration
+#  hébergée > Run workflow, en retapant la phrase de confirmation. Jamais automatique.
+#
+#  Une sauvegarde de DONNÉES SYNTHÉTIQUES, faite par le vrai sauvegarder.sh dans un conteneur de
+#  l'image Supabase sans réseau, est restaurée par le vrai restaurer.sh dans le projet d'essai
+#  goship-repetition-essai, VIDÉ au préalable ; la chaîne officielle y est rejouée et la base
+#  comparée à la source (outils/essais-supabase-reel/restauration-hebergee.py). Aucune donnée
+#  de production n'est lue ni copiée ; le projet n'a aucune clé de fournisseur.
+#
+#  Environnement GitHub « essai-heberge » :
+#    secret  ESSAI_HEBERGE_DB_URL   adresse « Session pooler » (port 5432) du projet d'ESSAI
+#  Le projet de production est refusé par son identifiant, à trois endroits.
+# ==========================================================================
+
+name: Restauration hébergée
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmer:
+        description: "Retapez : VIDER goship-repetition-essai"
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: restauration-hebergee
+  cancel-in-progress: false
+
+jobs:
+  restaurer:
+    name: Restaurer dans le projet d'essai hébergé
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: essai-heberge
+    env:
+      ESSAI_HEBERGE_DB_URL: ${{ secrets.ESSAI_HEBERGE_DB_URL }}
+      ESSAI_HEBERGE_REF: omrtsyfmnswdpvlmvkmr
+      CONFIRMER: ${{ inputs.confirmer }}
+    steps:
+      - name: Confirmation, secret, et jamais la production
+        run: |
+          [ "$CONFIRMER" = "VIDER goship-repetition-essai" ] || { echo "::error::Phrase de confirmation différente : rien n'est fait."; exit 1; }
+          [ -n "$ESSAI_HEBERGE_DB_URL" ] || { echo "::error::Secret ESSAI_HEBERGE_DB_URL absent (environnement « essai-heberge »)."; exit 1; }
+          case "$ESSAI_HEBERGE_DB_URL" in
+            *gpfdyslysqjmojgzggib*) echo "::error::L'adresse est celle de la PRODUCTION : arrêt."; exit 1 ;;
+            *"$ESSAI_HEBERGE_REF"*) ;;
+            *) echo "::error::L'adresse ne porte pas la référence du projet d'essai : arrêt."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: L'adresse est une adresse Session pooler (jamais affichée)
+        run: bash outils/production/verifier-adresse.sh ESSAI_HEBERGE_DB_URL
+
+      - name: Outils (psql et pg_restore 17, age)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Sauvegarde synthétique, projet vidé, restauration, chaîne, comparaison
+        run: python3 -u -I outils/essais-supabase-reel/restauration-hebergee.py
