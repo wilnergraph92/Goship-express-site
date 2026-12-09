@@ -43,6 +43,8 @@ import time
 ICI = os.path.dirname(os.path.abspath(__file__))
 PRODUCTION_REF = 'gpfdyslysqjmojgzggib'
 
+# Aucun fichier .pyc n'est laissé dans le dépôt par l'import de l'essai voisin
+sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location('pannes', os.path.join(ICI, 'pannes-restauration.py'))
 P = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(P)
