@@ -217,6 +217,19 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   Supabase sans réseau, restaurée par le vrai `restaurer.sh`, puis la chaîne rejouée et la
   base comparée à la source ; aucune requête sortante. Le résultat est dans
   `docs/communication-center/COMMUNICATION_CENTER_ESSAIS_COMPLEMENTAIRES.md`.
+  Premier passage (09/12/2026) arrêté net à l'import des comptes, sans rien laisser dans le
+  projet (transaction unique) : « column "confirmed_at" is a generated column ». La source
+  d'essai avait le schéma `auth` de 2018 de l'image PostgreSQL seule, où `confirmed_at`
+  est une colonne ordinaire ; dans un projet hébergé, GoTrue l'a rendue calculée (comme
+  `auth.identities.email`). **Écart de la source d'essai, pas de la production** : sur
+  un vrai projet, `pg_dump` n'exporte jamais une colonne calculée. La source est
+  désormais migrée par les vraies migrations de GoTrue (binaire copié de l'image
+  `ghcr.io/supabase/gotrue`, conteneur toujours sans réseau), et l'essai compare les
+  colonnes de `auth.users` et `auth.identities` de la source et du projet **avant** de
+  vider celui-ci. À retenir pour une vraie restauration : la sauvegarde des comptes
+  dépend du schéma `auth` de GoTrue ; un projet de destination dont GoTrue aurait
+  retiré une colonne encore présente dans la sauvegarde refuserait l'import des comptes
+  (en entier, rien à moitié).
 - *Comptes (m5).* `auth.users` et `auth.identities` se restaurent en données seules
   dans le schéma `auth` du projet. `verifier-restauration.sh` (lancé par le test de
   restauration) compare alors au manifeste : nombre de comptes, chaque profil client
