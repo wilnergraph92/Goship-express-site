@@ -133,8 +133,40 @@ fi
 
 # 2. Le schéma public. Dans un projet Supabase neuf, « schema public already exists »
 # est la seule erreur attendue : on la tolère, et aucune autre.
+#
+# Les privilèges par défaut que supabase_admin pose sur le schéma public (« DEFAULT ACL
+# public DEFAULT PRIVILEGES FOR TABLES supabase_admin », de même pour les séquences et
+# les fonctions) sont dans la sauvegarde, mais postgres, qui n'est pas superutilisateur
+# dans un projet Supabase, n'a pas le droit de les reposer : pg_restore les refuse
+# (« permission denied to change default privileges »). Un projet neuf les porte déjà :
+# une entrée n'est sautée que si la cible a déjà, pour supabase_admin, des privilèges par
+# défaut du même type. Sinon (base d'épreuve ordinaire), elle est restaurée comme avant.
+# Constat m2 de outils/README-backup.md, reproduit sur l'image Supabase le 09/12/2026.
+"$PG_RESTORE" --list "$travail/public.dump" > "$travail/public.liste"
+deja_admin="$("$PSQL" "$CIBLE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+  select coalesce(string_agg(case d.defaclobjtype when 'r' then 'TABLES' when 'S' then 'SEQUENCES'
+                                                  when 'f' then 'FUNCTIONS' when 'T' then 'TYPES'
+                                                  when 'n' then 'SCHEMAS' end, ' '), '')
+    from pg_default_acl d join pg_roles r on r.oid = d.defaclrole
+   where r.rolname = 'supabase_admin' and d.defaclnamespace = 'public'::regnamespace;")"
+python3 - "$travail/public.liste" "$deja_admin" <<'PY'
+import re, sys
+chemin, deja = sys.argv[1], set(sys.argv[2].split())
+motif = re.compile(r'^\d+; \d+ \d+ DEFAULT ACL public DEFAULT PRIVILEGES FOR ([A-Z]+) supabase_admin$')
+lignes, sautees = [], []
+for ligne in open(chemin).read().splitlines():
+    m = motif.match(ligne)
+    if m and m.group(1) in deja:
+        sautees.append(m.group(1))
+        ligne = ';' + ligne          # une ligne commençant par « ; » est ignorée par pg_restore -L
+    lignes.append(ligne)
+open(chemin, 'w').write('\n'.join(lignes) + '\n')
+if sautees:
+    print('Privilèges par défaut de supabase_admin déjà présents dans la cible, non reposés : %s'
+          % ', '.join(sorted(sautees)))
+PY
 set +e
-"$PG_RESTORE" --no-owner --dbname "$CIBLE_DB_URL" "$travail/public.dump" 2> "$travail/erreurs.txt"
+"$PG_RESTORE" --no-owner -L "$travail/public.liste" --dbname "$CIBLE_DB_URL" "$travail/public.dump" 2> "$travail/erreurs.txt"
 set -e
 autres="$(grep -E '^pg_restore: error:' "$travail/erreurs.txt" | grep -v 'schema "public" already exists' || true)"
 if [ -n "$autres" ]; then

@@ -15,8 +15,8 @@ permet de viser une autre base. Données synthétiques. Aucun fournisseur n'est 
 requêtes pg_net ne peuvent pas sortir du conteneur).
 
 Déroulé :
-  A  chaîne officielle seule + données → empreinte et sauvegarde « avant » (même format que
-     outils/production/sauvegarder.sh : schéma public, puis comptes) ;
+  A  chaîne officielle seule + données → empreinte et sauvegarde « avant », faite par le VRAI
+     outils/production/sauvegarder.sh (chiffrée par age, manifeste, empreintes) ;
      les douze candidates + données du centre ;
      T08 / T14 : un envoi transmis à pg_net (travailleur de pg_net suspendu : la requête
      reste dans sa file), demande d'arrêt, un second envoi en file, puis docker kill
@@ -25,14 +25,24 @@ Déroulé :
      UNLOGGED), l'envoi reste traçable, est résolu par le délai de 10 min (décision K) et
      l'arrêt se confirme ;
      sauvegarde « après » ;
-  B  conteneur neuf : restauration de « avant » (ordre de restaurer.sh), chaîne officielle
+  T  témoin, conteneur neuf : l'ancienne commande de restaurer.sh (pg_restore sans liste)
+     s'arrête sur les privilèges par défaut de supabase_admin (constat m2) ;
+  B  conteneur neuf : restauration de « avant » par le VRAI restaurer.sh, chaîne officielle
      rejouée sans candidates (appliquer-chaine.sh, par défaut) → empreinte identique à
      « avant », aucun objet du centre ;
-  C  conteneur neuf : restauration de « après », chaîne rejouée avec les candidates → mêmes
+  C  conteneur neuf : restauration de « après » par le vrai restaurer.sh, chaîne rejouée avec
+     les candidates → mêmes
      objets, mêmes données du centre, tâches pg_cron, rôles ; poivre de Vault à reposer.
+
+Les deux scripts de production tournent sur la machine de l'essai, comme dans GitHub Actions ;
+seuls pg_dump, pg_restore et psql (PG_DUMP, PG_RESTORE, PSQL, que les scripts acceptent) sont
+des relais vers les outils PostgreSQL 17 du conteneur, par « docker exec » : le conteneur reste
+sans réseau. Exige docker, age et age-keygen. La clé age est jetable, créée pour l'essai.
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,6 +53,7 @@ OUTILS = os.path.normpath(os.path.join(ICI, '..'))
 IMAGE = os.environ.get('IMAGE_SUPABASE', 'ghcr.io/supabase/postgres:17.4.1.054')
 MDP = 'essai-jetable'
 PID = os.getpid()
+PRODUCTION = os.path.join(OUTILS, 'production')
 R = []
 CONTENEURS = []
 
@@ -133,35 +144,50 @@ class Conteneur:
         prefixe = ['docker', 'exec'] + (['-u', utilisateur] if utilisateur else []) + [self.nom]
         return subprocess.run(prefixe + list(commande), capture_output=True, text=True)
 
-    def sauvegarder(self, dossier, nom):
-        """Les deux copies de outils/production/sauvegarder.sh (sans le chiffrement age, qui ne
-        change rien à leur contenu) : le schéma public complet, puis les comptes."""
-        for partie, options in (('public', ['--no-owner', '--schema=public']),
-                                ('comptes', ['--no-owner', '--no-privileges',
-                                             '--table=auth.users', '--table=auth.identities'])):
-            r = self.executer('sh', '-c', 'PGPASSWORD=%s pg_dump -h 127.0.0.1 -U postgres -d postgres '
-                              '--format=custom %s --file /tmp/%s.%s.dump' % (MDP, ' '.join(options), nom, partie))
-            if r.returncode:
-                raise SystemExit('pg_dump (%s) : %s' % (partie, r.stderr.strip()[-500:]))
-            subprocess.run(['docker', 'cp', '%s:/tmp/%s.%s.dump' % (self.nom, nom, partie),
-                            os.path.join(dossier, '%s.%s.dump' % (nom, partie))], check=True, capture_output=True)
+    def adresse(self):
+        """L'adresse de la base telle que la voit un outil lancé DANS le conteneur."""
+        return 'postgresql://postgres:%s@127.0.0.1:5432/postgres' % MDP
 
-    def restaurer(self, dossier, nom):
-        """L'ordre de outils/production/restaurer.sh dans un projet neuf : les comptes (données
-        seulement), puis le schéma public ; « schema public already exists » est la seule
-        erreur que ce script tolère. Rend la liste des autres erreurs de pg_restore."""
-        for partie in ('comptes', 'public'):
-            subprocess.run(['docker', 'cp', os.path.join(dossier, '%s.%s.dump' % (nom, partie)),
-                            '%s:/tmp/%s.%s.dump' % (self.nom, nom, partie)], check=True, capture_output=True)
-            self.executer('chmod', '644', '/tmp/%s.%s.dump' % (nom, partie))
-        r = self.executer('sh', '-c', 'PGPASSWORD=%s pg_restore -h 127.0.0.1 -U postgres --no-owner --no-privileges '
-                          '--data-only --single-transaction --dbname postgres /tmp/%s.comptes.dump' % (MDP, nom))
+    def lancer_script(self, script, args, relais, env_en_plus):
+        """Lance un script de outils/production/ sur la machine de l'essai. L'environnement est
+        construit de zéro : aucune variable de la session (ni SUPABASE_DB_URL d'une autre base)
+        n'est transmise."""
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': os.environ.get('HOME', '/root'),
+               'LANG': 'C.UTF-8', 'CONTENEUR_ESSAI': self.nom,
+               'PG_DUMP': os.path.join(relais, 'pg_dump'), 'PG_RESTORE': os.path.join(relais, 'pg_restore'),
+               'PSQL': os.path.join(relais, 'psql')}
+        env.update(env_en_plus)
+        return subprocess.run(['bash', os.path.join(PRODUCTION, script)] + args, env=env, cwd=relais,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    def sauvegarder(self, dossier, etiquette, relais, publique):
+        """Le vrai sauvegarder.sh. Rend le nom de la sauvegarde (goship-AAAA-MM-JJTHHMMSSZ)."""
+        sortie = os.path.join(dossier, etiquette)
+        r = self.lancer_script('sauvegarder.sh', [sortie], relais,
+                               {'SUPABASE_DB_URL': self.adresse(), 'SAUVEGARDE_DESTINATAIRE': publique,
+                                'SAUVEGARDE_PAUSE': '5'})
         if r.returncode:
-            raise SystemExit('pg_restore (comptes) : %s' % r.stderr.strip()[-500:])
-        r = self.executer('sh', '-c', 'PGPASSWORD=%s pg_restore -h 127.0.0.1 -U postgres --no-owner '
-                          '--dbname postgres /tmp/%s.public.dump' % (MDP, nom))
-        # Chaque erreur avec la commande qui l'a causée (« Command was: … ») : on sait ainsi
-        # exactement quelle partie de la sauvegarde un projet neuf refuse.
+            raise SystemExit('sauvegarder.sh (%s) a échoué :\n%s\n%s' % (etiquette, r.stdout[-600:], r.stderr[-600:]))
+        noms = sorted(f[:-len('.manifeste.json.age')] for f in os.listdir(sortie) if f.endswith('.manifeste.json.age'))
+        return noms[-1]
+
+    def restaurer(self, dossier, etiquette, nom, relais, cle):
+        """Le vrai restaurer.sh, cible « essai », dans ce conteneur neuf. Rend (code, sortie)."""
+        r = self.lancer_script('restaurer.sh', [os.path.join(dossier, etiquette), nom, cle], relais,
+                               {'RESTORE_TARGET': 'essai', 'CIBLE_DB_URL': self.adresse()})
+        return r.returncode, (r.stdout + r.stderr)
+
+    def restaurer_ancienne_commande(self, dossier, etiquette, nom, cle):
+        """Témoin : la commande du schéma public de restaurer.sh avant le 09/12/2026
+        (pg_restore --no-owner, sans liste). Rend les erreurs autres que « schema public
+        already exists », chacune avec la commande refusée."""
+        clair = os.path.join(dossier, 'temoin.public.dump')
+        subprocess.run(['age', '-d', '-i', cle, '-o', clair,
+                        os.path.join(dossier, etiquette, nom + '.public.dump.age')], check=True, capture_output=True)
+        subprocess.run(['docker', 'cp', clair, '%s:/tmp/temoin.public.dump' % self.nom], check=True, capture_output=True)
+        os.remove(clair)
+        self.executer('chmod', '644', '/tmp/temoin.public.dump')
+        r = self.executer('pg_restore', '--no-owner', '--dbname', self.adresse(), '/tmp/temoin.public.dump')
         erreurs, lignes = [], r.stderr.splitlines()
         for i, l in enumerate(lignes):
             if l.startswith('pg_restore: error:') and 'schema "public" already exists' not in l:
@@ -176,9 +202,51 @@ class Conteneur:
 # règles RLS, droits), tâches pg_cron, schémas, rôles du centre, et données.
 # ---------------------------------------------------------------------------------
 
+# Les relais : pg_dump, pg_restore et psql de PostgreSQL 17, ceux du conteneur. Un argument qui
+# est un fichier de la machine (archive, liste) est d'abord copié au même chemin dans le
+# conteneur ; le fichier écrit par pg_dump (--file) est recopié sur la machine ensuite.
+RELAIS = r"""#!/bin/bash
+set -euo pipefail
+c="${CONTENEUR_ESSAI:?}"
+args=(); sortie=""; suivant=""
+for a in "$@"; do
+  if [ "$suivant" = sortie ]; then sortie="$a"; suivant=""; fi
+  case "$a" in --file) suivant=sortie ;; --file=*) sortie="${a#--file=}" ;; esac
+  if [ -f "$a" ]; then
+    docker exec "$c" mkdir -p "$(dirname "$a")"
+    docker cp "$a" "$c:$a" > /dev/null
+    docker exec "$c" chmod 644 "$a"
+  fi
+  args+=("$a")
+done
+[ -n "$sortie" ] && docker exec "$c" mkdir -p "$(dirname "$sortie")"
+set +e
+docker exec -i "$c" OUTIL "${args[@]}"
+code=$?
+set -e
+if [ "$code" = 0 ] && [ -n "$sortie" ]; then docker cp "$c:$sortie" "$sortie" > /dev/null; fi
+exit "$code"
+"""
+
+
+def preparer_relais(dossier):
+    relais = os.path.join(dossier, 'relais')
+    os.mkdir(relais)
+    for outil in ('pg_dump', 'pg_restore', 'psql'):
+        chemin = os.path.join(relais, outil)
+        with open(chemin, 'w') as f:
+            f.write(RELAIS.replace('OUTIL', outil))
+        os.chmod(chemin, 0o755)
+    cle = os.path.join(dossier, 'cle-jetable.txt')
+    subprocess.run(['age-keygen', '-o', cle], check=True, capture_output=True)
+    publique = re.search(r'age1[0-9a-z]+', open(cle).read()).group(0)
+    return relais, cle, publique
+
+
 # Les seules erreurs qu'un projet neuf oppose à la sauvegarde : les privilèges par défaut que
 # supabase_admin pose sur le schéma public. postgres n'est pas supabase_admin et ne peut pas les
-# reposer ; le projet neuf les a déjà. restaurer.sh ne tolère pas ces erreurs (constat du 09/12/2026).
+# reposer ; le projet neuf les a déjà. L'ancien restaurer.sh ne tolérait pas ces erreurs (constat
+# du 09/12/2026) ; depuis, il saute ces entrées quand la cible les porte déjà.
 def privileges_par_defaut(erreurs):
     return bool(erreurs) and all(e == 'permission denied to change default privileges'
                                  and c.startswith('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
@@ -238,6 +306,9 @@ def empreinte(c):
              || has_table_privilege('authenticated', c.oid, 'insert')
              || ' rls=' || c.relrowsecurity
         from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v') order by 1;""")
+    e['privileges_defaut'] = c.lignes(
+        "select defaclrole::regrole::text || ' ' || defaclobjtype::text || ' ' || defaclacl::text from pg_default_acl "
+        "where defaclnamespace = 'public'::regnamespace order by 1;")
     e['cron'] = c.lignes("select jobname || ' | ' || schedule || ' | ' || command from cron.job order by 1;")
     e['schemas'] = c.lignes("select nspname from pg_namespace where nspname in ('communication_edge') order by 1;")
     e['roles'] = c.lignes("select rolname from pg_roles where rolname like 'communication%' order by 1;")
@@ -273,17 +344,20 @@ def montrer(diff):
             print('       %s, seulement après : %s' % (k, l[:160]))
 
 
-def sauvegarde_coherente(c, dossier, nom):
-    """Comme sauvegarder.sh : l'état lu avant et après les copies doit être le même (les
-    tâches pg_cron tournent pendant ce temps) ; sinon on recommence."""
+def sauvegarde_coherente(c, dossier, etiquette, relais, publique):
+    """sauvegarder.sh vérifie lui-même que les lignes n'ont pas bougé pendant ses copies ;
+    l'essai vérifie en plus que son empreinte complète est la même avant et après (les tâches
+    pg_cron tournent pendant ce temps). Sinon on recommence. Rend (empreinte, nom)."""
     for essai in range(6):
         avant = empreinte(c)
-        c.sauvegarder(dossier, nom)
+        nom = c.sauvegarder(dossier, etiquette, relais, publique)
         apres = empreinte(c)
         if not ecarts(avant, apres):
-            return avant
+            return avant, nom
+        for f in os.listdir(os.path.join(dossier, etiquette)):
+            os.remove(os.path.join(dossier, etiquette, f))
         time.sleep(5)
-    raise SystemExit('La base a changé pendant chaque copie « %s ».' % nom)
+    raise SystemExit('La base a changé pendant chaque copie « %s ».' % etiquette)
 
 
 # ---------------------------------------------------------------------------------
@@ -459,11 +533,12 @@ def main():
     print('Communication Center — pannes et restauration sur l’image Supabase réelle (%s), sans réseau' % IMAGE)
     dossier = tempfile.mkdtemp(prefix='goship-pannes-')
     try:
+        relais, cle, publique = preparer_relais(dossier)
         a = Conteneur('a')
         n = a.appliquer(chaine(False))
         print('  A : chaîne officielle appliquée (%d fichiers, sans les candidates)' % n)
         preparer_donnees(a)
-        avant = sauvegarde_coherente(a, dossier, 'avant')
+        avant, nom_avant = sauvegarde_coherente(a, dossier, 'avant', relais, publique)
         verifier('A : sauvegarde « avant » faite, aucun objet du centre dans la base',
                  (avant['schemas'], avant['roles'],
                   [f for f in avant['fonctions'] if f.startswith('public.communication_')]), ([], [], []))
@@ -476,16 +551,28 @@ def main():
                  all(k in ecarts(avant, installe) for k in ('fonctions', 'colonnes', 'roles', 'schemas', 'cron')), True)
 
         tester_t08_t14(a)
-        apres = sauvegarde_coherente(a, dossier, 'apres')
+        apres, nom_apres = sauvegarde_coherente(a, dossier, 'apres', relais, publique)
         subprocess.run(['docker', 'rm', '-f', a.nom], capture_output=True)
+
+        print('\nTémoin — l’ancienne commande de restaurer.sh dans un projet neuf (constat m2)')
+        t = Conteneur('t')
+        erreurs = t.restaurer_ancienne_commande(dossier, 'avant', nom_avant, cle)
+        for e, cmd in erreurs:
+            print('       pg_restore : %s — %s' % (e, cmd[:110]))
+        verifier('l’ancienne commande s’arrête sur les trois privilèges par défaut de supabase_admin, et '
+                 'sur rien d’autre', (privileges_par_defaut(erreurs), len(erreurs)), (True, 3))
+        subprocess.run(['docker', 'rm', '-f', t.nom], capture_output=True)
 
         print('\nE-04 — retour arrière : la sauvegarde « avant » restaurée dans un projet neuf')
         b = Conteneur('b')
-        erreurs = b.restaurer(dossier, 'avant')
-        for e, cmd in erreurs:
-            print('       pg_restore : %s — %s' % (e, cmd[:110]))
-        verifier('restauration « avant » : seules erreurs = privilèges par défaut de supabase_admin '
-                 '(CONSTAT : restaurer.sh s’arrêterait sur elles)', privileges_par_defaut(erreurs), True)
+        code, sortie = b.restaurer(dossier, 'avant', nom_avant, relais, cle)
+        for l in sortie.strip().splitlines():
+            print('       restaurer.sh : %s' % l[:150])
+        verifier('restaurer.sh réussit dans un projet neuf (lignes identiques au manifeste)',
+                 (code, 'identiques au manifeste' in sortie), (0, True))
+        verifier('restaurer.sh dit les privilèges par défaut de supabase_admin qu’il ne repose pas '
+                 '(la cible les porte déjà)',
+                 'non reposés : FUNCTIONS, SEQUENCES, TABLES' in sortie, True)
         b.appliquer(chaine(False))  # appliquer-chaine.sh s'arrête par défaut avant les candidates
         restaure = empreinte(b)
         diff = ecarts(avant, restaure)
@@ -501,12 +588,12 @@ def main():
 
         print('\nE-04 — la sauvegarde « après » (centre installé, arrêt confirmé) restaurée dans un projet neuf')
         c = Conteneur('c')
-        erreurs = c.restaurer(dossier, 'apres')
-        for e, cmd in erreurs:
-            print('       pg_restore : %s — %s' % (e, cmd[:110]))
-        verifier('restauration « après » : mêmes erreurs qu’« avant », aucune liée au centre '
-                 '(ses droits sont sur le schéma communication_edge, hors sauvegarde)',
-                 privileges_par_defaut(erreurs), True)
+        code, sortie = c.restaurer(dossier, 'apres', nom_apres, relais, cle)
+        for l in sortie.strip().splitlines():
+            print('       restaurer.sh : %s' % l[:150])
+        verifier('restaurer.sh réussit avec le centre installé (lignes identiques au manifeste ; '
+                 'les droits du centre sont sur communication_edge, hors sauvegarde)',
+                 (code, 'identiques au manifeste' in sortie), (0, True))
         c.appliquer(chaine(True))  # base jetable : APPLIQUER_CANDIDATES=oui
         verifier('chaîne rejouée avec les candidates sur la base restaurée : sans erreur', True, True)
         verifier('sans le poivre dans Vault, aucune empreinte de contact (aucune correspondance devinée)',
@@ -534,9 +621,7 @@ def main():
     finally:
         for nom in CONTENEURS:
             subprocess.run(['docker', 'rm', '-f', nom], capture_output=True)
-        for f in os.listdir(dossier):
-            os.remove(os.path.join(dossier, f))
-        os.rmdir(dossier)
+        shutil.rmtree(dossier, ignore_errors=True)
     print('\nRésultat : %d/%d vérifications réussies.' % (sum(R), len(R)))
     sys.exit(0 if R and all(R) else 1)
 

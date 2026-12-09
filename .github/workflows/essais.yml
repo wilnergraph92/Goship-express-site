@@ -119,6 +119,9 @@ jobs:
       # Arrêt d'urgence et arrêt brutal du serveur (T08, T14), puis retour arrière par la
       # sauvegarde : avant et après l'installation des candidates (E-04). Trois conteneurs
       # jetables, sans réseau, supprimés à la fin.
+      # Les vrais sauvegarder.sh et restaurer.sh chiffrent avec age (clé jetable créée par l'essai)
+      - name: age (sauvegarde chiffrée)
+        run: sudo apt-get install -y -qq age
       - name: Pannes et restauration du Centre de communication (outils/essais-supabase-reel)
         run: python3 outils/essais-supabase-reel/pannes-restauration.py
 
