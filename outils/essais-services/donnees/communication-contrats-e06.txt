@@ -1,0 +1,15 @@
+# E-06 — fonctions de la chaîne officielle que les douze candidates changent :
+#   redefinie     texte (pg_get_functiondef) différent
+#   mode          SECURITY INVOKER / DEFINER changé
+#   service_role  droit d’exécution de service_role retiré
+# Invariants vérifiés à part : aucune fonction ne disparaît, aucun type de résultat ne
+# change, aucun droit ne s’élargit (anon, authenticated, service_role).
+# Généré par essai-communication-complements.py --figer, puis relu. Une ligne de plus
+# ou de moins fait échouer le banc : tout changement doit être voulu et relu.
+redefinie	public.expedier_envoi(p_envoi notification_envois)
+service_role	public.expedier_envoi(p_envoi notification_envois)	exécution retirée
+redefinie	public.lire_reponse_envoi(p_envoi notification_envois, p_code integer, p_contenu text, p_erreur text)
+redefinie	public.permissions_du_role(p_role text)
+redefinie	public.texte_notification(p_type text, p_langue text, p_donnees jsonb)
+mode	public.texte_notification(p_type text, p_langue text, p_donnees jsonb)	invoker → definer
+redefinie	public.traiter_notifications(p_lot integer)

@@ -17,7 +17,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Nouvelle revue du commit corrigé | ✅ revue de `16cdeac` faite par Claude Code à la demande de la CEO (07/12/2026), **non indépendante** : 1 défaut (R-1) reproduit puis corrigé, 4 points mineurs (R-2 à R-5, `outils/migrations-candidates/README.md`) |
 | Revue humaine indépendante du commit corrigé | 🔒 souhaitée par l'audit ; la CEO décide |
 | Fusion de `main` dans la branche de la PR #65 | ✅ autorisée par la CEO et faite le 07/12/2026 : 15 fichiers en conflit réglés ; permissions comptables ajoutées aux candidates 007, 008 et 010 (`outils/migrations-candidates/README.md`) |
-| Validations juridiques (D2, STOP, conservation) | 🔒 juriste |
+| Validations juridiques (D2, STOP, conservation) | 🔒 juriste pour D2 ; **conservation et règles de consentement : décision de la CEO du 09/12/2026**, pas l'avis d'un juriste (`COMMUNICATION_CENTER_DECISION_CONSERVATION.md` : durées chiffrées, consentements = vie du compte + 4 ans, campagnes à fixer avec le comptable ; rien n'est appliqué) |
 
 ## Phase 2 — Database & backend (local)
 
@@ -42,7 +42,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Consentement marketing e-mail et lien de désinscription | ✅ candidate 012 ; `desabonnement.html` (4 langues), en-tête `List-Unsubscribe` |
 | Refus des offres reçu par l'équipe (téléphone, comptoir) | ✅ candidate 012 (25/11/2026, avis juridique) : fiche client, journal immuable, banc 670/670 |
 | Politique de confidentialité : section « Offres et nouvelles » | ✅ `confidentialite.html` (25/11/2026, 4 langues) |
-| Purge et conservation (F-11 de l'audit) | ⏳ |
+| Purge et conservation (F-11 de l'audit) | ⏳ durées décidées par la CEO le 09/12/2026 ; la purge s'écrira dans une nouvelle candidate **après** la revue indépendante, puis s'éprouvera et s'appliquera chacune avec sa propre autorisation |
 | Offres côté client : accord e-mail et WhatsApp depuis « Mon compte » | ✅ `offres.js`, panneau « Offres et nouvelles » (4 langues) |
 | Compte WhatsApp Business, modèles Meta, domaine d'envoi e-mail | 🔒 la CEO, auprès des fournisseurs |
 
