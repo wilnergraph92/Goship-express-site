@@ -178,15 +178,23 @@ class Conteneur:
         return r.returncode, (r.stdout + r.stderr)
 
     def restaurer_ancienne_commande(self, dossier, etiquette, nom, cle):
-        """Témoin : la commande du schéma public de restaurer.sh avant le 09/12/2026
-        (pg_restore --no-owner, sans liste). Rend les erreurs autres que « schema public
-        already exists », chacune avec la commande refusée."""
-        clair = os.path.join(dossier, 'temoin.public.dump')
-        subprocess.run(['age', '-d', '-i', cle, '-o', clair,
-                        os.path.join(dossier, etiquette, nom + '.public.dump.age')], check=True, capture_output=True)
-        subprocess.run(['docker', 'cp', clair, '%s:/tmp/temoin.public.dump' % self.nom], check=True, capture_output=True)
-        os.remove(clair)
-        self.executer('chmod', '644', '/tmp/temoin.public.dump')
+        """Témoin : les deux commandes de restaurer.sh avant le 09/12/2026, dans le même ordre
+        (comptes en données seules, puis schéma public par pg_restore --no-owner, sans liste).
+        Rend les erreurs du schéma public autres que « schema public already exists », chacune
+        avec la commande refusée."""
+        for partie in ('comptes', 'public'):
+            clair = os.path.join(dossier, 'temoin.%s.dump' % partie)
+            subprocess.run(['age', '-d', '-i', cle, '-o', clair,
+                            os.path.join(dossier, etiquette, '%s.%s.dump.age' % (nom, partie))],
+                           check=True, capture_output=True)
+            subprocess.run(['docker', 'cp', clair, '%s:/tmp/temoin.%s.dump' % (self.nom, partie)],
+                           check=True, capture_output=True)
+            os.remove(clair)
+            self.executer('chmod', '644', '/tmp/temoin.%s.dump' % partie)
+        r = self.executer('pg_restore', '--no-owner', '--no-privileges', '--data-only', '--single-transaction',
+                          '--dbname', self.adresse(), '/tmp/temoin.comptes.dump')
+        if r.returncode:
+            raise SystemExit('Témoin, comptes : %s' % r.stderr.strip()[-400:])
         r = self.executer('pg_restore', '--no-owner', '--dbname', self.adresse(), '/tmp/temoin.public.dump')
         erreurs, lignes = [], r.stderr.splitlines()
         for i, l in enumerate(lignes):
