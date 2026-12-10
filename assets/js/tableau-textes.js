@@ -1741,6 +1741,7 @@ window.GoshipTextesTableau = {
   "Plafond de l’installation atteint": ["Install limit reached", "Límite de la instalación alcanzado", "Limit enstalasyon an rive"],
   "Plafond d’e-mails sur 24 heures atteint": ["24-hour email cap reached", "Límite de correos de 24 horas alcanzado", "Limit imèl 24 èdtan an rive"],
   "Plafond global atteint": ["Overall limit reached", "Límite global alcanzado", "Limit total la rive"],
+  "Plafond global des visiteurs atteint": ["Global visitor limit reached", "Límite global de visitantes alcanzado", "Limit total vizitè yo rive"],
   "Plafond mensuel": ["Monthly cap", "Límite mensual", "Plafon chak mwa"],
   "Plafond par parrain atteint": ["Limit per referrer reached", "Límite por padrino alcanzado", "Limit pou chak parenn rive"],
   "Plainte de livraison": ["Delivery complaint", "Queja de entrega", "Plent sou livrezon"],

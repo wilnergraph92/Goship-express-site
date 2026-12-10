@@ -345,6 +345,38 @@ def main():
     verifier('… compté « plafond »', ignores(db, 'plafond'), '4')
     db.sql("delete from public.app_evenements where installation_id in ('%s', '%s');" % (tel_p, tel_q))
 
+    # Le plafond global des visiteurs (posé avant la Phase C) : 10 000 événements et 2 000
+    # nouvelles installations sans compte sur 24 heures ; un client connecté n'est pas concerné.
+    tel_g = str(uuid.uuid4())
+    envoyer(db, None, lot(tel_g, 'android', [evt('app_opened')]))
+    # Juste sous le plafond, quels que soient les événements sans compte des sections précédentes
+    deja = int(un(db, "select count(*) from public.app_evenements where client_id is null "
+                      "and recu_le >= now() - interval '24 hours';"))
+    db.sql("""insert into public.app_evenements (id, installation_id, nom, plateforme, survenu_le)
+              select gen_random_uuid(), '%s', 'app_opened', 'android', now() from generate_series(1, %d);"""
+           % (tel_g, 9999 - deja))
+    tel_h = str(uuid.uuid4())
+    envoyer(db, None, lot(tel_h, 'ios', [evt('app_opened')]))
+    verifier('visiteurs : 10 000 événements sans compte sur 24 h, tous appareils confondus',
+             envoyer(db, None, lot(tel_h, 'ios', [evt('app_opened') for _ in range(3)])),
+             {'recus': 0, 'ignores': 3, 'doublons': 0})
+    tel_i = str(uuid.uuid4())
+    verifier('… au-delà, un nouvel appareil sans compte n\'est même pas créé',
+             (envoyer(db, None, lot(tel_i, 'web', [evt('app_opened')]))['recus'],
+              un(db, "select count(*) from public.app_installations where id = '%s';" % tel_i)), (0, '0'))
+    verifier('… un client connecté n\'est pas concerné',
+             envoyer(db, JEAN, lot(str(uuid.uuid4()), 'android', [evt('app_opened')]))['recus'], 1)
+    verifier('… compté « plafond_global »', ignores(db, 'plafond_global'), '4')
+    db.sql("delete from public.app_evenements where installation_id in ('%s', '%s');" % (tel_g, tel_h))
+    db.sql("""insert into public.app_installations (id, plateforme, version_app)
+              select gen_random_uuid(), 'android', 'essai-plafond' from generate_series(1, 2000);""")
+    verifier('2 000 nouvelles installations sans compte sur 24 h : la suivante est refusée sans rien créer',
+             (envoyer(db, None, lot(tel_i, 'web', [evt('app_opened')]))['recus'],
+              un(db, "select count(*) from public.app_installations where id = '%s';" % tel_i)), (0, '0'))
+    verifier('… une installation déjà connue continue d\'être reçue',
+             envoyer(db, None, lot(tel_g, 'android', [evt('app_opened')]))['recus'], 1)
+    db.sql("delete from public.app_installations where version_app = 'essai-plafond';")
+
     # L'attribution de plateforme : le premier événement gagne, seulement pour soi
     nouveau = NOUVEAUX[0]
     compte(db, nouveau, 'nouveau@exemple.com', 'Nadia Nouvelle')

@@ -111,6 +111,11 @@ create index if not exists app_evenements_recu_idx         on public.app_eveneme
 create index if not exists app_evenements_client_idx       on public.app_evenements (client_id, survenu_le);
 create index if not exists app_evenements_installation_idx on public.app_evenements (installation_id, recu_le);
 create index if not exists app_evenements_nom_idx          on public.app_evenements (nom, survenu_le);
+-- Pour le plafond global des visiteurs (§6.2) : les installations nées sans compte.
+create index if not exists app_installations_anonymes_idx on public.app_installations (premiere_vue_le)
+  where client_id is null;
+-- Pour le plafond global des visiteurs (§6.2) : seules les lignes sans compte comptent.
+create index if not exists app_evenements_anonymes_idx      on public.app_evenements (recu_le) where client_id is null;
 
 create table if not exists public.app_activite_jour (
   id                     bigint generated always as identity primary key,
@@ -434,6 +439,7 @@ declare
   v_ignores      integer := 0;
   v_doublons     integer := 0;
   v_n            integer;
+  v_global       integer := 0;
 begin
   -- Forme du lot
   if jsonb_typeof(p_lot) is distinct from 'object'
@@ -463,6 +469,26 @@ begin
     return jsonb_build_object('recus', 0, 'ignores', jsonb_array_length(p_lot -> 'evenements'), 'doublons', 0);
   end if;
 
+  -- Plafond global des visiteurs (posé avant la Phase C, CONCEPTION §15.4) : les plafonds par
+  -- installation ne suffisent pas, un appelant peut inventer autant d'installations qu'il veut.
+  -- Sur 24 heures glissantes, au plus 2 000 nouvelles installations sans compte et 10 000
+  -- événements sans compte (environ 2 Mo) ; au-delà, le lot entier est ignoré sans rien créer,
+  -- compté « plafond_global ». Un client connecté n'est jamais concerné.
+  if v_moi is null then
+    if not exists (select 1 from public.app_installations where id = v_installation)
+       and (select count(*) from public.app_installations
+             where client_id is null and premiere_vue_le >= now() - interval '24 hours') >= 2000 then
+      perform public.app_compter_ignore('plafond_global', jsonb_array_length(p_lot -> 'evenements'));
+      return jsonb_build_object('recus', 0, 'ignores', jsonb_array_length(p_lot -> 'evenements'), 'doublons', 0);
+    end if;
+    select count(*) into v_global from public.app_evenements
+     where client_id is null and recu_le >= now() - interval '24 hours';
+    if v_global >= 10000 then
+      perform public.app_compter_ignore('plafond_global', jsonb_array_length(p_lot -> 'evenements'));
+      return jsonb_build_object('recus', 0, 'ignores', jsonb_array_length(p_lot -> 'evenements'), 'doublons', 0);
+    end if;
+  end if;
+
   -- L'installation : créée au premier lot, jamais changée de plateforme. L'insertion
   -- d'abord, pour que deux premiers lots simultanés ne se gênent pas.
   insert into public.app_installations (id, plateforme, version_app, client_id)
@@ -487,6 +513,9 @@ begin
   for v_e in select * from jsonb_array_elements(p_lot -> 'evenements') loop
     if v_deja + v_recus >= v_plafond then
       v_ignores := v_ignores + 1; perform public.app_compter_ignore('plafond'); continue;
+    end if;
+    if v_moi is null and v_global + v_recus >= 10000 then
+      v_ignores := v_ignores + 1; perform public.app_compter_ignore('plafond_global'); continue;
     end if;
     v_nom := v_e ->> 'nom';
     begin

@@ -2594,6 +2594,7 @@ Réussie
 Partielle
 Gestes de l’équipe (jamais mesurés)
 Plafond de l’installation atteint
+Plafond global des visiteurs atteint
 Événement illisible
 Événement inconnu
 Événement refusé sans compte

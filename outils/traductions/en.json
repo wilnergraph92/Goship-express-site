@@ -4255,5 +4255,6 @@
   "premières ouvertures vues par GoShip, pas les installations des stores": "first opens seen by GoShip, not store installs",
   "téléphones ayant accepté les notifications : une borne basse, jamais des installations": "phones that accepted notifications: a lower bound, never installs",
   "événements limités à 90 jours : une période plus ancienne est incomplète": "events kept for 90 days: an older period is incomplete",
-  "les deux parties ne comptent pas les mêmes personnes : aucun taux entre elles": "the two parts do not count the same people: no rate between them"
+  "les deux parties ne comptent pas les mêmes personnes : aucun taux entre elles": "the two parts do not count the same people: no rate between them",
+  "Plafond global des visiteurs atteint": "Global visitor limit reached"
 }

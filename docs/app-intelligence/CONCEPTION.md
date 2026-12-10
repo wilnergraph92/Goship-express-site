@@ -48,8 +48,8 @@ Décisions **encore ouvertes** (aucune n'est tranchée ici) :
 | D6 | Synchroniseur des stores : Edge Function Supabase ou GitHub Actions ; garde des clés | Phase D ; forme de l'écrivain de `importer_metriques_store` (§7) |
 | D7 | Compte Apple Developer ; piste Google Play ; compte de service Google et clé App Store Connect créés par le propriétaire | Phase D |
 | D9 | Politique de confidentialité et formulaires des stores mis à jour — brouillon : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md) ; D9-a à D9-d décidées (oui, 10/12/2026), relecture juridique et approbation du texte en attente | **avant toute collecte** (Phase C) |
-| D10 | Suivi publié par EAS Update ou par une nouvelle version store | Phase C |
-| D12 | Préproduction `goship-staging` (ou projet d'essai autorisé pour ce module) | avant toute production |
+| D10 | Suivi publié par EAS Update ou par une nouvelle version store — **décidée le 10/12/2026 : nouvelle version store**, après mise à jour des formulaires (§17) | Phase C |
+| D12 | Préproduction `goship-staging` (ou projet d'essai autorisé pour ce module) — **décidée le 10/12/2026 : exception écrite**, production sans préproduction pour ce seul module, après une sauvegarde du jour restaurée avec succès (§17) | avant toute production |
 | D14 | Seuils des alertes | Phase E ; les règles naissent éteintes (§9) |
 
 ---
@@ -302,6 +302,10 @@ dit pas pourquoi un événement est ignoré, pour ne rien apprendre à un appela
   installation sans compte) ; au-delà, ignorés et comptés par raison (`app_ignores_jour`).
   Protège le stockage gratuit (500 Mo) contre une boucle — un incident de ce genre a déjà eu
   lieu avec le jeton push (24–26/10/2026).
+- **Plafond global des visiteurs** (ajouté le 10/12/2026, avant la Phase C) : sur 24 heures
+  glissantes, au plus **2 000 nouvelles installations sans compte** et **10 000 événements sans
+  compte** (environ 2 Mo) ; au-delà, le lot d'un visiteur est ignoré sans rien créer, compté
+  `plafond_global`. Un client connecté n'est jamais concerné.
 - `installation_id` déjà connu avec une autre plateforme : lot refusé
   (`INSTALLATION_PLATFORM_MISMATCH`).
 - Aucune écriture dans `journal_audit` (ce n'est pas une action de gestion, et le volume le
@@ -560,8 +564,8 @@ C'est une base locale : la mesure sur Supabase reste à faire avant la productio
 - `importer_metriques_store` n'est ouverte à **aucun** rôle : D6 (Edge Function ou GitHub Actions)
   n'est pas tranchée. Aucune clé Google ou Apple n'est demandée.
 - Les seuils des alertes (D14) : les six règles sont éteintes et sans seuil.
-- Un plafond global quotidien des événements anonymes (§12) n'est pas posé : les plafonds sont
-  par installation. À décider avant la Phase C, qui ouvre la porte aux applications publiées.
+- ~~Un plafond global quotidien des événements anonymes (§12) n'est pas posé.~~ **Posé le
+  10/12/2026** (§6.2) : 2 000 nouvelles installations et 10 000 événements sans compte par 24 h.
 - Décisions encore ouvertes : D6, D7, D9, D10, D12, D14. Phases C, D, G, H, I : non autorisées
   (la Phase F l'a été ensuite, §16).
 
@@ -605,7 +609,7 @@ fusion, le déploiement, l'application mobile, les fournisseurs.
 
 | Banc | Résultat |
 |---|---|
-| `essai-app-intelligence.py` (section J ajoutée) | 128 / 128 |
+| `essai-app-intelligence.py` (section J ajoutée) | 128 / 128 (134 / 134 avec le plafond global, §17) |
 | `essai-app-intelligence-navigateur.mjs` (nouveau : démo, propriétaire, filtres, rubriques, relecture 60 s, taux masqué, « Inconnue », refus, anglais, sombre, téléphone 390 px) | 40 / 40, aucune erreur JavaScript, aucune requête vers Supabase |
 | bancs démo de la CI (`essai-demo`, `-scanner`, `-finances`, `-permissions`, `-tableau`, `-analytics`, `-rapports`, `-frais`, `-corrections`, `-programmes`, `-identite`, `-prealertes`, `-compta-tarifs`, `-balance-devise`) | tous réussis |
 
@@ -620,3 +624,38 @@ D9-c (événements avant connexion mentionnés) et D9-d (jamais pour la publicit
 Aucune page n'est modifiée. Rien ne change au §15.4 : aucune exécution hors base jetable, D6, D7, D9, D10, D12, D14 ouvertes,
 Phases C, D, G, H, I non autorisées. L'onglet n'affichera de chiffres réels qu'après la migration en
 production (D12, autorisation nommée) et un titulaire inscrit dans `app_proprietaires`.
+
+---
+
+## 17. Vers la production : décisions du 10/12/2026
+
+Autorisation écrite du propriétaire, 10/12/2026 : « je vous donne l'autorisation de continuer et
+poursuivre les autres étapes jusqu'en production et publication sur le site », puis ses réponses :
+
+| Décision | Réponse du propriétaire |
+|---|---|
+| D12 — préproduction | **Exception écrite** : pour ce seul module, la migration passe en production **sans préproduction**, après une sauvegarde du jour **restaurée avec succès** (`sauvegarde.yml`, les deux jobs verts). L'exception ne vaut pour aucune autre migration : `docs/production/deployment.md` § 1 (« jamais directement en production ») reste la règle. |
+| D10 — publication dans l'application | **Nouvelle version store** (Google Play, App Store), soumise après la mise à jour des formulaires de confidentialité des deux stores. |
+| D9-e — relecture juridique | **Non** : le propriétaire approuve le texte de [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md) §4 tel qu'il est ; le créole est relu par un locuteur natif. |
+| Exécutant de la migration | **Le propriétaire**, à la main (SQL Editor), en suivant [`PRODUCTION.md`](PRODUCTION.md). Claude n'a aucun accès à la base de production et n'en demande pas. |
+
+Ce que cette autorisation **ne** couvre pas, et qui reste à demander ou à faire par le propriétaire
+lui-même :
+
+- l'exécution SQL en production (une personne, à la main, dans une fenêtre qu'elle choisit) ;
+- les formulaires de Google Play Console et d'App Store Connect, la construction et la soumission de
+  la nouvelle version de l'application (comptes du propriétaire) ;
+- l'inscription d'un titulaire dans `app_proprietaires` (SQL Editor, journalisée) ;
+- les décisions encore ouvertes : D6, D7, D14 ; Phases D, G, H, I non autorisées.
+
+Ordre de mise en ligne (`docs/production/deployment.md` : base → site → mobile) :
+
+1. **Base** : la migration, par le propriétaire, avec `PRODUCTION.md`. Elle ne collecte rien seule :
+   aucune page ni aucune application n'envoie encore d'événement.
+2. **Site** : fusion de la pull request, **interrupteur `mesureUsage` éteint** — l'onglet du
+   propriétaire apparaît, rien n'est mesuré, la politique de confidentialité ne change pas.
+3. **Application** : nouvelle version soumise après la mise à jour des formulaires des stores.
+4. **Le jour où la nouvelle version est publiée** : `mesureUsage` allumé dans `config.js`, puis
+   `build.py` et `traduire.py` : la section « Mesure de l'usage » de la politique et l'envoi depuis
+   « Mon compte » démarrent ensemble.
+

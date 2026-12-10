@@ -71,7 +71,7 @@
                      en_constitution: 'En constitution (moins de 30 jours de données)', indisponible: 'Indisponible' };
   var STORES = { google_play: 'Google Play', app_store: 'App Store' };
   var STATUTS_SYNCHRO = { en_cours: 'En cours', reussie: 'Réussie', partielle: 'Partielle', echec: 'Échec' };
-  var IGNORES = { equipe: 'Gestes de l’équipe (jamais mesurés)', plafond: 'Plafond de l’installation atteint',
+  var IGNORES = { equipe: 'Gestes de l’équipe (jamais mesurés)', plafond: 'Plafond de l’installation atteint', plafond_global: 'Plafond global des visiteurs atteint',
                   illisible: 'Événement illisible', inconnu: 'Événement inconnu', anonyme: 'Événement refusé sans compte',
                   horloge: 'Heure de l’appareil invraisemblable' };
   var REGLES = { baisse_actifs: 'Baisse des comptes actifs dans l’app', baisse_inscriptions: 'Baisse des inscriptions',

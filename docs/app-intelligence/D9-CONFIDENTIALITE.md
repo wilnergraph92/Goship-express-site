@@ -2,8 +2,8 @@
 
 - Date : 10/12/2026
 - Statut : **brouillon** ; décisions D9-a à D9-d **prises par écrit par le propriétaire le
-  10/12/2026 : oui aux quatre** (§3). Restent à faire : la relecture juridique (D9-e), la relecture du
-  créole, puis l'approbation du texte lui-même. Rien n'est publié : ni la page
+  10/12/2026 : oui aux quatre** (§3) ; **texte du §4 approuvé le même jour, sans relecture
+  juridique** (D9-e : non). Reste la relecture du créole par un locuteur natif. Rien n'est publié : ni la page
   `confidentialite.html` (et ses traductions), ni les formulaires de Google Play et de l'App Store,
   ni l'application. Aucune donnée n'est collectée.
 - Autorisation : le propriétaire a demandé le 10/12/2026 de « préparer D9 » : rédiger, en brouillon
@@ -87,7 +87,7 @@ qui mesure sort, ni avant (la page dirait qu'on mesure quand on ne mesure pas), 
 | D9-b | Sur le site, respecter « Global Privacy Control » et « Ne pas me suivre » comme le fait déjà `mesure.js` ? | **Oui (décidé)** : rien ne part du navigateur qui les active. | Même règle partout sur le site ; la politique le dit déjà pour Google Analytics. |
 | D9-c | Événements avant la connexion (D5, déjà décidée) : les mentionner ? | **Oui (décidé)**, en une phrase. | Ils existent ; les taire rendrait le texte inexact. |
 | D9-d | Engagement « jamais pour la publicité ni pour vous envoyer des offres » ? | **Oui (décidé)**. | Rien dans le code ne relie ces données au Centre de communication ; c'est une promesse qui engage la suite. |
-| D9-e | Relecture juridique avant publication ? | Recommandée, **non encore tranchée** : par le juriste de l'avis du 25/11/2026. | Ce document n'est pas un avis juridique. |
+| D9-e | Relecture juridique avant publication ? | **Non** : le propriétaire approuve le texte tel qu'il est (10/12/2026). | Ce document n'est pas un avis juridique ; le choix est celui du propriétaire. |
 
 Le propriétaire a répondu **oui** à D9-a, D9-b, D9-c et D9-d le 10/12/2026 (« oui à D9-a, D9-b,
 D9-c et D9-d ») : le texte du §4 les reprend tels quels. Ces réponses engagent la Phase C (§6) :

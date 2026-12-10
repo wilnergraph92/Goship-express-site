@@ -373,7 +373,7 @@ valeurs d'essai, jamais celles de GoShip.
 
 ## App Intelligence (Phases E et F, base jetable et mode démo seulement)
 
-    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (128 vérifications)
+    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (134 vérifications)
     node outils/essais-services/essai-app-intelligence-navigateur.mjs   # l'onglet (40 vérifications)
 
 Le second se lance après le premier : la section J du banc SQL lit chaque réponse comme le fait
@@ -388,7 +388,7 @@ refus, anglais, apparence sombre, téléphone. `CAPTURES=<dossier>` enregistre l
 
 Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
 Center), verrou du propriétaire (liste fermée, session `aal2`), ingestion (lots, doublons, visiteurs,
-horloge, propriétés filtrées, plafonds, équipe ignorée), agrégation et activité sur une période
+horloge, propriétés filtrées, plafonds par installation et plafond global des visiteurs, équipe ignorée), agrégation et activité sur une période
 passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
 des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000
 événements). Aucune requête ne sort ; aucun fournisseur n'est appelé.
