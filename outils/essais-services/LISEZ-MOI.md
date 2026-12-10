@@ -375,6 +375,7 @@ valeurs d'essai, jamais celles de GoShip.
 
     python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (134 vérifications)
     node outils/essais-services/essai-app-intelligence-navigateur.mjs   # l'onglet (40 vérifications)
+    node outils/essais-services/essai-usage-navigateur.mjs   # la mesure du site (30), base de essai-mobile.py --serveur
 
 Le second se lance après le premier : la section J du banc SQL lit chaque réponse comme le fait
 l'onglet (plateformes « toutes », « android », « inconnue », santé, alertes), vérifie les clés que

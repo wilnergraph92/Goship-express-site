@@ -286,7 +286,10 @@ contact, colis, notifications, appareil photo) ne changent pas. Les libellés ex
 
 ---
 
-## 6. Mise en œuvre, une fois ce brouillon approuvé (non faite)
+## 6. Mise en œuvre
+
+État au 10/12/2026 : l'étape 1 et la part « Mon compte » de l'étape 2 sont écrites et éprouvées,
+**interrupteur `mesureUsage` éteint** (CONCEPTION §18) ; rien n'est publié ni mesuré.
 
 Chaque étape demande sa propre autorisation écrite.
 

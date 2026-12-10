@@ -660,3 +660,45 @@ Ordre de mise en ligne (`docs/production/deployment.md` : base → site → mobi
    `build.py` et `traduire.py` : la section « Mesure de l'usage » de la politique et l'envoi depuis
    « Mon compte » démarrent ensemble.
 
+---
+
+## 18. Phase C — le site (10/12/2026)
+
+Fait sous l'autorisation du §17, **interrupteur éteint** : rien n'est mesuré tant que `mesureUsage`
+n'est pas `true` dans `config.js` (étape 4 du §17).
+
+- `assets/js/usage.js` (`window.GoshipUsage`), chargé par « Mon compte », la connexion, l'inscription
+  et le nouveau mot de passe (avant `compte.js`). Il n'envoie rien si `mesureUsage` n'est pas `true`,
+  si la page n'est pas servie par `siteUrl`, si le navigateur active « Global Privacy Control » ou
+  « Ne pas me suivre » (D9-b), ou si le client a éteint l'interrupteur (D9-a).
+- Événements du site (plateforme `web`, version vide) : `registration_started` (écran
+  d'inscription, sans compte), `registration_completed` et `login_completed` (`email` ; `google`
+  au retour de Google, d'après la page d'où le client est parti), `session_started` et `app_opened`
+  (« Mon compte » ouvert ou revenu au premier plan ; mêmes règles de 30 min et 30 s que
+  l'application ; l'inscription et la connexion ne prolongent pas la session), `tracking_viewed`
+  (`colis` : le parcours d'un colis ouvert ; `suivi` : ce qu'en dit le transporteur, pour un achat
+  annoncé), `invoice_viewed` (`liste` : la liste à l'écran ; `detail` : une facture imprimée),
+  `prealert_created` (l'identifiant rendu par `creer_prealerte` / `annoncer_achat`). Un même écran
+  n'est compté qu'une fois par page. L'équipe n'est pas notée à la connexion (la base l'ignore de
+  toute façon).
+- File d'attente dans le navigateur (`gse-usage-file`, 50 événements et 7 jours au plus), envoyée
+  par lots 2 s après le dernier événement et au chargement de chaque page : un événement noté juste
+  avant un changement de page part depuis la suivante, avec sa session. Vidée à la déconnexion (pour
+  ne pas partir avec le compte suivant) et quand le client éteint l'interrupteur. Numéro
+  d'installation : UUID v4 tiré par le navigateur (`gse-usage-installation`).
+- Une inscription confirmée par e-mail (pas de session à l'inscription) n'a pas d'événement
+  `registration_completed` : elle reste « Inconnue » (§3.2).
+- L'interrupteur « Mesure de l'usage » (panneau `data-panneau-usage` de « Mon compte ») n'est montré
+  que si le site mesure vraiment ; il est bloqué, avec la raison, quand le navigateur demande à ne
+  pas être suivi.
+- `API.envoyerUsage(lot)` → `enregistrer_evenements_app` ; la copie démo ne garde rien, le mode
+  « off » refuse.
+- Politique de confidentialité : `confidentialite_usage()` (ancre `#usage`) et la puce changée de
+  `confidentialite_application()`, posées par `build.py` **seulement** si `mesureUsage` est `true`
+  (`mesure_usage_active()`) ; textes de D9-CONFIDENTIALITE §4 dans les quatre langues, déjà dans
+  `outils/traductions/*.json` (le créole reste à relire par un locuteur natif).
+- Banc : `essai-usage-navigateur.mjs` (30 vérifications, contre la base jetable de
+  `essai-mobile.py --serveur` : ce que la base a reçu, attributions comprises ; éteint, mauvaise
+  adresse, interrupteur, « Ne pas me suivre », compte de l'équipe ; aucun appel à la production).
+
+Reste pour la Phase C : l'application mobile (dépôt `goship-express-app`, nouvelle version store, D10).

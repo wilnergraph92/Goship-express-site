@@ -1152,6 +1152,15 @@
       }).then(resultat);
     },
 
+    /* ---- Mesure de l'usage (App Intelligence, Phase C) ------------------------
+       Un lot d'événements d'usage, envoyé par usage.js, seulement si mesureUsage est
+       allumé (config.js). La base décide de tout (enregistrer_evenements_app,
+       outils/supabase-app-intelligence.sql) : identité tirée du jeton, liste blanche,
+       plafonds, équipe jamais mesurée. Réponse : { recus, ignores, doublons }. */
+    envoyerUsage: function (lot) {
+      return appelBase('enregistrer_evenements_app', { p_lot: lot });
+    },
+
     /* ---- Mes colis en route (suivi universel, Phase 4) ------------------------
        Les achats que le client a annoncés et, pour chacun, ce qu'en dit son
        transporteur. Tout vient de la base (outils/supabase-mes-suivis.sql) : la page
@@ -5854,6 +5863,13 @@
       return plusTard(r);
     },
 
+    // La mesure de l'usage n'a pas de copie démo : rien n'est gardé, le lot est
+    // seulement compté comme ignoré (usage.js ne s'allume d'ailleurs jamais en local).
+    envoyerUsage: function (lot) {
+      var n = lot && lot.evenements ? lot.evenements.length : 0;
+      return plusTard({ recus: 0, ignores: n, doublons: 0 });
+    },
+
     // La copie démo de mes_suivis_externes : même forme, mêmes règles de tri et de
     // durée ; le suivi du transporteur vient de SUIVIS_DEMO (aucun moteur en démo).
     mesSuivis: function () {
@@ -8404,7 +8420,7 @@
     envoyerLienMotDePasse: ferme, attendreRecuperation: function () { return Promise.resolve(false); },
     fournisseursConnexion: function () { return Promise.resolve([]); }, connecterAvec: ferme,
     changerMotDePasse: ferme, modifierProfil: ferme, mesColis: ferme, mesFactures: ferme, monResume: ferme,
-    mesSuivis: ferme, annoncerAchat: ferme,
+    mesSuivis: ferme, annoncerAchat: ferme, envoyerUsage: ferme,
     surveiller: function () { return function () {}; },
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
