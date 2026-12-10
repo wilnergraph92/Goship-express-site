@@ -6,7 +6,8 @@ jusqu'à ce fichier. Aucune requête ne sort : ni Google Play, ni App Store, ni 
   A. place dans la chaîne (après supabase-courriels-bloques.sql, avant les candidats du
      Communication Center), garde d'une base incomplète, deux passages, contrôle, aucune
      donnée existante changée ;
-  B. le verrou du propriétaire : liste fermée, session aal2, deux titulaires au plus, journal ;
+  B. le verrou du propriétaire : liste fermée, même session que le tableau de bord (code s'il a un
+     appareil vérifié ou si la double authentification est obligatoire), deux titulaires au plus, journal ;
      administrateur, gérant, employé, client et visiteur refusés, avec la même phrase ;
   C. l'ingestion : lots, doublons, visiteurs (trois noms seulement), horloge, propriétés
      filtrées, plafonds, équipe ignorée (même sans son code), plateforme figée, attribution ;
@@ -211,12 +212,31 @@ def main():
     db.sql("insert into public.app_proprietaires (user_id, motif) values ('%s', 'Titulaire App Intelligence');" % ADMIN)
     verifier('titulaire avec son code (aal2) : la synthèse s\'ouvre',
              'periode' in lire(db, 'ai_synthese'), True)
-    verifier('titulaire sans son code (aal1) : refusé',
-             erreur(db, ADMIN, 'select public.ai_synthese();', 'aal1'), 'PERMISSION_DENIED')
-    verifier('titulaire avec un jeton sans « aal » (ancienne session) : refusé',
-             'PERMISSION_DENIED' in db.erreur(ADMIN, 'select public.ai_synthese();'), True)
-    verifier('titulaire même si la double authentification n\'est pas obligatoire',
+    # D1 révisée le 10/12/2026 : la même règle que le reste du tableau de bord
+    # (session_double_auth_ok), plus « aal2 quel que soit le réglage »
+    verifier('la double authentification n\'est pas obligatoire au départ',
              un(db, 'select obligatoire from public.double_auth_reglage;'), 'f')
+    verifier('titulaire sans appareil vérifié, sans code (aal1) : la synthèse s\'ouvre',
+             'periode' in obj(db, ADMIN, 'select public.ai_synthese();', 'aal1'), True)
+    verifier('… et ai_est_proprietaire dit oui', val(db, ADMIN, 'select public.ai_est_proprietaire();', 'aal1'), 't')
+    verifier('titulaire sans appareil, jeton sans « aal » (ancienne session) : ouvert aussi',
+             'PERMISSION_DENIED' in db.erreur(ADMIN, 'select public.ai_synthese();'), False)
+    D.appareil(db, ADMIN, 'unverified')
+    verifier('un appareil inscrit mais pas vérifié ne change rien',
+             'periode' in obj(db, ADMIN, 'select public.ai_synthese();', 'aal1'), True)
+    D.appareil(db, ADMIN)
+    verifier('titulaire avec un appareil vérifié, sans code (aal1) : refusé',
+             erreur(db, ADMIN, 'select public.ai_synthese();', 'aal1'), 'PERMISSION_DENIED')
+    verifier('… et ai_est_proprietaire dit non, sans erreur',
+             val(db, ADMIN, 'select public.ai_est_proprietaire();', 'aal1'), 'f')
+    verifier('titulaire avec un appareil vérifié et son code (aal2) : ouvert',
+             'periode' in lire(db, 'ai_synthese'), True)
+    db.sql("delete from auth.mfa_factors where user_id = '%s';" % ADMIN)
+    db.sql('update public.double_auth_reglage set obligatoire = true;')
+    verifier('double authentification obligatoire : titulaire sans code refusé, même sans appareil',
+             erreur(db, ADMIN, 'select public.ai_synthese();', 'aal1'), 'PERMISSION_DENIED')
+    verifier('… et ouvert avec son code', 'periode' in lire(db, 'ai_synthese'), True)
+    db.sql('update public.double_auth_reglage set obligatoire = false;')
     for nom, qui in (('le second administrateur', ADMIN2), ('le gérant', GERANT), ('l\'employé', EMPLOYE),
                      ('un client', MARIE)):
         verifier('%s, avec son code : refusé partout' % nom,

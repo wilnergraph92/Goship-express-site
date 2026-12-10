@@ -6,7 +6,8 @@
 
    Cette page ne calcule RIEN : chaque chiffre, chaque variation, chaque taux vient
    de la base, qui vérifie aussi, à chaque lecture, que le compte est titulaire
-   (app_proprietaires) et que la session est en double authentification (aal2).
+   (app_proprietaires) et que la session est celle du reste du tableau de bord
+   (son code s'il a vérifié un appareil : session_double_auth_ok).
    L'onglet n'apparaît que si la base a dit oui (admin.js, verifierProprietaire) ;
    ce n'est qu'un masquage.
 

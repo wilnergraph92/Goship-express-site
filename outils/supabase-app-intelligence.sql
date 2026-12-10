@@ -22,9 +22,11 @@
 --
 -- Ce que fait ce fichier :
 --    · le propriétaire : table fermée app_proprietaires (deux titulaires au plus,
---      ajoutés depuis le SQL Editor seulement), est_proprietaire() exige en plus
---      une session en double authentification (aal2), quel que soit le réglage
---      général ; aucun administrateur, gérant ou employé n'y entre (D1) ;
+--      ajoutés depuis le SQL Editor seulement), est_proprietaire() demande en plus
+--      la même session que le reste du tableau de bord (session_double_auth_ok :
+--      le code si le compte a vérifié un appareil ou si la double authentification
+--      est obligatoire) ; aucun administrateur, gérant ou employé n'y entre (D1,
+--      révisée le 10/12/2026) ;
 --    · les événements de l'application et du site : une seule porte,
 --      enregistrer_evenements_app(lot), ouverte aussi aux visiteurs pour trois
 --      événements anonymes (D5), avec liste blanche, dédoublonnage et plafonds ;
@@ -71,7 +73,7 @@ $garde$;
 --   supabase-compte.sql      clients.supprime_le
 --   supabase-profil-complet  profil_complet
 --   supabase-notifications   notification_regles (valeurs permises de notification_opened)
---   supabase-double-auth     session_double_auth_ok (garde) ; le jeton « aal » de la session
+--   supabase-double-auth     session_double_auth_ok (garde, et appelée par est_proprietaire)
 -- Il ne redéfinit AUCUNE fonction existante et ne touche pas permissions_du_role (D1).
 -- Il ne dépend d'aucune migration candidate du Communication Center (D11).
 -- -----------------------------------------------------------------------------
@@ -287,8 +289,12 @@ as $$
 declare
   v_jeton text := nullif(current_setting('request.jwt.claims', true), '');
 begin
-  -- aal2 obligatoire, quel que soit double_auth_reglage (D1)
-  if v_jeton is null or (v_jeton::jsonb ->> 'aal') is distinct from 'aal2' then
+  -- La même règle que le reste du tableau de bord (session_double_auth_ok,
+  -- supabase-double-auth.sql) : un titulaire qui a vérifié un appareil donne son code
+  -- (aal2) ; sans appareil vérifié, et tant que la double authentification n'est pas
+  -- obligatoire pour l'équipe, sa session suffit. Décision du propriétaire du 10/12/2026
+  -- (D1 révisée) : ne pas dépendre d'un seul téléphone, qui peut se perdre.
+  if v_jeton is null or not public.session_double_auth_ok() then
     return false;
   end if;
   return exists (select 1

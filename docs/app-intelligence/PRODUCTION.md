@@ -21,8 +21,9 @@ résultats demandés à chaque étape (une capture ou le texte), il les relit av
 
 ## 0. Avant de commencer
 
-- [ ] La double authentification est **active sur votre compte** du tableau de bord (un appareil
-      vérifié). Sans elle, l'onglet restera fermé : la base exige une session `aal2`.
+- [ ] Double authentification : si votre compte a un appareil vérifié, l'onglet demande votre
+      code ; sans appareil vérifié (et tant qu'elle n'est pas obligatoire pour l'équipe), votre
+      session suffit (D1 révisée le 10/12/2026).
 - [ ] Vous connaissez l'**identifiant** de votre compte : Supabase > Authentication > Users, la
       colonne « UID » de votre adresse.
 - [ ] La pull request n° 92 est **verte** (Checks).

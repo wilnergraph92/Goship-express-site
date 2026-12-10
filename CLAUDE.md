@@ -607,8 +607,10 @@ réponse une minute (`lireAnalytics`), pas de temps réel.
 ### App Intelligence (`docs/app-intelligence/`, `outils/supabase-app-intelligence.sql`)
 
 Vue d'affaires et d'usage de l'application, **réservée au propriétaire** : table fermée
-`app_proprietaires` (deux titulaires au plus, ajoutés au SQL Editor, journalisés) et session `aal2`
-obligatoire (`est_proprietaire`, `exiger_proprietaire` ; aucune permission de rôle ne l'ouvre). Seule
+`app_proprietaires` (deux titulaires au plus, ajoutés au SQL Editor, journalisés) et la même session
+que le reste du tableau de bord (`session_double_auth_ok` : le code si le titulaire a vérifié un appareil
+ou si la double authentification est obligatoire ; D1 révisée le 10/12/2026) (`est_proprietaire`,
+`exiger_proprietaire` ; aucune permission de rôle ne l'ouvre). Seule
 porte ouverte aux visiteurs : `enregistrer_evenements_app` (trois événements sans compte, lots de 50 et
 32 Ko au plus, propriétés de la liste blanche seulement, plafonds par installation ; l'équipe n'est
 jamais mesurée, d'après la liste de son rôle et non `peut()`). Lectures `ai_*` : aucune donnée

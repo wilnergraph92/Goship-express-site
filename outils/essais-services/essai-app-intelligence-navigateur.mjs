@@ -7,7 +7,7 @@
 // Les réponses affichées sont les VRAIES réponses des lectures ai_* : essai-app-intelligence.py les
 // lit, en propriétaire (session aal2), sur sa base jetable, et les garde dans
 // <dossier temporaire>/goship-essais-services/reponses-app-intelligence.json. Lancez-le d'abord.
-// Le verrou lui-même (titulaire, aal2, refus par rôle) est éprouvé par ce banc Python ; ici, le mode
+// Le verrou lui-même (titulaire, code de double authentification, refus par rôle) est éprouvé par ce banc Python ; ici, le mode
 // démonstration sert de fond (comptes, onglets) et API.admin.appIntelligence est remplacée, avant
 // que la page ne s'en serve, par une doublure qui rend ces réponses.
 //
