@@ -23,7 +23,7 @@
 <link rel="preload" href="../assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/site.css?v=8fe2ec7f4d">
-<script src="../assets/js/config.js?v=c346583170" defer></script>
+<script src="../assets/js/config.js?v=6409a2332f" defer></script>
 <script src="../assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="../assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="../assets/js/mesure.js?v=4ad33e7870" defer></script>
@@ -270,11 +270,45 @@
         </div>
         <div style="display:flex;gap:14px;align-items:flex-start">
           <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
-          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Lo que la aplicación no hace:</strong> ninguna publicidad, ningún rastreo, ninguna medición de audiencia, ninguna localización, ningún acceso a sus contactos ni a sus fotos.</p>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Lo que la aplicación no hace:</strong> ninguna publicidad, ningún rastreo publicitario, ninguna localización, ningún acceso a sus contactos ni a sus fotos. Solo mide su uso, sin herramientas de terceros, como se explica en la sección «Medición del uso» más abajo.</p>
         </div>
       </div>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Esta información está alojada en Supabase (base de datos e inicio de sesión) y circula cifrada (HTTPS). Las notificaciones pasan por el servicio de Expo y luego por Firebase Cloud Messaging (Google) en Android, o por el servicio de notificaciones de Apple en iPhone: solo reciben el identificador de notificación y el texto del mensaje. Un pago en línea se realiza en el sitio de PayPal, según su propia política.</p>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Eliminar su cuenta: en la aplicación, abra <strong style="color:var(--ink);font-weight:700">Cuenta &gt; Eliminar mi cuenta</strong>; sin la aplicación, use la página <a href="fermer-un-compte" style="font-weight:700">Cerrar una cuenta</a>. Su nombre, su correo electrónico, su teléfono y su dirección se borran, el inicio de sesión queda bloqueado y los identificadores de notificación se eliminan. Las facturas y el historial de los paquetes se conservan sin sus datos de contacto, por nuestras obligaciones contables.</p>
+      </div>
+      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Medición del uso de la aplicación y de su cuenta en línea</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Para saber si la aplicación y su cuenta en línea le son útiles (cuántas personas las abren, siguen sus paquetes, consultan sus facturas, crean prealertas) y mejorarlas, envían a GoShip Express breves señales de uso. Van directamente a nuestra propia base de datos: no se usa ninguna herramienta de medición de terceros.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Lo que se envía:</strong> el nombre de la acción (apertura, inicio de sesión, seguimiento consultado, facturas consultadas, prealerta creada, escáner abierto, notificación tocada…), su hora, la plataforma (Android, iPhone o sitio web) y la versión de la aplicación, con un número de instalación elegido al azar en el primer inicio. Este número no es el identificador publicitario ni un identificador de su teléfono, y reinstalar la aplicación crea uno nuevo.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Lo que nunca se envía:</strong> el contenido de sus pantallas (números de seguimiento, montos, descripciones, direcciones), lo que usted escribe, su ubicación, sus contactos o sus fotos. No registramos su dirección IP con estas señales.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Con o sin cuenta:</strong> antes de iniciar sesión, solo se envían la apertura de la aplicación y el inicio de un registro, sin vínculo con ninguna persona. Una vez iniciada la sesión, las señales quedan vinculadas a su cuenta.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Quién las ve:</strong> solo la dirección de GoShip Express, en forma de totales: ningún informe muestra a una persona. No se venden, no se comparten y no se usan para publicidad ni para enviarle ofertas.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Cuánto tiempo:</strong> las señales se borran a los 90 días; los totales diarios se conservan 25 meses.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Detener la medición:</strong> en cualquier momento, en la aplicación (<strong style="color:var(--ink);font-weight:700">Cuenta &gt; Medición del uso</strong>) o en su cuenta en línea. En el sitio web, no se envía nada si su navegador activa «Global Privacy Control» o «No rastrear».</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Eliminar su cuenta</strong> borra también sus señales de uso; solo quedan los totales diarios, sin vínculo con usted.</p>
+        </div>
+      </div>
       </div>
       <div id="offres" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
         <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Ofertas y novedades por correo electrónico y WhatsApp</h3>

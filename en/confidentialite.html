@@ -23,7 +23,7 @@
 <link rel="preload" href="../assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/site.css?v=8fe2ec7f4d">
-<script src="../assets/js/config.js?v=c346583170" defer></script>
+<script src="../assets/js/config.js?v=6409a2332f" defer></script>
 <script src="../assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="../assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="../assets/js/mesure.js?v=4ad33e7870" defer></script>
@@ -270,11 +270,45 @@
         </div>
         <div style="display:flex;gap:14px;align-items:flex-start">
           <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
-          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What the app does not do:</strong> no advertising, no tracking, no audience measurement, no location, no access to your contacts or photos.</p>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What the app does not do:</strong> no advertising, no advertising tracking, no location, no access to your contacts or photos. It only measures how it is used, without any third-party tool, as explained in the “Usage measurement” section below.</p>
         </div>
       </div>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">This information is hosted by Supabase (database and sign-in) and always travels encrypted (HTTPS). Notifications go through Expo's service and then Firebase Cloud Messaging (Google) on Android, or Apple's notification service on iPhone: they only receive the notification identifier and the text of the message. An online payment is made on PayPal's website, under its own policy.</p>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Deleting your account: in the app, open <strong style="color:var(--ink);font-weight:700">Account &gt; Delete my account</strong>; without the app, use the <a href="fermer-un-compte" style="font-weight:700">Close an account</a> page. Your name, email address, phone number and address are erased, sign-in is blocked and notification identifiers are deleted. Invoices and package history are kept without your contact details, for our accounting obligations.</p>
+      </div>
+      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Usage measurement in the app and your online account</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">To know whether the app and your online account are useful to you (how many people open them, track their parcels, view their invoices, create pre-alerts) and to improve them, they send short usage signals to GoShip Express. These go straight into our own database: no third-party analytics tool is used.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What is sent:</strong> the name of the action (opening, sign-in, tracking viewed, invoices viewed, pre-alert created, scanner opened, notification tapped…), its time, the platform (Android, iPhone or website) and the app version, with an installation number drawn at random on first launch. This number is neither the advertising identifier nor an identifier of your phone, and reinstalling the app creates a new one.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What is never sent:</strong> what is on your screens (tracking numbers, amounts, descriptions, addresses), what you type, your location, your contacts or your photos. We do not record your IP address with these signals.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">With or without an account:</strong> before you sign in, only the app being opened and the start of a sign-up are sent, linked to no one. Once you are signed in, signals are linked to your account.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Who sees them:</strong> only GoShip Express management, as totals: no report shows an individual. They are not sold, not shared, and not used for advertising or to send you offers.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">How long:</strong> signals are deleted after 90 days; daily totals are kept for 25 months.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Stopping the measurement:</strong> at any time, in the app (<strong style="color:var(--ink);font-weight:700">Account &gt; Usage measurement</strong>) or in your online account. On the website, nothing is sent if your browser turns on “Global Privacy Control” or “Do Not Track”.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Deleting your account</strong> also deletes your usage signals; only daily totals remain, not linked to you.</p>
+        </div>
+      </div>
       </div>
       <div id="offres" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
         <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Offers and news by email and WhatsApp</h3>
