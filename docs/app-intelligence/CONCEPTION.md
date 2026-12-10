@@ -13,6 +13,7 @@
   l'application mobile, aucun fournisseur (Google, Apple), aucune fusion et aucun déploiement.
 - Ce qui précède : le rapport d'audit de la Phase A (10/12/2026), publié sur une page privée du
   propriétaire. Ce document reprend ce qu'il faut pour construire ; il ne remplace pas le rapport.
+- Production : fiche d'exécution [`PRODUCTION.md`](PRODUCTION.md) (§17).
 - Brouillon SQL : [`brouillons-sql/supabase-app-intelligence.sql`](brouillons-sql/supabase-app-intelligence.sql),
   gardé pour mémoire et **remplacé** par `outils/supabase-app-intelligence.sql` (Phase E, §15).
 - Le Communication Center reste hors sujet : sa Phase 1.3.1 est NON VALIDÉE, sa Phase 2 NON
