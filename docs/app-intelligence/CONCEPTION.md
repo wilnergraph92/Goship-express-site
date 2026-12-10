@@ -1,7 +1,8 @@
 # GoShip App Intelligence — Conception (Phase B)
 
 - Date : 10/12/2026
-- Statut : **conception proposée, à approuver par écrit**. Rien n'est construit.
+- Statut : **conception approuvée par écrit par le propriétaire le 10/12/2026**. Rien n'est
+  construit : cette approbation clôt la Phase B et n'autorise aucune phase suivante.
 - Autorisation : le propriétaire a autorisé le 10/12/2026 la **Phase B seule** : rédiger ce
   document et un SQL brouillon, faire un commit et un push sur la branche
   `claude/serene-turing-yzmi11`, puis ouvrir une pull request en brouillon. Cette autorisation ne
@@ -477,7 +478,8 @@ et `supabase-double-auth.sql` (rien d'autre que le jeton `aal`).
 
 ## 14. Passage à la phase suivante
 
-Critère de la Phase B : **cette conception approuvée par écrit**, éventuellement corrigée.
+Critère de la Phase B : **cette conception approuvée par écrit** — fait le 10/12/2026, sans
+correction.
 
 Chaque phase suivante demande sa propre autorisation écrite, avec son périmètre et son
 environnement. Les plus proches :
