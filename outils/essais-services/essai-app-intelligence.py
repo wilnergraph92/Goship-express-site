@@ -153,8 +153,10 @@ def main():
     verifier('ce fichier est dans outils/migrations.txt', NOUVEAU in CHAINE, True)
     i = CHAINE.index(NOUVEAU)
     verifier('juste après supabase-courriels-bloques.sql', CHAINE[i - 1], 'supabase-courriels-bloques.sql')
-    verifier('avant les candidats du Communication Center (D11 corrigée)',
-             CHAINE[i + 1] if i + 1 < len(CHAINE) else None, 'migrations-candidates/001-communication-foundation.sql')
+    # D'autres migrations confirmées peuvent le suivre (supabase-compta-tableau.sql) : la règle
+    # est qu'il passe avant le premier candidat, pas qu'il le touche
+    premier = next((j for j, f in enumerate(CHAINE) if f.startswith('migrations-candidates/')), len(CHAINE))
+    verifier('avant les candidats du Communication Center (D11 corrigée)', i < premier, True)
     verifier('aucun candidat avant lui', [f for f in CHAINE[:i] if f.startswith('migrations-candidates/')], [])
     for f in CHAINE[:i]:
         db.fichier(M.chemin(f))

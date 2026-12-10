@@ -37,6 +37,7 @@
 <script src="assets/js/programmes.js" defer></script>
 <script src="assets/js/prealertes.js" defer></script>
 <script src="assets/js/supervision.js" defer></script>
+<script src="assets/js/graphiques.js" defer></script>
 <script src="assets/js/compta.js" defer></script>
 <script src="assets/js/app-intelligence.js" defer></script>
 </head>
@@ -856,7 +857,7 @@
          créances et revenu à l'encaissement, fournisseurs, dépenses, trésorerie, taux, périodes.
          Tout vient des fonctions de la base (outils/supabase-compta*.sql) ; cette page ne calcule
          aucun total. Lecture : accounting.view ; les gestes demandent chacun leur permission. -->
-    <div class="gs-admin-vue gs-cpt" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
+    <div class="gs-admin-vue gs-cpt gs-ai" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
       <div class="gs-rapports__tete">
         <div>
           <h2 class="gs-rapports__titre">Comptabilité</h2>

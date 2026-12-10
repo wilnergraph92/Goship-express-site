@@ -3764,8 +3764,8 @@ def main():
     if arguments not in ([], ['--s1-only']):
         raise SystemExit('Usage : essai-communication-center.py [--s1-only]')
     s1_only = arguments == ['--s1-only']
-    if len(CHAINE) != 50:
-        raise SystemExit('La chaîne locale attendue compte 50 fichiers ; constat : %d.' % len(CHAINE))
+    if len(CHAINE) != 51:
+        raise SystemExit('La chaîne locale attendue compte 51 fichiers ; constat : %d.' % len(CHAINE))
     if any(not os.path.isfile(path) for path in FICHIERS_CANDIDATS + (FICHIER_CANDIDATE_S1,)):
         raise SystemExit('Une migration candidate est absente.')
 

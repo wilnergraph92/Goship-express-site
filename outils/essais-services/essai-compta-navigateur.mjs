@@ -91,7 +91,9 @@ try {
     ['factures', 'comptabilite']);
   await page.click('[data-onglet-vue="comptabilite"]');
   await page.waitForSelector('[data-vue="comptabilite"]:not([hidden])');
-  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  // Les droits sont lus avant la rubrique : attendre que le corps ait reçu quelque chose
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy')
+    && document.querySelector('[data-cpt-corps]').childElementCount > 0);
   verifier('pas encore démarrée : le bloc le dit, avec le bouton « Démarrer »',
     [await texte(page, '[data-cpt-corps] .gs-sv__bloc h2'), (await page.$$('text=Démarrer la comptabilité')).length > 0],
     ['La comptabilité n’est pas démarrée', true]);
@@ -324,6 +326,54 @@ try {
     [true, true, true, true]);
   await page.click('[data-dialogue="compta-formulaire"] .gs-dialogue__pied [data-action="fermer"]');
   if (await page.$('[data-dialogue="abandon"][open]')) await page.click('[data-abandon-confirmer]');
+
+  console.log('\n6d. La vue d\'ensemble en cartes (compta_tableau)');
+  await rubrique(page, 'synthese');
+  await page.waitForSelector('.gs-cpt__tableau-de-bord');
+  // Chaque carte montre la valeur de la base, telle quelle (aucun total fait par la page)
+  const lu = await page.evaluate(() => {
+    const du = document.querySelectorAll('[data-cpt-corps] .gs-apercu__barre input')[0].value;
+    const au = document.querySelectorAll('[data-cpt-corps] .gs-apercu__barre input')[1].value;
+    return window.GoshipAPI.admin.compta.tableau(du, au);
+  });
+  const cartes = await page.$$eval('[data-cpt-carte]', (cs) => cs.map((c) => [c.getAttribute('data-cpt-carte'),
+    c.querySelector('.gs-ai__valeur').innerText]));
+  verifier('six cartes : trésorerie, produits, charges, résultat, créances, dettes',
+    cartes.map((c) => c[0]), ['tresorerie', 'produits', 'charges', 'resultat', 'creances', 'dettes']);
+  const nombre = (t) => Number(t.replace('−', '-').replace(/\s|DOP/g, '').replace(',', '.'));
+  verifier('… chacune avec la valeur rendue par la base',
+    cartes.map((c) => nombre(c[1])), cartes.map((c) => Number(lu.cles[c[0]].valeur)));
+  verifier('les panneaux : courbes, marge brute, produits, entrées et sorties, trésorerie, échéances, écritures',
+    await page.$$eval('.gs-cpt__tableau-de-bord .gs-ai__panneau-titre', (t) => t.map((x) => x.innerText)),
+    ['Produits et charges, jour par jour', 'Marge brute (pas le bénéfice net)', 'Produits par compte',
+     'Entrées et sorties de trésorerie', 'Trésorerie, jour par jour', 'Échéances des fournisseurs', 'Dernières écritures']);
+  verifier('chaque graphique a sa vue en tableau (« Voir les chiffres »), une ligne par jour',
+    await page.$$eval('.gs-cpt__tableau-de-bord .gs-ai__chiffres', (d) => d.map((x) => x.querySelectorAll('tbody tr').length)),
+    [lu.jours.length, lu.jours.length, lu.jours.length]);
+  verifier('la frise : les dernières écritures publiées de la base, dans l\'ordre',
+    await page.$$eval('.gs-ai__frise-titre', (t) => t.map((x) => x.innerText)), lu.dernieres_ecritures.map((e) => e.libelle));
+  await page.click('.gs-ai__frise-corps');
+  await page.waitForSelector('[data-dialogue="compta-ecriture"][open]');
+  verifier('… une étape ouvre la fiche de son écriture',
+    (await texte(page, '[data-dialogue="compta-ecriture"]')).includes(String(lu.dernieres_ecritures[0].numero)), true);
+  await page.click('[data-dialogue="compta-ecriture"] [data-cpt-fermer]');
+  const moisAvant = await texte(page, '.gs-ai__mois-titre');
+  await page.click('.gs-ai__mois-fleche[aria-label="Mois suivant"]');
+  verifier('le calendrier des échéances passe au mois suivant', (await texte(page, '.gs-ai__mois-titre')) !== moisAvant, true);
+  await page.click('.gs-ai__panneau .gs-ai__gestes >> text=États financiers');
+  await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
+  verifier('« États financiers » ouvre sa rubrique',
+    await page.$eval('[data-cpt-onglet="etats"]', (b) => b.getAttribute('aria-selected')), 'true');
+  await capture(page, '11-tableau-cartes', true);
+  // Une base sans compta_tableau (migration pas encore passée) : l'ancienne vue d'ensemble
+  await page.route('**/rpc/compta_tableau', (r) => r.fulfill({ status: 404, contentType: 'application/json',
+    body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function public.compta_tableau', details: null, hint: null }) }));
+  await rubrique(page, 'synthese');
+  const ancienne = await texte(page, '[data-cpt-corps]');
+  verifier('sans compta_tableau : l\'ancienne vue d\'ensemble, sans message d\'erreur',
+    [ancienne.includes('Argent et dettes'), ancienne.includes('Trésorerie disponible'), !!(await page.$('.gs-cpt__tableau-de-bord')),
+     await page.$eval('[data-cpt-message]', (m) => m.hidden)], [true, true, false, true]);
+  await page.unroute('**/rpc/compta_tableau');
 
   console.log('\n7. En anglais, sur téléphone');
   await page.selectOption('[data-langue-tableau]', 'en');

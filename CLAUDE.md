@@ -91,6 +91,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `app-intelligence.js` | Onglet « App Intelligence » (`admin.html#app-intelligence`), réservé au propriétaire : menu et vue `data-proprietaire`, montrés par `verifierProprietaire()` (`admin.js`) si `ai_est_proprietaire()` dit oui — simple masquage, la base refuse d'elle-même. Lit par `API.admin.appIntelligence` seulement, aucun calcul ; seule écriture : « Marquer comme vues ». Relecture toutes les 60 s, onglet visible seulement. En démo, caché et refusé |
 | `usage.js` | Mesure de l'usage de l'espace client (App Intelligence, Phase C) : `GoshipUsage.noter` → `API.envoyerUsage` → `enregistrer_evenements_app`, plateforme `web`. Inerte tant que `mesureUsage` n'est pas `true` dans `config.js` ; jamais hors de `siteUrl`, ni avec « Ne pas me suivre », ni si le client a éteint l'interrupteur de « Mon compte ». File dans le navigateur, vidée à la déconnexion. Allumer `mesureUsage` impose `build.py` puis `traduire.py` (section `#usage` de la politique). Banc : `essai-usage-navigateur.mjs` |
 | `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
+| `graphiques.js` | Les graphiques en cartes (`window.GoshipGraphiques`) : courbes, colonnes, tendance, anneau, répartition, calendrier, frise. Ne dessinent que ce qu'on leur donne. Utilisé par `compta.js` |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
@@ -586,6 +587,16 @@ Phase 8 : recette des 17 parcours du cahier sur toute la chaîne (`essai-compta-
 équilibré, instantanés figés, **aucune requête sortante**), « Nouvelle écriture » à l'écran (`compta_creer_ecriture`,
 `accounting.post` ; ouverture avec `accounting.manage`). Exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md` ;
 rapport de préparation (fait, éprouvé, non éprouvé, à valider, à autoriser) en tête de `IMPLEMENTATION_STATUS.md`.
+**La vue d'ensemble en cartes** (`outils/supabase-compta-tableau.sql`, demande du propriétaire du 10/12/2026) : une lecture,
+`compta_tableau(du, au)` (`accounting.view`, 366 jours au plus), rend les six chiffres de tête (produits, charges, résultat,
+trésorerie, créances, dettes) avec la période précédente de même longueur et leur variation (null contre zéro), leurs séries
+jour par jour, les produits et la trésorerie par compte, la marge brute de `compta_marge_brute` (taux null sans produit du
+transport), les échéances des fournisseurs (en retard, puis 45 jours) et les six dernières écritures publiées — mêmes
+définitions que `compta_resultat`, `compta_tresorerie`, `compta_bilan` (`essai-compta-tableau.py` les compare). La page
+(`ONGLETS.synthese` de `compta.js`) ne fait que la dessiner avec `assets/js/graphiques.js` (`window.GoshipGraphiques` :
+courbes, colonnes, tendance, anneau, répartition, calendrier du mois, frise, panneau ; classes `gs-ai__*` de `tableau.css`,
+la vue porte `gs-ai`) ; une base sans la fonction garde l'ancienne vue (`syntheseClassique`). Banc navigateur : section 6d
+d'`essai-compta-navigateur.mjs`.
 
 ### Analytics
 
@@ -820,7 +831,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql`, `supabase-compta-tableau.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

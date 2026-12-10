@@ -2735,3 +2735,36 @@ jeu.
 ven.
 sam.
 dim.
+Produits moins charges, écritures publiées : ce n’est pas encore le bénéfice net.
+Produits et charges, jour par jour
+Produits du transport
+Aucun produit du transport sur la période.
+Part du produit du transport qui reste après le coût du transporteur. Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.
+En devise d’origine :
+Produits par compte
+Aucun produit sur la période.
+Entrées et sorties de trésorerie
+Débits et crédits des comptes de caisse, de banque et de portefeuille (virements entre eux compris).
+Trésorerie, jour par jour
+Solde en fin de journée, puis par compte au
+Échéances des fournisseurs
+Aucune facture fournisseur à payer d’ici 45 jours.
+En retard, puis jusqu’à 45 jours après le
+Reste dû dans la devise de la facture.
+Dernières écritures
+Aucune écriture publiée sur la période.
+Toutes les écritures
+Période précédente :
+Rien sur la période.
+Janvier
+Février
+Mars
+Avril
+Mai
+Juin
+Juillet
+Août
+Septembre
+Octobre
+Novembre
+Décembre

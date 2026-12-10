@@ -62,6 +62,7 @@ supabase-suivis-associes.sql
 supabase-balance-devise.sql
 supabase-courriels-bloques.sql
 supabase-app-intelligence.sql
+supabase-compta-tableau.sql
 migrations-candidates/001-communication-foundation.sql
 migrations-candidates/002-communication-supervision.sql
 migrations-candidates/003-communication-consentements.sql
