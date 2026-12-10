@@ -270,11 +270,45 @@
         </div>
         <div style="display:flex;gap:14px;align-items:flex-start">
           <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
-          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Ce que l'application ne fait pas :</strong> aucune publicité, aucun pistage, aucune mesure d'audience, aucune localisation, aucun accès à vos contacts ni à vos photos.</p>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Ce que l'application ne fait pas :</strong> aucune publicité, aucun pistage publicitaire, aucune localisation, aucun accès à vos contacts ni à vos photos. Elle mesure seulement son usage, sans outil tiers, comme l'explique la section « Mesure de l'usage » ci-dessous.</p>
         </div>
       </div>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Ces informations sont hébergées par Supabase (base de données et connexion) et circulent chiffrées (HTTPS). Les notifications passent par le service d'Expo puis par Firebase Cloud Messaging (Google) sur Android, ou par le service de notifications d'Apple sur iPhone : ils ne reçoivent que l'identifiant de notification et le texte du message. Un paiement en ligne se fait sur le site de PayPal, selon sa propre politique.</p>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Supprimer votre compte : dans l'application, ouvrez <strong style="color:var(--ink);font-weight:700">Compte &gt; Supprimer mon compte</strong> ; sans l'application, utilisez la page <a href="fermer-un-compte.html" style="font-weight:700">Fermer un compte</a>. Votre nom, votre adresse e-mail, votre téléphone et votre adresse sont effacés, la connexion est bloquée et les identifiants de notification sont supprimés. Les factures et l'historique des colis sont conservés sans vos coordonnées, pour nos obligations comptables.</p>
+      </div>
+      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Mesure de l'usage de l'application et de l'espace client</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Pour savoir si l'application et l'espace client vous rendent service (combien de personnes les ouvrent, suivent leurs colis, consultent leurs factures, créent des pré-alertes) et les améliorer, ils envoient à GoShip Express de courts signaux d'usage. Ils vont directement dans notre propre base de données : aucun outil de mesure tiers n'est utilisé.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Ce qui est envoyé :</strong> le nom de l'action (ouverture, connexion, suivi consulté, factures consultées, pré-alerte créée, scanner ouvert, notification touchée…), son heure, la plateforme (Android, iPhone ou site) et la version de l'application, avec un numéro d'installation tiré au hasard au premier lancement. Ce numéro n'est ni l'identifiant publicitaire ni un identifiant de votre téléphone, et une réinstallation en crée un nouveau.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Ce qui n'est jamais envoyé :</strong> le contenu de vos écrans (numéros de suivi, montants, descriptions, adresses), ce que vous saisissez, votre localisation, vos contacts ou vos photos. Nous n'enregistrons pas votre adresse IP avec ces signaux.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Avec ou sans compte :</strong> avant la connexion, seules l'ouverture de l'application et le début d'une inscription sont envoyés, sans lien avec une personne. Une fois connecté, les signaux sont rattachés à votre compte.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Qui les voit :</strong> uniquement la direction de GoShip Express, sous forme de totaux : aucun tableau ne montre une personne. Ils ne sont ni vendus, ni partagés, ni utilisés pour la publicité ou pour vous envoyer des offres.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Combien de temps :</strong> les signaux sont effacés après 90 jours ; les totaux par jour sont gardés 25 mois.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Arrêter la mesure :</strong> à tout moment, dans l'application (<strong style="color:var(--ink);font-weight:700">Compte &gt; Mesure de l'usage</strong>) ou dans votre espace client en ligne. Sur le site, rien n'est envoyé si votre navigateur active « Global Privacy Control » ou « Ne pas me suivre ».</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Supprimer votre compte</strong> efface aussi vos signaux d'usage ; seuls restent les totaux par jour, sans lien avec vous.</p>
+        </div>
+      </div>
       </div>
       <div id="offres" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
         <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Offres et nouvelles par e-mail et WhatsApp</h3>
