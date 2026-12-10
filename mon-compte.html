@@ -24,15 +24,16 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=8fe2ec7f4d">
-<script src="assets/js/config.js?v=d530ba7a99" defer></script>
+<script src="assets/js/config.js?v=c346583170" defer></script>
 <script src="assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
-<script src="assets/js/api.js?v=90b4f66784" defer></script>
+<script src="assets/js/api.js?v=a512ca4a5a" defer></script>
+<script src="assets/js/usage.js?v=c1ded57b3d" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/compte.js?v=f66670696d" defer></script>
+<script src="assets/js/compte.js?v=369ab1bb69" defer></script>
 <script src="assets/js/offres.js?v=c1ac703361" defer></script>
 </head>
 <body>
@@ -435,6 +436,17 @@
           <p class="gs-copie-ok" data-profil-ok hidden role="status"></p>
         </div>
 
+        <div class="gs-panneau" data-panneau-usage hidden>
+          <div class="gs-panneau__tete">
+            <h2>Mesure de l'usage</h2>
+          </div>
+          <p class="gs-panneau__intro">Votre espace client envoie à GoShip Express de courts signaux d'usage (page ouverte, suivi ou factures consultés, pré-alerte créée), sans rien de ce que vous voyez ni de ce que vous saisissez, pour l'améliorer. Ils ne servent jamais à la publicité.</p>
+          <label class="gs-avt__case"><input type="checkbox" data-usage-choix> <span>Mesurer mon usage sur ce navigateur</span></label>
+          <p class="gs-panneau__intro" data-usage-refus hidden>Votre navigateur demande à ne pas être suivi : rien n'est envoyé.</p>
+          <p class="gs-copie-ok" data-usage-ok hidden role="status"></p>
+          <p class="gs-panneau__intro"><a href="confidentialite#usage">En savoir plus</a></p>
+        </div>
+
         <div class="gs-panneau gs-panneau--aide">
           <strong>Une question sur un colis ?</strong>
           <p>Notre équipe vous répond sur WhatsApp du lundi au samedi, de 8 h à 18 h.</p>
@@ -537,6 +549,8 @@
 </template>
 
 <template data-textes>
+  <p data-t="usage-allume">Mesure de l'usage allumée sur ce navigateur.</p>
+  <p data-t="usage-eteint">Mesure de l'usage éteinte : plus rien n'est envoyé depuis ce navigateur.</p>
   <p data-t="statut-recu">Reçu</p>
   <p data-t="statut-emballe">Emballé</p>
   <p data-t="statut-embarque">Embarqué</p>

@@ -15,18 +15,18 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=8fe2ec7f4d">
-<link rel="stylesheet" href="assets/css/tableau.css?v=03a5613024">
+<link rel="stylesheet" href="assets/css/tableau.css?v=42f8815481">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
-<script src="assets/js/config.js?v=d530ba7a99" defer></script>
-<script src="assets/js/api.js?v=90b4f66784" defer></script>
+<script src="assets/js/config.js?v=c346583170" defer></script>
+<script src="assets/js/api.js?v=a512ca4a5a" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
-<script src="assets/js/tableau-textes.js?v=eaf7e28c3c" defer></script>
+<script src="assets/js/tableau-textes.js?v=cf5a297917" defer></script>
 <script src="assets/js/tableau-langue.js?v=2173182dd3" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/admin.js?v=cb3d086d82" defer></script>
+<script src="assets/js/admin.js?v=0b7a6a6fb3" defer></script>
 <script src="assets/js/communications.js?v=0d96834996" defer></script>
 <script src="assets/js/communications-campagnes.js?v=b360624e3b" defer></script>
 <script src="assets/js/communications-arret.js?v=da9065ddd4" defer></script>
@@ -38,6 +38,7 @@
 <script src="assets/js/prealertes.js?v=ec6f865924" defer></script>
 <script src="assets/js/supervision.js?v=0471e5eebc" defer></script>
 <script src="assets/js/compta.js?v=c524be5aa6" defer></script>
+<script src="assets/js/app-intelligence.js?v=bdedb266c1" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -85,6 +86,8 @@
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="programmes" data-permission="programs.view" tabindex="-1" title="Programmes"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8.2 9 8 12 8Zm0 0c1.5-3 5-3.5 5-1.2C17 8.2 15 8 12 8Z"/></svg><span class="gs-td__libelle">Programmes</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="equipe" data-permission="users.view" tabindex="-1" title="Équipe"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="gs-td__libelle">Équipe</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="communications" data-permission="communications.view" tabindex="-1" title="Communications"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.5l1-1.2 2 .8c-.2 1.2-1.1 1.9-2.3 1.7-2.7-.4-4.9-2.6-5.3-5.3-.2-1.2.5-2.1 1.7-2.3l.8 2Z"/></svg><span class="gs-td__libelle">Communications</span></button>
+        <!-- Réservé au propriétaire : caché tant que la base n'a pas dit oui (ai_est_proprietaire, admin.js) -->
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="app-intelligence" data-proprietaire data-interdit tabindex="-1" title="App Intelligence"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><path d="M9 13l2-3 2 2 2-4"/></svg><span class="gs-td__libelle">App Intelligence</span></button>
       </div>
       <div class="gs-td__nav">
         <button type="button" class="gs-td__lien" data-action="ouvrir-reglages" title="Réglages"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="gs-td__libelle">Réglages</span></button>
@@ -878,6 +881,56 @@
       </div>
       <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
       <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
+    <!-- App Intelligence (assets/js/app-intelligence.js, docs/app-intelligence/) : la vue d'affaires
+         et d'usage de l'application, réservée au propriétaire. Tout vient des lectures ai_* de la base
+         (outils/supabase-app-intelligence.sql), qui vérifient elles-mêmes le titulaire et la double
+         authentification ; cette page ne calcule aucun chiffre. Une donnée que la base ne suit pas
+         dit « Non suivi », jamais zéro. -->
+    <div class="gs-admin-vue gs-ai" data-vue="app-intelligence" data-proprietaire data-interdit role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">App Intelligence</h2>
+          <p class="gs-rapports__intro">L'application et le site vus par les affaires : inscriptions, commandes, pré-alertes, activité et stores. Chaque chiffre dit sa source, sa mise à jour et sa fiabilité.</p>
+        </div>
+      </div>
+      <div class="gs-apercu__barre gs-ai__barre">
+        <label class="gs-apercu__choix">
+          <span>Plateforme</span>
+          <select class="gs-admin-filtre" data-ai-plateforme>
+            <option value="toutes">Consolidé</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+            <option value="web">Web</option>
+            <option value="inconnue">Inconnue</option>
+          </select>
+        </label>
+        <label class="gs-apercu__choix">
+          <span>Période</span>
+          <select class="gs-admin-filtre" data-ai-periode>
+            <option value="7">7 derniers jours</option>
+            <option value="30" selected>30 derniers jours</option>
+            <option value="90">3 derniers mois</option>
+            <option value="365">12 derniers mois</option>
+          </select>
+        </label>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-ai-actualiser><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg><span>Actualiser</span></button>
+        <p class="gs-ai__maj" data-ai-maj aria-live="polite"></p>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques d'App Intelligence">
+        <button type="button" role="tab" aria-selected="true" data-ai-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="installations">Installations</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="activite">Activité</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="store">Stores</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="inscriptions">Inscriptions</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="commandes">Commandes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="prealertes">Pré-alertes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="funnel">Funnel</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="sante">Santé</button>
+      </div>
+      <p class="gs-apercu__message" data-ai-message role="alert" hidden></p>
+      <div class="gs-sv" data-ai-corps aria-live="polite"></div>
     </div>
 
     <!-- Les programmes (assets/js/programmes.js) : anniversaires, offre de bienvenue, parrainage,

@@ -24,15 +24,16 @@
 <link rel="preload" href="../assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/css/site.css?v=8fe2ec7f4d">
-<script src="../assets/js/config.js?v=d530ba7a99" defer></script>
+<script src="../assets/js/config.js?v=c346583170" defer></script>
 <script src="../assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="../assets/js/fond.js?v=0b9ed39ea0" defer></script>
-<script src="../assets/js/api.js?v=90b4f66784" defer></script>
+<script src="../assets/js/api.js?v=a512ca4a5a" defer></script>
+<script src="../assets/js/usage.js?v=c1ded57b3d" defer></script>
 <script src="../assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="../assets/js/impression.js?v=7df33abe48" defer></script>
 <script src="../assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="../assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="../assets/js/compte.js?v=f66670696d" defer></script>
+<script src="../assets/js/compte.js?v=369ab1bb69" defer></script>
 <script src="../assets/js/offres.js?v=c1ac703361" defer></script>
 </head>
 <body>
@@ -435,6 +436,17 @@
           <p class="gs-copie-ok" data-profil-ok hidden role="status"></p>
         </div>
 
+        <div class="gs-panneau" data-panneau-usage hidden>
+          <div class="gs-panneau__tete">
+            <h2>Medición del uso</h2>
+          </div>
+          <p class="gs-panneau__intro">Su cuenta en línea envía a GoShip Express breves señales de uso (página abierta, seguimiento o facturas consultados, prealerta creada), sin nada de lo que usted ve ni de lo que escribe, para mejorarla. Nunca se usan para publicidad.</p>
+          <label class="gs-avt__case"><input type="checkbox" data-usage-choix> <span>Medir mi uso en este navegador</span></label>
+          <p class="gs-panneau__intro" data-usage-refus hidden>Su navegador pide no ser rastreado: no se envía nada.</p>
+          <p class="gs-copie-ok" data-usage-ok hidden role="status"></p>
+          <p class="gs-panneau__intro"><a href="confidentialite#usage">Más información</a></p>
+        </div>
+
         <div class="gs-panneau gs-panneau--aide">
           <strong>¿Una pregunta sobre un paquete?</strong>
           <p>Nuestro equipo le responde por WhatsApp de lunes a sábado, de 8:00 a 18:00.</p>
@@ -537,6 +549,8 @@
 </template>
 
 <template data-textes>
+  <p data-t="usage-allume">Medición del uso activada en este navegador.</p>
+  <p data-t="usage-eteint">Medición del uso desactivada: ya no se envía nada desde este navegador.</p>
   <p data-t="statut-recu">Recibido</p>
   <p data-t="statut-emballe">Embalado</p>
   <p data-t="statut-embarque">Embarcado</p>
