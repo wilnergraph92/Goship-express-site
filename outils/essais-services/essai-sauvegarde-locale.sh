@@ -126,8 +126,17 @@ verifier "sans fichier de destinataires : refusé avant toute archive" "$(lancer
 verifier "… aucune archive créée" "$(ls "$SAUV"/goship-express-site-2026-09-14* 2> /dev/null | wc -l | tr -d ' ')" 0
 cat "$T/cle.txt" > "$SAUV/config/age-recipients.txt"
 verifier "clé PRIVÉE dans les destinataires : refusé" "$(lancer 2026-09-14_05-00-00)" 1
-verifier "… et dit pourquoi, sans l'afficher" "$(grep -c 'contient une clé PRIVÉE' "$T/sortie.txt")/$(grep -c 'AGE-SECRET-KEY-1' "$T/sortie.txt")" "1/0"
+verifier "… et dit pourquoi, sans l'afficher" "$(grep -c 'contient une clé PRIVÉE' "$T/sortie.txt")/$(grep -c 'AGE-SECRET-KEY-' "$T/sortie.txt")" "1/0"
+# age-keygen crée des clés post-quantiques (age1pq1…) depuis age 1.4.0 ; la clé du Mac
+# est restée classique (X25519, age1 + 58 signes) : les deux doivent passer, une ligne
+# tronquée jamais. La clé classique est l'exemple public du LISEZ-MOI de age.
+echo 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p' > "$SAUV/config/age-recipients.txt"
+verifier "clé publique classique (X25519) : acceptée, sauvegarde faite" "$(lancer 2026-09-14_04-00-00)" 0
+echo 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3' > "$SAUV/config/age-recipients.txt"
+verifier "clé publique tronquée : refusée" "$(lancer 2026-09-14_04-30-00)" 1
+verifier "… avant toute archive" "$(ls "$SAUV"/goship-express-site-2026-09-14_04-30* 2> /dev/null | wc -l | tr -d ' ')" 0
 mv "$T/dest" "$SAUV/config/age-recipients.txt"
+echo "       (clé de l'essai : $(cut -c1-7 "$SAUV/config/age-recipients.txt")…, selon la version de age)"
 chmod 666 "$CONF"
 verifier "configuration modifiable par d'autres : refusée" "$(lancer 2026-09-14_05-00-00)" 1
 chmod 600 "$CONF"

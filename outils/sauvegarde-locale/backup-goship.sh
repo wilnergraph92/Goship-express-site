@@ -148,8 +148,11 @@ destinataires_valides() {
   if grep -q 'AGE-SECRET-KEY' "$AGE_RECIPIENTS_FILE"; then
     echouer "$AGE_RECIPIENTS_FILE contient une clé PRIVÉE : il ne doit contenir que des clés publiques age1…"
   fi
-  n_dest="$(grep -cE '^age1[0-9a-z]{58}$' "$AGE_RECIPIENTS_FILE" || true)"
-  [ "$n_dest" -ge 1 ] || echouer "aucune clé publique age valide (age1…) dans $AGE_RECIPIENTS_FILE"
+  # Deux formes de clé publique : la classique X25519 (age1 + 58 signes, celle du Mac
+  # depuis le début) et l'hybride post-quantique (age1pq1…, bien plus longue), que
+  # age-keygen crée par défaut depuis age 1.4.0 (décembre 2026). Les deux chiffrent.
+  n_dest="$(grep -cE '^age1([0-9a-z]{58}|pq1[0-9a-z]+)$' "$AGE_RECIPIENTS_FILE" || true)"
+  [ "$n_dest" -ge 1 ] || echouer "aucune clé publique age valide (age1… ou age1pq1…) dans $AGE_RECIPIENTS_FILE"
 }
 
 # -----------------------------------------------------------------------------
