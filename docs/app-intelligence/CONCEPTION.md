@@ -1,0 +1,489 @@
+# GoShip App Intelligence — Conception (Phase B)
+
+- Date : 10/12/2026
+- Statut : **conception proposée, à approuver par écrit**. Rien n'est construit.
+- Autorisation : le propriétaire a autorisé le 10/12/2026 la **Phase B seule** : rédiger ce
+  document et un SQL brouillon, faire un commit et un push sur la branche
+  `claude/serene-turing-yzmi11`, puis ouvrir une pull request en brouillon. Cette autorisation ne
+  couvre **aucune** exécution SQL, aucune base (même jetable), aucun test, aucun changement de
+  l'application mobile, aucun fournisseur (Google, Apple), aucune fusion et aucun déploiement.
+- Ce qui précède : le rapport d'audit de la Phase A (10/12/2026), publié sur une page privée du
+  propriétaire. Ce document reprend ce qu'il faut pour construire ; il ne remplace pas le rapport.
+- Brouillon SQL : [`brouillons-sql/supabase-app-intelligence.sql`](brouillons-sql/supabase-app-intelligence.sql).
+  Il n'a été exécuté sur **aucune** base et ne fait pas partie de `outils/migrations.txt`.
+- Le Communication Center reste hors sujet : sa Phase 1.3.1 est NON VALIDÉE, sa Phase 2 NON
+  AUTORISÉE. Ce module n'en dépend pas et n'y touche pas.
+
+---
+
+## 1. Décisions du propriétaire
+
+Rendues par écrit le 10/12/2026, en acceptant les recommandations du rapport de la Phase A :
+
+| # | Décision retenue |
+|---|---|
+| D1 | Accès « propriétaire » par une **table fermée** (`app_proprietaires`) et une session en **double authentification (`aal2`) obligatoire**, quel que soit le réglage global de double authentification. La matrice des rôles (`permissions_du_role`) n'est pas touchée. |
+| D2 | Une **commande** est un **colis rattaché à un client** (`colis.client_id` non vide). Une pré-alerte n'est pas une commande. |
+| D3 | L'**activité significative** est celle du §13 du rapport, précisée au §3.3 ci-dessous. |
+| D4 | Le site web (« Mon compte ») est une **3e plateforme**, libellée « Web ». L'historique sans attribution est « Inconnue ». |
+| D5 | Des **événements anonymes** sont admis avant la connexion, en nombre limité et **sans identifiant matériel**. |
+| D8 | Événements bruts gardés **90 jours** ; agrégats gardés **25 mois**. |
+| D11 | La future migration se place **à la fin** de `outils/migrations.txt`, après les candidates du Communication Center, **sans les modifier** et **sans dépendre d'elles**. |
+| D13 | Les jours sont ceux de **Santo Domingo** (`America/Santo_Domingo`) ; tout est stocké en **UTC**. |
+
+Décisions officielles de départ (mission du propriétaire), rappelées sans changement : Android et
+iOS avec vues consolidée et par plateforme ; seuil d'inactivité de 30 jours ; accès réservé au
+propriétaire ; temps réel quand c'est techniquement possible ; source principale = système GoShip,
+sources externes = Google Play Console et App Store Connect ; architecture de base préservée ;
+langue et apparence alignées sur le tableau de bord.
+
+Décisions **encore ouvertes** (aucune n'est tranchée ici) :
+
+| # | Sujet | Ce qui en dépend |
+|---|---|---|
+| D6 | Synchroniseur des stores : Edge Function Supabase ou GitHub Actions ; garde des clés | Phase D ; forme de l'écrivain de `importer_metriques_store` (§7) |
+| D7 | Compte Apple Developer ; piste Google Play ; compte de service Google et clé App Store Connect créés par le propriétaire | Phase D |
+| D9 | Politique de confidentialité et formulaires des stores mis à jour | **avant toute collecte** (Phase C) |
+| D10 | Suivi publié par EAS Update ou par une nouvelle version store | Phase C |
+| D12 | Préproduction `goship-staging` (ou projet d'essai autorisé pour ce module) | avant toute production |
+| D14 | Seuils des alertes | Phase E ; les règles naissent éteintes (§9) |
+
+---
+
+## 2. Principes
+
+1. **Aucune métrique inventée.** Une donnée qui n'existe pas n'a pas de case (ou porte
+   `suivi: false`), jamais un zéro. Une métrique d'un store garde son **nom natif**.
+2. **Une seule source par fait.** Inscriptions, commandes, pré-alertes et suppressions de compte se
+   lisent dans les tables métier existantes ; l'événement de l'application ne sert qu'à
+   **attribuer la plateforme**. Rien n'est compté deux fois.
+3. **Chaque chiffre dit d'où il vient** : `source`, `mis_a_jour_le`, `fiabilite`.
+4. **Le propriétaire seul lit.** Le vrai verrou est dans la base (fonctions `security definer`) ;
+   l'interface ne fait que masquer.
+5. **Aucune donnée personnelle dans les événements.** Ni nom, ni e-mail, ni téléphone, ni adresse,
+   ni numéro de colis, de suivi, de facture ou de document, ni mot de passe, ni donnée bancaire.
+6. **Rien vers un tiers.** Aucun SDK d'analytics ; tout reste dans Supabase.
+7. **Pas de temps réel inventé.** Les données GoShip et les événements de l'application sont
+   relus à la demande ; les stores sont quotidiens et le disent.
+8. **Rejouable et réversible**, comme toutes les migrations du dépôt : `if not exists`, aucune
+   suppression de donnée existante, aucune fonction existante redéfinie.
+
+---
+
+## 3. Définitions figées
+
+### 3.1 Temps et périodes
+
+- Un **jour** est un jour civil de Santo Domingo : `public.jour_sd(instant)` (existe déjà,
+  `supabase-analytics.sql`).
+- Une **période** est `[du, au]`, deux jours inclus. La **période précédente** a la même
+  longueur et se termine la veille de `du`, comme dans l'onglet Analytics.
+- Une **variation** contre une période précédente à zéro vaut `null`, jamais l'infini.
+
+### 3.2 Plateformes
+
+| Code | Libellé | D'où elle vient |
+|---|---|---|
+| `android` | Android | événement de l'application, installation Android |
+| `ios` | iOS | événement de l'application, installation iOS |
+| `web` | Web | événement envoyé par le site (« Mon compte », inscription) — Phase C |
+| `inconnue` | Inconnue | tout fait métier **sans** événement d'attribution, dont tout l'historique |
+
+- La plateforme d'une inscription, d'une pré-alerte ou d'une connexion est **celle de
+  l'événement** qui l'accompagne. Sans événement, elle est « Inconnue », **même après** le début de
+  l'instrumentation : un événement perdu (téléphone hors ligne, application fermée) ne se devine
+  pas.
+- Une **commande** (colis) est créée par l'équipe : elle n'a **pas** de plateforme. La vue
+  « Commandes » se découpe par la plateforme **d'inscription** du client, et le dit.
+- Vue **consolidée** = somme des quatre codes. Une vue par plateforme n'additionne jamais deux
+  plateformes.
+
+### 3.3 Activité
+
+| Terme | Définition |
+|---|---|
+| Installation | une copie de l'application identifiée par un UUID tiré au premier lancement, gardé dans SecureStore. **Aucun identifiant matériel ni publicitaire.** Réinstaller = nouvelle installation. |
+| Session | commence par `session_started`, envoyé par l'application quand elle revient au premier plan après **plus de 30 minutes** en arrière-plan, ou au démarrage à froid. |
+| Ouverture | `app_opened` (passage au premier plan ; au plus un toutes les 30 secondes). |
+| **Activité significative** (D3) | dans une session, au moins un de : `tracking_viewed` (détail d'un colis ou écran de suivi), `invoice_viewed` (liste ou détail des factures), `scanner_opened` (écran de scan), `prealert_created`. **N'en sont pas** : une notification reçue, l'enregistrement du jeton push, un rafraîchissement de jeton, une ouverture sans action, une connexion seule. |
+| **Actif dans l'app** | un compte client (non supprimé) avec **au moins un jour d'activité significative** dans les 30 derniers jours. Nom réservé : l'onglet Analytics appelle déjà « actifs » les clients qui ont reçu un colis ; ici on écrit toujours « actifs dans l'app ». |
+| **Inactif** | un compte client (non supprimé), **déjà vu** dans l'application, **sans** activité significative depuis 30 jours ou plus. |
+| Jamais vu dans l'app | un compte client sans aucun événement associé. Compté à part : ce n'est pas un inactif. |
+| DAU / WAU / MAU | comptes distincts avec activité significative sur 1, 7, 30 jours (fin de période incluse). Les ouvertures seules forment une mesure distincte : « ont ouvert l'app ». |
+
+Tant que l'instrumentation a moins de 30 jours, « actifs », « inactifs » et MAU portent
+`fiabilite: 'en_constitution'`.
+
+### 3.4 Faits métier
+
+| Fait | Source de vérité | Remarque |
+|---|---|---|
+| Inscription | `clients.cree_le`, `role = 'client'` | même définition que `analytics_clients.nouveaux` |
+| Compte supprimé | `clients.supprime_le` | |
+| Profil incomplet | `profil_complet(client)` | |
+| Commande (D2) | `colis` avec `client_id` non vide ; date = `colis.recu_le` (réception à l'entrepôt) | même date que l'onglet Analytics |
+| Première commande | le premier colis d'un client | délai = premier colis − inscription |
+| Client récurrent | au moins 2 commandes | définition affichée à côté du chiffre |
+| Pré-alerte | `prealertes.cree_le` | les pré-alertes supprimées par le client avant l'instrumentation sont perdues ; après, l'événement `prealert_created` en garde la trace |
+| Pré-alerte devenue colis | `prealertes.colis_id` non vide | une pré-alerte n'est jamais une commande |
+
+---
+
+## 4. Modèle de données
+
+Toutes les tables sont **fermées** : RLS activé, **aucune règle**, `revoke all` pour `anon` et
+`authenticated`. On n'y lit et on n'y écrit que par les fonctions du §6 à §8.
+
+### 4.1 `app_proprietaires`
+
+| Colonne | Type | Règle |
+|---|---|---|
+| `user_id` | uuid, clé primaire | référence `clients(id)`, `on delete cascade` |
+| `ajoute_le` | timestamptz | `now()` |
+| `motif` | text | 5 caractères au moins |
+
+- **Aucune fonction n'y écrit.** Le propriétaire s'y ajoute lui-même depuis le SQL Editor
+  (commande fournie en commentaire dans le brouillon, avec un identifiant à remplacer).
+- Au plus **deux** lignes (titulaire et secours), garanti par un déclencheur.
+- Chaque ajout ou retrait est écrit dans `journal_audit` (`app_proprietaire.ajout` /
+  `.retrait`).
+
+### 4.2 `app_installations`
+
+| Colonne | Type | Règle |
+|---|---|---|
+| `id` | uuid, clé primaire | tiré par l'application |
+| `plateforme` | text | `android`, `ios`, `web` |
+| `version_app` | text | 20 signes au plus |
+| `premiere_vue_le`, `derniere_vue_le` | timestamptz | heure de réception (serveur) |
+| `client_id` | uuid, nullable | dernier compte connecté vu ; `on delete set null` |
+
+Une installation ne change jamais de plateforme : un lot qui le prétend est refusé.
+
+### 4.3 `app_evenements` (brut, 90 jours)
+
+| Colonne | Type | Règle |
+|---|---|---|
+| `id` | uuid, clé primaire | tiré par l'application : clé de dédoublonnage (`on conflict do nothing`) |
+| `installation_id` | uuid | référence `app_installations` |
+| `client_id` | uuid, nullable | **lu par la base** (`auth.uid()`), jamais dans le lot |
+| `nom` | text | liste blanche (§5) |
+| `plateforme` | text | celle de l'installation |
+| `version_app` | text | |
+| `survenu_le` | timestamptz | horloge de l'appareil, bornée (§6.2) |
+| `recu_le` | timestamptz | `now()` |
+| `proprietes` | jsonb | seulement les clés permises pour ce nom (§5) |
+
+Index : `(recu_le)`, `(client_id, survenu_le)`, `(installation_id, recu_le)`, `(nom, survenu_le)`.
+
+### 4.4 `app_activite_jour` (agrégat, 25 mois)
+
+Une ligne par **jour × installation × compte** (compte vide pour l'anonyme) :
+`jour`, `installation_id`, `client_id` (nullable), `plateforme`, `ouvertures`, `sessions`,
+`activite_significative` (booléen), `premier_le`, `dernier_le`, `calcule_le`.
+
+C'est la seule source des DAU/WAU/MAU, actifs et inactifs, et de la rétention par cohorte.
+
+### 4.5 `app_attributions`
+
+Une ligne par fait métier attribué à une plateforme : `fait` (`inscription`, `prealerte`),
+`fait_id` (uuid du client ou de la pré-alerte), `plateforme`, `evenement_id`, `attribue_le`.
+Clé unique `(fait, fait_id)` : **le premier événement gagne**, un second est ignoré. Gardée
+25 mois (comme les agrégats), effacée avec le compte.
+
+Pourquoi une table : les événements bruts disparaissent après 90 jours ; sans elle, la plateforme
+des inscriptions et des pré-alertes anciennes serait perdue.
+
+### 4.6 `store_metriques_jour`
+
+`source` (`google_play`, `app_store`), `jour`, `metrique` (**nom natif** du rapport), `dimension`
+(texte, `''` si aucune : pays, version, appareil… selon le rapport), `valeur` (numeric),
+`rapport` (nom natif du rapport), `importe_le`, `empreinte` (SHA-256 de la ligne source).
+Clé unique `(source, jour, metrique, dimension)` ; un ré-import met à jour la ligne
+(idempotent).
+
+### 4.7 `store_correspondances`
+
+Ce que l'écran appelle « Installations », « Désinstallations », « Visites de la fiche »… est une
+**famille** : `famille`, `source`, `metrique` (nom natif), `note`. Elle est remplie en Phase D
+**d'après les vrais fichiers**, jamais devinée ici. Une famille sans correspondance n'a pas de
+case.
+
+### 4.8 `store_synchronisations`
+
+Journal **immuable** des passages : `id`, `source`, `demarree_le`, `terminee_le`, `statut`
+(`en_cours`, `reussie`, `partielle`, `echec`), `code_erreur` (code seulement, jamais une clé ni une
+réponse brute), `lignes`, `dernier_jour_couvert`, `prochain_essai_le`.
+
+### 4.9 `ai_alertes_regles` et `ai_alertes`
+
+Règles : `code`, `mesure`, `plateforme`, `comparaison` (`baisse_pct`, `hausse_pct`, `sous`,
+`au_dessus`), `seuil`, `fenetre_jours`, `active` (**faux à la naissance**, D14), `modifiee_le`,
+`modifiee_par`. Alertes : `regle`, `levee_le`, `valeur`, `reference`, `vue_le`. Une alerte ne
+s'affiche qu'au propriétaire, dans la vue : **aucun message** à un client ni à l'équipe.
+
+### 4.10 `app_ignores_jour`
+
+Un compteur par jour et par raison des événements ignorés (`plafond`, `illisible`, `inconnu`,
+`anonyme`, `horloge`, `equipe`) : jamais l'événement lui-même. Lu par `ai_sante`, gardé 90 jours.
+
+---
+
+## 5. Catalogue des événements
+
+Règles communes : `id` UUID v4 ; `survenu_le` UTC ; `installation_id` ; `plateforme` ;
+`version_app`. Une propriété hors de la liste est **ignorée** (pas d'erreur : une ancienne
+version ne doit pas tout perdre). Une valeur de propriété est un booléen ou un texte de la liste
+fermée indiquée, jamais un texte libre.
+
+| Événement | Quand | Propriétés permises | Anonyme permis (D5) | Activité significative |
+|---|---|---|---|---|
+| `app_opened` | premier plan (au plus 1 / 30 s) | `froid` (booléen) | **oui** | non |
+| `session_started` | retour après > 30 min, ou démarrage à froid | — | **oui** | non |
+| `registration_started` | écran d'inscription ouvert | `methode` : `email`, `google` | **oui** | non |
+| `registration_completed` | inscription réussie | `methode` | non (le compte vient d'être créé : la session existe) | non |
+| `login_completed` | connexion réussie | `methode` | non | non |
+| `prealert_created` | réponse positive de `creer_prealerte` | `prealerte_id` (uuid) | non | **oui** |
+| `tracking_viewed` | détail d'un colis ou écran de suivi | `ecran` : `colis`, `suivi` | non | **oui** |
+| `invoice_viewed` | liste ou détail des factures | `ecran` : `liste`, `detail` | non | **oui** |
+| `scanner_opened` | écran de scan | — | non | **oui** |
+| `notification_opened` | toucher une notification | `type` : un `type` de `notification_regles` | non | non |
+
+`invoice_viewed` et `scanner_opened` ne sont pas des décisions nouvelles : ce sont les deux
+événements qu'il faut pour mesurer « consultation des factures » et « scanner », déjà nommés dans
+la définition de l'activité significative (D3).
+
+Pas d'événement client pour `order_created` ni `account_deleted` : ces faits se lisent dans la
+base (§3.4).
+
+Contrôles de l'attribution :
+- `registration_completed` n'attribue l'inscription que si `auth.uid()` est un compte créé il y a
+  moins de 24 heures ;
+- `prealert_created` n'attribue la pré-alerte que si `prealerte_id` appartient à `auth.uid()`.
+
+---
+
+## 6. Ingestion : `enregistrer_evenements_app(p_lot jsonb)`
+
+### 6.1 Contrat
+
+Appelée par l'application (et par le site, plateforme `web`) avec un lot :
+
+```json
+{
+  "installation_id": "uuid",
+  "plateforme": "android",
+  "version_app": "1.0.2",
+  "evenements": [
+    { "id": "uuid", "nom": "app_opened", "survenu_le": "2026-12-10T14:03:22Z",
+      "proprietes": { "froid": true } }
+  ]
+}
+```
+
+Réponse : `{ "recus": 3, "ignores": 1, "doublons": 0 }`. Elle ne renvoie **aucune** donnée et ne
+dit pas pourquoi un événement est ignoré, pour ne rien apprendre à un appelant malveillant.
+
+### 6.2 Règles
+
+- Ouverte à `authenticated` **et** à `anon` (D5). Sans session, seuls `app_opened`,
+  `session_started` et `registration_started` sont acceptés ; les autres sont ignorés.
+- L'identité vient du jeton (`auth.uid()`), jamais du lot. Un compte de l'équipe
+  (`peut('clients.view')`) n'est **pas** mesuré : ses événements sont ignorés, pour ne pas
+  mélanger l'équipe et les clients.
+- Lot : 50 événements au plus, 32 Ko au plus ; au-delà, refus entier (`BATCH_TOO_LARGE`).
+- `survenu_le` refusé s'il est plus de 10 minutes dans le futur ou plus de 7 jours dans le passé
+  (file locale de l'application) : l'événement est ignoré.
+- Limite par installation : **500 événements reçus sur 24 heures glissantes** (300 pour une
+  installation sans compte) ; au-delà, ignorés et comptés par raison (`app_ignores_jour`).
+  Protège le stockage gratuit (500 Mo) contre une boucle — un incident de ce genre a déjà eu
+  lieu avec le jeton push (24–26/10/2026).
+- `installation_id` déjà connu avec une autre plateforme : lot refusé
+  (`INSTALLATION_PLATFORM_MISMATCH`).
+- Aucune écriture dans `journal_audit` (ce n'est pas une action de gestion, et le volume le
+  noierait).
+
+### 6.3 Exposition
+
+Comme elle est ouverte aux visiteurs, elle doit être ajoutée à la liste des fonctions attendues
+de `outils/production/controle-securite.sql` (section 6) dans la même migration, sinon le contrôle
+la signale.
+
+---
+
+## 7. Stores : `importer_metriques_store(p_source text, p_lignes jsonb, p_synchro jsonb)`
+
+- Seul écrivain de `store_metriques_jour` et `store_synchronisations`. Ouverte à **personne**
+  d'autre que l'identité d'import choisie en D6 :
+  - D6 = Edge Function : `service_role` (clés dans les secrets Supabase) ;
+  - D6 = GitHub Actions : un rôle de connexion dédié qui n'a **que** le droit d'exécuter cette
+    fonction (ni lecture, ni `SUPABASE_DB_URL`).
+  Le brouillon ne donne ce droit à personne : la ligne `grant` est commentée en attendant D6.
+- Une ligne : `{ "jour", "metrique", "dimension", "valeur", "rapport", "empreinte" }`. Une
+  `valeur` non numérique, un jour futur ou une source inconnue fait ignorer la ligne et passer le
+  passage en `partielle`.
+- Réimporter les mêmes fichiers ne change rien (même empreinte) ; un fichier corrigé par le store
+  met à jour la valeur.
+- Rythme : **une fois par jour** (les rapports ne changent pas plus vite). En cas d'échec,
+  `prochain_essai_le` dit quand réessayer.
+- Google Play : rapports CSV mensuels cumulés (UTF-16) du bucket Cloud Storage du compte
+  développeur, lus par un compte de service invité dans la Play Console. Apple : Analytics Reports
+  API (« Installations and Deletions », « Discovery and Engagement », « App Sessions »), première
+  demande de rapport faite avec un rôle Admin. Ni l'un ni l'autre n'est disponible tant que l'app
+  n'est pas publique (Android) ou publiée (iOS) : **Phase D, après D6 et D7**.
+
+---
+
+## 8. Agrégation, conservation, effacement
+
+- Tâche planifiée `goship-app-intelligence` (pg_cron), **toutes les 15 minutes** :
+  `agreger_activite_app()` recalcule `app_activite_jour` pour **aujourd'hui et hier** (jours de
+  Santo Domingo) à partir de `app_evenements`. Recalculer est idempotent.
+- Une fois par nuit (même tâche, premier passage après 03:00 à Santo Domingo) : purge de
+  `app_evenements` de plus de **90 jours**, de `app_activite_jour` et `app_attributions` de plus de
+  **25 mois** (D8), puis évaluation des règles d'alerte actives.
+- Les chiffres du jour sont donc **à 15 minutes près** pour l'activité ; les faits métier
+  (inscriptions, commandes, pré-alertes) sont lus **directement** et sont à jour à chaque lecture.
+- **Effacement avec le compte** : un déclencheur sur `clients` (quand `supprime_le` passe de vide
+  à rempli) efface les événements bruts et les attributions du compte, et vide `client_id` dans
+  `app_installations` et `app_activite_jour` (les lignes d'agrégat restent, sans personne
+  derrière). `supprimer_mon_compte` n'est **pas** redéfinie.
+
+---
+
+## 9. Lecture : fonctions `ai_*`
+
+Toutes : `security definer`, `set search_path = ''`, appellent d'abord `exiger_proprietaire()`,
+ouvertes à `authenticated` seulement (le contrôle est dedans).
+
+### 9.1 Le verrou
+
+- `est_proprietaire()` : vrai si `auth.uid()` est dans `app_proprietaires`, si son compte n'est
+  pas supprimé, **et** si le jeton porte `aal = 'aal2'`. Le réglage global de double
+  authentification n'y change rien.
+- `exiger_proprietaire()` : sinon, erreur `PERMISSION_DENIED` (forme habituelle
+  `message = code`, `detail = phrase`, `hint = 'goship'`), avec une phrase qui ne dit pas si le
+  compte est propriétaire (« Cette vue est réservée. »).
+- Ce que cela refuse : visiteur, client, employé, gérant, **administrateur**, et le propriétaire
+  lui-même sans le code de double authentification.
+- Limite assumée (D1) : une personne qui a accès au **projet Supabase** (SQL Editor,
+  `service_role`) contourne toute règle. « Propriétaire uniquement » suppose que le propriétaire
+  soit seul membre de l'organisation Supabase.
+
+### 9.2 Paramètres communs
+
+`p_filtres jsonb` : `{ "du": "AAAA-MM-JJ", "au": "AAAA-MM-JJ", "plateforme": "toutes" }`
+(`toutes`, `android`, `ios`, `web`, `inconnue`). Sans dates : les 30 derniers jours.
+Au plus 400 jours (`PERIOD_TOO_LONG`).
+
+### 9.3 Forme d'une mesure
+
+```json
+{ "valeur": 42, "precedente": 35, "variation": 0.2,
+  "source": "goship", "mis_a_jour_le": "2026-12-10T14:05:00Z",
+  "fiabilite": "temps_reel", "suivi": true }
+```
+
+- `source` : `goship` (tables métier), `app` (événements), `google_play`, `app_store`.
+- `fiabilite` : `temps_reel` (lu à l'instant), `quart_heure` (agrégat de 15 min), `j1`, `j2`…
+  (store, jours de retard du dernier jour couvert), `en_constitution`, `indisponible`.
+- `suivi: false` quand la donnée n'existe pas (ex. : iOS tant que l'app n'est pas publiée) ; alors
+  `valeur` est `null`.
+- Un **taux** (conversion, rétention) calculé sur **moins de 5** comptes est masqué
+  (`valeur: null`, `masque: true`) : on ne déduit rien d'un si petit groupe.
+
+### 9.4 Les fonctions
+
+| Fonction | Rend |
+|---|---|
+| `ai_synthese(f)` | les cartes de la vue d'ensemble : installations (store), actifs dans l'app, inactifs, inscriptions, commandes, pré-alertes, conversion inscription → commande, état des synchronisations |
+| `ai_installations(f)` | familles d'installation des stores (§4.7) par jour et par plateforme ; « téléphones connus » (`appareils`) en mesure séparée, jamais appelée « installations » |
+| `ai_activite(f)` | DAU, WAU, MAU, ont ouvert l'app, sessions, actifs, inactifs, jamais vus, rétention J1/J7/J30 par cohorte de première ouverture |
+| `ai_store(f)` | métriques natives par source, dernier jour couvert, journal des synchronisations |
+| `ai_inscriptions(f)` | inscriptions par jour et par plateforme, comptes incomplets, comptes supprimés |
+| `ai_commandes(f)` | commandes par jour, clients ayant commandé / jamais commandé, premières commandes, délai inscription → 1re commande, récurrents — par plateforme d'inscription |
+| `ai_prealertes(f)` | pré-alertes par jour et par plateforme, clients avec pré-alerte, pré-alertes devenues colis |
+| `ai_funnel(f)` | partie **app** (par compte) : première ouverture → début d'inscription → inscription → 1re pré-alerte → 1re commande ; partie **store** (agrégats) à côté, **sans taux** entre les deux |
+| `ai_sante()` | dernière agrégation, retard, volume des tables, nombre d'événements ignorés par raison, synchronisations |
+| `ai_alertes()` | alertes levées non vues |
+| `regler_alerte_ai(code, champs, motif)` | change une règle (propriétaire, journalisé `ai_alerte.reglage`) |
+| `marquer_alertes_ai_vues(ids)` | marque des alertes vues |
+
+Aucune fonction ne rend une liste nominative de clients : seulement des agrégats.
+
+---
+
+## 10. Interface (Phase F, rappel)
+
+- Onglet « App Intelligence » de `admin.html`, groupe Gestion, visible **seulement** si
+  `ai_est_proprietaire()` (petite fonction qui répond oui ou non, sans erreur) répond oui :
+  attribut `data-proprietaire`, simple masquage. Le menu ne montre rien aux autres.
+- Rubriques : Vue d'ensemble, Installations, Activité, Stores, Inscriptions, Commandes,
+  Pré-alertes, Funnel, Santé. Sélecteur de plateforme (Consolidé, Android, iOS, Web) et de
+  période.
+- Chaque carte : valeur, variation, petit graphique (graphiques SVG d'`admin.js`), **source**,
+  **mise à jour**, **fiabilité**. Rafraîchissement toutes les **60 secondes** pendant que l'onglet
+  est ouvert ; aucune connexion permanente (pas de Realtime).
+- Mode démo : refuse tout et le dit, comme la comptabilité (aucun chiffre inventé).
+- Textes : lignes dans `outils/traductions/tableau.txt` avec leurs trois traductions, puis
+  `traduire.py`. Thème sombre : une ligne sombre pour chaque nouvelle règle claire de
+  `tableau.css`.
+
+---
+
+## 11. Place dans le dépôt (phases suivantes)
+
+| Fichier | Phase | Changement |
+|---|---|---|
+| `outils/supabase-app-intelligence.sql` | E | le brouillon, **sans** sa garde, avec la garde habituelle « base incomplète » |
+| `outils/migrations.txt` | E | une ligne, **à la fin** (D11) |
+| `outils/production/controle-securite.sql` | E | `enregistrer_evenements_app` dans les fonctions attendues (section 6) |
+| `outils/essais-services/essai-app-intelligence.py` | E | banc (refus par rôle, dédoublonnage, limites, effacement, agrégation) |
+| `assets/js/api.js` | F | `API.proprietaire` (lecture `ai_*`) des deux côtés, la copie démo refusant |
+| `assets/js/app-intelligence.js`, `assets/css/tableau.css`, `outils/generateur/pages/admin.html` | F | l'onglet |
+| `outils/traductions/tableau.txt` et `*.json` | F | les textes |
+| `assets/js/compte.js` | C | événements `web` (inscription, pré-alerte) |
+| dépôt `goship-express-app` : `lib/analytics.js` et appels | C | file locale, lots, événements du §5 |
+| `confidentialite.html` et ses traductions, formulaires des stores | C | **avant** toute collecte (D9) |
+
+Aucun fichier existant de `outils/*.sql` n'est redéfini par ce module. Il dépend seulement de
+`supabase.sql` (`clients`, `colis`, `prealertes`, `appareils`, `erreur_metier`, `peut`),
+`supabase-analytics.sql` (`jour_sd`), `supabase-corrections.sql` (`auditer`, `journal_audit.motif`)
+et `supabase-double-auth.sql` (rien d'autre que le jeton `aal`).
+
+---
+
+## 12. Risques et points à vérifier en Phase E
+
+| Risque | Réponse prévue |
+|---|---|
+| Stockage gratuit (500 Mo) | limites par installation (§6.2), purge à 90 jours, `ai_sante` montre les volumes ; mesurer le volume réel avant la production |
+| Appels anonymes abusifs (la clé publique est dans l'application) | 3 événements seulement, plafond par installation ; un plafond global quotidien des événements anonymes est à fixer en Phase E |
+| Horloge de l'appareil fausse | bornes de `survenu_le` ; `recu_le` serveur conservé |
+| Mauvaise lecture des chiffres (« actifs ») | libellé « actifs dans l'app », définition affichée sur la carte |
+| Performance des lectures sur `colis` et `clients` | mesurer en Phase E ; index à ajouter seulement si la mesure le demande |
+| Formats des rapports des stores | correspondances remplies d'après de vrais fichiers (Phase D), jamais devinées |
+| Écart entre stores et tableau de bord d'Apple | connu ; la carte dit « d'après les rapports exportés » |
+| Effacement d'un compte : deux lignes de `app_activite_jour` du même jour et de la même installation peuvent entrer en collision quand le compte est vidé | les fusionner avant la mise à jour (noté dans le brouillon) |
+
+---
+
+## 13. Ce que la Phase B n'a pas fait
+
+- Aucun SQL exécuté, aucune base touchée (même jetable), aucun test, aucune vérification de
+  syntaxe du brouillon par un outil : le brouillon n'est relu qu'à l'œil.
+- Aucun changement à l'application mobile, au site, au tableau de bord ou à la production.
+- Aucune action chez Google, Apple, Expo ou Supabase.
+
+## 14. Passage à la phase suivante
+
+Critère de la Phase B : **cette conception approuvée par écrit**, éventuellement corrigée.
+
+Chaque phase suivante demande sa propre autorisation écrite, avec son périmètre et son
+environnement. Les plus proches :
+
+- **Phase C (suivi dans l'application et le site)** : demande D9 et D10 ; ne publie rien sans une
+  autorisation distincte.
+- **Phase E (base et synchronisation)** : demande une base jetable autorisée ; la production
+  demande en plus D12 et une autorisation nommée (action, cible, fenêtre).
+- **Phase D (stores)** : demande D6, D7 et des applications publiques.
