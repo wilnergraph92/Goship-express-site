@@ -39,7 +39,7 @@ jobs:
         banc: [services, evenements, scanner, finances, permissions, tableau, analytics,
                mobile, production, rapports, frais, corrections, programmes, courriel-colis, courriel-pied, lieu-reception, courriel-reseaux, identite,
                notifications, accuses, suivi-courriels, prealertes, suivi-externe, moteur-suivi, synchro-suivi, mes-suivis, alertes-suivi, supervision-suivi, double-auth, battement, prealertes-equipe, index-cles,
-               compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques,
+               compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques, app-intelligence,
                # Communication Center (étape C11) : son banc, les essais de mise à niveau rejoués avec ses fichiers,
                # ses essais de concurrence (sessions simultanées) et les essais complémentaires du 09/12/2026
                # (E-02, E-05, E-06, E-08, T09, T16)

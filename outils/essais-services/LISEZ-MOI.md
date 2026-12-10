@@ -369,3 +369,15 @@ Il demande `age` et `age-keygen` (paquet `age`) en plus de pgserver.
 Les deux derniers demandent un serveur statique (`python3 -m http.server 8765` à la racine du site)
 et Playwright (celui de l'application mobile). Les montants et les points des essais sont des
 valeurs d'essai, jamais celles de GoShip.
+
+
+## App Intelligence (Phase E, base jetable seulement)
+
+    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (124 vérifications)
+
+Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
+Center), verrou du propriétaire (liste fermée, session `aal2`), ingestion (lots, doublons, visiteurs,
+horloge, propriétés filtrées, plafonds, équipe ignorée), agrégation et activité sur une période
+passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
+des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000
+événements). Aucune requête ne sort ; aucun fournisseur n'est appelé.

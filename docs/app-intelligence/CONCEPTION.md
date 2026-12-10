@@ -1,8 +1,9 @@
 # GoShip App Intelligence — Conception (Phase B)
 
 - Date : 10/12/2026
-- Statut : **conception approuvée par écrit par le propriétaire le 10/12/2026**. Rien n'est
-  construit : cette approbation clôt la Phase B et n'autorise aucune phase suivante.
+- Statut : **conception approuvée par écrit par le propriétaire le 10/12/2026**. La **Phase E a été
+  autorisée le même jour sur une base jetable seulement** : la migration et son banc existent
+  (§15) ; rien n'a été exécuté en préproduction ni en production.
 - Autorisation : le propriétaire a autorisé le 10/12/2026 la **Phase B seule** : rédiger ce
   document et un SQL brouillon, faire un commit et un push sur la branche
   `claude/serene-turing-yzmi11`, puis ouvrir une pull request en brouillon. Cette autorisation ne
@@ -10,8 +11,8 @@
   l'application mobile, aucun fournisseur (Google, Apple), aucune fusion et aucun déploiement.
 - Ce qui précède : le rapport d'audit de la Phase A (10/12/2026), publié sur une page privée du
   propriétaire. Ce document reprend ce qu'il faut pour construire ; il ne remplace pas le rapport.
-- Brouillon SQL : [`brouillons-sql/supabase-app-intelligence.sql`](brouillons-sql/supabase-app-intelligence.sql).
-  Il n'a été exécuté sur **aucune** base et ne fait pas partie de `outils/migrations.txt`.
+- Brouillon SQL : [`brouillons-sql/supabase-app-intelligence.sql`](brouillons-sql/supabase-app-intelligence.sql),
+  gardé pour mémoire et **remplacé** par `outils/supabase-app-intelligence.sql` (Phase E, §15).
 - Le Communication Center reste hors sujet : sa Phase 1.3.1 est NON VALIDÉE, sa Phase 2 NON
   AUTORISÉE. Ce module n'en dépend pas et n'y touche pas.
 
@@ -29,7 +30,7 @@ Rendues par écrit le 10/12/2026, en acceptant les recommandations du rapport de
 | D4 | Le site web (« Mon compte ») est une **3e plateforme**, libellée « Web ». L'historique sans attribution est « Inconnue ». |
 | D5 | Des **événements anonymes** sont admis avant la connexion, en nombre limité et **sans identifiant matériel**. |
 | D8 | Événements bruts gardés **90 jours** ; agrégats gardés **25 mois**. |
-| D11 | La future migration se place **à la fin** de `outils/migrations.txt`, après les candidates du Communication Center, **sans les modifier** et **sans dépendre d'elles**. |
+| D11 | ~~La future migration se place **à la fin** de `outils/migrations.txt`, après les candidates du Communication Center.~~ **Corrigée le 10/12/2026 (Phase E)** : `appliquer-chaine.sh` s'arrête avant les candidates, hors essais ; à la fin, le fichier ne serait jamais appliqué en production. Il se place donc **juste après `supabase-courriels-bloques.sql` et avant les candidates**, sans les modifier, sans toucher à leur garde et sans dépendre d'elles (choix du propriétaire). |
 | D13 | Les jours sont ceux de **Santo Domingo** (`America/Santo_Domingo`) ; tout est stocké en **UTC**. |
 
 Décisions officielles de départ (mission du propriétaire), rappelées sans changement : Android et
@@ -437,7 +438,7 @@ Aucune fonction ne rend une liste nominative de clients : seulement des agrégat
 | Fichier | Phase | Changement |
 |---|---|---|
 | `outils/supabase-app-intelligence.sql` | E | le brouillon, **sans** sa garde, avec la garde habituelle « base incomplète » |
-| `outils/migrations.txt` | E | une ligne, **à la fin** (D11) |
+| `outils/migrations.txt` | E | une ligne, après `supabase-courriels-bloques.sql`, avant les candidates (D11 corrigée) |
 | `outils/production/controle-securite.sql` | E | `enregistrer_evenements_app` dans les fonctions attendues (section 6) |
 | `outils/essais-services/essai-app-intelligence.py` | E | banc (refus par rôle, dédoublonnage, limites, effacement, agrégation) |
 | `assets/js/api.js` | F | `API.proprietaire` (lecture `ai_*`) des deux côtés, la copie démo refusant |
@@ -462,10 +463,10 @@ et `supabase-double-auth.sql` (rien d'autre que le jeton `aal`).
 | Appels anonymes abusifs (la clé publique est dans l'application) | 3 événements seulement, plafond par installation ; un plafond global quotidien des événements anonymes est à fixer en Phase E |
 | Horloge de l'appareil fausse | bornes de `survenu_le` ; `recu_le` serveur conservé |
 | Mauvaise lecture des chiffres (« actifs ») | libellé « actifs dans l'app », définition affichée sur la carte |
-| Performance des lectures sur `colis` et `clients` | mesurer en Phase E ; index à ajouter seulement si la mesure le demande |
+| Performance des lectures sur `colis` et `clients` | mesuré en Phase E (§15) : aucun index de plus n'est demandé à ce volume |
 | Formats des rapports des stores | correspondances remplies d'après de vrais fichiers (Phase D), jamais devinées |
 | Écart entre stores et tableau de bord d'Apple | connu ; la carte dit « d'après les rapports exportés » |
-| Effacement d'un compte : deux lignes de `app_activite_jour` du même jour et de la même installation peuvent entrer en collision quand le compte est vidé | les fusionner avant la mise à jour (noté dans le brouillon) |
+| Effacement d'un compte : deux lignes de `app_activite_jour` du même jour et de la même installation peuvent entrer en collision quand le compte est vidé | fusionnées avant la mise à jour (`effacer_traces_app`), éprouvé en Phase E |
 
 ---
 
@@ -489,3 +490,74 @@ environnement. Les plus proches :
 - **Phase E (base et synchronisation)** : demande une base jetable autorisée ; la production
   demande en plus D12 et une autorisation nommée (action, cible, fenêtre).
 - **Phase D (stores)** : demande D6, D7 et des applications publiques.
+
+---
+
+## 15. Phase E — base jetable (10/12/2026)
+
+Autorisation écrite du propriétaire, 10/12/2026 : « j'autorise la Phase E sur une base jetable ».
+Périmètre : créer la migration et son banc, les intégrer à la chaîne, les éprouver sur un PostgreSQL
+local jetable (pgserver, dans le conteneur de travail). **Hors périmètre** : le projet Supabase
+d'essai, la préproduction, la production, tout fournisseur (Google, Apple, Expo), l'application
+mobile, le site et le tableau de bord.
+
+### 15.1 Ce qui a été fait
+
+| Fichier | Changement |
+|---|---|
+| `outils/supabase-app-intelligence.sql` | le brouillon devenu migration : garde « base incomplète » (fonctions de `supabase-courriels-bloques.sql` et des fichiers dont il dépend), tâche `goship-app-intelligence` si pg_cron est là, contrôle final |
+| `outils/migrations.txt` | une ligne, à la place de la D11 corrigée |
+| `outils/production/controle-securite.sql` | `enregistrer_evenements_app` ouverte aux visiteurs (attendue) ; `ai_est_proprietaire` ouverte aux comptes connectés (attendue : ne dit que si l'appelant est titulaire) ; `exiger_proprietaire(` reconnu comme contrôle de l'appelant ; témoin n° 50, candidates renumérotées 51 à 62 ; colonne « objet » en `text` (elle était coupée à 63 octets, défaut antérieur révélé par la liste qui s'allonge) |
+| `outils/production/sonder.sh`, `outils/essais-supabase-reel/verifier.py`, `essai-production.py` | les mêmes listes attendues |
+| `outils/essais-services/essai-app-intelligence.py`, `essais.yml`, `LISEZ-MOI.md` | le banc et sa place dans la CI |
+| `essai-communication-center.py`, `outils/migrations-candidates/README.md` | le banc du Centre attend 50 fichiers officiels au lieu de 49 (même usage qu'à l'arrivée de `supabase-courriels-bloques.sql`) ; **aucune candidate ni leur garde n'est modifiée** |
+| `README.md`, `CLAUDE.md`, `docs/production/database.md` | la liste de la chaîne et le statut (non exécutée) |
+
+### 15.2 Corrections par rapport au brouillon approuvé
+
+1. Premier lot d'une installation : insertion `on conflict do nothing` **avant** le verrou, pour que
+   deux premiers lots simultanés ne se gênent pas.
+2. `ai_prealertes` : un événement sans `prealerte_id` n'est plus lu comme une pré-alerte disparue.
+3. `ai_activite` : rétention réécrite (indicateurs j1, j7, j30 par installation).
+4. `effacer_traces_app` : la ligne du compte est **fusionnée** dans la ligne anonyme du même jour et
+   de la même installation (sinon, collision sur l'index unique et échec de `supprimer_mon_compte`).
+5. **Équipe jamais mesurée** : le brouillon testait `peut('clients.view')`, qui répond non à un membre
+   de l'équipe connecté sans son code (session `aal1`) quand il a un appareil vérifié ; ses gestes
+   auraient été comptés comme ceux d'un client. On lit désormais la liste de permissions de son rôle.
+6. **Une période passée garde ses chiffres** : « actifs, inactifs, jamais vus » lisaient aussi
+   l'activité postérieure à la fin de la période et comptaient des clients inscrits après elle.
+
+Les corrections 5 et 6 sont protégées par le banc : remis dans leur ancienne forme, le banc échoue
+(3 vérifications, puis 1 pour la seule clause des clients).
+
+### 15.3 Essais (base jetable, 10/12/2026)
+
+| Banc | Résultat |
+|---|---|
+| `essai-app-intelligence.py` (nouveau) | 124 / 124 |
+| `essai-production.py` | 85 / 86 — le seul écart : `rclone` absent du conteneur de travail (la CI l'installe) |
+| `essai-mobile.py` (avec PostgREST 12.2.3, celui de la CI ; section Z : `sonder.sh`) | 139 / 139 |
+| `essai-notifications.py` | 87 / 87 |
+| `essai-double-auth.py` | 45 / 45 |
+| `essai-courriels-bloques.py` | 43 / 43 |
+| `essai-communication-center.py` | 770 / 770 |
+| `essai-communication-non-regression.py` | réussi (programmes 374 / 374, accusés, suivi des e-mails) |
+| `essai-communication-concurrence.py` | 27 / 27 |
+| `essai-communication-complements.py` | 55 / 55 |
+
+Mesure du volume (critère de la Phase E), sur 100 000 événements bruts et 2 000 installations :
+**environ 215 octets par événement, index compris** (21,5 Mo), soit environ 4,3 Mo par mois à
+20 000 événements par mois et 19 Mo au plus pour 90 jours à 1 000 événements par jour, sur les
+500 Mo de l'offre gratuite. Agrégation de 31 jours : **0,3 à 0,6 s** ; synthèse lue en **0,07 s**.
+C'est une base locale : la mesure sur Supabase reste à faire avant la production.
+
+### 15.4 Ce qui reste fermé
+
+- Aucune exécution en préproduction ni en production : il faut D12 et une autorisation écrite
+  nommée (action, cible, fenêtre), plus une sauvegarde à la demande comme pour les autres migrations.
+- `importer_metriques_store` n'est ouverte à **aucun** rôle : D6 (Edge Function ou GitHub Actions)
+  n'est pas tranchée. Aucune clé Google ou Apple n'est demandée.
+- Les seuils des alertes (D14) : les six règles sont éteintes et sans seuil.
+- Un plafond global quotidien des événements anonymes (§12) n'est pas posé : les plafonds sont
+  par installation. À décider avant la Phase C, qui ouvre la porte aux applications publiées.
+- Décisions encore ouvertes : D6, D7, D9, D10, D12, D14. Phases C, D, F, G, H, I : non autorisées.

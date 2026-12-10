@@ -92,6 +92,7 @@ supabase-compta-rapprochement.sql|compta_controles||non
 supabase-suivis-associes.sql|controler_suivi|p_numero=SONDE0000|non
 supabase-balance-devise.sql|taux_du_jour||non
 supabase-courriels-bloques.sql|lire_causes_blocages||non
+supabase-app-intelligence.sql|ai_est_proprietaire||non
 migrations-candidates/001-communication-foundation.sql|communication_sortie_autorisee|p_nature=envoi&p_canal=email|non
 migrations-candidates/002-communication-supervision.sql|sante_communications||non
 migrations-candidates/003-communication-consentements.sql|communication_consentement_etat_whatsapp||non

@@ -1,3 +1,6 @@
+-- REMPLACÉ le 10/12/2026 par outils/supabase-app-intelligence.sql (Phase E, base jetable).
+-- Ce brouillon reste tel qu'il a été approuvé en Phase B, pour mémoire : il n'est plus à jour
+-- (corrections listées dans CONCEPTION.md §15) et ne s'exécute nulle part.
 -- =============================================================================
 -- BROUILLON — GOSHIP APP INTELLIGENCE — NE PAS EXÉCUTER
 -- Phase B (10/12/2026) : conception autorisée par le propriétaire, documents seulement.

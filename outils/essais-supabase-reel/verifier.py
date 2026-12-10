@@ -92,15 +92,17 @@ verifier('aucune fonction SECURITY DEFINER du Centre de communication ouverte sa
 # Audit du 26/11/2026 (F-09) : droits EFFECTIFS, sur tout le schéma public et pas seulement le module.
 # Même liste que connectes_attendues de controle-securite.sql. Fusion de main (07/12/2026) :
 # tarifs() rend le tarif public du transport ; annoncer_achat() délègue à creer_prealerte et
-# regler_suivis_prealerte, qui contrôlent l'appelant.
+# regler_suivis_prealerte, qui contrôlent l'appelant. exiger_proprietaire() (supabase-app-intelligence.sql)
+# contrôle l'appelant comme exiger_permission.
 verifier('aucune fonction SECURITY DEFINER du schéma public ouverte aux comptes connectés sans contrôle',
          sql('postgres', "select coalesce(string_agg(p.proname, ',' order by p.proname), 'aucune') "
              "from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
              "where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype "
              "and has_function_privilege('authenticated', p.oid, 'execute') "
-             "and p.prosrc !~ 'exiger_permission|est_admin\\(|peut\\(|auth\\.uid\\(\\)' "
+             "and p.prosrc !~ 'exiger_permission|exiger_proprietaire\\(|est_admin\\(|peut\\(|auth\\.uid\\(\\)' "
              "and p.proname not in ('suivre_colis', 'sante', 'communication_desabonner_courriel', "
-             "'communication_consentement_texte_actuel', 'evenement_corrige', 'tarifs', 'annoncer_achat');"),
+             "'communication_consentement_texte_actuel', 'evenement_corrige', 'tarifs', 'annoncer_achat', "
+             "'ai_est_proprietaire');"),
          'aucune')
 verifier('aucune table du Centre de communication ouverte à anon ou authenticated',
          sql('postgres', "select coalesce(string_agg(c.relname, ',' order by c.relname), 'aucune') "
