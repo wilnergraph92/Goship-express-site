@@ -61,7 +61,7 @@
                    verifie: 'gs-badge--facture-payee', a_verifier: 'gs-badge--facture-partielle', retire: 'gs-badge--facture-annulee',
                    approuvee: 'gs-badge--facture-payee', soumise: 'gs-badge--facture-partielle', rejetee: 'gs-badge--incident',
                    annulee: 'gs-badge--facture-annulee', a_payer: 'gs-badge--facture-partielle', payee: 'gs-badge--facture-payee',
-                   ouverte: 'gs-badge--facture-payee', cloturee: 'gs-badge--facture-annulee' };
+                   ouverte: 'gs-badge--facture-payee', cloturee: 'gs-badge--facture-annulee', en_retard: 'gs-badge--incident' };
 
   var MESSAGES = {
     DEMO_COMPTA: 'La comptabilité ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.',
@@ -206,7 +206,7 @@
 
   // Une période (du … au), appliquée à la demande
   function barrePeriode(du, au, appliquer, plus) {
-    var barre = el('div', 'gs-apercu__barre');
+    var barre = el('div', 'gs-apercu__barre gs-ai__barre');
     function champ(libelle, valeur) {
       var l = el('label', 'gs-apercu__choix');
       l.appendChild(el('span', null, libelle));
@@ -441,57 +441,264 @@
         noeuds.push(b);
         return noeuds;
       }
-      return Promise.all([C.margeBrute(etat.du, etat.au), C.changeRealise(etat.du, etat.au), C.creances(), C.dettes(), C.tresorerie()])
-        .then(function (r) {
-          var mb = r[0], ch = r[1], cr = r[2], de = r[3], tr = r[4], k = mb.comptabilisee, env = mb.envois;
-          var etatB = bloc('État', [
-            s.en_attente && peut('accounting.post') ? bouton('Publier ce qui attend', function (b) {
-              b.disabled = true;
-              C.publierEnAttente().then(function () { toast('Publication terminée.'); afficher(); })
-                .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
-            }) : null,
-            peut('accounting.manage') ? bouton('Rattraper', function (b) {
-              b.disabled = true;
-              C.rattraper().then(function () { toast('Rattrapage terminé.'); afficher(); })
-                .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
-            }) : null]);
-          etatB.appendChild(chiffres([
-            { titre: 'Démarrée le', valeur: jour(s.demarre_le), detail: ['Devise de la comptabilité :', ' ' + s.devise] },
-            { titre: 'En attente', valeur: String(s.en_attente), detail: 'Écritures en brouillon (taux de change ou période)', alerte: s.en_attente > 0 },
-            { titre: 'Anomalies notées', valeur: String(s.anomalies), detail: 'Rien n’a bloqué une facture ni un paiement', alerte: s.anomalies > 0 }
-          ]));
-          var resB = bloc(mb.libelle);
-          resB.appendChild(aide(['Du', ' ' + jour(mb.du) + ' ', 'au', ' ' + jour(mb.au) + ' · ' + mb.devise + ' · ', 'Écritures publiées.', ' ',
-                                 'Revenu compté à l’encaissement, coût du transporteur au paiement.', ' ',
-                                 'Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.']));
-          resB.appendChild(chiffres([
-            { titre: 'Produits', valeur: montant(k.produits, 'DOP'),
-              detail: ['Transport', ' ' + montant(k.produits_transport, 'DOP') + ' · ', 'Frais de service', ' ' + montant(k.produits_frais_service, 'DOP')] },
-            { titre: 'Coût du transporteur', valeur: montant(k.cout_transporteur, 'DOP') },
-            { titre: 'Marge brute', valeur: montant(k.marge_brute, 'DOP'), detail: k.marge_pct === null ? '' : String(k.marge_pct).replace('.', ',') + ' %' },
-            { titre: 'Change réalisé', valeur: montant(ch.net, 'DOP'),
-              detail: ['Gains', ' ' + montant(ch.gains, 'DOP') + ' · ', 'Pertes', ' ' + montant(ch.pertes, 'DOP')] }
-          ]));
-          var estB = bloc('Estimation par colis facturés');
-          estB.appendChild(aide('Une estimation, pas une écriture : produit des colis facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le transporteur.'));
-          estB.appendChild(chiffres([
-            { titre: 'Colis', valeur: String(env.colis),
-              detail: env.cout_a_saisir ? ['Coûts à saisir (maritime…) :', ' ' + env.cout_a_saisir] : '', alerte: env.cout_a_saisir > 0 },
-            { titre: 'Produit', valeur: montant(env.produit_usd, 'USD'),
-              detail: env.sans_taux ? [montant(env.produit_dop, 'DOP') + ' · ', 'Sans taux :', ' ' + env.sans_taux] : montant(env.produit_dop, 'DOP') },
-            { titre: 'Coût calculé', valeur: montant(env.cout_dop, 'DOP') },
-            { titre: 'Marge brute estimée', valeur: montant(env.marge_brute_estimee_dop, 'DOP') }
-          ]));
-          var argentB = bloc('Argent et dettes');
-          argentB.appendChild(chiffres([
-            { titre: 'Trésorerie disponible', valeur: montant(tr.total_dop, 'DOP'), detail: 'Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.' },
-            { titre: 'Les clients doivent', valeur: montant(cr.total, 'USD'), detail: cr.concorde ? 'Concorde avec le compte Clients' : 'Ne concorde pas avec le compte Clients', alerte: !cr.concorde },
-            { titre: 'Dû aux fournisseurs', valeur: parDevise(de.totaux) }
-          ]));
-          return noeuds.concat([etatB, resB, estB, argentB]);
-        });
+      // Le tableau en cartes (outils/supabase-compta-tableau.sql) ; une base qui n'a pas encore
+      // compta_tableau garde l'ancienne vue d'ensemble, sans rien perdre
+      return tableauDeBord(s, noeuds).catch(function (err) {
+        if (err && err.code === 'absent') return syntheseClassique(s, noeuds);
+        throw err;
+      });
     });
   };
+
+  // L'estimation par colis facturés (compta_envois) : une estimation, jamais une écriture
+  function blocEstimation(env) {
+    var b = bloc('Estimation par colis facturés');
+    b.appendChild(aide('Une estimation, pas une écriture : produit des colis facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le transporteur.'));
+    b.appendChild(chiffres([
+      { titre: 'Colis', valeur: String(env.colis),
+        detail: env.cout_a_saisir ? ['Coûts à saisir (maritime…) :', ' ' + env.cout_a_saisir] : '', alerte: env.cout_a_saisir > 0 },
+      { titre: 'Produit', valeur: montant(env.produit_usd, 'USD'),
+        detail: env.sans_taux ? [montant(env.produit_dop, 'DOP') + ' · ', 'Sans taux :', ' ' + env.sans_taux] : montant(env.produit_dop, 'DOP') },
+      { titre: 'Coût calculé', valeur: montant(env.cout_dop, 'DOP') },
+      { titre: 'Marge brute estimée', valeur: montant(env.marge_brute_estimee_dop, 'DOP') }
+    ]));
+    return b;
+  }
+
+  // L'état de la comptabilité : démarrage, écritures en attente, anomalies, et les deux gestes
+  function blocEtat(s) {
+    var b = bloc('État', [
+      s.en_attente && peut('accounting.post') ? bouton('Publier ce qui attend', function (b) {
+        b.disabled = true;
+        C.publierEnAttente().then(function () { toast('Publication terminée.'); afficher(); })
+          .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+      }) : null,
+      peut('accounting.manage') ? bouton('Rattraper', function (b) {
+        b.disabled = true;
+        C.rattraper().then(function () { toast('Rattrapage terminé.'); afficher(); })
+          .catch(function (err) { toast(messageErreur(err), true); b.disabled = false; });
+      }) : null]);
+    b.appendChild(chiffres([
+      { titre: 'Démarrée le', valeur: jour(s.demarre_le), detail: ['Devise de la comptabilité :', ' ' + s.devise] },
+      { titre: 'En attente', valeur: String(s.en_attente), detail: 'Écritures en brouillon (taux de change ou période)', alerte: s.en_attente > 0 },
+      { titre: 'Anomalies notées', valeur: String(s.anomalies), detail: 'Rien n’a bloqué une facture ni un paiement', alerte: s.anomalies > 0 }
+    ]));
+    return b;
+  }
+
+  // L'ancienne vue d'ensemble, en blocs de chiffres : pour une base qui n'a pas encore
+  // compta_tableau (outils/supabase-compta-tableau.sql)
+  function syntheseClassique(s, noeuds) {
+    return Promise.all([C.margeBrute(etat.du, etat.au), C.changeRealise(etat.du, etat.au), C.creances(), C.dettes(), C.tresorerie()])
+      .then(function (r) {
+        var mb = r[0], ch = r[1], cr = r[2], de = r[3], tr = r[4], k = mb.comptabilisee, env = mb.envois;
+        var etatB = blocEtat(s);
+        var resB = bloc(mb.libelle);
+        resB.appendChild(aide(['Du', ' ' + jour(mb.du) + ' ', 'au', ' ' + jour(mb.au) + ' · ' + mb.devise + ' · ', 'Écritures publiées.', ' ',
+                               'Revenu compté à l’encaissement, coût du transporteur au paiement.', ' ',
+                               'Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.']));
+        resB.appendChild(chiffres([
+          { titre: 'Produits', valeur: montant(k.produits, 'DOP'),
+            detail: ['Transport', ' ' + montant(k.produits_transport, 'DOP') + ' · ', 'Frais de service', ' ' + montant(k.produits_frais_service, 'DOP')] },
+          { titre: 'Coût du transporteur', valeur: montant(k.cout_transporteur, 'DOP') },
+          { titre: 'Marge brute', valeur: montant(k.marge_brute, 'DOP'), detail: k.marge_pct === null ? '' : String(k.marge_pct).replace('.', ',') + ' %' },
+          { titre: 'Change réalisé', valeur: montant(ch.net, 'DOP'),
+            detail: ['Gains', ' ' + montant(ch.gains, 'DOP') + ' · ', 'Pertes', ' ' + montant(ch.pertes, 'DOP')] }
+        ]));
+        var estB = blocEstimation(env);
+        var argentB = bloc('Argent et dettes');
+        argentB.appendChild(chiffres([
+          { titre: 'Trésorerie disponible', valeur: montant(tr.total_dop, 'DOP'), detail: 'Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.' },
+          { titre: 'Les clients doivent', valeur: montant(cr.total, 'USD'), detail: cr.concorde ? 'Concorde avec le compte Clients' : 'Ne concorde pas avec le compte Clients', alerte: !cr.concorde },
+          { titre: 'Dû aux fournisseurs', valeur: parDevise(de.totaux) }
+        ]));
+        return noeuds.concat([etatB, resB, estB, argentB]);
+      });
+  }
+
+  /* ---- Le tableau en cartes (vue d'ensemble) ------------------------------------------
+     Une lecture, compta_tableau (outils/supabase-compta-tableau.sql), donne les chiffres de
+     tête, leurs séries jour par jour, la marge brute, les échéances et les dernières écritures,
+     avec les définitions des états financiers (écritures publiées, DOP). La page ne fait que
+     les dessiner (graphiques.js) : aucune somme, aucune moyenne, aucun taux calculé ici. */
+  var G = window.GoshipGraphiques;
+  var ICONES = {
+    tresorerie: '<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M16 15h2"/>',
+    produits: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    charges: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+    resultat: '<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0z"/><path d="M19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+    creances: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/>',
+    dettes: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
+  };
+  function icone(nom, classe) {
+    var c = el('span', 'gs-ai__icone ' + (classe || ''));
+    c.setAttribute('aria-hidden', 'true');
+    c.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" '
+      + 'stroke-linecap="round" stroke-linejoin="round" focusable="false">' + (ICONES[nom] || '') + '</svg>';
+    return c;
+  }
+  // 0,1234 → « +12,3 % » (la variation reçue de la base, déjà une fraction)
+  function pourcent(f, signe) {
+    if (f === null || f === undefined) return '—';
+    var t = Math.abs(f * 100).toFixed(1).replace('.', ',') + ' %';
+    return (f > 0 && signe ? '+' : f < 0 ? '−' : '') + t;
+  }
+  // L'échelle d'un axe : 12 500 → « 12,5 k », 2 000 000 → « 2 M » (place à l'écran seulement)
+  function compact(v) {
+    var a = Math.abs(v), s = v < 0 ? '−' : '';
+    if (a >= 1e6) return s + String(+(a / 1e6).toFixed(1)).replace('.', ',') + ' M';
+    if (a >= 1e3) return s + String(+(a / 1e3).toFixed(1)).replace('.', ',') + ' k';
+    return s + String(+a.toFixed(0));
+  }
+  function dop(n) { return montant(n, 'DOP'); }
+
+  // Une carte de chiffre : pictogramme, titre, valeur, variation contre la période précédente,
+  // petite tendance. o.inverse : une hausse est une mauvaise nouvelle (charges, dettes).
+  function carteChiffre(titre, mesure, o) {
+    var c = el('article', 'gs-ai__carte gs-ai__l3' + (o.alerte ? ' is-alerte' : ''));
+    c.setAttribute('data-cpt-carte', o.cle);
+    var tete = el('div', 'gs-ai__carte-tete');
+    tete.appendChild(icone(o.icone, o.classe));
+    tete.appendChild(ecrire(el('h3', 'gs-ai__titre'), titre));
+    c.appendChild(tete);
+    c.appendChild(el('p', 'gs-ai__valeur', dop(mesure.valeur)));
+    var v = el('p', 'gs-ai__variation' + (o.inverse ? ' is-inverse' : ''));
+    if (mesure.variation === null || mesure.variation === undefined) {
+      ecrire(v, [el('span', 'gs-ai__delta', '—'), ' ', 'contre la période précédente', ' (' + dop(mesure.precedente) + ')']);
+    } else {
+      v.classList.add(mesure.variation > 0 ? 'is-hausse' : mesure.variation < 0 ? 'is-baisse' : 'is-stable');
+      ecrire(v, [el('span', 'gs-ai__delta', pourcent(mesure.variation, true)), ' ', 'contre la période précédente',
+                 ' (' + dop(mesure.precedente) + ')']);
+    }
+    c.appendChild(v);
+    var t = G.tendance(o.serie, o.cle, o.classe);
+    if (t) c.appendChild(t);
+    if (o.note) c.appendChild(ecrire(el('p', 'gs-ai__raison'), o.note));
+    return c;
+  }
+  function lienRubrique(texte, nom) {
+    return bouton(texte, function () { choisir(nom); });
+  }
+
+  function tableauDeBord(s, noeuds) {
+    if (!G) return Promise.reject({ code: 'absent' });
+    return Promise.all([C.tableau(etat.du, etat.au), C.margeBrute(etat.du, etat.au), C.changeRealise(etat.du, etat.au),
+                        C.creances(), C.dettes()])
+      .then(function (r) {
+        var t = r[0], mb = r[1], ch = r[2], cr = r[3], de = r[4], k = t.cles, jours = t.jours || [];
+        var periode = ['Du', ' ' + jour(t.du) + ' ', 'au', ' ' + jour(t.au)];
+        var precedente = ['Période précédente :', ' ' + jour(t.precedente.du) + ' – ' + jour(t.precedente.au)];
+        var bento = el('div', 'gs-ai__bento gs-cpt__tableau-de-bord');
+
+        // 1. Les chiffres de tête
+        bento.appendChild(carteChiffre('Trésorerie disponible', k.tresorerie, { cle: 'tresorerie', icone: 'tresorerie', classe: 'is-s3',
+          serie: jours, note: 'Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.' }));
+        bento.appendChild(carteChiffre('Produits', k.produits, { cle: 'produits', icone: 'produits', classe: 'is-s1', serie: jours }));
+        bento.appendChild(carteChiffre('Charges', k.charges, { cle: 'charges', icone: 'charges', classe: 'is-s2', serie: jours, inverse: true }));
+        bento.appendChild(carteChiffre('Résultat', k.resultat, { cle: 'resultat', icone: 'resultat', classe: 'is-s1', serie: jours,
+          note: 'Produits moins charges, écritures publiées : ce n’est pas encore le bénéfice net.' }));
+
+        // 2. Produits et charges, jour par jour ; la marge brute en anneau
+        bento.appendChild(G.panneau('Produits et charges, jour par jour', G.courbes([
+          { nom: 'Produits', classe: 'is-s1', cle: 'produits', points: jours },
+          { nom: 'Charges', classe: 'is-s2', cle: 'charges', points: jours }
+        ], { titre: 'Produits et charges, jour par jour', format: dop, formatAxe: compact }),
+          { classe: 'gs-ai__l8', sous: [periode, ' · DOP · ', 'Écritures publiées.'] }));
+
+        var m = t.marge;
+        var anneau = G.anneau(m.taux, 'is-s3');
+        anneau.appendChild(el('p', 'gs-ai__valeur', m.taux === null ? '—' : pourcent(m.taux)));
+        var detailMarge = el('dl', 'gs-cpt__liste-chiffres');
+        [['Produits du transport', dop(m.produits_transport)], ['Coût du transporteur', dop(m.cout_transporteur)],
+         ['Marge brute', dop(m.marge_brute)], ['Change réalisé', dop(ch.net)]].forEach(function (x) {
+          var d = el('div');
+          d.appendChild(el('dt', null, x[0]));
+          d.appendChild(el('dd', null, x[1]));
+          detailMarge.appendChild(d);
+        });
+        bento.appendChild(G.panneau(m.libelle, [anneau, detailMarge,
+          ecrire(el('p', 'gs-ai__raison'), m.taux === null ? 'Aucun produit du transport sur la période.'
+            : 'Part du produit du transport qui reste après le coût du transporteur. Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.')],
+          { classe: 'gs-ai__l4 gs-cpt__marge', gestes: [lienRubrique('États financiers', 'etats')] }));
+
+        // 3. Ce que les clients doivent, ce qui est dû aux fournisseurs ; les produits par compte
+        bento.appendChild(carteChiffre('Les clients doivent', k.creances, { cle: 'creances', icone: 'creances', classe: 'is-s1', serie: jours,
+          inverse: true, alerte: !cr.concorde,
+          note: [montant(cr.total, 'USD') + ' · ', cr.concorde ? 'Concorde avec le compte Clients' : 'Ne concorde pas avec le compte Clients'] }));
+        bento.appendChild(carteChiffre('Dû aux fournisseurs', k.dettes, { cle: 'dettes', icone: 'dettes', classe: 'is-s2', serie: jours,
+          inverse: true, note: ['En devise d’origine :', ' ' + parDevise(de.totaux)] }));
+        var prod = (t.produits_par_compte || []).map(function (p, i) {
+          return { nom: p.code + ' · ' + p.nom, valeur: p.montant, classe: ['is-s1', 'is-s2', 'is-s3'][i] || 'is-neutre' };
+        });
+        bento.appendChild(G.panneau('Produits par compte', prod.length ? G.repartition(prod, { format: dop }) : vide('Aucun produit sur la période.'),
+          { classe: 'gs-ai__l6', sous: [periode, ' · DOP'] }));
+
+        // 4. L'argent qui entre et qui sort ; la trésorerie et sa répartition
+        bento.appendChild(G.panneau('Entrées et sorties de trésorerie', G.colonnes([
+          { nom: 'Entrées', classe: 'is-s3', cle: 'entrees', points: jours },
+          { nom: 'Sorties', classe: 'is-s2', cle: 'sorties', points: jours }
+        ], { titre: 'Entrées et sorties de trésorerie', format: dop, formatAxe: compact }),
+          { classe: 'gs-ai__l6', sous: ['Débits et crédits des comptes de caisse, de banque et de portefeuille (virements entre eux compris).'] }));
+        var treso = (t.tresorerie_par_compte || []).map(function (p, i) {
+          return { nom: p.code + ' · ' + p.nom, valeur: p.solde, classe: ['is-s3', 'is-s1', 'is-s2'][i] || 'is-neutre' };
+        });
+        bento.appendChild(G.panneau('Trésorerie, jour par jour', [
+          G.courbes([{ nom: 'Trésorerie', classe: 'is-s3', cle: 'tresorerie', points: jours }],
+                    { titre: 'Trésorerie, jour par jour', format: dop, formatAxe: compact }),
+          treso.length ? G.repartition(treso, { format: dop }) : null],
+          { classe: 'gs-ai__l6', sous: ['Solde en fin de journée, puis par compte au', ' ' + jour(t.au)],
+            gestes: [lienRubrique('Trésorerie', 'tresorerie')] }));
+
+        // 5. Les échéances des fournisseurs : le calendrier du mois, puis la liste
+        var ech = t.echeances || [];
+        var marques = {};
+        ech.forEach(function (e) {
+          var texte = e.fournisseur + ' · ' + e.numero + ' · ' + montant(e.reste, e.devise);
+          marques[e.echeance] = marques[e.echeance] ? marques[e.echeance] + ' ; ' + texte : texte;
+        });
+        var liste = el('ul', 'gs-cpt__echeances');
+        ech.forEach(function (e) {
+          var li = el('li', 'gs-cpt__echeance' + (e.en_retard ? ' is-retard' : ''));
+          li.setAttribute('data-jour', e.echeance);
+          li.tabIndex = -1;
+          var date = el('span', 'gs-cpt__echeance-date', G.jourCourt(e.echeance));
+          var qui = el('span', 'gs-cpt__echeance-qui');
+          qui.appendChild(el('b', null, e.fournisseur));
+          qui.appendChild(el('span', null, e.numero));
+          li.appendChild(date);
+          li.appendChild(qui);
+          if (e.en_retard) li.appendChild(badge('en_retard', { en_retard: 'En retard' }));
+          li.appendChild(el('b', 'gs-cpt__echeance-reste', montant(e.reste, e.devise)));
+          liste.appendChild(li);
+        });
+        var calendrier = G.calendrierMois(t.au.slice(0, 7), marques, {
+          titre: 'Échéances des fournisseurs', aujourdhui: aujourdhui(),
+          surJour: function (iso) {
+            var choisis = $$('[data-jour="' + iso + '"]', liste);
+            $$('.gs-cpt__echeance', liste).forEach(function (n) { n.classList.toggle('is-choisi', choisis.indexOf(n) >= 0); });
+            if (choisis[0]) { choisis[0].focus(); choisis[0].scrollIntoView({ block: 'nearest' }); }
+          }
+        });
+        bento.appendChild(G.panneau('Échéances des fournisseurs', [calendrier,
+          ech.length ? liste : vide('Aucune facture fournisseur à payer d’ici 45 jours.')],
+          { classe: 'gs-ai__l6 gs-cpt__echeancier', sous: ['En retard, puis jusqu’à 45 jours après le', ' ' + jour(t.au) + '. ', 'Reste dû dans la devise de la facture.'],
+            gestes: [lienRubrique('Fournisseurs', 'fournisseurs')] }));
+
+        // 6. Les dernières écritures publiées : une frise, chaque étape ouvre sa fiche
+        var COULEURS_ORIGINE = { automatique: 'is-s1', manuelle: 'is-s2', ouverture: 'is-s3', extourne: 'is-s3' };
+        bento.appendChild(G.panneau('Dernières écritures', G.frise((t.dernieres_ecritures || []).map(function (e) {
+          return { date: G.jourCourt(e.date), titre: e.libelle, classe: COULEURS_ORIGINE[e.origine] || 'is-s1',
+                   detail: [e.numero + ' · ', ORIGINES[e.origine] || e.origine, ' · ' + dop(e.total_dop)],
+                   surClic: function () { ouvrirEcriture(e.id); } };
+        }), { vide: 'Aucune écriture publiée sur la période.' }),
+          { classe: 'gs-ai__l6', sous: [periode, ' · ', 'Écritures publiées.'], gestes: [lienRubrique('Toutes les écritures', 'ecritures')] }));
+
+        var tete = el('p', 'gs-cpt__periode');
+        ecrire(tete, [periode, ' · ', precedente, ' · DOP · ', 'Écritures publiées.',
+                      t.brouillons_en_attente ? [' ', 'Brouillons non comptés :', ' ' + t.brouillons_en_attente] : '']);
+        return noeuds.concat([blocEtat(s), tete, bento, blocEstimation(mb.envois)]);
+      });
+  }
 
   /* ---- Écritures ----------------------------------------------------------------- */
   // Une écriture saisie à la main : frais bancaires, correction, soldes d'ouverture… Quatre lignes au

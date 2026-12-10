@@ -228,6 +228,7 @@
     rattraper: ['compta_rattraper', []],
     anomalies: ['compta_anomalies_liste', ['p_limite']],
     margeBrute: ['compta_marge_brute', ['p_du', 'p_au']],
+    tableau: ['compta_tableau', ['p_du', 'p_au']],
     changeRealise: ['compta_change_realise', ['p_du', 'p_au']],
     ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
     ecriture: ['compta_ecriture', ['p_ecriture']],
