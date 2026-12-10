@@ -84,5 +84,5 @@ window.GOSHIP_CONFIG = {
   googleAnalytics: 'G-KLV2HSF91C',
   deconnexionTableauMinutes: 5,
   deconnexionCompteMinutes: 5,
-  mesureUsage: false
+  mesureUsage: true
 };

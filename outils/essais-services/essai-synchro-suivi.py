@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -40,6 +41,14 @@ NOUVEAU = 'supabase-synchro-suivi.sql'
 travailler, envois, dernier, repondre, requete_de, requete_quota = (M.travailler, M.envois, M.dernier, M.repondre,
                                                                     M.requete_de, M.requete_quota)
 ligne, accepte, info, ev = M.ligne, M.accepte, M.info, M.ev
+
+
+def il_y_a(heures):
+    """Une heure d'événement du transporteur, comptée depuis maintenant. Le banc datait ses
+    événements du 10/11/2026 : depuis le 10/12/2026 à 10 h UTC, ils avaient plus de 30 jours,
+    et le moteur fermait à bon droit ces suivis pour « 30 jours sans nouvelles ». Le banc
+    vérifie la relecture d'un suivi vivant : ses événements doivent rester récents."""
+    return (datetime.now(timezone.utc) - timedelta(hours=heures)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def un1(db, texte):
@@ -139,8 +148,9 @@ def main():
     travailler(db)
     db.sql("update suivis_externes set prochaine_synchro_le = now() - interval '1 second' where etape = 'lecture';")
     tourner(db)
-    evenements = {n: [ev('2026-11-10T10:00:00Z', 'Picked up', 'Doral, FL, US', 'InTransit_PickedUp')] +
-                  ([ev('2026-11-11T14:00:00Z', 'Delivered', 'MEDLEY, FL, US', 'Delivered_Other')] if s == 'Delivered' else [])
+    PRIS_EN_CHARGE = il_y_a(72)  # la même heure à la relecture : l'événement n'est pas rangé deux fois
+    evenements = {n: [ev(PRIS_EN_CHARGE, 'Picked up', 'Doral, FL, US', 'InTransit_PickedUp')] +
+                  ([ev(il_y_a(44), 'Delivered', 'MEDLEY, FL, US', 'Delivered_Other')] if s == 'Delivered' else [])
                   for n, (s, _ss, _c) in vivants.items() if s != 'NotFound'}
     repondre(db, requete_de(db, '1Z999AA10123456784'), 200, {'code': 0, 'data': {'accepted': [
         info(n, c, s, ss, list(reversed(evenements.get(n, [])))) for n, (s, ss, c) in vivants.items()], 'rejected': []}})
@@ -205,8 +215,8 @@ def main():
     tourner(db)
     verifier('dû : relu (gettrackinfo, gratuit), avec son transporteur', lectures_parties(db, depuis),
              ['GFUS01000000000002'])
-    nouveaux = [ev('2026-11-12T09:00:00Z', 'Out for delivery', 'Medley, FL, US', 'OutForDelivery_Other'),
-                ev('2026-11-10T10:00:00Z', 'Picked up', 'Doral, FL, US', 'InTransit_PickedUp')]
+    nouveaux = [ev(il_y_a(25), 'Out for delivery', 'Medley, FL, US', 'OutForDelivery_Other'),
+                ev(PRIS_EN_CHARGE, 'Picked up', 'Doral, FL, US', 'InTransit_PickedUp')]
     repondre(db, requete_de(db, 'GFUS01000000000002'), 200, {'code': 0, 'data': {'accepted': [
         info('GFUS01000000000002', 100996, 'OutForDelivery', 'OutForDelivery_Other', nouveaux)], 'rejected': []}})
     tourner(db)
