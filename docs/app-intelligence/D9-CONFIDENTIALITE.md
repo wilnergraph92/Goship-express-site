@@ -1,7 +1,9 @@
 # GoShip App Intelligence — D9 : confidentialité et formulaires des stores (brouillon)
 
 - Date : 10/12/2026
-- Statut : **brouillon à relire par le propriétaire**. Rien n'est publié : ni la page
+- Statut : **brouillon** ; décisions D9-a à D9-d **prises par écrit par le propriétaire le
+  10/12/2026 : oui aux quatre** (§3). Restent à faire : la relecture juridique (D9-e), la relecture du
+  créole, puis l'approbation du texte lui-même. Rien n'est publié : ni la page
   `confidentialite.html` (et ses traductions), ni les formulaires de Google Play et de l'App Store,
   ni l'application. Aucune donnée n'est collectée.
 - Autorisation : le propriétaire a demandé le 10/12/2026 de « préparer D9 » : rédiger, en brouillon
@@ -79,16 +81,19 @@ qui mesure sort, ni avant (la page dirait qu'on mesure quand on ne mesure pas), 
 
 ## 3. Décisions à prendre dans D9
 
-| # | Question | Recommandation | Pourquoi |
+| # | Question | Décision du propriétaire (10/12/2026) | Pourquoi |
 |---|---|---|---|
-| D9-a | Offrir un interrupteur « Mesure de l'usage » dans l'application et dans « Mon compte » ? | **Oui**, allumé d'office, éteignable à tout moment ; éteint, plus aucun événement ne part de cet appareil. | Les formulaires des stores demandent si la collecte est facultative ; « oui » est plus simple à défendre, et cohérent avec le site qui respecte déjà « Ne pas me suivre ». Coût : un réglage de plus en Phase C. |
-| D9-b | Sur le site, respecter « Global Privacy Control » et « Ne pas me suivre » comme le fait déjà `mesure.js` ? | **Oui** : rien ne part du navigateur qui les active. | Même règle partout sur le site ; la politique le dit déjà pour Google Analytics. |
-| D9-c | Événements avant la connexion (D5, déjà décidée) : les mentionner ? | **Oui**, en une phrase. | Ils existent ; les taire rendrait le texte inexact. |
-| D9-d | Engagement « jamais pour la publicité ni pour vous envoyer des offres » ? | **Oui**, si le propriétaire le confirme. | Rien dans le code ne relie ces données au Centre de communication ; c'est une promesse qui engage la suite. |
-| D9-e | Relecture juridique avant publication ? | **Oui**, par le juriste de l'avis du 25/11/2026. | Ce document n'est pas un avis juridique. |
+| D9-a | Offrir un interrupteur « Mesure de l'usage » dans l'application et dans « Mon compte » ? | **Oui (décidé)**, allumé d'office, éteignable à tout moment ; éteint, plus aucun événement ne part de cet appareil. | Les formulaires des stores demandent si la collecte est facultative ; « oui » est plus simple à défendre, et cohérent avec le site qui respecte déjà « Ne pas me suivre ». Coût : un réglage de plus en Phase C. |
+| D9-b | Sur le site, respecter « Global Privacy Control » et « Ne pas me suivre » comme le fait déjà `mesure.js` ? | **Oui (décidé)** : rien ne part du navigateur qui les active. | Même règle partout sur le site ; la politique le dit déjà pour Google Analytics. |
+| D9-c | Événements avant la connexion (D5, déjà décidée) : les mentionner ? | **Oui (décidé)**, en une phrase. | Ils existent ; les taire rendrait le texte inexact. |
+| D9-d | Engagement « jamais pour la publicité ni pour vous envoyer des offres » ? | **Oui (décidé)**. | Rien dans le code ne relie ces données au Centre de communication ; c'est une promesse qui engage la suite. |
+| D9-e | Relecture juridique avant publication ? | Recommandée, **non encore tranchée** : par le juriste de l'avis du 25/11/2026. | Ce document n'est pas un avis juridique. |
 
-Le texte du §4 suppose **oui** à D9-a, D9-b, D9-c et D9-d. Une réponse « non » se traduit par le
-retrait de la phrase concernée ; ce document sera corrigé en conséquence.
+Le propriétaire a répondu **oui** à D9-a, D9-b, D9-c et D9-d le 10/12/2026 (« oui à D9-a, D9-b,
+D9-c et D9-d ») : le texte du §4 les reprend tels quels. Ces réponses engagent la Phase C (§6) :
+l'interrupteur « Mesure de l'usage » dans l'application et dans « Mon compte », et le respect de
+« Global Privacy Control » et « Ne pas me suivre » sur le site, sont des exigences de cette phase.
+Elles n'autorisent ni la publication du texte, ni la Phase C.
 
 ---
 
@@ -265,7 +270,7 @@ contact, colis, notifications, appareil photo) ne changent pas. Les libellés ex
 | Finalité | **Analyses** (Analytics) seulement | ni publicité, ni marketing, ni personnalisation |
 | Partagées avec des tiers ? | **Non** | Supabase héberge pour le compte de GoShip (prestataire), ce que Google ne compte pas comme un partage |
 | Traitement éphémère ? | **Non** | gardées 90 jours |
-| Collecte obligatoire ou facultative ? | **Facultative** si D9-a est « oui » (interrupteur) ; **obligatoire** sinon | |
+| Collecte obligatoire ou facultative ? | **Facultative** | interrupteur « Mesure de l'usage » (D9-a, décidé) |
 | Chiffrées en transit ? | **Oui** | HTTPS |
 | Les utilisateurs peuvent demander la suppression ? | **Oui** | « Supprimer mon compte » et la page « Fermer un compte », déjà déclarées |
 

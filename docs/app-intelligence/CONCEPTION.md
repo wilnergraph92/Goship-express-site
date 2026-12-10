@@ -47,7 +47,7 @@ Décisions **encore ouvertes** (aucune n'est tranchée ici) :
 |---|---|---|
 | D6 | Synchroniseur des stores : Edge Function Supabase ou GitHub Actions ; garde des clés | Phase D ; forme de l'écrivain de `importer_metriques_store` (§7) |
 | D7 | Compte Apple Developer ; piste Google Play ; compte de service Google et clé App Store Connect créés par le propriétaire | Phase D |
-| D9 | Politique de confidentialité et formulaires des stores mis à jour — brouillon à relire : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md) | **avant toute collecte** (Phase C) |
+| D9 | Politique de confidentialité et formulaires des stores mis à jour — brouillon : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md) ; D9-a à D9-d décidées (oui, 10/12/2026), relecture juridique et approbation du texte en attente | **avant toute collecte** (Phase C) |
 | D10 | Suivi publié par EAS Update ou par une nouvelle version store | Phase C |
 | D12 | Préproduction `goship-staging` (ou projet d'essai autorisé pour ce module) | avant toute production |
 | D14 | Seuils des alertes | Phase E ; les règles naissent éteintes (§9) |
@@ -612,7 +612,11 @@ fusion, le déploiement, l'application mobile, les fournisseurs.
 ### 16.4 Ce qui reste fermé
 
 La préparation de D9 (texte de la politique en quatre langues, réponses des formulaires des stores,
-décisions D9-a à D9-e) est un brouillon à relire : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md).
+décisions D9-a à D9-e) est un brouillon : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md). Le
+propriétaire a répondu oui à D9-a (interrupteur « Mesure de l'usage » dans l'application et « Mon
+compte »), D9-b (site : rien n'est envoyé sous « Global Privacy Control » ou « Ne pas me suivre »),
+D9-c (événements avant connexion mentionnés) et D9-d (jamais pour la publicité ni les offres), le
+10/12/2026 ; D9-a et D9-b deviennent des exigences de la Phase C.
 Aucune page n'est modifiée. Rien ne change au §15.4 : aucune exécution hors base jetable, D6, D7, D9, D10, D12, D14 ouvertes,
 Phases C, D, G, H, I non autorisées. L'onglet n'affichera de chiffres réels qu'après la migration en
 production (D12, autorisation nommée) et un titulaire inscrit dans `app_proprietaires`.
