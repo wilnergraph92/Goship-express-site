@@ -210,11 +210,50 @@ production :
 **État du projet d'essai après l'essai** (lecture seule) : 2 comptes, 2 clients et 1 colis
 synthétiques, aucun appareil, 10 tâches `goship-*` actives, file `pg_net` vide. Son coffre garde les
 4 réglages posés le 24/11 par la répétition (aucune clé de fournisseur). La répétition générale (#40)
-devra y être réinstallée.
+a été rejouée dessus le 10/12/2026 (section 4 ter).
 
 **Constat pour une vraie restauration** : la sauvegarde des comptes dépend du schéma `auth` de
 GoTrue. Si GoTrue retirait un jour une colonne encore présente dans une sauvegarde, l'import des
 comptes serait refusé, en entier (jamais à moitié). Noté dans `outils/README-backup.md`.
+
+## 4 ter. Répétition générale dans le projet Supabase hébergé d'essai (#40) — 10/12/2026
+
+La CEO a autorisé :
+- la répétition générale, le 07/12/2026 ;
+- le workflow et la répétition sur le projet d'essai, le 10/12/2026 ;
+- la suppression du poivre synthétique, puis la relance, le 10/12/2026.
+
+**Ce qui a tourné**
+- **Workflow manuel :** « Répétition générale » (`.github/workflows/repetition-generale.yml`, PR #90). Il utilise l'environnement GitHub `essai-heberge`, le même que la restauration hébergée.
+- **Script :** `outils/essais-supabase-reel/repetition-generale.sh`, lancé **tel quel**. Ce script était prévu pour le Mac de la CEO, qui n'était pas joignable ; le workflow lui donne la référence du projet par l'entrée standard.
+- **Projet :** `goship-repetition-essai`, jamais la production.
+- **Code :** `main` `392bb6f`.
+
+**Résultat (run 48449918919) :**
+
+| Étape | Résultat |
+|---|---|
+| Premier passage de `outils/migrations.txt` en entier (49 migrations et candidates 001 à 012), par `postgres` non superutilisateur | 61/61 |
+| Rejeu de la chaîne | 61/61 |
+| `verifier.py` en mode hébergé (fichier figé, non modifié) : extensions réelles, rôles dédiés de la 009, droits du Centre et de tout le schéma public, classification STOP, webhook signé de bout en bout avec le vrai Vault | **47/47** |
+
+**Premier passage (run 48448678770), arrêté à la 31ᵉ vérification** (« sans poivre dans Vault : aucune empreinte »). Les 30 vérifications précédentes et les deux passages de la chaîne avaient réussi.
+
+`verifier.py` suppose une base neuve. Or le Vault du projet gardait le poivre posé par la répétition du 24/11 : la restauration du 09/12 vide les tables, pas le Vault. Avant de le supprimer, on a vérifié par empreinte, sans l'afficher, que c'était bien la valeur **synthétique** du banc. Sur autorisation de la CEO, ce seul secret a été supprimé, puis la répétition a été relancée. Ce n'était pas un défaut du code.
+
+**Avant toute nouvelle répétition sur ce projet**, ce poivre synthétique doit être retiré du Vault, car la répétition le recrée.
+
+**État du projet après la répétition** (lecture seule) :
+- **pg_net :** file vide, aucune réponse HTTP dans l'heure.
+- **Vault :** `communication_cle_webhook` et `communication_poivre`, tous deux synthétiques, plus `courriel_icones_url` et `store_android_url`. Aucune clé de fournisseur.
+- **Tâches :** 11 tâches `goship-*` actives.
+- **Données :** 2 clients et 1 colis synthétiques, plus 3 événements reçus par le webhook d'essai.
+
+**Ce que cette répétition ne change pas :**
+- la Phase 1.3.1 reste NON VALIDÉE et la Phase 2 NON AUTORISÉE ;
+- les candidates ne sont appliquées que sur des bases d'essai ;
+- les brouillons SQL 40 à 43 ne font pas partie de la chaîne ;
+- la restauration de la vraie sauvegarde de production (A3b de `go-no-go.md`) reste à faire.
 
 ## 4. Ce qui reste hors de ces essais
 
