@@ -701,4 +701,40 @@ n'est pas `true` dans `config.js` (étape 4 du §17).
   `essai-mobile.py --serveur` : ce que la base a reçu, attributions comprises ; éteint, mauvaise
   adresse, interrupteur, « Ne pas me suivre », compte de l'équipe ; aucun appel à la production).
 
-Reste pour la Phase C : l'application mobile (dépôt `goship-express-app`, nouvelle version store, D10).
+L'application mobile : §19.
+
+---
+
+## 19. Phase C — l'application mobile (10/12/2026)
+
+Fait sous l'autorisation du §17, dans le dépôt `goship-express-app` (branche
+`claude/serene-turing-yzmi11`, pull request en brouillon) ; rien n'est construit ni soumis.
+
+- `lib/usage.js` (branchement : stockage, premier plan, envoi) et `lib/usage-regles.js` (les règles,
+  sans import, éprouvées par `npm run essai`) ; `lib/api.js` → `enregistrer_evenements_app`.
+- Mêmes événements et mêmes propriétés que le §5 ; le catalogue de l'application est comparé à
+  `app_proprietes_permises` de la migration. Plateforme `android` ou `ios` ; la version navigateur
+  de l'application ne mesure que sur la base d'essai (`web`), jamais en production.
+- Numéro d'installation : UUID v4 dans le coffre-fort du téléphone (§3.3). File d'attente de
+  50 événements et 7 jours au plus, envoyée 2 s après le dernier et au passage en arrière-plan.
+  Un événement ne part qu'avec la session qui l'a noté (sinon il est jeté) ; file vidée à la
+  déconnexion ; l'équipe n'est pas mesurée.
+- Google : un compte créé il y a moins de 10 minutes donne `registration_completed`, sinon
+  `login_completed` (plus juste que le site, qui se fie à la page de départ).
+- Interrupteur **Compte > Mesure de l'usage** (D9-a), allumé d'office ; éteint, la file est vidée
+  et plus rien ne part. `mesureUsage` dans `config.js` de l'application (`true`) coupe tout.
+- Base sans la fonction : le premier envoi reçoit « fonction absente », la file est jetée, plus
+  rien ne part jusqu'au prochain lancement, rien n'est montré au client.
+- **Version 1.0.2** (D10) : `runtimeVersion` suit la version, si bien qu'aucune mise à jour à
+  distance (EAS Update) ne porte la mesure aux téléphones en 1.0.1 ; elle n'arrive que par la
+  nouvelle version des boutiques.
+- Essais : `npm run essai` (160, dont 21 de la mesure), `essai-web.mjs` (161, inchangé sauf le
+  numéro de version et les signaux d'usage écartés du compte des requêtes de données),
+  `essai-usage-web.mjs` (27, ce que la base jetable a reçu : sans compte puis connecté,
+  interrupteur, déconnexion, équipe, base sans la fonction, aucun contenu d'écran),
+  `controle:production` (paquets Android et iOS : vraie base, aucun secret) — tous réussis le
+  10/12/2026 contre la base de `essai-mobile.py --serveur` de cette branche.
+
+Reste au propriétaire : la migration en production (`PRODUCTION.md`), les formulaires des deux
+stores (`D9-CONFIDENTIALITE.md` §5), la construction et la soumission de la version 1.0.2, puis
+`mesureUsage` du site allumé le jour de sa publication (§17, étape 4).

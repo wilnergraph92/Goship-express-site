@@ -288,8 +288,9 @@ contact, colis, notifications, appareil photo) ne changent pas. Les libellés ex
 
 ## 6. Mise en œuvre
 
-État au 10/12/2026 : l'étape 1 et la part « Mon compte » de l'étape 2 sont écrites et éprouvées,
-**interrupteur `mesureUsage` éteint** (CONCEPTION §18) ; rien n'est publié ni mesuré.
+État au 10/12/2026 : l'étape 1 et l'étape 2 (« Mon compte » et l'application, version 1.0.2) sont
+écrites et éprouvées, **interrupteur `mesureUsage` du site éteint** (CONCEPTION §18 et §19) ; rien
+n'est publié, construit ni mesuré.
 
 Chaque étape demande sa propre autorisation écrite.
 
