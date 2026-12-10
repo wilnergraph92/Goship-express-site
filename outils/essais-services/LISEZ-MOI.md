@@ -371,9 +371,20 @@ et Playwright (celui de l'application mobile). Les montants et les points des es
 valeurs d'essai, jamais celles de GoShip.
 
 
-## App Intelligence (Phase E, base jetable seulement)
+## App Intelligence (Phases E et F, base jetable et mode démo seulement)
 
-    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (124 vérifications)
+    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (128 vérifications)
+    node outils/essais-services/essai-app-intelligence-navigateur.mjs   # l'onglet (40 vérifications)
+
+Le second se lance après le premier : la section J du banc SQL lit chaque réponse comme le fait
+l'onglet (plateformes « toutes », « android », « inconnue », santé, alertes), vérifie les clés que
+l'onglet lit et que chaque phrase renvoyée par la base a sa traduction, puis écrit ces réponses dans
+`/tmp/goship-essais-services/reponses-app-intelligence.json` (`REPONSES=` pour un autre fichier). Le
+banc du navigateur sert le site sur `http://127.0.0.1:8765` (`python3 -m http.server 8765`), remplace
+`config.js` par une configuration vide, coupe toute requête vers Supabase et remplace
+`API.admin.appIntelligence` par une doublure qui rend ces réponses réelles : onglet caché en démo,
+vue d'ensemble, filtres, rubriques, relecture toutes les 60 s (horloge de Playwright), taux masqué,
+refus, anglais, apparence sombre, téléphone. `CAPTURES=<dossier>` enregistre les captures.
 
 Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
 Center), verrou du propriétaire (liste fermée, session `aal2`), ingestion (lots, doublons, visiteurs,

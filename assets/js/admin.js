@@ -458,6 +458,7 @@
     if (peut('clients.view')) chargerClients();
     if (peut('invoices.view')) chargerFactures();
     if (peut('users.view')) chargerEquipe();
+    verifierProprietaire();
     installerLogoEmail();
     arreterSurveillance();
     arreterSurveillance = API.surveiller(function (quoi) {
@@ -468,6 +469,22 @@
       etatDirect.connecte = actif;
       majDirect();
     } });
+  }
+
+  // App Intelligence (outils/supabase-app-intelligence.sql) est réservée au propriétaire, qui
+  // n'est pas un rôle : la base seule sait qui il est (app_proprietaires, session en double
+  // authentification). On lui demande oui ou non ; tant qu'elle n'a pas dit oui, l'onglet et sa
+  // vue gardent data-interdit (posé dans la page). Ce n'est qu'un masquage : chaque lecture
+  // revérifie le titulaire et refuse d'elle-même.
+  function verifierProprietaire() {
+    var ai = API.admin && API.admin.appIntelligence;
+    if (!ai) return;
+    ai.estProprietaire().then(function (oui) {
+      $$('[data-proprietaire]').forEach(function (n) {
+        if (oui) n.removeAttribute('data-interdit'); else n.setAttribute('data-interdit', '');
+      });
+      if (!oui && etat.vue === 'app-intelligence') choisirVue('apercu');
+    });
   }
 
   // Un changement signalé en direct (ou le retour du réseau) : les listes
@@ -2742,7 +2759,8 @@
   var onglets = $$('[data-onglet-vue]');
   var TITRES_VUES = { apercu: 'Vue générale', colis: 'Colis', clients: 'Clients', factures: 'Factures',
                       scanner: 'Poste de scan', equipe: 'Équipe', analytics: 'Analytics', rapports: 'Rapports', programmes: 'Programmes',
-                      prealertes: 'Pré-alertes', communications: 'Centre de communication' };
+                      prealertes: 'Pré-alertes', communications: 'Centre de communication',
+                      'app-intelligence': 'App Intelligence' };
   function choisirVue(vue) {
     var onglet = $('[data-onglet-vue="' + vue + '"]');
     if (!onglet || onglet.hasAttribute('data-interdit')) {

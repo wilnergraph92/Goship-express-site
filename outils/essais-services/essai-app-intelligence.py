@@ -18,7 +18,9 @@ jusqu'à ce fichier. Aucune requête ne sort : ni Google Play, ni App Store, ni 
   G. l'import des stores : fermé à tous les rôles d'API, rejouable, journal immuable ;
   H. les alertes : nées éteintes, réglées avec motif et journal, levées une fois ;
   I. la purge des durées de conservation et le travailleur ;
-  J. la mesure du volume (octets par événement, durée de l'agrégation sur 100 000 événements).
+  J. les réponses que lit l'onglet du tableau de bord (Phase F) : les clés dont il se sert, ses
+     phrases dans la liste à traduire ; elles sont gardées pour essai-app-intelligence-navigateur.mjs ;
+  K. la mesure du volume (octets par événement, durée de l'agrégation sur 100 000 événements).
 
 Depuis la racine du site :
 
@@ -594,7 +596,77 @@ def main():
              un(db, "select to_regclass('cron.job') is null;"), 't')
 
     # -------------------------------------------------------------------------
-    print('\nJ. Volume (mesure, critère de la Phase E)')
+    print('\nJ. Les réponses que lit l\'onglet (assets/js/app-intelligence.js, Phase F)')
+    # Une alerte non vue, pour que l'onglet en montre une (forme réelle de la table)
+    db.sql("insert into public.ai_alertes (regle, jour, valeur, reference) "
+           "values ('baisse_inscriptions', public.jour_sd(now()) - 2, 2, 9) on conflict do nothing;")
+    reponses = {}
+    for plateforme in ('toutes', 'android'):
+        f = {} if plateforme == 'toutes' else {'plateforme': plateforme}
+        reponses[plateforme] = {cle: lire(db, 'ai_' + cle, f) for cle in
+                                ('synthese', 'inscriptions', 'commandes', 'prealertes', 'activite',
+                                 'installations', 'store', 'funnel')}
+    # « Inconnue » : l'activité y est « non suivie » (une installation a toujours sa plateforme)
+    reponses['inconnue'] = {'activite': lire(db, 'ai_activite', {'plateforme': 'inconnue'})}
+    reponses['sante'] = lire(db, 'ai_sante')
+    reponses['alertes'] = lire(db, 'ai_alertes')
+    CLES = {
+        'synthese': ['periode', 'plateforme', 'installations', 'installations_app', 'actifs_dans_l_app', 'inactifs',
+                     'mau', 'inscriptions', 'commandes', 'prealertes', 'conversion_inscription_commande',
+                     'alertes_non_vues'],
+        'installations': ['installations_app', 'note_installations_app', 'telephones_connus', 'note_telephones',
+                          'familles'],
+        'activite': ['dau', 'wau', 'mau', 'ont_ouvert', 'sessions', 'actifs_dans_l_app', 'inactifs', 'jamais_vus',
+                     'fiabilite', 'par_jour', 'retention', 'debut_instrumentation'],
+        'store': ['sources', 'synchronisations'],
+        'inscriptions': ['inscriptions', 'supprimes', 'cumul', 'incomplets', 'par_plateforme', 'par_jour'],
+        'commandes': ['commandes', 'par_jour', 'premieres_commandes', 'clients_ayant_commande',
+                      'clients_jamais_commande', 'clients_recurrents', 'delai_median_jours',
+                      'conversion_inscription_commande', 'note_plateforme'],
+        'prealertes': ['prealertes', 'par_jour', 'clients_avec_prealerte', 'devenues_colis',
+                       'creees_dans_l_app_puis_supprimees', 'note', 'par_plateforme'],
+        'funnel': ['app', 'store', 'note'],
+    }
+    manquantes = ['%s.%s' % (r, c) for r, cles in CLES.items() for c in cles if c not in reponses['toutes'][r]]
+    verifier('chaque clé que lit l\'onglet est dans la réponse de la base', manquantes, [])
+    verifier('les étapes du funnel et les mesures d\'une carte ont leur forme',
+             (sorted(reponses['toutes']['funnel']['app']),
+              sorted(reponses['toutes']['inscriptions']['inscriptions']),
+              sorted(reponses['toutes']['commandes']['conversion_inscription_commande'])),
+             (['debut_inscription', 'inscription', 'note', 'premiere_commande', 'premiere_ouverture',
+               'premiere_prealerte'],
+              ['fiabilite', 'mis_a_jour_le', 'precedente', 'source', 'suivi', 'valeur', 'variation'],
+              ['masque', 'valeur']))
+    verifier('santé et alertes : les clés lues par l\'onglet',
+             (sorted(reponses['sante']), sorted(reponses['alertes']),
+              sorted(reponses['alertes']['alertes'][0]) if reponses['alertes']['alertes'] else None),
+             (['dernier_evenement_recu', 'derniere_agregation', 'ignores_7_jours', 'synchronisations', 'volumes'],
+              ['alertes', 'regles'], ['id', 'jour', 'levee_le', 'reference', 'regle', 'valeur', 'vue_le']))
+    # Les phrases que la base renvoie (notes, raisons) s'affichent telles quelles : la langue du
+    # tableau de bord ne les traduit que si elles sont dans outils/traductions/tableau.txt
+    phrases = set()
+    def cueillir(v, cle=''):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                cueillir(x, k)
+        elif isinstance(v, list):
+            for x in v:
+                cueillir(x, cle)
+        elif isinstance(v, str) and (cle.startswith('note') or cle == 'raison'):
+            phrases.add(v)
+    cueillir(reponses)
+    a_traduire = set(l.rstrip('\n') for l in open(os.path.join(S.RACINE, 'outils', 'traductions', 'tableau.txt'),
+                                                   encoding='utf-8'))
+    verifier('les %d phrases renvoyées par la base sont dans la liste à traduire' % len(phrases),
+             sorted(phrases - a_traduire), [])
+    chemin = os.path.join(S.TRAVAIL, 'reponses-app-intelligence.json')
+    os.makedirs(S.TRAVAIL, exist_ok=True)
+    with open(chemin, 'w', encoding='utf-8') as f:
+        json.dump(reponses, f, ensure_ascii=False, default=str, indent=1)
+    print('       réponses gardées pour le banc du navigateur : %s' % chemin)
+
+    # -------------------------------------------------------------------------
+    print('\nK. Volume (mesure, critère de la Phase E)')
     db.sql("""insert into public.app_installations (id, plateforme, premiere_vue_le)
               select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
                      (array['android', 'ios', 'web'])[1 + n % 3], now() - interval '30 days'

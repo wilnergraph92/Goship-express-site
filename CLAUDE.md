@@ -88,6 +88,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `scan-parser.js` | Lecture d'un code scanné (étiquette, QR, suivi vendeur) — aucune requête. **Copié à l'identique** dans l'application mobile (`lib/scan-parser.js`), dont les essais comparent les deux : n'y ajoute rien que l'application n'ait pas |
 | `transporteur.js` | Le transporteur d'un suivi de vendeur (UPS, USPS, Amazon Logistics), nommé seulement quand la forme et la clé de contrôle le prouvent — tableau de bord seulement |
 | `scanner.js` | Onglet « Scanner » du tableau de bord (`admin.html#scanner`) |
+| `app-intelligence.js` | Onglet « App Intelligence » (`admin.html#app-intelligence`), réservé au propriétaire : menu et vue `data-proprietaire`, montrés par `verifierProprietaire()` (`admin.js`) si `ai_est_proprietaire()` dit oui — simple masquage, la base refuse d'elle-même. Lit par `API.admin.appIntelligence` seulement, aucun calcul ; seule écriture : « Marquer comme vues ». Relecture toutes les 60 s, onglet visible seulement. En démo, caché et refusé |
 | `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
@@ -613,8 +614,12 @@ jamais mesurée, d'après la liste de son rôle et non `peut()`). Lectures `ai_*
 personnelle, taux masqué sous 5 comptes, `suivi: false` plutôt qu'un zéro. L'import des stores
 (`importer_metriques_store`) n'est ouvert à aucun rôle tant que D6 n'est pas tranchée. `effacer_traces_app`
 (déclencheur sur `clients.supprime_le`) efface avec le compte ; `supprimer_mon_compte` n'est pas redéfinie.
-Statut : **Phase E sur base jetable seulement** ; ni préproduction ni production sans autorisation écrite
-nommée. Pas de copie démo (aucune page ne s'en sert encore). Banc : `essai-app-intelligence.py`.
+Statut : **Phases E et F sur base jetable et en mode démo seulement** ; ni préproduction ni production sans
+autorisation écrite nommée. Onglet : `app-intelligence.js` (`API.admin.appIntelligence`, table `AI_FONCTIONS`
+d'`api.js`) ; les seuils des alertes (D14) ne s'y modifient pas. **La copie démo refuse tout**
+(`DEMO_APP_INTELLIGENCE`) : aucun chiffre inventé. Une phrase que renvoie une lecture `ai_*` (`note*`, `raison`)
+demande sa ligne dans `tableau.txt` (le banc le vérifie). Bancs : `essai-app-intelligence.py`,
+`essai-app-intelligence-navigateur.mjs` (nourri des réponses réelles écrites par le premier).
 
 ### L'application de bureau (`bureau/`)
 

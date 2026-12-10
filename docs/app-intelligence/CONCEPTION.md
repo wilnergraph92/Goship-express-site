@@ -3,7 +3,9 @@
 - Date : 10/12/2026
 - Statut : **conception approuvée par écrit par le propriétaire le 10/12/2026**. La **Phase E a été
   autorisée le même jour sur une base jetable seulement** : la migration et son banc existent
-  (§15) ; rien n'a été exécuté en préproduction ni en production.
+  (§15) ; rien n'a été exécuté en préproduction ni en production. La **Phase F** (l'onglet du
+  tableau de bord) a été autorisée le même jour, éprouvée sur base jetable et en mode démo
+  seulement (§16).
 - Autorisation : le propriétaire a autorisé le 10/12/2026 la **Phase B seule** : rédiger ce
   document et un SQL brouillon, faire un commit et un push sur la branche
   `claude/serene-turing-yzmi11`, puis ouvrir une pull request en brouillon. Cette autorisation ne
@@ -441,7 +443,7 @@ Aucune fonction ne rend une liste nominative de clients : seulement des agrégat
 | `outils/migrations.txt` | E | une ligne, après `supabase-courriels-bloques.sql`, avant les candidates (D11 corrigée) |
 | `outils/production/controle-securite.sql` | E | `enregistrer_evenements_app` dans les fonctions attendues (section 6) |
 | `outils/essais-services/essai-app-intelligence.py` | E | banc (refus par rôle, dédoublonnage, limites, effacement, agrégation) |
-| `assets/js/api.js` | F | `API.proprietaire` (lecture `ai_*`) des deux côtés, la copie démo refusant |
+| `assets/js/api.js` | F | `API.admin.appIntelligence` (lecture `ai_*`) des deux côtés, la copie démo refusant (§16) |
 | `assets/js/app-intelligence.js`, `assets/css/tableau.css`, `outils/generateur/pages/admin.html` | F | l'onglet |
 | `outils/traductions/tableau.txt` et `*.json` | F | les textes |
 | `assets/js/compte.js` | C | événements `web` (inscription, pré-alerte) |
@@ -560,4 +562,55 @@ C'est une base locale : la mesure sur Supabase reste à faire avant la productio
 - Les seuils des alertes (D14) : les six règles sont éteintes et sans seuil.
 - Un plafond global quotidien des événements anonymes (§12) n'est pas posé : les plafonds sont
   par installation. À décider avant la Phase C, qui ouvre la porte aux applications publiées.
-- Décisions encore ouvertes : D6, D7, D9, D10, D12, D14. Phases C, D, F, G, H, I : non autorisées.
+- Décisions encore ouvertes : D6, D7, D9, D10, D12, D14. Phases C, D, G, H, I : non autorisées
+  (la Phase F l'a été ensuite, §16).
+
+---
+
+## 16. Phase F — l'onglet du tableau de bord (10/12/2026)
+
+Autorisation écrite du propriétaire, 10/12/2026 (« je vous donne l'autorisation de continuer », puis
+le choix « Phase F : l'onglet ») : construire l'onglet « App Intelligence » réservé au propriétaire,
+l'éprouver sur base jetable et en mode démo seulement, commit et push sur la branche de la pull
+request. **Hors périmètre** : toute base réelle (essai Supabase, préproduction, production), la
+fusion, le déploiement, l'application mobile, les fournisseurs.
+
+### 16.1 Ce qui a été fait
+
+| Fichier | Changement |
+|---|---|
+| `assets/js/api.js` | `API.admin.appIntelligence` dans les deux implémentations (table `AI_FONCTIONS` → fonctions `ai_*`, `marquer_alertes_ai_vues`, `ai_est_proprietaire`) ; la copie démo refuse toute lecture (`DEMO_APP_INTELLIGENCE`) et répond « pas titulaire » |
+| `assets/js/admin.js` | `verifierProprietaire()` à l'ouverture : retire `data-interdit` des éléments `[data-proprietaire]` si `ai_est_proprietaire()` répond oui ; titre de la vue |
+| `outils/generateur/pages/admin.html`, `admin.html` | bouton du menu (groupe Gestion) et vue `data-vue="app-intelligence"`, tous deux `data-proprietaire data-interdit` d'office ; filtres plateforme et période, neuf rubriques |
+| `assets/js/app-intelligence.js` (nouveau) | l'onglet : cartes (valeur, variation, source, mise à jour, fiabilité, petit graphique SVG), tableaux, funnel, santé, alertes ; relecture toutes les 60 s seulement onglet visible et page au premier plan |
+| `assets/css/tableau.css` | classes `gs-ai__*`, et leur contrepartie sombre |
+| `outils/traductions/tableau.txt`, `en.json`, `es.json`, `ht.json`, `assets/js/tableau-textes.js` | 153 textes, dont les phrases que les lectures `ai_*` renvoient (`note*`, `raison`) |
+| `outils/essais-services/essai-app-intelligence.py` | section J : lit chaque réponse comme le fait l'onglet, vérifie les clés lues et les formes, écrit ces réponses pour le banc du navigateur |
+| `outils/essais-services/essai-app-intelligence-navigateur.mjs` (nouveau) | l'onglet dans Chromium, nourri des réponses **réelles** de la base jetable |
+
+### 16.2 Ce que l'onglet ne fait pas
+
+- **Il ne décide d'aucun accès** : le masquage n'est qu'un confort ; la base refuse d'elle-même tout
+  compte qui n'est pas titulaire ou pas en `aal2` (§9.1). Un refus s'affiche comme tel.
+- **Aucun calcul** : chaque chiffre, variation et taux vient de la base ; un taux masqué (moins de
+  5 comptes) reste « Masqué », une donnée non suivie dit « Non suivi » et sa raison, jamais un zéro.
+  Les barres du funnel n'ont qu'une largeur visuelle.
+- **Une seule écriture** : « Marquer comme vues » (`marquer_alertes_ai_vues`). Les règles des alertes
+  et leurs seuils (D14) se lisent, ne se modifient pas ; l'import des stores (D6) n'a pas de bouton.
+- Le mode démo n'invente rien : l'onglet y reste caché, et ses lectures y refusent.
+- Les graphiques sont dessinés par `app-intelligence.js` (SVG, une barre par jour, titre par barre) :
+  `admin.js` n'en exposait pas qu'un autre fichier puisse reprendre (§10 corrigé).
+
+### 16.3 Essais (base jetable et mode démo, 10/12/2026)
+
+| Banc | Résultat |
+|---|---|
+| `essai-app-intelligence.py` (section J ajoutée) | 128 / 128 |
+| `essai-app-intelligence-navigateur.mjs` (nouveau : démo, propriétaire, filtres, rubriques, relecture 60 s, taux masqué, « Inconnue », refus, anglais, sombre, téléphone 390 px) | 40 / 40, aucune erreur JavaScript, aucune requête vers Supabase |
+| bancs démo de la CI (`essai-demo`, `-scanner`, `-finances`, `-permissions`, `-tableau`, `-analytics`, `-rapports`, `-frais`, `-corrections`, `-programmes`, `-identite`, `-prealertes`, `-compta-tarifs`, `-balance-devise`) | tous réussis |
+
+### 16.4 Ce qui reste fermé
+
+Rien ne change au §15.4 : aucune exécution hors base jetable, D6, D7, D9, D10, D12, D14 ouvertes,
+Phases C, D, G, H, I non autorisées. L'onglet n'affichera de chiffres réels qu'après la migration en
+production (D12, autorisation nommée) et un titulaire inscrit dans `app_proprietaires`.
