@@ -1507,6 +1507,14 @@ def og_image_for(body):
     return re.sub(r'w=\d+', 'w=1200&amp;h=630', m.group(1))
 
 
+# Balises de vérification d'un service tiers, posées dans le <head> de l'accueil seulement :
+# un service qui veut s'assurer que le site est bien à nous lit la page d'accueil. Une balise
+# ne sert qu'à prouver qu'on détient le site ; elle ne charge rien et ne donne aucun accès.
+# Profil d'entreprise ChatGPT (demande du propriétaire du 10/12/2026).
+VERIFICATIONS_ACCUEIL = (
+    ('business-profile-verification', 'Wj6HifccoPkCgRnCEPCoXuSaMeYFUaTIa6W15lFJLlM'),
+)
+
 LOCAL_BUSINESS = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -1543,9 +1551,10 @@ LOCAL_BUSINESS = {
 
 
 def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(), noindex=False, mesure=False,
-               photo=None):
+               photo=None, verifications=()):
     """mesure : page publique, qui charge mesure.js (Google Analytics) s'il est réglé.
-    photo : (src, srcset) de la photo principale servie par le site, préchargée."""
+    photo : (src, srcset) de la photo principale servie par le site, préchargée.
+    verifications : (nom, valeur) des balises de vérification d'un service tiers."""
     esc = attr_escape
     mesure = mesure and mesure_active()
     lines = [
@@ -1563,6 +1572,9 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
         f'<title>{esc(title)}</title>',
         f'<meta name="description" content="{esc(desc)}">',
         '<meta name="theme-color" content="#061a3f">',
+    ]
+    lines += [f'<meta name="{esc(nom)}" content="{esc(valeur)}">' for nom, valeur in verifications]
+    lines += [
         '<meta property="og:type" content="website">',
         '<meta property="og:site_name" content="Goship Express">',
         '<meta property="og:locale" content="fr_FR">',
@@ -1752,7 +1764,8 @@ def convert(src, out, title=None, desc=None):
     scripts = ('api',) if 'data-form="track"' in body else ()
     photo = re.search(r'<img fetchpriority="high" src="(assets/img/photos/[^"]+)" srcset="([^"]+)"', body)
     doc = (build_head(title, desc, OG_IMAGE_FIXE.get(out) or og_image_for(body) or OG_IMAGE_DEFAUT, uses_icons, jsonld, scripts=scripts,
-                       mesure=True, photo=photo.groups() if photo else None)
+                       mesure=True, photo=photo.groups() if photo else None,
+                       verifications=VERIFICATIONS_ACCUEIL if out == 'index.html' else ())
            + body.rstrip('\n') + '\n</body>\n</html>\n')
     with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
         f.write(doc)
