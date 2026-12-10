@@ -1,5 +1,6 @@
 // Éprouve, dans un vrai navigateur, l'onglet « App Intelligence » du tableau de bord (Phase F,
-// assets/js/app-intelligence.js) : visible du seul propriétaire, chaque rubrique, les filtres,
+// assets/js/app-intelligence.js) : visible du seul propriétaire, chaque rubrique, les graphiques
+// (courbes, colonnes, anneau, calendrier : ils dessinent les séries de la base, rien d'autre), les filtres,
 // « Non suivi », les taux masqués, la variation contre zéro, « Marquer comme vues », la relecture
 // toutes les 60 secondes (et seulement onglet ouvert), les refus, le mode démonstration,
 // l'anglais, l'apparence sombre et le téléphone.
@@ -172,12 +173,47 @@ async function main() {
   await ouvrir(page);
   verifier('titre de la vue', await texte(page, '[data-titre-vue]'), 'App Intelligence');
   let a = await appels(page);
-  verifier('la synthèse et les alertes sont lues, sur 30 jours finissant aujourd\'hui, toutes plateformes',
-           a.slice(0, 2), [['synthese', { du: jour(29), au: jour(0), plateforme: 'toutes' }], ['alertes', null]]);
+  const F30 = { du: jour(29), au: jour(0), plateforme: 'toutes' };
+  verifier('la synthèse, les alertes et les séries par jour sont lues, sur 30 jours finissant aujourd\'hui, toutes plateformes',
+           a.slice(0, 7), [['synthese', F30], ['alertes', null], ['inscriptions', F30], ['commandes', F30], ['prealertes', F30],
+                           ['activite', F30], ['funnel', F30]]);
   verifier('les cartes de la vue d\'ensemble',
-           await textes(page, VUE + ' .gs-sv__bloc:first-child > .gs-ai__cartes > .gs-ai__carte .gs-ai__titre'),
-           ['Premières ouvertures de l’app', 'Actifs dans l’app (30 jours)', 'Clients actifs dans l’app', 'Clients inactifs',
-            'Inscriptions', 'Commandes', 'Pré-alertes', 'Conversion inscription → commande']);
+           await textes(page, VUE + ' [data-ai-ensemble] .gs-ai__carte .gs-ai__titre'),
+           ['Inscriptions', 'Commandes', 'Pré-alertes', 'Actifs dans l’app (30 jours)', 'Conversion inscription → commande',
+            'Premières ouvertures de l’app', 'Clients actifs dans l’app', 'Clients inactifs', 'Installations des stores']);
+  verifier('les quatre chiffres de tête ont leur tendance (la série par jour de la base)',
+           await page.$$eval(VUE + ' [data-ai-ensemble] .gs-ai__carte .gs-ai__tendance', (t) => t.length), 4);
+  verifier('les panneaux de graphique',
+           await textes(page, VUE + ' [data-ai-ensemble] .gs-ai__panneau-titre'),
+           ['Inscriptions et commandes par jour', 'Clients actifs dans l’app par jour', 'Calendrier des commandes', 'Funnel de l’application']);
+  verifier('les courbes : deux séries, une légende, un tracé chacune',
+           await page.$eval(VUE + ' [data-ai-ensemble] .gs-ai__panneau', (p) =>
+             [Array.from(p.querySelectorAll('.gs-ai__legende li')).map((l) => l.textContent.trim()),
+              p.querySelectorAll('polyline.gs-ai__ligne').length]),
+           [['Inscriptions', 'Commandes'], 2]);
+  verifier('« Voir les chiffres » : un jour par ligne, les valeurs de la base telles quelles',
+           await page.$eval(VUE + ' [data-ai-ensemble] .gs-ai__panneau .gs-ai__tableau-vue', (t) =>
+             Array.from(t.querySelectorAll('tbody tr')).map((r) => [r.children[1].textContent, r.children[2].textContent])),
+           T.inscriptions.par_jour.map((p, i) => [String(p.valeur), String(T.commandes.par_jour[i].valeur)]));
+  const zoneCourbes = await page.$(VUE + ' [data-ai-ensemble] .gs-ai__panneau .gs-ai__zone');
+  await zoneCourbes.scrollIntoViewIfNeeded();
+  const boite = await zoneCourbes.boundingBox();
+  await page.mouse.move(boite.x + boite.width - 1, boite.y + boite.height / 2);
+  const dernier = T.inscriptions.par_jour[T.inscriptions.par_jour.length - 1];
+  verifier('le survol du dernier jour : sa date et ses deux valeurs dans la bulle',
+           await page.$eval(VUE + ' [data-ai-ensemble] .gs-ai__panneau .gs-ai__bulle', (b) => [b.hidden,
+             b.querySelector('strong').textContent, Array.from(b.querySelectorAll('.gs-ai__bulle-ligne b')).map((x) => x.textContent)]),
+           [false, dernier.jour.slice(8, 10) + '/' + dernier.jour.slice(5, 7) + '/' + dernier.jour.slice(0, 4),
+            [String(dernier.valeur), String(T.commandes.par_jour[T.commandes.par_jour.length - 1].valeur)]]);
+  await page.mouse.move(0, 0);
+  verifier('la conversion se dessine en anneau, le taux de la base au centre',
+           await page.$eval(VUE + ' .gs-ai__carte--anneau', (c) => [!!c.querySelector('.gs-ai__anneau svg'),
+             c.querySelector('.gs-ai__anneau .gs-ai__valeur') !== null]), [true, true]);
+  verifier('le calendrier : une case par jour des cinq dernières semaines',
+           await page.$$eval(VUE + ' [data-ai-ensemble] .gs-ai__calendrier .gs-ai__cal-jour', (c) => c.length),
+           Math.min(35, T.commandes.par_jour.length));
+  verifier('les colonnes de l\'activité : une par jour',
+           await page.$$eval(VUE + ' [data-ai-ensemble] .gs-ai__colonnes .gs-ai__col', (c) => c.length), T.activite.par_jour.length);
   verifier('les valeurs sont celles de la base, telles quelles',
            [await carteValeur(page, 'Inscriptions'), await carteValeur(page, 'Commandes'), await carteValeur(page, 'Pré-alertes'),
             await carteValeur(page, 'Clients inactifs')],
@@ -223,8 +259,8 @@ async function main() {
   verifier('Activité : DAU, WAU, MAU et la rétention',
            [await carteValeur(page, 'Actifs sur 30 jours'), (await texte(page, VUE)).includes('Rétention par mois de première ouverture')],
            [String(T.activite.mau.valeur), true]);
-  verifier('… un graphique par jour, une barre par jour de la période',
-           await page.$$eval(VUE + ' .gs-ai__graphe', (g) => g.length ? g[0].querySelectorAll('rect').length : 0), T.activite.par_jour.length);
+  verifier('… les colonnes des clients actifs, une par jour de la période',
+           await page.$$eval(VUE + ' .gs-ai__colonnes', (g) => g.length ? g[0].querySelectorAll('.gs-ai__col').length : 0), T.activite.par_jour.length);
   await rubrique(page, 'store');
   const blocsStore = await textes(page, VUE + ' .gs-sv__bloc h2');
   verifier('Stores : un bloc par store, puis les synchronisations', blocsStore, ['App Store', 'Google Play', 'Dernières synchronisations']);
@@ -261,7 +297,8 @@ async function main() {
   await page.clock.fastForward(61000);
   await pret(page);
   await page.waitForFunction((k) => window.__ai.appels.length > k, n);
-  verifier('une minute plus tard : synthèse et alertes relues', (await appels(page)).slice(n).map((x) => x[0]), ['synthese', 'alertes']);
+  verifier('une minute plus tard : synthèse, alertes et séries relues', (await appels(page)).slice(n).map((x) => x[0]),
+           ['synthese', 'alertes', 'inscriptions', 'commandes', 'prealertes', 'activite', 'funnel']);
   await page.click('[data-onglet-vue="colis"]');
   n = (await appels(page)).length;
   await page.clock.fastForward(125000);
