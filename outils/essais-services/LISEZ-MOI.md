@@ -388,7 +388,7 @@ vue d'ensemble, filtres, rubriques, relecture toutes les 60 s (horloge de Playwr
 refus, anglais, apparence sombre, téléphone. `CAPTURES=<dossier>` enregistre les captures.
 
 Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
-Center), verrou du propriétaire (liste fermée, session `aal2`), ingestion (lots, doublons, visiteurs,
+Center), verrou du propriétaire (liste fermée, code demandé seulement avec un appareil vérifié ou si la double authentification est obligatoire), ingestion (lots, doublons, visiteurs,
 horloge, propriétés filtrées, plafonds par installation et plafond global des visiteurs, équipe ignorée), agrégation et activité sur une période
 passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
 des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000

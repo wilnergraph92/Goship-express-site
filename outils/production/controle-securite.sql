@@ -32,7 +32,7 @@ fonctions as (
          has_function_privilege('anon', p.oid, 'execute') as anon,
          has_function_privilege('authenticated', p.oid, 'execute') as connecte,
          -- Le corps vérifie lui-même le droit ou l'identité de l'appelant
-         -- exiger_proprietaire() : supabase-app-intelligence.sql, contrôle l'appelant (session aal2, liste fermée).
+         -- exiger_proprietaire() : supabase-app-intelligence.sql, contrôle l'appelant (liste fermée, session_double_auth_ok).
          p.prosrc ~ 'exiger_permission|exiger_proprietaire\(|est_admin\(|peut\(|auth\.uid\(\)' as controle_appelant,
          -- Une fonction de déclencheur (trigger, event_trigger) ne s'appelle pas :
          -- PostgreSQL refuse (« trigger functions can only be called as triggers »),
@@ -63,7 +63,7 @@ connectes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication
   -- contrôlent l'appelant (auth.uid(), exiger_permission).
   ('tarifs'), ('annoncer_achat'),
   -- ai_est_proprietaire() (supabase-app-intelligence.sql) : ne dit que si l'appelant
-  -- lui-même est titulaire (est_proprietaire lit auth.uid() et la session aal2).
+  -- lui-même est titulaire (est_proprietaire lit auth.uid() et session_double_auth_ok).
   ('ai_est_proprietaire')),
 -- Les verrous des règles métier : sans eux, une page pourrait écrire ce que seule
 -- la base doit décider (statut, rôle, montants payés, historique).

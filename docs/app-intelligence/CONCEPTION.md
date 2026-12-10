@@ -27,7 +27,7 @@ Rendues par écrit le 10/12/2026, en acceptant les recommandations du rapport de
 
 | # | Décision retenue |
 |---|---|
-| D1 | Accès « propriétaire » par une **table fermée** (`app_proprietaires`) et une session en **double authentification (`aal2`) obligatoire**, quel que soit le réglage global de double authentification. La matrice des rôles (`permissions_du_role`) n'est pas touchée. |
+| D1 | Accès « propriétaire » par une **table fermée** (`app_proprietaires`) et la **même session que le reste du tableau de bord** (`session_double_auth_ok`) : le code de double authentification (`aal2`) est demandé si le titulaire a vérifié un appareil, ou si la double authentification est obligatoire pour l'équipe. La matrice des rôles (`permissions_du_role`) n'est pas touchée. *Révisée le 10/12/2026 à la demande écrite du propriétaire* : la première version exigeait `aal2` dans tous les cas ; le propriétaire ne veut pas que l'accès dépende d'un seul téléphone, qui peut se perdre. |
 | D2 | Une **commande** est un **colis rattaché à un client** (`colis.client_id` non vide). Une pré-alerte n'est pas une commande. |
 | D3 | L'**activité significative** est celle du §13 du rapport, précisée au §3.3 ci-dessous. |
 | D4 | Le site web (« Mon compte ») est une **3e plateforme**, libellée « Web ». L'historique sans attribution est « Inconnue ». |
@@ -368,13 +368,18 @@ ouvertes à `authenticated` seulement (le contrôle est dedans).
 ### 9.1 Le verrou
 
 - `est_proprietaire()` : vrai si `auth.uid()` est dans `app_proprietaires`, si son compte n'est
-  pas supprimé, **et** si le jeton porte `aal = 'aal2'`. Le réglage global de double
-  authentification n'y change rien.
+  pas supprimé, **et** si `session_double_auth_ok()` (`supabase-double-auth.sql`) dit oui : jeton
+  `aal = 'aal2'`, ou bien aucun appareil vérifié pour ce compte et double authentification non
+  obligatoire (D1 révisée le 10/12/2026).
 - `exiger_proprietaire()` : sinon, erreur `PERMISSION_DENIED` (forme habituelle
   `message = code`, `detail = phrase`, `hint = 'goship'`), avec une phrase qui ne dit pas si le
   compte est propriétaire (« Cette vue est réservée. »).
 - Ce que cela refuse : visiteur, client, employé, gérant, **administrateur**, et le propriétaire
-  lui-même sans le code de double authentification.
+  lui-même sans son code s'il a vérifié un appareil (ou si la double authentification est
+  obligatoire).
+- Ce que cela accepte depuis la révision : un titulaire **sans appareil vérifié**, connecté par son
+  mot de passe, tant que la double authentification n'est pas obligatoire. Le compte ne tient alors
+  qu'à son mot de passe : il doit être long et propre à ce compte.
 - Limite assumée (D1) : une personne qui a accès au **projet Supabase** (SQL Editor,
   `service_role`) contourne toute règle. « Propriétaire uniquement » suppose que le propriétaire
   soit seul membre de l'organisation Supabase.
@@ -596,7 +601,7 @@ fusion, le déploiement, l'application mobile, les fournisseurs.
 ### 16.2 Ce que l'onglet ne fait pas
 
 - **Il ne décide d'aucun accès** : le masquage n'est qu'un confort ; la base refuse d'elle-même tout
-  compte qui n'est pas titulaire ou pas en `aal2` (§9.1). Un refus s'affiche comme tel.
+  compte qui n'est pas titulaire, ou titulaire sans son code alors qu'il en faut un (§9.1). Un refus s'affiche comme tel.
 - **Aucun calcul** : chaque chiffre, variation et taux vient de la base ; un taux masqué (moins de
   5 comptes) reste « Masqué », une donnée non suivie dit « Non suivi » et sa raison, jamais un zéro.
   Les barres du funnel n'ont qu'une largeur visuelle.
