@@ -57,6 +57,18 @@
                  du site partagent le même compteur, et un ordinateur rouvert
                  après une longue veille se déconnecte aussitôt. Rien à
                  relancer : la page lit le réglage à son ouverture.
+
+   mesureUsage   Mesure de l'usage de l'espace client (App Intelligence,
+                 docs/app-intelligence/CONCEPTION.md §17) : false, rien ne part
+                 et l'interrupteur de « Mon compte » est caché ; true, « Mon
+                 compte », la connexion et l'inscription envoient de courts
+                 événements d'usage à la base (assets/js/usage.js), seulement sur
+                 siteUrl, jamais si le navigateur demande à ne pas être suivi, ni
+                 si le client a éteint l'interrupteur. À allumer le jour où la
+                 nouvelle version de l'application est publiée, et pas avant que
+                 outils/supabase-app-intelligence.sql soit passé en production ;
+                 puis relancer build.py et traduire.py : la politique de
+                 confidentialité gagne alors sa section « Mesure de l'usage ».
    ========================================================================== */
 window.GOSHIP_CONFIG = {
   whatsapp: '18495386262',
@@ -71,5 +83,6 @@ window.GOSHIP_CONFIG = {
   siteUrl: 'https://goshipexpress.net',
   googleAnalytics: 'G-KLV2HSF91C',
   deconnexionTableauMinutes: 5,
-  deconnexionCompteMinutes: 5
+  deconnexionCompteMinutes: 5,
+  mesureUsage: false
 };

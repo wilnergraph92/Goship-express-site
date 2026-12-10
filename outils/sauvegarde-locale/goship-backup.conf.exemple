@@ -22,7 +22,7 @@ LOG="$HOME/GoShip-Backups/backup.log"
 # dans un autre dossier du bucket (base-supabase/) : les deux ne se mélangent pas.
 REMOTE="goship-a:goship-sauvegardes/goship-express"
 
-# Le fichier des clés PUBLIQUES age (une par ligne, age1…). Jamais de clé privée.
+# Le fichier des clés PUBLIQUES age (une par ligne, age1… ou age1pq1…). Jamais de clé privée.
 AGE_RECIPIENTS_FILE="$HOME/GoShip-Backups/config/age-recipients.txt"
 
 # Archives gardées sur le Mac (1 au moins)

@@ -2561,3 +2561,158 @@ Enregistrer le refus des offres
 Choisissez au moins un canal.
 Refus enregistré : plus aucune offre sur ces canaux.
 Refus enregistré : plus aucune offre sur ce canal.
+# App Intelligence (app-intelligence.js, admin.html) et les phrases que ses lectures ai_* renvoient
+App Intelligence
+L'application et le site vus par les affaires : inscriptions, commandes, pré-alertes, activité et stores. Chaque chiffre dit sa source, sa mise à jour et sa fiabilité.
+Plateforme
+Android
+iOS
+Web
+Inconnue
+Installations
+Stores
+Inscriptions
+Commandes
+Funnel
+Santé
+App Intelligence ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.
+La base n’a pas encore App Intelligence : la migration supabase-app-intelligence.sql n’y est pas installée.
+Vue réservée au propriétaire, en session avec code de vérification. Reconnectez-vous si la session a expiré.
+Alertes marquées comme vues.
+Lu à
+Base GoShip
+Événements de l’application
+Google Play Console
+App Store Connect
+Google Play
+App Store
+Temps réel
+Toutes les 15 minutes
+En constitution (moins de 30 jours de données)
+Indisponible
+Réussie
+Partielle
+Gestes de l’équipe (jamais mesurés)
+Plafond de l’installation atteint
+Plafond global des visiteurs atteint
+Événement illisible
+Événement inconnu
+Événement refusé sans compte
+Heure de l’appareil invraisemblable
+Baisse des comptes actifs dans l’app
+Baisse des inscriptions
+Baisse des commandes
+Baisse de la conversion en commande
+Rapports des stores en retard
+Événements ignorés
+Baisse de
+Hausse de
+Sous
+Au-dessus de
+Événements bruts (90 jours)
+Activité agrégée (25 mois)
+Base entière
+Non suivi
+Masqué
+Moins de 5 comptes : le taux n’est pas montré.
+contre la période précédente
+Mise à jour
+Fiabilité
+Rapport du jour
+Rapport d’il y a
+jour(s)
+Aucune donnée sur la période.
+Premières ouvertures de l’app
+Vues par GoShip : ce ne sont pas les installations des stores.
+Actifs dans l’app (30 jours)
+Voir la rubrique Activité.
+Clients actifs dans l’app
+Activité dans les 30 derniers jours.
+Clients inactifs
+Aucune activité depuis 30 jours.
+Conversion inscription → commande
+Clients inscrits sur la période qui ont au moins une commande.
+Téléphones connus
+Actifs le dernier jour
+Actifs sur 7 jours
+Actifs sur 30 jours
+Installations ouvertes
+Sessions
+Activité dans les 30 jours qui finissent la période.
+Déjà vus dans l’app, sans activité depuis 30 jours.
+Clients jamais vus dans l’app
+Activité dans l’app
+Premier événement reçu le
+Avant, l’application n’envoyait rien : aucune activité n’existe pour cette époque.
+Rétention par mois de première ouverture
+Aucune première ouverture sur la période.
+Revenus le lendemain
+Revenus à 7 jours
+Revenus à 30 jours
+Un taux sur moins de 5 installations est masqué.
+Aucun store pour cette plateforme.
+Rapports importés
+Aucun rapport du store n’est encore importé.
+Dernier jour couvert
+Aucune ligne sur la période.
+Métrique (nom du store)
+Dimension
+Comptes supprimés
+Clients inscrits (cumul)
+Profils incomplets
+Nom, téléphone, pays ou ville manquant : pas de pré-alerte possible.
+Par plateforme d’inscription
+« Inconnue » : inscription faite avant que l’application ne l’annonce.
+Premières commandes
+Clients ayant commandé
+Clients sans commande
+Clients récurrents
+Deux commandes ou plus.
+Délai médian avant la 1re commande (jours)
+Une commande est un colis rattaché à un client, compté au jour de sa réception.
+Clients avec une pré-alerte
+Devenues des colis
+Créées dans l’app puis supprimées
+Par plateforme
+Funnel de l’application
+Première ouverture
+Début d’inscription
+Inscription
+Première pré-alerte
+Première commande
+Installations ouvertes pour la première fois sur la période, suivies étape par étape.
+rapports importés
+Santé du module
+Dernier événement reçu
+Dernière agrégation
+Événements ignorés (7 jours)
+Aucun événement ignoré.
+Synchronisation des stores
+Aucune synchronisation : les stores ne sont pas encore branchés.
+Store
+Terminée le
+Règles des alertes
+Aucune règle.
+Règle
+Seuil
+Fenêtre
+Allumée
+Éteinte
+Aucun seuil
+Les règles naissent éteintes et sans seuil : elles attendent une décision du propriétaire.
+Chiffres des stores
+Installations des stores
+Aucune métrique des stores n’est encore rattachée à une famille (installations, désinstallations…) : rien n’est additionné sans elle.
+Famille
+Dernières synchronisations
+Marquer comme vues
+Aucune alerte non vue.
+Levée le
+aucun événement reçu
+sans objet pour « Inconnue »
+plateforme d'inscription du client : une commande est créée par l'équipe
+les pré-alertes supprimées par le client avant l'instrumentation ne sont plus en base
+premières ouvertures vues par GoShip, pas les installations des stores
+téléphones ayant accepté les notifications : une borne basse, jamais des installations
+événements limités à 90 jours : une période plus ancienne est incomplète
+les deux parties ne comptent pas les mêmes personnes : aucun taux entre elles

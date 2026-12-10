@@ -349,3 +349,10 @@ l'appelant) : rien à changer dans les candidates. Le banc du Centre attend 49 f
 `essai-balance-devise.py` reprend la version de `main`, qui ne dépend plus de la fin de la chaîne. Les empreintes du dossier de revue
 (`COMMUNICATION_CENTER_DOSSIER_REVUE_CANDIDATES.md`) restent celles de `b417029` : les candidates
 006, 007, 008, 010 et 012 ont changé depuis.
+
+**App Intelligence, Phase E (10/12/2026, branche `claude/serene-turing-yzmi11`, base jetable seulement).**
+`supabase-app-intelligence.sql` rejoint la chaîne officielle juste après `supabase-courriels-bloques.sql`,
+qui compte maintenant **50 fichiers** ; les candidates la ferment toujours, et prennent les numéros 51 à 62
+dans `controle-securite.sql`. Aucune candidate ne définit ni ne redéfinit ses tables ou ses fonctions
+(`app_*`, `ai_*`, `store_*`, `enregistrer_evenements_app`…) : rien à changer dans les candidates ni
+dans la garde d'`appliquer-chaine.sh`. Le banc du Centre attend 50 fichiers officiels.

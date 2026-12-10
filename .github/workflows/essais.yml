@@ -39,7 +39,7 @@ jobs:
         banc: [services, evenements, scanner, finances, permissions, tableau, analytics,
                mobile, production, rapports, frais, corrections, programmes, courriel-colis, courriel-pied, lieu-reception, courriel-reseaux, identite,
                notifications, accuses, suivi-courriels, prealertes, suivi-externe, moteur-suivi, synchro-suivi, mes-suivis, alertes-suivi, supervision-suivi, double-auth, battement, prealertes-equipe, index-cles,
-               compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques,
+               compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques, app-intelligence,
                # Communication Center (étape C11) : son banc, les essais de mise à niveau rejoués avec ses fichiers,
                # ses essais de concurrence (sessions simultanées) et les essais complémentaires du 09/12/2026
                # (E-02, E-05, E-06, E-08, T09, T16)
@@ -64,7 +64,11 @@ jobs:
           echo "POSTGREST=$RUNNER_TEMP/postgrest" >> "$GITHUB_ENV"
       - name: age et rclone (sauvegarde chiffrée, stockage externe, banc production)
         if: matrix.banc == 'production'
-        run: sudo apt-get install -y -qq age rclone
+        # La liste des paquets d'une image toute neuve peut ne pas les connaître : on la relit
+        # d'abord, comme les autres workflows (image ubuntu-26.04 du 07/12/2026)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age rclone
       - name: essai-${{ matrix.banc }}.py
         run: python3 outils/essais-services/essai-${{ matrix.banc }}.py
 
@@ -121,7 +125,9 @@ jobs:
       # jetables, sans réseau, supprimés à la fin.
       # Les vrais sauvegarder.sh et restaurer.sh chiffrent avec age (clé jetable créée par l'essai)
       - name: age (sauvegarde chiffrée)
-        run: sudo apt-get install -y -qq age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
       - name: Pannes et restauration du Centre de communication (outils/essais-supabase-reel)
         run: python3 outils/essais-supabase-reel/pannes-restauration.py
 

@@ -28,6 +28,7 @@
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
 <script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/usage.js" defer></script>
 <script src="../assets/js/codes.js" defer></script>
 <script src="../assets/js/impression.js" defer></script>
 <script src="../assets/js/lieux.js" defer></script>
@@ -435,6 +436,17 @@
           <p class="gs-copie-ok" data-profil-ok hidden role="status"></p>
         </div>
 
+        <div class="gs-panneau" data-panneau-usage hidden>
+          <div class="gs-panneau__tete">
+            <h2>Medición del uso</h2>
+          </div>
+          <p class="gs-panneau__intro">Su cuenta en línea envía a GoShip Express breves señales de uso (página abierta, seguimiento o facturas consultados, prealerta creada), sin nada de lo que usted ve ni de lo que escribe, para mejorarla. Nunca se usan para publicidad.</p>
+          <label class="gs-avt__case"><input type="checkbox" data-usage-choix> <span>Medir mi uso en este navegador</span></label>
+          <p class="gs-panneau__intro" data-usage-refus hidden>Su navegador pide no ser rastreado: no se envía nada.</p>
+          <p class="gs-copie-ok" data-usage-ok hidden role="status"></p>
+          <p class="gs-panneau__intro"><a href="confidentialite.html#usage">Más información</a></p>
+        </div>
+
         <div class="gs-panneau gs-panneau--aide">
           <strong>¿Una pregunta sobre un paquete?</strong>
           <p>Nuestro equipo le responde por WhatsApp de lunes a sábado, de 8:00 a 18:00.</p>
@@ -537,6 +549,8 @@
 </template>
 
 <template data-textes>
+  <p data-t="usage-allume">Medición del uso activada en este navegador.</p>
+  <p data-t="usage-eteint">Medición del uso desactivada: ya no se envía nada desde este navegador.</p>
   <p data-t="statut-recu">Recibido</p>
   <p data-t="statut-emballe">Embalado</p>
   <p data-t="statut-embarque">Embarcado</p>

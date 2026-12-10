@@ -88,6 +88,8 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `scan-parser.js` | Lecture d'un code scanné (étiquette, QR, suivi vendeur) — aucune requête. **Copié à l'identique** dans l'application mobile (`lib/scan-parser.js`), dont les essais comparent les deux : n'y ajoute rien que l'application n'ait pas |
 | `transporteur.js` | Le transporteur d'un suivi de vendeur (UPS, USPS, Amazon Logistics), nommé seulement quand la forme et la clé de contrôle le prouvent — tableau de bord seulement |
 | `scanner.js` | Onglet « Scanner » du tableau de bord (`admin.html#scanner`) |
+| `app-intelligence.js` | Onglet « App Intelligence » (`admin.html#app-intelligence`), réservé au propriétaire : menu et vue `data-proprietaire`, montrés par `verifierProprietaire()` (`admin.js`) si `ai_est_proprietaire()` dit oui — simple masquage, la base refuse d'elle-même. Lit par `API.admin.appIntelligence` seulement, aucun calcul ; seule écriture : « Marquer comme vues ». Relecture toutes les 60 s, onglet visible seulement. En démo, caché et refusé |
+| `usage.js` | Mesure de l'usage de l'espace client (App Intelligence, Phase C) : `GoshipUsage.noter` → `API.envoyerUsage` → `enregistrer_evenements_app`, plateforme `web`. Inerte tant que `mesureUsage` n'est pas `true` dans `config.js` ; jamais hors de `siteUrl`, ni avec « Ne pas me suivre », ni si le client a éteint l'interrupteur de « Mon compte ». File dans le navigateur, vidée à la déconnexion. Allumer `mesureUsage` impose `build.py` puis `traduire.py` (section `#usage` de la politique). Banc : `essai-usage-navigateur.mjs` |
 | `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
@@ -602,6 +604,24 @@ zéro. Aucune prévision, aucun classement du personnel. Copie démo dans
 comparée par `essai-analytics.js --formes` / `--periodes`. La page garde une
 réponse une minute (`lireAnalytics`), pas de temps réel.
 
+### App Intelligence (`docs/app-intelligence/`, `outils/supabase-app-intelligence.sql`)
+
+Vue d'affaires et d'usage de l'application, **réservée au propriétaire** : table fermée
+`app_proprietaires` (deux titulaires au plus, ajoutés au SQL Editor, journalisés) et session `aal2`
+obligatoire (`est_proprietaire`, `exiger_proprietaire` ; aucune permission de rôle ne l'ouvre). Seule
+porte ouverte aux visiteurs : `enregistrer_evenements_app` (trois événements sans compte, lots de 50 et
+32 Ko au plus, propriétés de la liste blanche seulement, plafonds par installation ; l'équipe n'est
+jamais mesurée, d'après la liste de son rôle et non `peut()`). Lectures `ai_*` : aucune donnée
+personnelle, taux masqué sous 5 comptes, `suivi: false` plutôt qu'un zéro. L'import des stores
+(`importer_metriques_store`) n'est ouvert à aucun rôle tant que D6 n'est pas tranchée. `effacer_traces_app`
+(déclencheur sur `clients.supprime_le`) efface avec le compte ; `supprimer_mon_compte` n'est pas redéfinie.
+Statut : **Phases E et F sur base jetable et en mode démo seulement** ; ni préproduction ni production sans
+autorisation écrite nommée. Onglet : `app-intelligence.js` (`API.admin.appIntelligence`, table `AI_FONCTIONS`
+d'`api.js`) ; les seuils des alertes (D14) ne s'y modifient pas. **La copie démo refuse tout**
+(`DEMO_APP_INTELLIGENCE`) : aucun chiffre inventé. Une phrase que renvoie une lecture `ai_*` (`note*`, `raison`)
+demande sa ligne dans `tableau.txt` (le banc le vérifie). Bancs : `essai-app-intelligence.py`,
+`essai-app-intelligence-navigateur.mjs` (nourri des réponses réelles écrites par le premier).
+
 ### L'application de bureau (`bureau/`)
 
 Une coquille Electron autour de `admin.html` **du site** (chargé en ligne,
@@ -798,7 +818,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

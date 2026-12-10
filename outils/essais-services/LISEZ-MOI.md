@@ -369,3 +369,27 @@ Il demande `age` et `age-keygen` (paquet `age`) en plus de pgserver.
 Les deux derniers demandent un serveur statique (`python3 -m http.server 8765` à la racine du site)
 et Playwright (celui de l'application mobile). Les montants et les points des essais sont des
 valeurs d'essai, jamais celles de GoShip.
+
+
+## App Intelligence (Phases E et F, base jetable et mode démo seulement)
+
+    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (134 vérifications)
+    node outils/essais-services/essai-app-intelligence-navigateur.mjs   # l'onglet (40 vérifications)
+    node outils/essais-services/essai-usage-navigateur.mjs   # la mesure du site (30), base de essai-mobile.py --serveur
+
+Le second se lance après le premier : la section J du banc SQL lit chaque réponse comme le fait
+l'onglet (plateformes « toutes », « android », « inconnue », santé, alertes), vérifie les clés que
+l'onglet lit et que chaque phrase renvoyée par la base a sa traduction, puis écrit ces réponses dans
+`/tmp/goship-essais-services/reponses-app-intelligence.json` (`REPONSES=` pour un autre fichier). Le
+banc du navigateur sert le site sur `http://127.0.0.1:8765` (`python3 -m http.server 8765`), remplace
+`config.js` par une configuration vide, coupe toute requête vers Supabase et remplace
+`API.admin.appIntelligence` par une doublure qui rend ces réponses réelles : onglet caché en démo,
+vue d'ensemble, filtres, rubriques, relecture toutes les 60 s (horloge de Playwright), taux masqué,
+refus, anglais, apparence sombre, téléphone. `CAPTURES=<dossier>` enregistre les captures.
+
+Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
+Center), verrou du propriétaire (liste fermée, session `aal2`), ingestion (lots, doublons, visiteurs,
+horloge, propriétés filtrées, plafonds par installation et plafond global des visiteurs, équipe ignorée), agrégation et activité sur une période
+passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
+des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000
+événements). Aucune requête ne sort ; aucun fournisseur n'est appelé.

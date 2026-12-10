@@ -1521,3 +1521,56 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 [data-apparence="sombre"] .gs-admin-body .gs-badge--sans-double-auth{background:rgba(244,96,13,.14);color:#fdba8c}
 [data-apparence="sombre"] .gs-admin-body .gs-equipe__double-auth{border-color:#22304f}
 [data-apparence="sombre"] .gs-admin-body .gs-suivis-autres__alerte,[data-apparence="sombre"] .gs-admin-body .gs-champ__aide--alerte{color:#fda29b}
+
+/* App Intelligence (app-intelligence.js), réservée au propriétaire : des cartes qui disent
+   chacune leur valeur, leur variation, leur source, leur mise à jour et leur fiabilité */
+.gs-ai__barre{align-items:flex-end}
+.gs-ai__maj{margin:0 0 0 auto;align-self:center;font-size:13px;color:#5b6782}
+.gs-ai__cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.gs-ai__carte{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border:1px solid #e3e8f2;border-radius:14px;background:#f7f9fd}
+.gs-ai__carte.is-non-suivi{border-style:dashed;background:#fff}
+.gs-ai__titre{margin:0;font-size:13px;font-weight:700;color:#5b6782}
+.gs-ai__valeur{margin:0;font-size:24px;font-weight:800;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gs-ai__carte.is-non-suivi .gs-ai__valeur{font-size:17px;color:#5b6782}
+.gs-ai__raison{margin:0;font-size:13px;line-height:1.4;color:#5b6782}
+.gs-ai__variation{margin:0;font-size:13px;color:#5b6782;font-variant-numeric:tabular-nums}
+.gs-ai__variation.is-hausse{color:#15803d}
+.gs-ai__variation.is-baisse{color:#b42318}
+.gs-ai__graphe{display:block;width:100%;height:44px}
+.gs-ai__colonne{fill:#1f5fe0;opacity:.75}
+.gs-ai__axe{stroke:#d6deec;stroke-width:1}
+.gs-ai__meta{display:flex;flex-direction:column;gap:2px;margin:4px 0 0;padding-top:8px;border-top:1px solid #e3e8f2;font-size:12px;color:#5b6782}
+.gs-ai__meta div{display:flex;flex-wrap:wrap;gap:4px}
+.gs-ai__meta dt{font-weight:700}
+.gs-ai__meta dt::after{content:" :"}
+.gs-ai__meta dd{margin:0}
+.gs-ai__stores{display:flex;flex-direction:column;gap:10px}
+.gs-ai__sous-titre{margin:6px 0 0;font-size:16px;font-weight:800;color:var(--ink)}
+.gs-ai__tableau td{font-variant-numeric:tabular-nums}
+.gs-ai__funnel{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.gs-ai__funnel li{display:grid;grid-template-columns:minmax(140px,200px) 1fr auto;align-items:center;gap:12px}
+.gs-ai__funnel-nom{font-weight:700;color:#2d3850}
+.gs-ai__funnel-piste{height:14px;border-radius:999px;background:#eef2f9;overflow:hidden}
+.gs-ai__funnel-barre{display:block;height:100%;border-radius:999px;background:#1f5fe0}
+.gs-ai__funnel-n{min-width:48px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  .gs-ai__cartes{grid-template-columns:1fr 1fr}
+  .gs-ai__maj{margin:0;flex-basis:100%}
+  .gs-ai__funnel li{grid-template-columns:1fr auto}
+  .gs-ai__funnel-piste{grid-column:1 / -1;grid-row:2}
+}
+
+/* Apparence sombre : App Intelligence */
+[data-apparence="sombre"] .gs-admin-body .gs-ai__maj,[data-apparence="sombre"] .gs-admin-body .gs-ai__titre,[data-apparence="sombre"] .gs-admin-body .gs-ai__raison,[data-apparence="sombre"] .gs-admin-body .gs-ai__variation,[data-apparence="sombre"] .gs-admin-body .gs-ai__meta{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte{border-color:#22304f;background:#0b1429}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-non-suivi{background:#0e1830}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__valeur,[data-apparence="sombre"] .gs-admin-body .gs-ai__sous-titre,[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-n{color:#eef3ff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-non-suivi .gs-ai__valeur{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-hausse{color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-baisse{color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__colonne{fill:#4d86f5}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__axe{stroke:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__meta{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-nom{color:#dce5f7}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-piste{background:#132041}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-barre{background:#4d86f5}

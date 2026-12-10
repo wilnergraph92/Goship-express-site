@@ -297,6 +297,18 @@ def mesure_active():
     return bool(re.fullmatch(r'G-[A-Z0-9]{4,20}', reglage('googleAnalytics')))
 
 
+def mesure_usage_active():
+    """La mesure de l'usage (App Intelligence, assets/js/usage.js) est-elle allumée ?
+    (mesureUsage: true dans config.js). Elle décide de la section « Mesure de l'usage » de
+    la politique de confidentialité : la page ne dit jamais qu'on mesure quand on ne
+    mesure pas, ni l'inverse."""
+    try:
+        with open(os.path.join(OUT, 'assets/js/config.js'), encoding='utf-8') as f:
+            return bool(re.search(r'\bmesureUsage:\s*true\b', f.read()))
+    except OSError:
+        return False
+
+
 # Les adresses de Google Analytics 4, telles que Google les documente pour une CSP
 # (« Use a Content Security Policy » de la documentation de gtag.js)
 GOOGLE_SCRIPTS = ['https://www.googletagmanager.com']
@@ -398,8 +410,12 @@ def confidentialite_application():
                "enregistrée ni envoyée.")
         + puce('Sur le téléphone :', "seules votre session, rangée dans le coffre-fort chiffré du téléphone, et la "
                "langue choisie sont gardées.")
-        + puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage, aucune mesure d'audience, aucune "
-               "localisation, aucun accès à vos contacts ni à vos photos.")
+        + (puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage publicitaire, aucune "
+                "localisation, aucun accès à vos contacts ni à vos photos. Elle mesure seulement son usage, sans "
+                "outil tiers, comme l'explique la section « Mesure de l'usage » ci-dessous.")
+           if mesure_usage_active() else
+           puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage, aucune mesure d'audience, aucune "
+                "localisation, aucun accès à vos contacts ni à vos photos."))
         + '      </div>\n'
         + para.format("Ces informations sont hébergées par Supabase (base de données et connexion) et circulent "
                       "chiffrées (HTTPS). Les notifications passent par le service d'Expo puis par Firebase Cloud "
@@ -412,6 +428,49 @@ def confidentialite_application():
                       "adresse e-mail, votre téléphone et votre adresse sont effacés, la connexion est bloquée et les "
                       "identifiants de notification sont supprimés. Les factures et l'historique des colis sont conservés "
                       "sans vos coordonnées, pour nos obligations comptables.")
+        + '      </div>\n')
+
+
+def confidentialite_usage():
+    """La section « Mesure de l'usage », posée seulement quand mesureUsage est allumé
+    (texte approuvé par le propriétaire le 10/12/2026 : docs/app-intelligence/D9-CONFIDENTIALITE.md
+    §4). Chaque phrase correspond au code : outils/supabase-app-intelligence.sql (liste blanche,
+    90 jours, 25 mois, effacement avec le compte), assets/js/usage.js (interrupteur, « Ne pas me
+    suivre »), l'application (Compte > Mesure de l'usage)."""
+    fort = '<strong style="color:var(--ink);font-weight:700">{}</strong>'
+    return (
+        '      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
+        'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
+        '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
+        "Mesure de l'usage de l'application et de l'espace client</h3>\n"
+        + para.format("Pour savoir si l'application et l'espace client vous rendent service (combien de personnes les "
+                      "ouvrent, suivent leurs colis, consultent leurs factures, créent des pré-alertes) et les "
+                      "améliorer, ils envoient à GoShip Express de courts signaux d'usage. Ils vont directement dans "
+                      "notre propre base de données : aucun outil de mesure tiers n'est utilisé.")
+        + '        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;'
+          'display:grid;gap:14px">\n'
+        + puce('Ce qui est envoyé :', "le nom de l'action (ouverture, connexion, suivi consulté, factures consultées, "
+               "pré-alerte créée, scanner ouvert, notification touchée…), son heure, la plateforme (Android, iPhone ou "
+               "site) et la version de l'application, avec un numéro d'installation tiré au hasard au premier "
+               "lancement. Ce numéro n'est ni l'identifiant publicitaire ni un identifiant de votre téléphone, et une "
+               "réinstallation en crée un nouveau.")
+        + puce('Ce qui n\'est jamais envoyé :', "le contenu de vos écrans (numéros de suivi, montants, descriptions, "
+               "adresses), ce que vous saisissez, votre localisation, vos contacts ou vos photos. Nous n'enregistrons "
+               "pas votre adresse IP avec ces signaux.")
+        + puce('Avec ou sans compte :', "avant la connexion, seules l'ouverture de l'application et le début d'une "
+               "inscription sont envoyés, sans lien avec une personne. Une fois connecté, les signaux sont rattachés "
+               "à votre compte.")
+        + puce('Qui les voit :', "uniquement la direction de GoShip Express, sous forme de totaux : aucun tableau ne "
+               "montre une personne. Ils ne sont ni vendus, ni partagés, ni utilisés pour la publicité ou pour vous "
+               "envoyer des offres.")
+        + puce('Combien de temps :', "les signaux sont effacés après 90 jours ; les totaux par jour sont gardés "
+               "25 mois.")
+        + puce('Arrêter la mesure :', "à tout moment, dans l'application (" + fort.format("Compte &gt; Mesure de "
+               "l'usage") + ") ou dans votre espace client en ligne. Sur le site, rien n'est envoyé si votre "
+               "navigateur active « Global Privacy Control » ou « Ne pas me suivre ».")
+        + puce('Supprimer votre compte', "efface aussi vos signaux d'usage ; seuls restent les totaux par jour, sans "
+               "lien avec vous.")
+        + '      </div>\n'
         + '      </div>\n')
 
 
@@ -1394,7 +1453,9 @@ def page_specific(body, src, page):
     # (Google Play, App Store) exigent qu'elle le dise : identifiant de notification,
     # appareil photo, prestataires, suppression du compte depuis l'application et le site.
     if src == 'Confidentialite.dc.html':
-        ajout = (confidentialite_application() + confidentialite_offres()
+        ajout = (confidentialite_application()
+                 + (confidentialite_usage() if mesure_usage_active() else '')
+                 + confidentialite_offres()
                  + (confidentialite_mesure() if mesure_active() else ''))
         body = replace_once(body, CONF_REPERE, ajout + CONF_REPERE, page)
 
@@ -1827,9 +1888,12 @@ def build_compte():
         # c'est la seule page de l'espace client où une session ouverte montre quelque chose.
         # offres.js : les offres marketing de Mon compte, et la page de désinscription, qui
         # n'a besoin que de lui (aucune session n'y est demandée).
-        scripts = (('api', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres') if out == 'mon-compte.html'
+        # usage.js (mesure de l'usage, App Intelligence) avant compte.js, qui s'en sert : il ne
+        # fait rien tant que mesureUsage n'est pas allumé dans config.js.
+        scripts = (('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres')
+                   if out == 'mon-compte.html'
                    else ('api', 'offres') if out == 'desabonnement.html'
-                   else ('api', 'lieux', 'compte'))
+                   else ('api', 'usage', 'lieux', 'compte'))
         # L'inscription porte mesure.js, qui n'y charge Google qu'une fois le compte
         # créé, pour compter l'inscription (voir mesure.js) ; les autres pages du compte, jamais.
         head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=scripts, noindex=noindex,

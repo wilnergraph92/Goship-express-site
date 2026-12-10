@@ -32,7 +32,8 @@ fonctions as (
          has_function_privilege('anon', p.oid, 'execute') as anon,
          has_function_privilege('authenticated', p.oid, 'execute') as connecte,
          -- Le corps vérifie lui-même le droit ou l'identité de l'appelant
-         p.prosrc ~ 'exiger_permission|est_admin\(|peut\(|auth\.uid\(\)' as controle_appelant,
+         -- exiger_proprietaire() : supabase-app-intelligence.sql, contrôle l'appelant (session aal2, liste fermée).
+         p.prosrc ~ 'exiger_permission|exiger_proprietaire\(|est_admin\(|peut\(|auth\.uid\(\)' as controle_appelant,
          -- Une fonction de déclencheur (trigger, event_trigger) ne s'appelle pas :
          -- PostgreSQL refuse (« trigger functions can only be called as triggers »),
          -- par l'API comme en SQL. Ex. rls_auto_enable(), posée par Supabase.
@@ -44,7 +45,11 @@ fonctions as (
 -- le suivi public d'un colis et la santé du service. Toute autre est une fuite.
 -- communication_desabonner_courriel (candidate 012) : le lien de désinscription de chaque
 -- e-mail marketing doit marcher sans connexion ; il n'agit qu'avec un jeton HMAC valide.
-ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel')),
+-- enregistrer_evenements_app (supabase-app-intelligence.sql) : l'application envoie ses
+-- événements d'usage avant la connexion (ouverture, inscription commencée) ; trois noms
+-- seulement sans compte, lots bornés, propriétés filtrées, plafond par installation.
+ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel'),
+  ('enregistrer_evenements_app')),
 -- Audit du 26/11/2026 (F-09) : les fonctions privilégiées qu'un compte connecté peut appeler
 -- SANS que leur corps vérifie le droit ou l'identité de l'appelant. Le défaut N-9 (trois
 -- fonctions internes de la 008 ouvertes à authenticated) venait de là. Toute autre est une fuite.
@@ -56,7 +61,10 @@ connectes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication
   -- Fusion de main (07/12/2026) : tarifs() rend le tarif public du transport ;
   -- annoncer_achat() délègue à creer_prealerte et regler_suivis_prealerte, qui
   -- contrôlent l'appelant (auth.uid(), exiger_permission).
-  ('tarifs'), ('annoncer_achat')),
+  ('tarifs'), ('annoncer_achat'),
+  -- ai_est_proprietaire() (supabase-app-intelligence.sql) : ne dit que si l'appelant
+  -- lui-même est titulaire (est_proprietaire lit auth.uid() et la session aal2).
+  ('ai_est_proprietaire')),
 -- Les verrous des règles métier : sans eux, une page pourrait écrire ce que seule
 -- la base doit décider (statut, rôle, montants payés, historique).
 verrous_attendus(nom, role) as (values
@@ -211,23 +219,24 @@ migrations(ordre, fichier, present) as (values
   (47, 'supabase-suivis-associes.sql', exists (select 1 from pg_proc where proname = 'controler_suivi')),
   (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture')),
   (49, 'supabase-courriels-bloques.sql', exists (select 1 from pg_proc where proname = 'lire_causes_blocages')),
+  (50, 'supabase-app-intelligence.sql', exists (select 1 from pg_proc where proname = 'enregistrer_evenements_app')),
   -- Communication Center (étape C11, 23/11/2026) : ces douze fichiers ferment la chaîne pour
   -- les essais et la CI. Absents de la production tant que la garde d'appliquer-chaine.sh
   -- n'est pas levée par une autorisation écrite : leur absence y est une INFO, pas une alerte.
-  (50, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
-  (51, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
-  (52, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
-  (53, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
-  (54, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
-  (55, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
-  (56, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
-  (57, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
-  (58, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
-  (59, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
-  (60, 'migrations-candidates/011-communication-reglages-decides.sql',
+  (51, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
+  (52, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
+  (53, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
+  (54, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
+  (55, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
+  (56, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
+  (57, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
+  (58, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
+  (59, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
+  (60, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
+  (61, 'migrations-candidates/011-communication-reglages-decides.sql',
        exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
                 where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
-  (61, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
+  (62, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,
@@ -236,7 +245,9 @@ comptes as (
 ),
 lignes(ordre, controle, verdict, objet, detail) as (
   -- 1. Chaque table du schéma public a la RLS activée (refus par défaut)
-  select 1, 'RLS activée', 'ALERTE', relname, 'table sans RLS : lisible et modifiable selon les seuls droits SQL'
+  -- relname::text : sans ce cast, toute la colonne « objet » prend le type name et coupe
+  -- chaque texte à 63 octets (la liste des fonctions ouvertes de la section 6, entre autres).
+  select 1, 'RLS activée', 'ALERTE', relname::text, 'table sans RLS : lisible et modifiable selon les seuls droits SQL'
     from tables where not relrowsecurity
   union all
   select 1, 'RLS activée', 'OK', count(*)::text || ' tables', 'toutes les tables du schéma public ont la RLS'
@@ -284,7 +295,7 @@ lignes(ordre, controle, verdict, objet, detail) as (
   union all
   -- 6. Ce qu'un visiteur sans compte peut appeler
   select 6, 'Ouvert aux visiteurs', 'ALERTE', proname || '(' || args || ')',
-         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante, communication_desabonner_courriel)'
+         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante, communication_desabonner_courriel, enregistrer_evenements_app)'
     from fonctions where prosecdef and anon and not declencheur and proname not in (select nom from ouvertes_attendues)
   union all
   select 6, 'Ouvert aux visiteurs', 'INFO', string_agg(proname || '()', ', ' order by proname),
