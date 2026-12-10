@@ -1522,55 +1522,166 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 [data-apparence="sombre"] .gs-admin-body .gs-equipe__double-auth{border-color:#22304f}
 [data-apparence="sombre"] .gs-admin-body .gs-suivis-autres__alerte,[data-apparence="sombre"] .gs-admin-body .gs-champ__aide--alerte{color:#fda29b}
 
-/* App Intelligence (app-intelligence.js), réservée au propriétaire : des cartes qui disent
-   chacune leur valeur, leur variation, leur source, leur mise à jour et leur fiabilité */
-.gs-ai__barre{align-items:flex-end}
-.gs-ai__maj{margin:0 0 0 auto;align-self:center;font-size:13px;color:#5b6782}
-.gs-ai__cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.gs-ai__carte{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border:1px solid #e3e8f2;border-radius:14px;background:#f7f9fd}
-.gs-ai__carte.is-non-suivi{border-style:dashed;background:#fff}
-.gs-ai__titre{margin:0;font-size:13px;font-weight:700;color:#5b6782}
-.gs-ai__valeur{margin:0;font-size:24px;font-weight:800;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.gs-ai__carte.is-non-suivi .gs-ai__valeur{font-size:17px;color:#5b6782}
-.gs-ai__raison{margin:0;font-size:13px;line-height:1.4;color:#5b6782}
-.gs-ai__variation{margin:0;font-size:13px;color:#5b6782;font-variant-numeric:tabular-nums}
-.gs-ai__variation.is-hausse{color:#15803d}
-.gs-ai__variation.is-baisse{color:#b42318}
-.gs-ai__graphe{display:block;width:100%;height:44px}
-.gs-ai__colonne{fill:#1f5fe0;opacity:.75}
-.gs-ai__axe{stroke:#d6deec;stroke-width:1}
-.gs-ai__meta{display:flex;flex-direction:column;gap:2px;margin:4px 0 0;padding-top:8px;border-top:1px solid #e3e8f2;font-size:12px;color:#5b6782}
+/* App Intelligence (app-intelligence.js), réservée au propriétaire : un tableau de bord en
+   cartes arrondies (chiffres de tête avec leur tendance, courbes, colonnes, anneau, calendrier,
+   funnel), chaque carte disant sa source et sa fiabilité. Les couleurs ont un rôle et vivent
+   dans des variables : séries is-s1 violet, is-s2 jaune, is-s3 turquoise (vérifiées pour les
+   daltonismes en clair et en sombre), le calendrier en bleu du clair au foncé. Le texte garde
+   les couleurs du texte ; la série n'est portée que par les tracés et les pastilles. */
+.gs-ai{--ai-s1:#6a4ce2;--ai-s2:#f2a600;--ai-s3:#00b894;--ai-s1-doux:#efebfd;--ai-s2-doux:#fef4dc;--ai-s3-doux:#ddf7f0;
+  --ai-surface:#fff;--ai-bord:#e6ebf3;--ai-grille:#edf1f7;--ai-texte:var(--ink);--ai-texte2:#5b6782;--ai-piste:#eef2f9;
+  --ai-ombre:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.12);
+  --ai-q1:#cce3fd;--ai-q2:#9dc8f7;--ai-q3:#6aabf1;--ai-q4:#338ced;--ai-q5:#1b64be}
+.gs-ai .gs-apercu__barre.gs-ai__barre{align-items:flex-end;padding:14px 18px;border:1px solid var(--ai-bord);border-radius:18px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai__maj{margin:0 0 0 auto;align-self:center;font-size:13px;color:var(--ai-texte2)}
+.gs-ai .gs-analytics__onglets{border-color:var(--ai-bord);border-radius:999px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai .gs-analytics__onglets button{border-radius:999px}
+.gs-ai .gs-analytics__onglets button[aria-selected="true"]{background:var(--ai-s1);color:#fff}
+.gs-ai .gs-sv__bloc{border-color:var(--ai-bord);background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+
+/* La grille de la vue d'ensemble : douze colonnes, chaque carte en prend 3 à 12 */
+.gs-ai__bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.gs-ai__l3{grid-column:span 3}.gs-ai__l4{grid-column:span 4}.gs-ai__l5{grid-column:span 5}.gs-ai__l6{grid-column:span 6}
+.gs-ai__l7{grid-column:span 7}.gs-ai__l8{grid-column:span 8}.gs-ai__l12{grid-column:1 / -1}
+.gs-ai__cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+
+/* Une carte : pictogramme et titre, la valeur, sa variation, sa tendance, puis sa source */
+.gs-ai__carte,.gs-ai__panneau{display:flex;flex-direction:column;gap:8px;min-width:0;padding:18px 20px;border:1px solid var(--ai-bord);border-radius:20px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai__carte.is-non-suivi{border-style:dashed;box-shadow:none}
+.gs-ai__carte-tete{display:flex;align-items:center;gap:10px;min-width:0}
+.gs-ai__icone{display:inline-grid;flex:none;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--ai-piste);color:var(--ai-texte)}
+.gs-ai__icone.is-s1{background:var(--ai-s1-doux)}.gs-ai__icone.is-s2{background:var(--ai-s2-doux)}.gs-ai__icone.is-s3{background:var(--ai-s3-doux)}
+.gs-ai__titre{margin:0;font-size:13.5px;font-weight:700;line-height:1.3;color:var(--ai-texte2)}
+.gs-ai__valeur{margin:2px 0 0;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--ai-texte);overflow-wrap:anywhere}
+.gs-ai__carte.is-non-suivi .gs-ai__valeur{font-size:18px;color:var(--ai-texte2)}
+.gs-ai__raison{margin:0;font-size:13px;line-height:1.45;color:var(--ai-texte2)}
+.gs-ai__variation{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:0;font-size:12.5px;line-height:1.5;color:var(--ai-texte2)}
+.gs-ai__delta{display:inline-flex;align-items:center;gap:3px;margin-right:4px;padding:1px 8px;border-radius:999px;background:var(--ai-piste);font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__variation.is-hausse .gs-ai__delta{background:#dcfce7;color:#166534}
+.gs-ai__variation.is-baisse .gs-ai__delta{background:#fee4e2;color:#a3281d}
+.gs-ai__variation.is-hausse .gs-ai__delta::before{content:"▲";font-size:9px}
+.gs-ai__variation.is-baisse .gs-ai__delta::before{content:"▼";font-size:9px}
+.gs-ai__meta{display:flex;flex-wrap:wrap;gap:2px 14px;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--ai-grille);font-size:11.5px;color:var(--ai-texte2)}
 .gs-ai__meta div{display:flex;flex-wrap:wrap;gap:4px}
 .gs-ai__meta dt{font-weight:700}
 .gs-ai__meta dt::after{content:" :"}
 .gs-ai__meta dd{margin:0}
+.gs-ai__carte .gs-champ__aide{margin:0;font-size:12.5px}
+
+/* La tendance d'une carte et les tracés : traits de 2 px, nappe à 10 %, points cerclés du fond */
+.gs-ai__tendance{position:relative;height:46px;margin:2px 6px 0 0}
+.gs-ai__svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.gs-ai__ligne{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.gs-ai__aire{stroke:none;opacity:.1}
+.gs-ai__ligne.is-s1{stroke:var(--ai-s1)}.gs-ai__ligne.is-s2{stroke:var(--ai-s2)}.gs-ai__ligne.is-s3{stroke:var(--ai-s3)}
+.gs-ai__aire.is-s1{fill:var(--ai-s1)}.gs-ai__aire.is-s2{fill:var(--ai-s2)}.gs-ai__aire.is-s3{fill:var(--ai-s3)}
+.gs-ai__point{position:absolute;z-index:2;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ai-surface);border-radius:50%;box-sizing:border-box;pointer-events:none}
+.gs-ai__point.is-survol{width:12px;height:12px;margin:-6px 0 0 -6px}
+.gs-ai__point.is-s1,.gs-ai__pastille.is-s1,.gs-ai__col-barre.is-s1{background:var(--ai-s1)}
+.gs-ai__point.is-s2,.gs-ai__pastille.is-s2,.gs-ai__col-barre.is-s2{background:var(--ai-s2)}
+.gs-ai__point.is-s3,.gs-ai__pastille.is-s3,.gs-ai__col-barre.is-s3{background:var(--ai-s3)}
+
+/* Les panneaux de graphique */
+.gs-ai__panneau-tete{display:flex;flex-direction:column;gap:2px}
+.gs-ai__panneau-titre{margin:0;font-size:16px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__panneau-sous{margin:0;font-size:12.5px;color:var(--ai-texte2)}
+.gs-ai__graphique{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gs-ai__legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:12.5px;font-weight:700;color:var(--ai-texte2)}
+.gs-ai__legende li{display:inline-flex;align-items:center;gap:6px}
+.gs-ai__pastille{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.gs-ai__trace{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;height:210px;padding-top:8px}
+.gs-ai__axe-y{position:relative;min-width:22px;font-size:11px;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-ai__axe-y span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.gs-ai__zone{position:relative;min-width:0;border-radius:4px;outline:none;touch-action:pan-y}
+.gs-ai__zone:focus-visible,.gs-ai__calendrier:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+.gs-ai__grille{position:absolute;right:0;left:0;height:0;border-top:1px solid var(--ai-grille)}
+.gs-ai__axe-x{position:relative;height:16px;margin-left:32px;font-size:11px;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-ai__axe-x span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gs-ai__axe-x span:first-child{transform:none}
+.gs-ai__axe-x span:last-child:not(:first-child){transform:translateX(-100%)}
+.gs-ai__repere{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--ai-texte2);opacity:.35;pointer-events:none}
+.gs-ai__colonnes{display:flex;align-items:flex-end;gap:2px}
+.gs-ai__col{position:relative;display:flex;flex:1 1 0;align-items:flex-end;justify-content:center;height:100%;min-width:0;border-radius:6px}
+.gs-ai__col.is-actif{background:var(--ai-grille)}
+.gs-ai__col-barre{display:block;width:72%;max-width:24px;border-radius:4px 4px 0 0}
+.gs-ai__bulle{position:absolute;top:0;z-index:5;display:flex;flex-direction:column;gap:3px;min-width:150px;margin-left:14px;padding:9px 12px;border:1px solid var(--ai-bord);border-radius:12px;background:var(--ai-surface);box-shadow:0 10px 28px -10px rgba(16,24,40,.28);font-size:12.5px;color:var(--ai-texte);pointer-events:none}
+.gs-ai__bulle.is-gauche{transform:translateX(-100%);margin-left:-14px}
+.gs-ai__bulle strong{font-size:12px;color:var(--ai-texte2)}
+.gs-ai__bulle-ligne{display:flex;align-items:center;gap:7px}
+.gs-ai__bulle-ligne b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+.gs-ai__chiffres summary{width:max-content;font-size:12.5px;font-weight:700;color:var(--accent2);cursor:pointer}
+.gs-ai__chiffres[open] summary{margin-bottom:8px}
+.gs-ai__tableau td,.gs-ai__tableau-vue td{font-variant-numeric:tabular-nums}
+
+/* L'anneau d'un taux : la piste est un pas plus clair de la même teinte */
+.gs-ai__anneau{position:relative;display:grid;place-items:center;width:156px;max-width:100%;aspect-ratio:1;margin:6px auto}
+.gs-ai__anneau svg{position:absolute;inset:0;width:100%;height:100%}
+.gs-ai__anneau-piste{fill:none;stroke-width:12}
+.gs-ai__anneau-arc{fill:none;stroke-width:12;stroke-linecap:round}
+.gs-ai__anneau-piste.is-s1{stroke:var(--ai-s1-doux)}.gs-ai__anneau-piste.is-s2{stroke:var(--ai-s2-doux)}.gs-ai__anneau-piste.is-s3{stroke:var(--ai-s3-doux)}
+.gs-ai__anneau-arc.is-s1{stroke:var(--ai-s1)}.gs-ai__anneau-arc.is-s2{stroke:var(--ai-s2)}.gs-ai__anneau-arc.is-s3{stroke:var(--ai-s3)}
+.gs-ai__anneau .gs-ai__valeur{position:relative;margin:0;font-size:32px}
+
+/* Le calendrier : sept colonnes du lundi au dimanche, cinq niveaux de bleu */
+.gs-ai__zone-cal{position:relative}
+.gs-ai__calendrier{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;border-radius:6px;outline:none}
+.gs-ai__cal-tete{font-size:11px;font-weight:700;text-align:center;color:var(--ai-texte2)}
+.gs-ai__cal-jour{display:grid;place-items:center;aspect-ratio:1;max-height:42px;border-radius:10px;background:var(--ai-piste);font-size:12px;font-weight:700;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__cal-jour.niveau-1{background:var(--ai-q1)}.gs-ai__cal-jour.niveau-2{background:var(--ai-q2)}.gs-ai__cal-jour.niveau-3{background:var(--ai-q3)}
+.gs-ai__cal-jour.niveau-4{background:var(--ai-q4);color:#fff}.gs-ai__cal-jour.niveau-5{background:var(--ai-q5);color:#fff}
+.gs-ai__cal-jour.is-actif{box-shadow:0 0 0 2px var(--ai-surface),0 0 0 4px var(--ai-texte2)}
+.gs-ai__calendrier .gs-ai__bulle,.gs-ai__zone-cal .gs-ai__bulle{transform:translateY(-100%);margin:-8px 0 0 10px}
+.gs-ai__zone-cal .gs-ai__bulle.is-gauche{transform:translate(-100%,-100%);margin-left:-10px}
+.gs-ai__cal-legende{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--ai-texte2)}
+.gs-ai__cal-legende .gs-ai__cal-jour{width:14px;max-height:none;border-radius:4px}
+.gs-ai__cal-legende span:first-child{margin-right:4px}
+.gs-ai__cal-legende span:last-child{margin-left:4px}
+
+/* Les stores : un titre, puis la carte (ou le tableau) sur toute la largeur */
 .gs-ai__stores{display:flex;flex-direction:column;gap:10px}
-.gs-ai__sous-titre{margin:6px 0 0;font-size:16px;font-weight:800;color:var(--ink)}
-.gs-ai__tableau td{font-variant-numeric:tabular-nums}
-.gs-ai__funnel{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
-.gs-ai__funnel li{display:grid;grid-template-columns:minmax(140px,200px) 1fr auto;align-items:center;gap:12px}
-.gs-ai__funnel-nom{font-weight:700;color:#2d3850}
-.gs-ai__funnel-piste{height:14px;border-radius:999px;background:#eef2f9;overflow:hidden}
-.gs-ai__funnel-barre{display:block;height:100%;border-radius:999px;background:#1f5fe0}
-.gs-ai__funnel-n{min-width:48px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.gs-ai__stores > .gs-ai__cartes{grid-template-columns:minmax(0,1fr)}
+.gs-ai__sous-titre{margin:4px 0 0;font-size:16px;font-weight:800;color:var(--ai-texte)}
+
+/* Le funnel : un rang, l'étape, la barre (sa longueur dessine le nombre de la base) et le nombre */
+.gs-ai__funnel{display:flex;flex-direction:column;gap:12px;margin:4px 0 0;padding:0;list-style:none}
+.gs-ai__funnel li{display:grid;grid-template-columns:26px minmax(120px,180px) 1fr auto;align-items:center;gap:12px}
+.gs-ai__funnel-rang{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ai-s1-doux);font-size:12px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__funnel-nom{font-size:13.5px;font-weight:700;color:var(--ai-texte)}
+.gs-ai__funnel-piste{height:12px;border-radius:999px;background:var(--ai-piste);overflow:hidden}
+.gs-ai__funnel-barre{display:block;height:100%;border-radius:999px;background:var(--ai-s1)}
+.gs-ai__funnel-n{min-width:40px;text-align:right;font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+
+@media (max-width:1180px){
+  .gs-ai__l3{grid-column:span 6}
+  .gs-ai__l4,.gs-ai__l5,.gs-ai__l6,.gs-ai__l7,.gs-ai__l8{grid-column:1 / -1}
+  .gs-ai__carte--anneau.gs-ai__l4{grid-column:span 6}
+}
 @media (max-width:640px){
-  .gs-ai__cartes{grid-template-columns:1fr 1fr}
+  .gs-ai__bento{gap:12px}
+  .gs-ai__l3,.gs-ai__carte--anneau.gs-ai__l4{grid-column:1 / -1}
+  .gs-ai__cartes{grid-template-columns:1fr 1fr;gap:10px}
+  .gs-ai__carte,.gs-ai__panneau{padding:14px 15px;border-radius:16px}
+  .gs-ai__valeur{font-size:24px}
+  .gs-ai__trace{height:180px}
   .gs-ai__maj{margin:0;flex-basis:100%}
-  .gs-ai__funnel li{grid-template-columns:1fr auto}
-  .gs-ai__funnel-piste{grid-column:1 / -1;grid-row:2}
+  .gs-ai__funnel li{grid-template-columns:26px 1fr auto}
+  .gs-ai__funnel-piste{grid-column:2 / -1;grid-row:2}
+  .gs-ai .gs-analytics__onglets{border-radius:0}
 }
 
-/* Apparence sombre : App Intelligence */
-[data-apparence="sombre"] .gs-admin-body .gs-ai__maj,[data-apparence="sombre"] .gs-admin-body .gs-ai__titre,[data-apparence="sombre"] .gs-admin-body .gs-ai__raison,[data-apparence="sombre"] .gs-admin-body .gs-ai__variation,[data-apparence="sombre"] .gs-admin-body .gs-ai__meta{color:#9aaacb}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__carte{border-color:#22304f;background:#0b1429}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-non-suivi{background:#0e1830}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__valeur,[data-apparence="sombre"] .gs-admin-body .gs-ai__sous-titre,[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-n{color:#eef3ff}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-non-suivi .gs-ai__valeur{color:#9aaacb}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-hausse{color:#86efac}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-baisse{color:#fda29b}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__colonne{fill:#4d86f5}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__axe{stroke:#22304f}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__meta{border-top-color:#22304f}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-nom{color:#dce5f7}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-piste{background:#132041}
-[data-apparence="sombre"] .gs-admin-body .gs-ai__funnel-barre{background:#4d86f5}
+/* Apparence sombre : App Intelligence (les variables, pas à pas sur le fond sombre ; la série
+   garde sa teinte, éclaircie pour le fond foncé ; le calendrier va du foncé au clair) */
+[data-apparence="sombre"] .gs-admin-body .gs-ai{--ai-s1:#9887ef;--ai-s2:#d28e05;--ai-s3:#00a888;--ai-s1-doux:#251f4d;--ai-s2-doux:#3a2a07;--ai-s3-doux:#08332b;
+  --ai-surface:#0b1429;--ai-bord:#22304f;--ai-grille:#1a2744;--ai-texte:#eef3ff;--ai-texte2:#9aaacb;--ai-piste:#132041;
+  --ai-ombre:0 1px 2px rgba(0,0,0,.3),0 10px 26px -14px rgba(0,0,0,.6);
+  --ai-q1:#0e3d7e;--ai-q2:#1757ac;--ai-q3:#2370cd;--ai-q4:#338ced;--ai-q5:#84b9f3}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-analytics__onglets{background-color:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-analytics__onglets button[aria-selected="true"]{background:#6a4ce2;color:#fff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-sv__bloc{border-color:var(--ai-bord);background:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte,[data-apparence="sombre"] .gs-admin-body .gs-ai__panneau{border-color:var(--ai-bord);background:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-hausse .gs-ai__delta{background:rgba(34,197,94,.16);color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-baisse .gs-ai__delta{background:rgba(240,68,56,.16);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-1,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-2,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-3,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-4{color:#fff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-5{color:#0b1429}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__bulle{box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__chiffres summary{color:#8fb2ff}

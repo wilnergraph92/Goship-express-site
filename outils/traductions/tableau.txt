@@ -2716,3 +2716,22 @@ premières ouvertures vues par GoShip, pas les installations des stores
 téléphones ayant accepté les notifications : une borne basse, jamais des installations
 événements limités à 90 jours : une période plus ancienne est incomplète
 les deux parties ne comptent pas les mêmes personnes : aucun taux entre elles
+Inscriptions et commandes par jour
+Clients actifs dans l’app par jour
+Calendrier des commandes
+Les cinq dernières semaines de la période.
+Ouvertures de l’app par jour
+Ouvertures
+Inscriptions par jour
+Commandes par jour
+Pré-alertes par jour
+Voir les chiffres
+Moins
+Plus
+lun.
+mar.
+mer.
+jeu.
+ven.
+sam.
+dim.
