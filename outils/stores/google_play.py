@@ -286,15 +286,67 @@ def remettre(adresse, lignes, synchro):
     r = subprocess.run([os.environ.get('PSQL', 'psql'), '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1'],
                        input=requete, env=env, capture_output=True, text=True, timeout=120)
     if r.returncode:
-        # Le message de psql peut citer l'hôte, jamais le mot de passe ; on n'en garde que la nature
-        erreur = r.stderr.lower()
-        if 'password authentication failed' in erreur or 'authentification par mot de passe' in erreur:
-            raise Echec('BASE_REFUSE', 'La base refuse le mot de passe du rôle %s.' % ROLE)
-        if 'permission denied' in erreur:
-            raise Echec('BASE_DROIT', 'Le rôle %s n\'a pas le droit d\'importer '
-                                      '(outils/supabase-import-stores.sql passé ?).' % ROLE)
-        raise Echec('BASE_INJOIGNABLE', 'Appel à la base impossible.')
+        code, phrase = classer_erreur_base(r.stderr, env)
+        raise Echec(code, phrase)
     return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+# Ce que psql (ou le pooler de Supabase) répond, et ce qu'il faut regarder. L'ordre compte :
+# un refus de connexion se lit avant une erreur SQL, un droit refusé avant l'erreur SQL générale.
+CAUSES_BASE = (
+    ('BASE_UTILISATEUR_INCONNU', ('tenant or user not found',),
+     'Le pooler de Supabase ne connaît pas cet utilisateur : il s\'écrit %s.<ref du projet> '
+     '(PRODUCTION.md, D3).' % ROLE),
+    ('BASE_CONNEXION_FERMEE', ('not permitted to log in',),
+     'La connexion du rôle %s est fermée : refaire D2 (alter role … with login password …).' % ROLE),
+    ('BASE_REFUSE', ('password authentication failed', 'authentication failed', 'authentification par mot de passe'),
+     'La base refuse le mot de passe du rôle %s : celui de STORES_DB_URL n\'est pas celui de D2.' % ROLE),
+    ('BASE_TROP_DE_CONNEXIONS', ('too many connections', 'max client connections', 'remaining connection slots'),
+     'Trop de connexions ouvertes (le rôle %s en a deux au plus) : réessayer plus tard.' % ROLE),
+    ('BASE_HOTE_INCONNU', ('could not translate host name', 'name or service not known', 'nodename nor servname'),
+     'Le nom du serveur de STORES_DB_URL est introuvable : reprendre l\'adresse du Session pooler (D3).'),
+    ('BASE_DROIT', ('permission denied',),
+     'Le rôle %s n\'a pas le droit d\'importer (outils/supabase-import-stores.sql passé ?).' % ROLE),
+    ('BASE_ERREUR', ('error:  ', 'erreur :  '),
+     'La base a refusé l\'import (erreur de la fonction importer_metriques_store).'),
+)
+
+
+def masquer(texte, env):
+    """Le texte d'une erreur de psql sans rien de l'adresse : hôte, utilisateur, mot de passe, référence
+    du projet, adresses IP et noms de serveurs. Les journaux d'un dépôt public se lisent par tous."""
+    utilisateur = env.get('PGUSER', '')
+    secrets = [env.get('PGPASSWORD', ''), env.get('PGHOST', ''), utilisateur]
+    if '.' in utilisateur:
+        secrets.append(utilisateur.split('.', 1)[1])
+    for s in sorted({x for x in secrets if len(x) >= 3}, key=len, reverse=True):
+        texte = texte.replace(s, '<masqué>')
+    texte = re.sub(r'\b\d{1,3}(\.\d{1,3}){3}\b', '<ip>', texte)
+    texte = re.sub(r'\(([0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F:]*\)', '(<ip>)', texte)
+    texte = re.sub(r'[A-Za-z0-9._-]+\.(supabase\.(com|co)|amazonaws\.com|internal)\b', '<serveur>', texte)
+    return texte
+
+
+def classer_erreur_base(stderr, env):
+    """(code, phrase) d'un échec de psql. La phrase reprend la ligne d'erreur, masquée : c'est elle
+    qui dit la cause quand aucun code ne la reconnaît. Seul le code va dans la base."""
+    lignes = [l.strip() for l in (stderr or '').splitlines() if l.strip()]
+    utiles = [l for l in lignes if re.search(r'fatal|error|erreur|failed|could not|timeout', l, re.I)] or lignes
+    extrait = masquer(utiles[0] if utiles else '', env)[:240]
+    bas = (stderr or '').lower()
+    code, phrase = 'BASE_INJOIGNABLE', 'Appel à la base impossible (réseau, délai ou serveur).'
+    for c, motifs, p in CAUSES_BASE:
+        if any(m in bas for m in motifs):
+            code, phrase = c, p
+            break
+    if code == 'BASE_ERREUR':
+        # Les erreurs de la fonction ont la forme « ERROR:  CODE » : le code suffit.
+        m = re.search(r'(?i:error|erreur) ?:  ([A-Z][A-Z0-9_]{2,59})\s*$', stderr or '', re.M)
+        if m:
+            phrase += ' Code : %s.' % m.group(1)
+    if extrait:
+        phrase += ' Message (adresse masquée) : « %s »' % extrait
+    return code, phrase
 
 
 def noter_echec(adresse, code, debut):
@@ -306,7 +358,7 @@ def noter_echec(adresse, code, debut):
                                'prochain_essai_le': prochain_essai()})
         print('Échec noté dans le journal de la base : %s' % code)
     except Echec as e:
-        print('Échec non noté dans la base (%s).' % e.code)
+        print('Échec non noté dans la base (%s) : %s' % (e.code, e.phrase))
 
 
 def prochain_essai():

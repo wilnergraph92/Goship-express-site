@@ -233,7 +233,17 @@ GitHub > Actions > **Rapports des stores** > Run workflow > mois : **tous**.
 | `AUCUN_RAPPORT` | aucun fichier pour ce paquet | vérifier `GOOGLE_PLAY_PAQUET` ; Google publie avec 3 à 7 jours de retard |
 | `FORMAT_INCONNU` | Google a changé la forme de ses fichiers | rien n'est importé ; prévenir Claude |
 | `MAUVAIS_ROLE` | l'adresse n'est pas celle de `goship_import_stores` | D3 |
-| `BASE_INJOIGNABLE`, `BASE_DROIT`, `BASE_REFUSE` | connexion ou droit refusés par la base | D2 (connexion ouverte ?), D3 (Session pooler, utilisateur) |
+| `BASE_UTILISATEUR_INCONNU` | le pooler ne connaît pas l'utilisateur de l'adresse | D3 : `goship_import_stores.<ref>` |
+| `BASE_REFUSE` | le mot de passe de l'adresse n'est pas celui de D2 | D2 (nouveau mot de passe), puis D3 et le secret |
+| `BASE_CONNEXION_FERMEE` | la connexion du rôle est fermée | D2 |
+| `BASE_HOTE_INCONNU` | le nom du serveur de l'adresse est faux | D3 (adresse du Session pooler) |
+| `BASE_TROP_DE_CONNEXIONS` | deux imports en même temps | réessayer |
+| `BASE_DROIT`, `BASE_ERREUR` | la base refuse l'import lui-même | D1 relancé ? sinon prévenir Claude avec le résumé |
+| `BASE_INJOIGNABLE` | réseau, délai ou cause non reconnue | le résumé cite le message de la base, adresse masquée : prévenir Claude |
+
+Chaque code `BASE_…` est suivi, dans le résumé, du message de la base **adresse masquée** (ni serveur,
+ni utilisateur, ni mot de passe, ni référence du projet, ni adresse IP) : les journaux d'un dépôt
+public se lisent par tous.
 
 Point à confirmer à ce premier passage : que le Session pooler accepte un rôle autre que
 `postgres` avec l'utilisateur `goship_import_stores.<ref>` (prévu par Supabase, jamais éprouvé
