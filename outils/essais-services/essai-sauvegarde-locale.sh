@@ -81,7 +81,13 @@ verifier "node_modules exclu de l'archive" "$(printf '%s\n' "$contenu" | grep -c
 verifier "une autre clé : refusée" "$(lancer x --verifier "$T/autre-cle.txt")" 1
 verifier "… et la clé n'apparaît nulle part dans la sortie ni le journal" "$(cat "$T/sortie.txt" "$SAUV/backup.log" | grep -c 'AGE-SECRET-KEY')" 0
 verifier "clé absente : refusé, message clair" "$(lancer x --verifier "$T/inexistante")" 1
-cp "$B2/$N1" "$T/copie"; printf 'X' | dd of="$B2/$N1" bs=1 seek=500 conv=notrunc 2> /dev/null
+# Un octet vraiment changé : l'archive chiffrée est aléatoire, et écrire « X » là où il y a
+# déjà un « X » (une fois sur 256) ne l'abîmait pas.
+cp "$B2/$N1" "$T/copie"
+octet="$(dd if="$B2/$N1" bs=1 skip=500 count=1 2> /dev/null | od -An -tu1 | tr -d ' ')"
+if [ "$octet" = 88 ]; then remplacant=Y; else remplacant=X; fi
+printf '%s' "$remplacant" | dd of="$B2/$N1" bs=1 seek=500 conv=notrunc 2> /dev/null
+verifier "… l'archive a bien changé" "$(cmp -s "$T/copie" "$B2/$N1" && echo pareille || echo changee)" changee
 verifier "archive abîmée sur B2 : refusée (SHA-256)" "$(lancer x --verifier "$T/cle.txt" "$N1")" 1
 verifier "… le journal dit pourquoi" "$(grep -c 'archive altérée' "$T/sortie.txt")" 1
 cp "$T/copie" "$B2/$N1"
