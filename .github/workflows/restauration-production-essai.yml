@@ -1,0 +1,146 @@
+# ==========================================================================
+#  Restaurer UNE FOIS la vraie sauvegarde de production dans le PROJET D'ESSAI (A3b)
+# ==========================================================================
+#  Autorisé par la CEO le 14/12/2026 : « restaurer une fois la vraie sauvegarde de production
+#  dans un projet Supabase temporaire » ; « j'accepte d'utiliser le projet d'essai
+#  goship-repetition-essai, et de le vider avant et après ». Actions > Restauration de la
+#  production (essai) > Run workflow, en retapant la phrase de confirmation. Jamais automatique.
+#
+#  La base de PRODUCTION n'est jamais jointe : la dernière sauvegarde chiffrée est relue dans la
+#  destination A (comme la restauration d'épreuve de chaque nuit), puis restaurée par le vrai
+#  restaurer.sh dans goship-repetition-essai, VIDÉ avant et TOUJOURS vidé après, même en cas
+#  d'échec (outils/essais-supabase-reel/restauration-production-essai.py). La chaîne n'est pas
+#  rejouée : aucune tâche pg_cron, donc aucune requête vers un fournisseur.
+#
+#  Le dépôt est public, ses journaux aussi : rien n'y est écrit qui vienne des données (des
+#  nombres et des durées seulement ; les messages de PostgreSQL sont épurés de leurs valeurs).
+#
+#  Environnement GitHub « production » (celui des sauvegardes), secrets :
+#    RESTAURATION_CLE, SAUVEGARDE_RCLONE_CONFIG, SAUVEGARDE_STOCKAGE   (déjà là)
+#    ESSAI_HEBERGE_DB_URL   adresse « Session pooler » du projet d'ESSAI, la même que dans
+#                           l'environnement « essai-heberge » (à ajouter une fois)
+#  SUPABASE_DB_URL (la production) n'est volontairement PAS passée au job.
+# ==========================================================================
+
+name: Restauration de la production (essai)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmer:
+        description: "Retapez : RESTAURER LA PRODUCTION DANS goship-repetition-essai"
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: restauration-hebergee
+  cancel-in-progress: false
+
+jobs:
+  restaurer:
+    name: Vraie sauvegarde → projet d'essai (vidé avant et après)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    env:
+      ESSAI_HEBERGE_DB_URL: ${{ secrets.ESSAI_HEBERGE_DB_URL }}
+      ESSAI_HEBERGE_REF: omrtsyfmnswdpvlmvkmr
+      CONFIRMER: ${{ inputs.confirmer }}
+    steps:
+      - name: Confirmation, secrets, et jamais la production
+        env:
+          RESTAURATION_CLE: ${{ secrets.RESTAURATION_CLE }}
+          SAUVEGARDE_STOCKAGE: ${{ secrets.SAUVEGARDE_STOCKAGE }}
+        run: |
+          [ "$CONFIRMER" = "RESTAURER LA PRODUCTION DANS goship-repetition-essai" ] || { echo "::error::Phrase de confirmation différente : rien n'est fait."; exit 1; }
+          [ -n "$ESSAI_HEBERGE_DB_URL" ] || { echo "::error::Secret ESSAI_HEBERGE_DB_URL absent de l'environnement « production » (la même valeur que dans « essai-heberge »)."; exit 1; }
+          [ -n "$RESTAURATION_CLE" ] || { echo "::error::Secret RESTAURATION_CLE absent."; exit 1; }
+          [ -n "$SAUVEGARDE_STOCKAGE" ] || { echo "::error::Secret SAUVEGARDE_STOCKAGE absent."; exit 1; }
+          case "$ESSAI_HEBERGE_DB_URL" in
+            *gpfdyslysqjmojgzggib*) echo "::error::L'adresse est celle de la PRODUCTION : arrêt."; exit 1 ;;
+            *"$ESSAI_HEBERGE_REF"*) ;;
+            *) echo "::error::L'adresse ne porte pas la référence du projet d'essai : arrêt."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            outils
+          sparse-checkout-cone-mode: false
+
+      - name: L'adresse est une adresse Session pooler (jamais affichée)
+        run: bash outils/production/verifier-adresse.sh ESSAI_HEBERGE_DB_URL
+
+      - name: Outils (psql et pg_restore 17, age, rclone)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age rclone
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      # La dernière sauvegarde complète de la destination A, relue et vérifiée (SHA-256)
+      - name: Télécharger la dernière sauvegarde (destination A)
+        id: telecharger
+        env:
+          SAUVEGARDE_RCLONE_CONFIG: ${{ secrets.SAUVEGARDE_RCLONE_CONFIG }}
+          SAUVEGARDE_STOCKAGE: ${{ secrets.SAUVEGARDE_STOCKAGE }}
+        run: |
+          umask 077
+          printf '%s\n' "$SAUVEGARDE_RCLONE_CONFIG" > "$RUNNER_TEMP/rclone.conf"
+          trap 'rm -f "$RUNNER_TEMP/rclone.conf"' EXIT
+          debut=$(date +%s)
+          nom="$(RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf" bash outils/production/stocker.sh recuperer derniere "$RUNNER_TEMP/sauvegarde" | tail -1)"
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+          echo "duree=$(( $(date +%s) - debut ))" >> "$GITHUB_OUTPUT"
+          echo "Sauvegarde : $nom"
+
+      - name: Vider, restaurer, vérifier, vider (durée mesurée)
+        id: restaurer
+        timeout-minutes: 45
+        env:
+          RESTAURATION_CLE: ${{ secrets.RESTAURATION_CLE }}
+          SAUVEGARDE_DOSSIER: ${{ runner.temp }}/sauvegarde
+          SAUVEGARDE_NOM: ${{ steps.telecharger.outputs.nom }}
+          TELECHARGEMENT: ${{ steps.telecharger.outputs.duree }}
+        run: |
+          umask 077
+          export RESTAURATION_CLE_FICHIER="$RUNNER_TEMP/cle-restauration.txt"
+          printf '%s\n' "$RESTAURATION_CLE" > "$RESTAURATION_CLE_FICHIER"
+          trap 'rm -f "$RESTAURATION_CLE_FICHIER"' EXIT
+          unset RESTAURATION_CLE
+          python3 -u -I outils/essais-supabase-reel/restauration-production-essai.py
+
+      # Filet : si l'étape précédente a été interrompue (délai, annulation) avant d'avoir vidé
+      # le projet, on le vide ici. Seulement si cette étape a commencé (jamais quand la phrase de
+      # confirmation ou un secret manquait).
+      - name: Projet d'essai vidé (filet de sécurité)
+        if: always() && steps.restaurer.outcome != 'skipped' && steps.restaurer.outcome != ''
+        run: |
+          python3 -u -I - <<'PY'
+          import importlib.util, os, sys
+          sys.dont_write_bytecode = True
+          ici = 'outils/essais-supabase-reel'
+          s = importlib.util.spec_from_file_location('r', os.path.join(ici, 'restauration-production-essai.py'))
+          r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
+          h = r.Epure(os.environ['ESSAI_HEBERGE_DB_URL'])
+          if r.PRODUCTION_REF in h.url or os.environ['ESSAI_HEBERGE_REF'] not in h.url:
+              raise SystemExit('Adresse refusée.')
+          h.script(r.H.VIDER)
+          h.sql(r.EFFACER_COMPTES)
+          reste, comptes, taches = h.sql(r.H.RESTE), h.sql(r.COMPTES), h.sql(r.TACHES)
+          print('Objets dans public : %s ; comptes et identités : %s ; tâches pg_cron : %s' % (reste, comptes, taches))
+          sys.exit(0 if (reste, comptes, taches) == ('0', '0 0', '0') else 1)
+          PY
+
+      - name: Nettoyer
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sauvegarde" "$RUNNER_TEMP/rclone.conf" "$RUNNER_TEMP/cle-restauration.txt"

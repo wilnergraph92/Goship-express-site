@@ -233,6 +233,22 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   dépend du schéma `auth` de GoTrue ; un projet de destination dont GoTrue aurait
   retiré une colonne encore présente dans la sauvegarde refuserait l'import des comptes
   (en entier, rien à moitié).
+  **La vraie sauvegarde de production dans le projet d'essai** (A3b, autorisée par la CEO
+  le 14/12/2026 : « restaurer une fois la vraie sauvegarde de production dans un projet
+  Supabase temporaire », projet d'essai « vidé avant et après ») : workflow « Restauration
+  de la production (essai) » (`.github/workflows/restauration-production-essai.yml`, à la
+  main, phrase de confirmation) et `outils/essais-supabase-reel/restauration-production-essai.py`.
+  Environnement `production` (celui des sauvegardes), qui doit porter aussi
+  `ESSAI_HEBERGE_DB_URL` (même valeur que dans `essai-heberge`) ; `SUPABASE_DB_URL` n'est
+  pas passée au job : la production n'est jamais jointe, seule la dernière sauvegarde de la
+  destination A est relue. Projet vidé (et ses comptes d'essai effacés), puis
+  `verifier-sauvegarde.sh`, `restaurer.sh` (`RESTORE_TARGET=staging`) et
+  `verifier-restauration.sh`, chacun chronométré ; **la chaîne n'est pas rejouée** (elle
+  recréerait les tâches pg_cron, qui, avec des données réelles, pourraient interroger un
+  fournisseur). Le projet est **toujours** vidé à la fin, même après un échec (et une étape
+  filet le revide si le job est interrompu). Le dépôt étant public, rien n'est écrit dans
+  les journaux qui vienne des données : des nombres et des durées, les messages de
+  PostgreSQL épurés de leurs valeurs.
 - *Comptes (m5).* `auth.users` et `auth.identities` se restaurent en données seules
   dans le schéma `auth` du projet. `verifier-restauration.sh` (lancé par le test de
   restauration) compare alors au manifeste : nombre de comptes, chaque profil client
