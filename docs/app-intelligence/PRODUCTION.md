@@ -233,7 +233,7 @@ GitHub > Actions > **Rapports des stores** > Run workflow > mois : **tous**.
 | `AUCUN_RAPPORT` | aucun fichier pour ce paquet | vérifier `GOOGLE_PLAY_PAQUET` ; Google publie avec 3 à 7 jours de retard |
 | `FORMAT_INCONNU` | Google a changé la forme de ses fichiers | rien n'est importé ; prévenir Claude |
 | `MAUVAIS_ROLE` | l'adresse n'est pas celle de `goship_import_stores` | D3 |
-| `BASE_UTILISATEUR_INCONNU` | le pooler ne connaît pas l'utilisateur de l'adresse | D3 : `goship_import_stores.<ref>` |
+| `BASE_UTILISATEUR_INCONNU` | le pooler ne reconnaît pas l'utilisateur ou le projet de l'adresse (« Tenant or user not found », « tenant/user … not found ») | D3 : `goship_import_stores.<ref>` (20 signes), hôte copié depuis Connect > Session pooler |
 | `BASE_REFUSE` | le mot de passe de l'adresse n'est pas celui de D2 | D2 (nouveau mot de passe), puis D3 et le secret |
 | `BASE_CONNEXION_FERMEE` | la connexion du rôle est fermée | D2 |
 | `BASE_HOTE_INCONNU` | le nom du serveur de l'adresse est faux | D3 (adresse du Session pooler) |

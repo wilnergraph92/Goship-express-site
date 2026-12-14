@@ -294,8 +294,11 @@ def remettre(adresse, lignes, synchro):
 # Ce que psql (ou le pooler de Supabase) répond, et ce qu'il faut regarder. L'ordre compte :
 # un refus de connexion se lit avant une erreur SQL, un droit refusé avant l'erreur SQL générale.
 CAUSES_BASE = (
-    ('BASE_UTILISATEUR_INCONNU', ('tenant or user not found',),
-     'Le pooler de Supabase ne connaît pas cet utilisateur : il s\'écrit %s.<ref du projet> '
+    # Supavisor l'écrit de deux façons : « Tenant or user not found » et, plus récent,
+    # « (ENOTFOUND) tenant/user <utilisateur> not found » (vu en production le 14/12/2026).
+    ('BASE_UTILISATEUR_INCONNU', ('tenant or user not found', 'tenant/user'),
+     'Le pooler de Supabase ne reconnaît ni cet utilisateur ni ce projet : l\'utilisateur s\'écrit '
+     '%s.<ref du projet> (20 signes) et l\'hôte se copie depuis Connect > Session pooler '
      '(PRODUCTION.md, D3).' % ROLE),
     ('BASE_CONNEXION_FERMEE', ('not permitted to log in',),
      'La connexion du rôle %s est fermée : refaire D2 (alter role … with login password …).' % ROLE),

@@ -333,6 +333,8 @@ def main():
     debut_ligne = 'psql: error: connection to server at "aws-1-us-east-2.pooler.supabase.com" (3.14.15.92), port 5432 failed: '
     for message, attendu in (
             (debut_ligne + 'FATAL:  Tenant or user not found', 'BASE_UTILISATEUR_INCONNU'),
+            (debut_ligne + 'FATAL:  (ENOTFOUND) tenant/user %s.abcdefghijklmnopqrst not found' % ROLE,
+             'BASE_UTILISATEUR_INCONNU'),
             (debut_ligne + 'FATAL:  password authentication failed for user "%s.abcdefghijklmnopqrst"' % ROLE, 'BASE_REFUSE'),
             (debut_ligne.replace('3.14.15.92', '2600:1f18::1') + 'FATAL:  role "%s" is not permitted to log in' % ROLE,
              'BASE_CONNEXION_FERMEE'),
