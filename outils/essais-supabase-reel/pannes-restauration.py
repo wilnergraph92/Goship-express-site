@@ -26,7 +26,8 @@ Déroulé :
      l'arrêt se confirme ;
      sauvegarde « après » ;
   T  témoin, conteneur neuf : l'ancienne commande de restaurer.sh (pg_restore sans liste)
-     s'arrête sur les privilèges par défaut de supabase_admin (constat m2) ;
+     s'arrête sur les privilèges par défaut de supabase_admin (constat m2) et sur le rôle
+     goship_import_stores absent (n° 52 : pg_dump garde ses droits, pas le rôle) ;
   B  conteneur neuf : restauration de « avant » par le VRAI restaurer.sh, chaîne officielle
      rejouée sans candidates (appliquer-chaine.sh, par défaut) → empreinte identique à
      « avant », aucun objet du centre ;
@@ -259,6 +260,15 @@ def privileges_par_defaut(erreurs):
     return bool(erreurs) and all(e == 'permission denied to change default privileges'
                                  and c.startswith('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
                                  for e, c in erreurs)
+
+
+def sans_role_import(erreurs):
+    """Sépare les refus dus au rôle goship_import_stores (n° 52, supabase-import-stores.sql) :
+    pg_dump garde ses droits mais pas le rôle, absent d'un projet neuf. Le vrai restaurer.sh le
+    recrée avant le schéma public (sections B et C) ; l'ancienne commande ne le faisait pas.
+    Rend (les autres erreurs, nombre de refus dus au rôle)."""
+    role = [x for x in erreurs if x[0] == 'role "goship_import_stores" does not exist']
+    return [x for x in erreurs if x not in role], len(role)
 
 
 def ecarts_hors_chaine(diff):
@@ -580,8 +590,12 @@ def main():
         erreurs = t.restaurer_ancienne_commande(dossier, 'avant', nom_avant, cle)
         for e, cmd in erreurs:
             print('       pg_restore : %s — %s' % (e, cmd[:110]))
+        autres, refus_role = sans_role_import(erreurs)
         verifier('l’ancienne commande s’arrête sur les trois privilèges par défaut de supabase_admin, et '
-                 'sur rien d’autre', (privileges_par_defaut(erreurs), len(erreurs)), (True, 3))
+                 'sur rien d’autre que le rôle d’import des stores', (privileges_par_defaut(autres), len(autres)),
+                 (True, 3))
+        verifier('l’ancienne commande bute aussi sur le rôle d’import des stores absent (n° 52, recréé par '
+                 'restaurer.sh)', refus_role > 0, True)
         subprocess.run(['docker', 'rm', '-f', t.nom], capture_output=True)
 
         print('\nE-04 — retour arrière : la sauvegarde « avant » restaurée dans un projet neuf')
