@@ -136,8 +136,8 @@ echo "== Chaîne des migrations (outils/migrations.txt)"
 # comptées à part : supabase-index-cles.sql n'ajoute que des index (controle-securite.sql,
 # section 1, lu avec SUPABASE_DB_URL, les vérifie vraiment) ; la candidate 009 place ses
 # fonctions dans le schéma communication_edge, que l'API n'expose pas ; la 011 ne pose que
-# des réglages par défaut.
-SANS_TEMOIN=" supabase-index-cles.sql migrations-candidates/009-communication-identite-edge.sql migrations-candidates/011-communication-reglages-decides.sql "
+# des réglages par défaut ; supabase-import-stores.sql ne crée qu'un rôle de base de données.
+SANS_TEMOIN=" supabase-index-cles.sql supabase-import-stores.sql migrations-candidates/009-communication-identite-edge.sql migrations-candidates/011-communication-reglages-decides.sql "
 passe=0; manque=0; invisibles=0; reservees=0
 while read -r f; do
   case "$f" in ''|\#*) continue ;; esac

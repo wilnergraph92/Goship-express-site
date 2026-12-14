@@ -615,14 +615,20 @@ porte ouverte aux visiteurs : `enregistrer_evenements_app` (trois événements s
 32 Ko au plus, propriétés de la liste blanche seulement, plafonds par installation ; l'équipe n'est
 jamais mesurée, d'après la liste de son rôle et non `peut()`). Lectures `ai_*` : aucune donnée
 personnelle, taux masqué sous 5 comptes, `suivi: false` plutôt qu'un zéro. L'import des stores
-(`importer_metriques_store`) n'est ouvert à aucun rôle tant que D6 n'est pas tranchée. `effacer_traces_app`
+(`importer_metriques_store`) n'est ouvert qu'au rôle de base de données `goship_import_stores`
+(`outils/supabase-import-stores.sql`, n° 51, Phase D, D6 = GitHub Actions le 14/12/2026 : né sans connexion,
+ouvert par le propriétaire ; `controle-securite.sql` section 14 ; `restaurer.sh` le recrée sans connexion) ;
+`.github/workflows/stores.yml` (éteint tant que `SYNCHRO_STORES` ≠ `oui`) lance `outils/stores/google_play.py`
+(rapports d'installations du bucket de la Play Console, noms natifs gardés, empreinte par valeur ; refuse
+toute autre identité que ce rôle). `store_correspondances` reste vide jusqu'aux vrais fichiers. `effacer_traces_app`
 (déclencheur sur `clients.supprime_le`) efface avec le compte ; `supprimer_mon_compte` n'est pas redéfinie.
 Statut : **Phases E et F sur base jetable et en mode démo seulement** ; ni préproduction ni production sans
 autorisation écrite nommée. Onglet : `app-intelligence.js` (`API.admin.appIntelligence`, table `AI_FONCTIONS`
 d'`api.js`) ; les seuils des alertes (D14) ne s'y modifient pas. **La copie démo refuse tout**
 (`DEMO_APP_INTELLIGENCE`) : aucun chiffre inventé. Une phrase que renvoie une lecture `ai_*` (`note*`, `raison`)
 demande sa ligne dans `tableau.txt` (le banc le vérifie). Bancs : `essai-app-intelligence.py`,
-`essai-app-intelligence-navigateur.mjs` (nourri des réponses réelles écrites par le premier).
+`essai-app-intelligence-navigateur.mjs` (nourri des réponses réelles écrites par le premier), `essai-import-stores.py`
+(Phase D : rôle, script, doublure de Cloud Storage, workflow, restauration).
 
 ### L'application de bureau (`bureau/`)
 
@@ -820,7 +826,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql`, `supabase-import-stores.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune

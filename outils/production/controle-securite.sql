@@ -220,23 +220,25 @@ migrations(ordre, fichier, present) as (values
   (48, 'supabase-balance-devise.sql', exists (select 1 from pg_proc where proname = 'regler_devise_facture')),
   (49, 'supabase-courriels-bloques.sql', exists (select 1 from pg_proc where proname = 'lire_causes_blocages')),
   (50, 'supabase-app-intelligence.sql', exists (select 1 from pg_proc where proname = 'enregistrer_evenements_app')),
+  -- Phase D d'App Intelligence : pas de fonction, un rôle (le seul que la chaîne crée).
+  (51, 'supabase-import-stores.sql', exists (select 1 from pg_roles where rolname = 'goship_import_stores')),
   -- Communication Center (étape C11, 23/11/2026) : ces douze fichiers ferment la chaîne pour
   -- les essais et la CI. Absents de la production tant que la garde d'appliquer-chaine.sh
   -- n'est pas levée par une autorisation écrite : leur absence y est une INFO, pas une alerte.
-  (51, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
-  (52, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
-  (53, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
-  (54, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
-  (55, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
-  (56, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
-  (57, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
-  (58, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
-  (59, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
-  (60, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
-  (61, 'migrations-candidates/011-communication-reglages-decides.sql',
+  (52, 'migrations-candidates/001-communication-foundation.sql', exists (select 1 from pg_proc where proname = 'communication_sortie_autorisee')),
+  (53, 'migrations-candidates/002-communication-supervision.sql', exists (select 1 from pg_proc where proname = 'sante_communications')),
+  (54, 'migrations-candidates/003-communication-consentements.sql', exists (select 1 from pg_proc where proname = 'communication_consentement_etat_whatsapp')),
+  (55, 'migrations-candidates/004-communication-transactionnelle.sql', exists (select 1 from pg_proc where proname = 'communication_lister_outbox_transactionnel')),
+  (56, 'migrations-candidates/005-communication-adaptateurs-canaux.sql', exists (select 1 from pg_proc where proname = 'communication_adresse_courriel_valide')),
+  (57, 'migrations-candidates/006-communication-p08-worker.sql', exists (select 1 from pg_proc where proname = 'communication_expo_recus_a_reconcilier')),
+  (58, 'migrations-candidates/007-communication-interface-operations.sql', exists (select 1 from pg_proc where proname = 'communication_c5_sante')),
+  (59, 'migrations-candidates/008-communication-campagnes-marketing.sql', exists (select 1 from pg_proc where proname = 'communication_campagne_segments_lister')),
+  (60, 'migrations-candidates/009-communication-identite-edge.sql', exists (select 1 from pg_namespace where nspname = 'communication_edge')),
+  (61, 'migrations-candidates/010-communication-arret-administration.sql', exists (select 1 from pg_proc where proname = 'communication_c10_arret_etat')),
+  (62, 'migrations-candidates/011-communication-reglages-decides.sql',
        exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
                 where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
-  (62, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
+  (63, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,
@@ -428,6 +430,25 @@ lignes(ordre, controle, verdict, objet, detail) as (
   select 13, 'Coffre-fort (noms)', 'INFO', string_agg(name, ', ' order by name),
          'réglages et clés rangés dans Vault (valeurs non affichées)'
     from vault.secrets having count(*) > 0
+  union all
+  -- 14. Le rôle d'import des stores (supabase-import-stores.sql, Phase D d'App Intelligence) :
+  -- aucun pouvoir, aucune appartenance, aucun droit à son nom sauf importer_metriques_store
+  select 14, 'Rôle d''import des stores',
+         case when r.de_trop then 'ALERTE' when not r.rolcanlogin then 'INFO' else 'OK' end,
+         r.rolname::text,
+         case when r.de_trop then 'a d''autres droits qu''importer_metriques_store : relancez supabase-import-stores.sql, puis retirez à la main pouvoirs et appartenances'
+              when not r.rolcanlogin then 'connexion fermée : la synchronisation des stores ne tourne pas encore'
+              else 'connexion ouverte ; seul droit : importer_metriques_store' end
+    from (select g.rolname, g.rolcanlogin,
+                 g.rolsuper or g.rolcreaterole or g.rolcreatedb or g.rolbypassrls or g.rolreplication
+                 or exists (select 1 from pg_auth_members m where m.member = g.oid)
+                 or exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                             where n.nspname = 'public'
+                               and exists (select 1 from aclexplode(c.relacl) a where a.grantee = g.oid))
+                 or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                             where n.nspname = 'public' and p.proname <> 'importer_metriques_store'
+                               and exists (select 1 from aclexplode(p.proacl) a where a.grantee = g.oid)) as de_trop
+            from pg_roles g where g.rolname = 'goship_import_stores') r
 )
 select controle, verdict, objet, detail
   from lignes

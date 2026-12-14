@@ -118,3 +118,144 @@ l'ignorent. Selon le cas :
 | Des données existantes abîmées (non attendu : le fichier n'en modifie aucune) | `docs/production/disaster-recovery.md`, scénario 1, avec la sauvegarde de l'étape 1 |
 
 Les tables ajoutées ne sont jamais retirées en urgence : elles ne gênent rien.
+
+---
+
+# Phase D — les rapports de Google Play (D6 = GitHub Actions, 14/12/2026)
+
+- Pour : le propriétaire, qui exécute lui-même. Claude n'a aucun accès à la production, ni à la
+  Play Console, ni à Google Cloud, ni aux secrets GitHub.
+- Préalables : la migration n° 50 (`supabase-app-intelligence.sql`) est en production (l'onglet
+  montre déjà les vraies données) ; la pull request de la Phase D est fusionnée (elle ne change rien au site
+  ni à la base : elle ajoute un fichier SQL, un script et un workflow **éteint**).
+- Ce que cela apporte : l'onglet « App Intelligence > Stores » montre, pour Android, les chiffres
+  des rapports d'installations de Google Play, un jour par ligne, sous leurs noms d'origine.
+- Coût : aucun service payant. Le compte de service Google est gratuit ; le workflow dure une
+  à deux minutes par jour (quota gratuit de GitHub Actions).
+- Ce qui ne bouge pas : App Store (après la publication iOS, D7) ; aucune correspondance
+  « Installations » ↔ nom de Google n'est posée avant d'avoir vu les vrais fichiers (étape 8).
+
+## D1. Le rôle d'import (SQL Editor)
+
+Supabase > SQL Editor > New query > coller **tout** `outils/supabase-import-stores.sql` (bouton
+« Copy raw file » sur GitHub) > Run.
+
+- [ ] Dernière ligne attendue : `goship_import_stores | f | t | 0 | 0 | 0` (rôle présent, connexion
+      encore **fermée**, peut importer, aucune table, aucune fonction de plus qu'un visiteur, aucun
+      pouvoir). Rapport à Claude : la capture.
+- « Base incomplète » : la migration n° 50 manque ; on s'arrête.
+
+## D2. Son mot de passe
+
+Toujours dans le SQL Editor, dans un **nouvel** onglet que vous n'enregistrez pas :
+
+```sql
+select encode(extensions.gen_random_bytes(32), 'hex');
+```
+
+Copiez le résultat (64 caractères, lettres et chiffres seulement : rien à encoder dans une
+adresse), puis :
+
+```sql
+alter role goship_import_stores with login password '<les 64 caractères>';
+```
+
+- [ ] Relancez `outils/supabase-import-stores.sql` : la dernière ligne devient
+      `goship_import_stores | t | t | 0 | 0 | 0`.
+- Fermez l'onglet sans l'enregistrer. Le mot de passe ne va **que** dans le secret GitHub de
+  l'étape D6 : ni dans un fichier, ni dans un message.
+- Ce mot de passe ne permet qu'une chose : ajouter des chiffres de store. Il ne lit rien.
+  `controle-securite.sql` (section 14) vérifie le rôle à chaque contrôle.
+
+## D3. L'adresse de connexion
+
+Supabase > **Connect** > **Session pooler** (port 5432). Copiez l'adresse, puis remplacez :
+
+- l'utilisateur `postgres.<ref>` par **`goship_import_stores.<ref>`** (même `<ref>`, après le point) ;
+- `[YOUR-PASSWORD]` par le mot de passe de D2.
+
+Elle a la forme `postgresql://goship_import_stores.<ref>:<mot de passe>@aws-….pooler.supabase.com:5432/postgres`.
+Ne prenez **pas** l'adresse « Direct connection » (IPv6, refusée par GitHub) ni le port 6543.
+
+## D4. Le compte de service Google (Google Cloud)
+
+1. console.cloud.google.com > un projet (créez-en un, par exemple « goship-stores », si vous n'en
+   avez pas) > IAM et administration > **Comptes de service** > Créer. Nom : `goship-stores`.
+   **Aucun rôle** à lui donner dans Google Cloud.
+2. Ouvrez-le > Clés > Ajouter une clé > Créer une clé > **JSON**. Le fichier téléchargé est la clé :
+   gardez-le hors du dépôt, et effacez-le une fois l'étape D6 faite.
+3. Notez son adresse (`goship-stores@<projet>.iam.gserviceaccount.com`).
+
+## D5. Son accès à la Play Console
+
+1. Play Console > **Utilisateurs et autorisations** > Inviter des utilisateurs > l'adresse du
+   compte de service.
+2. Autorisations du **compte** (globales) : seulement **« Afficher les informations sur
+   l'application et télécharger les rapports groupés (lecture seule) »**. Rien d'autre.
+3. Play Console > **Télécharger des rapports** > Statistiques > « Copier l'URI Cloud Storage ».
+   Elle commence par `gs://pubsite_prod_rev_…/` : le nom du **bucket** est la partie entre
+   `gs://` et le premier `/`.
+
+L'accès peut mettre quelques heures à fonctionner : un premier essai en `ACCES_REFUSE` juste après
+l'invitation n'est pas une erreur de réglage.
+
+## D6. Les réglages dans GitHub
+
+GitHub > le dépôt > Settings > Environments > **production** :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| Secret | `STORES_DB_URL` | l'adresse de D3 |
+| Secret | `GOOGLE_PLAY_CLE` | le **contenu entier** du fichier JSON de D4 |
+| Variable | `GOOGLE_PLAY_BUCKET` | `pubsite_prod_rev_…` (D5, étape 3) |
+| Variable | `GOOGLE_PLAY_PAQUET` | facultatif : `com.goshipexpress.app` par défaut |
+
+Ne mettez **jamais** `SUPABASE_DB_URL` (le compte `postgres` des sauvegardes) à la place de
+`STORES_DB_URL` : le script le refuse (`MAUVAIS_ROLE`). Si l'environnement « production » demande
+une approbation avant chaque job, la tâche du jour l'attendra aussi.
+
+## D7. Le premier import (à la main)
+
+GitHub > Actions > **Rapports des stores** > Run workflow > mois : **tous**.
+
+- [ ] Le job est vert ; son résumé dit `reussie` et un nombre de lignes. Rapport à Claude : la
+      capture du résumé (il ne contient ni adresse ni clé).
+- [ ] Tableau de bord > App Intelligence > Stores, filtre Android : les rapports importés
+      apparaissent (jour, nom de la métrique chez Google, valeur, rapport).
+- Rouge : le résumé donne un **code** (tableau ci-dessous) ; l'échec est aussi noté dans le
+  journal des synchronisations quand la base répond.
+
+| Code | Ce que cela veut dire | Que faire |
+|---|---|---|
+| `AUTH_GOOGLE`, `CLE_GOOGLE_ILLISIBLE` | la clé JSON est refusée ou mal copiée | recoller le fichier entier dans `GOOGLE_PLAY_CLE` |
+| `ACCES_REFUSE` | le compte de service n'a pas (encore) l'accès | D5 ; attendre quelques heures |
+| `BUCKET_INCONNU`, `BUCKET_INVALIDE` | le nom du bucket est faux | D5, étape 3 |
+| `AUCUN_RAPPORT` | aucun fichier pour ce paquet | vérifier `GOOGLE_PLAY_PAQUET` ; Google publie avec 3 à 7 jours de retard |
+| `FORMAT_INCONNU` | Google a changé la forme de ses fichiers | rien n'est importé ; prévenir Claude |
+| `MAUVAIS_ROLE` | l'adresse n'est pas celle de `goship_import_stores` | D3 |
+| `BASE_INJOIGNABLE`, `BASE_DROIT`, `BASE_REFUSE` | connexion ou droit refusés par la base | D2 (connexion ouverte ?), D3 (Session pooler, utilisateur) |
+
+Point à confirmer à ce premier passage : que le Session pooler accepte un rôle autre que
+`postgres` avec l'utilisateur `goship_import_stores.<ref>` (prévu par Supabase, jamais éprouvé
+ici : la base d'essai n'a pas de pooler). `BASE_INJOIGNABLE` dès la connexion → prévenir Claude.
+
+## D8. Allumer la tâche du jour, puis les correspondances
+
+- [ ] Variable `SYNCHRO_STORES` = `oui` dans l'environnement « production » : le workflow part
+      chaque jour à 11 h 37 UTC (7 h 37 à Santo Domingo) avec les deux derniers mois.
+- Ensuite, Claude lit avec vous les noms de métriques réellement importés et vous **propose** les
+  lignes de `store_correspondances` (« Installations » = tel nom de Google…). Rien n'est posé sans
+  votre accord écrit : c'est un SQL de plus que vous passez vous-même.
+
+## Arrêter ou revenir en arrière (Phase D)
+
+| Cas | Geste |
+|---|---|
+| Arrêter la tâche du jour | variable `SYNCHRO_STORES` à autre chose que `oui` (ou supprimée) |
+| Couper l'accès de GitHub à la base | `alter role goship_import_stores nologin;` (SQL Editor) |
+| Mot de passe ou clé exposés | D2 avec un nouveau mot de passe, puis le secret ; Google Cloud > la clé > Supprimer, puis D4.2 |
+| Retirer l'accès Google | Play Console > Utilisateurs et autorisations > le compte de service > Supprimer |
+| Après une reprise sur sauvegarde | `restaurer.sh` recrée le rôle **sans connexion** (un rôle n'est pas dans la sauvegarde, son droit si) : refaire D2, D3 (nouvelle adresse) et le secret |
+
+Les chiffres déjà importés restent (journal immuable) ; ils ne touchent à rien d'autre que
+l'onglet Stores.

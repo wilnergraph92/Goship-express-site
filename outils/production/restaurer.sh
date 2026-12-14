@@ -134,6 +134,22 @@ fi
 # 2. Le schéma public. Dans un projet Supabase neuf, « schema public already exists »
 # est la seule erreur attendue : on la tolère, et aucune autre.
 #
+# Les rôles que la chaîne de migrations crée elle-même ne sont pas dans la sauvegarde
+# (un rôle vaut pour tout le serveur, pg_dump ne garde que le schéma), mais leurs droits
+# y sont : sans eux, « role … does not exist » arrêterait la restauration. Ils sont
+# recréés ici SANS connexion ; le propriétaire la rouvre après une vraie reprise
+# (docs/app-intelligence/PRODUCTION.md, Phase D, étape D2). Liste :
+#   goship_import_stores   supabase-import-stores.sql (n° 51)
+"$PSQL" "$CIBLE_DB_URL" -X -q -v ON_ERROR_STOP=1 <<'SQL'
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'goship_import_stores') then
+    create role goship_import_stores nologin noinherit connection limit 2;
+  end if;
+end
+$roles$;
+SQL
+#
 # Les privilèges par défaut que supabase_admin pose sur le schéma public (« DEFAULT ACL
 # public DEFAULT PRIVILEGES FOR TABLES supabase_admin », de même pour les séquences et
 # les fonctions) sont dans la sauvegarde, mais postgres, qui n'est pas superutilisateur
