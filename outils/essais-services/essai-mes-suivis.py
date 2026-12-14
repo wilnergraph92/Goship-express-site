@@ -19,9 +19,15 @@ pose la migration trois fois et on lit mes_suivis_externes() sous chaque compte 
     python3 outils/essais-services/essai-mes-suivis.py
 """
 import importlib.util
+import datetime
 import json
 import os
 import sys
+
+# Dates relatives au jour de l'essai : le moteur termine un suivi resté 30 jours sans événement
+# (TRACKING_EXPIRED). Des dates fixes faisaient échouer ce banc dès le 14/12/2026.
+def JOUR(decalage):
+    return (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=decalage)).isoformat()
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -89,9 +95,9 @@ def main():
     tourner(db)
     repondre(db, requete_de(db, 'GFUS01000000000101'), 200, {'code': 0, 'data': {'accepted': [
         info('GFUS01000000000101', 100996, 'InTransit', 'InTransit_Other', [
-            ev('2026-11-11T09:00:00Z', 'Arrived at sort facility', 'Doral, FL, US', 'InTransit_Arrival'),
-            ev('2026-11-10T10:00:00Z', 'Picked up', 'Ontario, CA, US', 'InTransit_PickedUp')],
-             edd={'source': 'Official', 'from': '2026-11-14T00:00:00Z', 'to': '2026-11-14T00:00:00Z'})],
+            ev(JOUR(-3) + 'T09:00:00Z', 'Arrived at sort facility', 'Doral, FL, US', 'InTransit_Arrival'),
+            ev(JOUR(-4) + 'T10:00:00Z', 'Picked up', 'Ontario, CA, US', 'InTransit_PickedUp')],
+             edd={'source': 'Official', 'from': JOUR(3) + 'T00:00:00Z', 'to': JOUR(3) + 'T00:00:00Z'})],
         'rejected': []}})
     travailler(db)
     verifier('avant la migration : un suivi lu (en route), deux numéros écartés par le moteur',
@@ -133,7 +139,7 @@ def main():
              [None, 'IN_TRANSIT', 'gofo', 'GOFO'])
     verifier('dernier lieu, date prévue par le transporteur, date de lecture, en cours',
              [a['suivi']['dernier_lieu'], a['suivi']['livraison_estimee_le'], a['suivi']['mis_a_jour_le'] is not None,
-              a['suivi']['termine']], ['Doral, FL, US', '2026-11-14', True, False])
+              a['suivi']['termine']], ['Doral, FL, US', JOUR(3), True, False])
     verifier('la chronologie : du plus récent au plus ancien, texte d\'origine',
              [(e['description'], e['lieu'], e['statut'], e['pays']) for e in a['suivi']['evenements']],
              [('Arrived at sort facility', 'Doral, FL, US', 'IN_TRANSIT', 'US'),
