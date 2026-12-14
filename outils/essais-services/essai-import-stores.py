@@ -14,6 +14,7 @@ téléchargement est éprouvé avec une doublure de Cloud Storage.
      controle-securite.sql (section 14) le dit, et voit un droit de trop ;
   C. le script : rapports UTF-16 comme ceux de Google, noms natifs gardés, rejouable, valeur
      corrigée, jour futur, dimension, mauvais rôle, aucun rapport, format inconnu, essai à blanc ;
+     une connexion refusée dit sa cause (pooler, mot de passe, connexion fermée…), adresse masquée ;
   D. le téléchargement (doublure de Cloud Storage) : pages, mois voulus, refus de Google ;
   E. le workflow : éteint par défaut, environnement production, jamais SUPABASE_DB_URL ;
   F. une sauvegarde qui porte le droit du rôle se restaure dans une base qui ne l'a jamais vu
@@ -319,6 +320,34 @@ def main():
              (1, 'echec:TELECHARGEMENT'))
     code, sortie = lancer(['--echec', 'pas un code'], env)
     verifier('--echec refuse un texte qui n\'est pas un code', code, 2)
+
+    # La base refuse la connexion : le script dit pourquoi, sans rien montrer de l'adresse
+    db.sql('alter role %s nologin;' % ROLE)
+    code, sortie = lancer(['--echec', 'TELECHARGEMENT'], env)
+    verifier('connexion du rôle fermée : la cause est dite (« BASE_CONNEXION_FERMEE »)',
+             (code, 'BASE_CONNEXION_FERMEE' in sortie, 'not permitted to log in' in sortie), (1, True, True))
+    verifier('… sans le chemin du serveur ni l\'adresse', any(x in sortie for x in (db.socket, 'postgresql://')), False)
+    db.sql("alter role %s with login password 'essai-seulement';" % ROLE)
+    env_pooler = {'PGHOST': 'aws-1-us-east-2.pooler.supabase.com', 'PGPASSWORD': 'f' * 64,
+                  'PGUSER': ROLE + '.abcdefghijklmnopqrst'}
+    debut_ligne = 'psql: error: connection to server at "aws-1-us-east-2.pooler.supabase.com" (3.14.15.92), port 5432 failed: '
+    for message, attendu in (
+            (debut_ligne + 'FATAL:  Tenant or user not found', 'BASE_UTILISATEUR_INCONNU'),
+            (debut_ligne + 'FATAL:  password authentication failed for user "%s.abcdefghijklmnopqrst"' % ROLE, 'BASE_REFUSE'),
+            (debut_ligne.replace('3.14.15.92', '2600:1f18::1') + 'FATAL:  role "%s" is not permitted to log in' % ROLE,
+             'BASE_CONNEXION_FERMEE'),
+            (debut_ligne + 'FATAL:  too many connections for role "%s"' % ROLE, 'BASE_TROP_DE_CONNEXIONS'),
+            ('psql: error: could not translate host name "aws-1-us-east-2.pooler.supabase.com" to address: '
+             'Name or service not known', 'BASE_HOTE_INCONNU'),
+            ('psql:<stdin>:1: ERROR:  permission denied for function importer_metriques_store', 'BASE_DROIT'),
+            ('psql:<stdin>:1: ERROR:  INVALID_INPUT\nDETAIL:  lignes', 'BASE_ERREUR'),
+            (debut_ligne + 'timeout expired', 'BASE_INJOIGNABLE')):
+        obtenu, phrase = G.classer_erreur_base(message, env_pooler)
+        verifier('réponse du pooler : %s, rien de l\'adresse dans la phrase' % attendu,
+                 (obtenu, any(x in phrase for x in ('abcdefghij', 'f' * 16, 'aws-1-us-east-2', '3.14.15', '2600:'))),
+                 (attendu, False))
+    verifier('… une erreur de la fonction garde son code',
+             'Code : INVALID_INPUT' in G.classer_erreur_base('psql:<stdin>:1: ERROR:  INVALID_INPUT', env_pooler)[1], True)
     verifier('le journal garde chaque passage (immuable)',
              db.erreur('sql', 'delete from public.store_synchronisations;'), 'RECORD_LOCKED')
 
