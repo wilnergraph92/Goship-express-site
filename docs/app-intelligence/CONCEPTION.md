@@ -756,7 +756,7 @@ L'exécution en production est faite par le propriétaire, pas à pas : `PRODUCT
 
 ### 20.1 Ce qui a été fait
 
-- **`outils/supabase-import-stores.sql`** (n° 51 de `outils/migrations.txt`) : le rôle de base de
+- **`outils/supabase-import-stores.sql`** (n° 52 de `outils/migrations.txt`, après `supabase-compta-tableau.sql`) : le rôle de base de
   données `goship_import_stores`, né **sans connexion** et sans mot de passe (le dépôt n'en contient
   aucun), `noinherit`, deux connexions au plus, 60 s par requête, `search_path` vide. Son **seul**
   droit : `execute` sur `importer_metriques_store` (security definer : c'est la fonction qui écrit).

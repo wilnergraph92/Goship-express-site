@@ -8,8 +8,8 @@
 -- exécuter importer_metriques_store. Il ne touche à aucune table, aucune
 -- donnée, aucune autre fonction, et peut être relancé autant de fois qu'on veut.
 --
--- Ordre d'installation : juste après supabase-app-intelligence.sql (n° 51 de
--- outils/migrations.txt). Relancer supabase-app-intelligence.sql redéfinit
+-- Ordre d'installation : après supabase-app-intelligence.sql, en n° 52 de
+-- outils/migrations.txt (juste après supabase-compta-tableau.sql). Relancer supabase-app-intelligence.sql redéfinit
 -- importer_metriques_store (create or replace) sans retirer le droit donné ici ;
 -- relancer ce fichier ensuite reste sans effet de bord.
 --

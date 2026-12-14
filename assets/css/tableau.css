@@ -1651,6 +1651,68 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 .gs-ai__funnel-barre{display:block;height:100%;border-radius:999px;background:var(--ai-s1)}
 .gs-ai__funnel-n{min-width:40px;text-align:right;font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums}
 
+/* Les graphiques partagés (graphiques.js) et le tableau en cartes de la Comptabilité (compta.js) :
+   colonnes groupées autour d'une ligne du zéro, barre de répartition, calendrier d'un mois,
+   frise, et ce qui est propre à la vue d'ensemble comptable (échéances, liste de chiffres). */
+.gs-ai__colonnes--axe{display:flex;align-items:stretch;gap:2px}
+.gs-ai__colonnes--axe .gs-ai__col{align-items:stretch;gap:2px;padding:0 2px}
+.gs-ai__col-place{position:relative;flex:1 1 0;min-width:0;max-width:18px;height:100%}
+.gs-ai__colonnes--axe .gs-ai__col-barre{position:absolute;left:0;right:0;width:auto;max-width:none}
+.gs-ai__col-barre.is-negatif{border-radius:0 0 4px 4px}
+.gs-ai__grille.is-zero{border-top-color:var(--ai-texte2);opacity:.6}
+.gs-ai__point.is-neutre,.gs-ai__pastille.is-neutre,.gs-ai__col-barre.is-neutre,.gs-ai__repartition-part.is-neutre{background:#98a2b3}
+.gs-ai__repartition{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gs-ai__repartition-barre{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:var(--ai-piste)}
+.gs-ai__repartition-part{display:block;flex:1 1 0;min-width:4px}
+.gs-ai__repartition-part.is-s1{background:var(--ai-s1)}.gs-ai__repartition-part.is-s2{background:var(--ai-s2)}.gs-ai__repartition-part.is-s3{background:var(--ai-s3)}
+.gs-ai__repartition-legende{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--ai-texte2)}
+.gs-ai__repartition-legende li{display:flex;align-items:center;gap:8px;min-width:0}
+.gs-ai__repartition-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-ai__repartition-legende b{margin-left:auto;padding-left:12px;white-space:nowrap;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__mois{display:flex;flex-direction:column;gap:10px}
+.gs-ai__mois-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gs-ai__mois-titre{font-size:14px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__mois-fleche{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--ai-bord);border-radius:10px;background:var(--ai-surface);font-size:18px;line-height:1;color:var(--ai-texte);cursor:pointer}
+.gs-ai__mois-fleche:hover{background:var(--ai-piste)}
+.gs-ai__mois-fleche:focus-visible,.gs-ai__mois-jour:focus-visible,.gs-ai__frise-corps:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.gs-ai__mois-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.gs-ai__mois-jour{position:relative;display:grid;place-items:center;height:34px;padding:0;border:0;border-radius:10px;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__mois-jour.is-aujourdhui{box-shadow:inset 0 0 0 2px var(--ai-s1)}
+.gs-ai__mois-jour.is-marque{background:var(--ai-s2-doux);cursor:pointer}
+.gs-ai__mois-jour.is-marque::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ai-s2)}
+.gs-ai__mois-jour.is-marque:hover{background:var(--ai-piste)}
+.gs-ai__frise{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.gs-ai__frise-etape{position:relative;padding:0 0 4px 22px}
+.gs-ai__frise-etape:not(:last-child)::before{content:"";position:absolute;top:18px;bottom:-4px;left:6px;border-left:2px solid var(--ai-grille)}
+.gs-ai__frise-corps{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;width:100%;padding:6px 8px;border:0;border-radius:12px;background:none;font:inherit;text-align:left;color:var(--ai-texte)}
+button.gs-ai__frise-corps{cursor:pointer}
+button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
+.gs-ai__frise-point{position:absolute;top:11px;left:1px;width:12px;height:12px;border:2px solid var(--ai-surface);border-radius:50%;box-sizing:border-box}
+.gs-ai__frise-point.is-s1{background:var(--ai-s1)}.gs-ai__frise-point.is-s2{background:var(--ai-s2)}.gs-ai__frise-point.is-s3{background:var(--ai-s3)}
+.gs-ai__frise-date{grid-row:1 / span 2;padding-top:1px;font-size:12px;font-weight:700;color:var(--ai-texte2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gs-ai__frise-titre{min-width:0;overflow:hidden;font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.gs-ai__frise-detail{font-size:12px;color:var(--ai-texte2)}
+.gs-ai__gestes{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--ai-grille)}
+.gs-ai__variation.is-inverse.is-hausse .gs-ai__delta{background:#fee4e2;color:#a3281d}
+.gs-ai__variation.is-inverse.is-baisse .gs-ai__delta{background:#dcfce7;color:#166534}
+.gs-ai__carte.is-alerte{border-color:#f5b5ae}
+.gs-ai .gs-ai__carte .gs-ai__raison{font-size:12.5px}
+.gs-cpt__periode{margin:-8px 0 0;font-size:13px;color:var(--ai-texte2)}
+.gs-cpt__liste-chiffres{display:flex;flex-direction:column;gap:6px;margin:0;font-size:13px}
+.gs-cpt__liste-chiffres div{display:flex;justify-content:space-between;gap:12px}
+.gs-cpt__liste-chiffres dt{color:var(--ai-texte2)}
+.gs-cpt__liste-chiffres dd{margin:0;font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gs-cpt__marge .gs-ai__anneau{width:140px}
+.gs-cpt__echeancier{gap:12px}
+.gs-cpt__echeances{display:flex;flex-direction:column;gap:4px;max-height:236px;margin:0;padding:0;overflow:auto;list-style:none}
+.gs-cpt__echeance{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--ai-piste);font-size:13px;outline:none}
+.gs-cpt__echeance.is-choisi,.gs-cpt__echeance:focus-visible{box-shadow:inset 0 0 0 2px var(--ai-s2)}
+.gs-cpt__echeance-date{flex:none;min-width:46px;font-weight:700;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-cpt__echeance-qui{display:flex;flex-direction:column;min-width:0;color:var(--ai-texte2)}
+.gs-cpt__echeance-qui b{overflow:hidden;color:var(--ai-texte);text-overflow:ellipsis;white-space:nowrap}
+.gs-cpt__echeance-reste{margin-left:auto;white-space:nowrap;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai .gs-apercu__barre.gs-ai__barre .gs-admin-date{border-radius:10px}
+
 @media (max-width:1180px){
   .gs-ai__l3{grid-column:span 6}
   .gs-ai__l4,.gs-ai__l5,.gs-ai__l6,.gs-ai__l7,.gs-ai__l8{grid-column:1 / -1}
@@ -1685,3 +1747,11 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 [data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-5{color:#0b1429}
 [data-apparence="sombre"] .gs-admin-body .gs-ai__bulle{box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
 [data-apparence="sombre"] .gs-admin-body .gs-ai__chiffres summary{color:#8fb2ff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-inverse.is-hausse .gs-ai__delta{background:rgba(240,68,56,.16);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-inverse.is-baisse .gs-ai__delta{background:rgba(34,197,94,.16);color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__point.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__pastille.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__col-barre.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__repartition-part.is-neutre{background:#6b7a99}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-alerte{border-color:#7a2e2a}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-fleche{border-color:var(--ai-bord);background:var(--ai-surface);color:var(--ai-texte)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-fleche:hover,[data-apparence="sombre"] .gs-admin-body button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-jour,[data-apparence="sombre"] .gs-admin-body .gs-ai__frise-corps{color:var(--ai-texte)}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__echeance{background:var(--ai-piste)}

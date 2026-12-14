@@ -139,7 +139,7 @@ fi
 # y sont : sans eux, « role … does not exist » arrêterait la restauration. Ils sont
 # recréés ici SANS connexion ; le propriétaire la rouvre après une vraie reprise
 # (docs/app-intelligence/PRODUCTION.md, Phase D, étape D2). Liste :
-#   goship_import_stores   supabase-import-stores.sql (n° 51)
+#   goship_import_stores   supabase-import-stores.sql (n° 52)
 "$PSQL" "$CIBLE_DB_URL" -X -q -v ON_ERROR_STOP=1 <<'SQL'
 do $roles$
 begin

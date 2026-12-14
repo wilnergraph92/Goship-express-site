@@ -140,15 +140,17 @@ def main():
     print('A. Place dans la chaîne, installation')
     verifier('ce fichier est dans outils/migrations.txt', NOUVEAU in CHAINE, True)
     i = CHAINE.index(NOUVEAU)
-    verifier('juste après supabase-app-intelligence.sql', CHAINE[i - 1], 'supabase-app-intelligence.sql')
-    verifier('avant les candidats du Communication Center',
-             CHAINE[i + 1] if i + 1 < len(CHAINE) else None, 'migrations-candidates/001-communication-foundation.sql')
-    for f in CHAINE[:i - 1]:
+    j = CHAINE.index('supabase-app-intelligence.sql')
+    premier = next((k for k, f in enumerate(CHAINE) if f.startswith('migrations-candidates/')), len(CHAINE))
+    verifier('après supabase-app-intelligence.sql, avant les candidats du Communication Center',
+             j < i < premier, True)
+    for f in CHAINE[:j]:
         db.fichier(M.chemin(f))
     sortie = db.erreur('sql', open(M.chemin(NOUVEAU), encoding='utf-8').read())
     verifier('sans App Intelligence : le fichier refuse de s\'installer', 'Base incomplète' in sortie, True)
     verifier('… et ne crée pas le rôle', un(db, "select count(*) from pg_roles where rolname = '%s';" % ROLE), '0')
-    db.fichier(M.chemin(CHAINE[i - 1]))
+    for f in CHAINE[j:i]:
+        db.fichier(M.chemin(f))
     A.compte(db, ADMIN, 'equipe@goship.test', 'Ada Admin')
     db.sql("select public.definir_admin('equipe@goship.test');")
     # Chez Supabase, « postgres » (SQL Editor) n'est pas super-utilisateur : il a CREATEROLE et

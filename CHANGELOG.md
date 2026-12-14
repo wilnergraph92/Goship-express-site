@@ -7,6 +7,17 @@ Les versions `site-AAAA.MM.JJ` désignent à la fois les pages et l'état de
 `outils/` : la chaîne de migrations (`outils/migrations.txt`) à appliquer à la
 base **avant** de publier le site.
 
+## Publié le 10/12/2026 — la Comptabilité en cartes (10/12/2026)
+
+La vue d'ensemble de l'onglet Comptabilité devient un tableau en cartes, comme App Intelligence : six chiffres de tête
+avec leur variation et leur petite tendance (trésorerie, produits, charges, résultat, ce que les clients doivent, ce qui
+est dû aux fournisseurs), produits et charges jour par jour, marge brute en anneau (toujours « pas le bénéfice net »),
+produits par compte, entrées et sorties de trésorerie, trésorerie jour par jour et par compte, calendrier des échéances
+des fournisseurs, frise des dernières écritures (un clic ouvre la fiche). En clair et en sombre, sur téléphone, dans les
+quatre langues. **Migration exécutée en production le 10/12/2026**, avant la mise en ligne : `supabase-compta-tableau.sql` (51e ;
+lecture seule, aucune écriture, aucune table ; contrôle obtenu `t | f | t`). Sans elle, l'onglet garde l'ancienne vue d'ensemble. Bancs : `essai-compta-tableau.py`
+(25), `essai-compta-navigateur.mjs` (71).
+
 ## Publié le 07/12/2026 — pourquoi Brevo bloque l'adresse d'un client (07/12/2026)
 
 Le 07/12/2026, l'avis « Colis reçu » d'un client a échoué avec « adresse e-mail bloquée par Brevo », sans dire quoi

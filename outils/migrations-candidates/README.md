@@ -358,6 +358,6 @@ dans `controle-securite.sql`. Aucune candidate ne définit ni ne redéfinit ses 
 dans la garde d'`appliquer-chaine.sh`. Le banc du Centre attend 50 fichiers officiels.
 
 **App Intelligence, Phase D (14/12/2026, même branche, base jetable seulement).** `supabase-import-stores.sql`
-suit `supabase-app-intelligence.sql` : la chaîne officielle compte **51 fichiers**, les candidates prennent les
-numéros 52 à 63 dans `controle-securite.sql`. Il ne crée qu'un rôle de base de données et ses droits : aucune
+suit `supabase-compta-tableau.sql` : la chaîne officielle compte **52 fichiers**, les candidates prennent les
+numéros 53 à 64 dans `controle-securite.sql`. Il ne crée qu'un rôle de base de données et ses droits : aucune
 candidate n'y touche.
