@@ -356,3 +356,8 @@ qui compte maintenant **50 fichiers** ; les candidates la ferment toujours, et p
 dans `controle-securite.sql`. Aucune candidate ne définit ni ne redéfinit ses tables ou ses fonctions
 (`app_*`, `ai_*`, `store_*`, `enregistrer_evenements_app`…) : rien à changer dans les candidates ni
 dans la garde d'`appliquer-chaine.sh`. Le banc du Centre attend 50 fichiers officiels.
+
+**App Intelligence, Phase D (14/12/2026, même branche, base jetable seulement).** `supabase-import-stores.sql`
+suit `supabase-compta-tableau.sql` : la chaîne officielle compte **52 fichiers**, les candidates prennent les
+numéros 53 à 64 dans `controle-securite.sql`. Il ne crée qu'un rôle de base de données et ses droits : aucune
+candidate n'y touche.

@@ -46,8 +46,8 @@ Décisions **encore ouvertes** (aucune n'est tranchée ici) :
 
 | # | Sujet | Ce qui en dépend |
 |---|---|---|
-| D6 | Synchroniseur des stores : Edge Function Supabase ou GitHub Actions ; garde des clés | Phase D ; forme de l'écrivain de `importer_metriques_store` (§7) |
-| D7 | Compte Apple Developer ; piste Google Play ; compte de service Google et clé App Store Connect créés par le propriétaire | Phase D |
+| D6 | Synchroniseur des stores : Edge Function Supabase ou GitHub Actions ; garde des clés — **décidée le 14/12/2026 : GitHub Actions** (§20) | Phase D ; forme de l'écrivain de `importer_metriques_store` (§7) |
+| D7 | Compte Apple Developer ; piste Google Play ; compte de service Google et clé App Store Connect créés par le propriétaire — Google Play : application publiée (1.0.2, 10/12/2026), compte de service à créer par le propriétaire (§20) ; App Store : après la publication iOS | Phase D |
 | D9 | Politique de confidentialité et formulaires des stores mis à jour — brouillon : [`D9-CONFIDENTIALITE.md`](D9-CONFIDENTIALITE.md) ; D9-a à D9-d décidées (oui, 10/12/2026), relecture juridique et approbation du texte en attente | **avant toute collecte** (Phase C) |
 | D10 | Suivi publié par EAS Update ou par une nouvelle version store — **décidée le 10/12/2026 : nouvelle version store**, après mise à jour des formulaires (§17) | Phase C |
 | D12 | Préproduction `goship-staging` (ou projet d'essai autorisé pour ce module) — **décidée le 10/12/2026 : exception écrite**, production sans préproduction pour ce seul module, après une sauvegarde du jour restaurée avec succès (§17) | avant toute production |
@@ -328,6 +328,7 @@ la signale.
   - D6 = GitHub Actions : un rôle de connexion dédié qui n'a **que** le droit d'exécuter cette
     fonction (ni lecture, ni `SUPABASE_DB_URL`).
   Le brouillon ne donne ce droit à personne : la ligne `grant` est commentée en attendant D6.
+  (D6 décidée le 14/12/2026 : GitHub Actions ; le droit est donné par `supabase-import-stores.sql`, §20.)
 - Une ligne : `{ "jour", "metrique", "dimension", "valeur", "rapport", "empreinte" }`. Une
   `valeur` non numérique, un jour futur ou une source inconnue fait ignorer la ligne et passer le
   passage en `partielle`.
@@ -743,3 +744,69 @@ Fait sous l'autorisation du §17, dans le dépôt `goship-express-app` (branche
 Reste au propriétaire : la migration en production (`PRODUCTION.md`), les formulaires des deux
 stores (`D9-CONFIDENTIALITE.md` §5), la construction et la soumission de la version 1.0.2, puis
 `mesureUsage` du site allumé le jour de sa publication (§17, étape 4).
+
+---
+
+## 20. Phase D — les rapports de Google Play par GitHub Actions (14/12/2026)
+
+Demande du propriétaire du 14/12/2026 : « oui GitHub Actions, prépare la Phase D ». **D6 est
+décidée : GitHub Actions.** Autorisation reçue : préparer le code, éprouvé sur base jetable, **sans
+rien changer en production** (branche `claude/serene-turing-yzmi11`, pull request en brouillon).
+L'exécution en production est faite par le propriétaire, pas à pas : `PRODUCTION.md`, « Phase D ».
+
+### 20.1 Ce qui a été fait
+
+- **`outils/supabase-import-stores.sql`** (n° 52 de `outils/migrations.txt`, après `supabase-compta-tableau.sql`) : le rôle de base de
+  données `goship_import_stores`, né **sans connexion** et sans mot de passe (le dépôt n'en contient
+  aucun), `noinherit`, deux connexions au plus, 60 s par requête, `search_path` vide. Son **seul**
+  droit : `execute` sur `importer_metriques_store` (security definer : c'est la fonction qui écrit).
+  Ce qu'il aurait reçu par erreur lui est repris objet par objet (le SQL Editor n'est pas
+  super-utilisateur et PostgreSQL refuse un `revoke` à qui n'a aucun droit sur l'objet). Aucune
+  table, aucune donnée. Relancé, il réaffirme les interdictions sans refermer la connexion. Garde :
+  « Base incomplète » sans la migration n° 50. Contrôle final :
+  `rôle | connexion_ouverte | peut_importer | tables | fonctions_de_plus_qu_un_visiteur | pouvoirs`.
+- **`outils/stores/google_play.py`** : télécharge les rapports **d'installations**
+  (`stats/installs/installs_<paquet>_<aaaamm>[_<dimension>].csv`) du bucket de la Play Console avec
+  un compte de service en lecture seule (`devstorage.read_only`), les lit (UTF-16), garde les **noms
+  natifs** des colonnes (une ligne par jour, par dimension et par colonne), et les remet à la base
+  par `importer_metriques_store`, connecté **seulement** avec `goship_import_stores` (toute autre
+  identité : `MAUVAIS_ROLE`). Empreinte SHA-256 par valeur (fichier, jour, dimension, colonne,
+  valeur) : un rejeu ne réécrit rien, une valeur corrigée par Google ne touche que sa ligne. Par
+  défaut le fichier des totaux seul ; `--dimensions` en ajoute (pays, version…). Un échec est noté
+  au journal (`code_erreur` seulement, jamais une adresse, une clé ou une réponse brute) et rend le
+  workflow rouge. `--essai` lit sans rien écrire.
+- **`.github/workflows/stores.yml`** : chaque jour à 11 h 37 UTC **si** la variable
+  `SYNCHRO_STORES` vaut `oui` (éteint d'office), et à la main (« derniers » mois ou « tous »).
+  Environnement `production` ; secrets `STORES_DB_URL` et `GOOGLE_PLAY_CLE`, variables
+  `GOOGLE_PLAY_BUCKET`, `GOOGLE_PLAY_PAQUET`. Jamais `SUPABASE_DB_URL`. Adresse contrôlée par
+  `verifier-adresse.sh` (Session pooler, 5432), actions épinglées, jeton GitHub en lecture seule,
+  dépendances épinglées (`google-auth` 2.40.3, `requests` 2.32.4).
+- **Surveillance et reprise** : `controle-securite.sql` dit le rôle (section 14 : INFO connexion
+  fermée, OK ouverte, **ALERTE** au moindre droit de plus) ; `sonder.sh` le compte « sans témoin »
+  (rien de visible avec la clé publique) ; `restaurer.sh` le recrée **sans connexion** avant le
+  schéma public (un rôle n'est pas dans la sauvegarde, son droit si : sans cela, la restauration
+  d'épreuve quotidienne serait tombée dès le premier passage en production).
+- Rien au site ni à l'onglet : « Stores » montre déjà les lignes importées (§16).
+
+### 20.2 Essais (base jetable, 14/12/2026)
+
+`essai-import-stores.py` : **81 vérifications, 81 réussies**, deux passages de suite — place dans
+la chaîne ; passage sous un compte `CREATEROLE` non super-utilisateur, comme `postgres` chez
+Supabase ; le rôle ne lit ni n'écrit aucune table et n'appelle rien d'autre ; le script sur des
+rapports UTF-16 construits d'après les colonnes documentées par Google ; la doublure de Cloud
+Storage (pages, mois, refus) ; le workflow ; la section 14 ; une restauration dans une base qui n'a
+jamais vu le rôle. `essai-app-intelligence.py` : 141/141. `essai-production.py` : 85/86 (seul
+manque : `rclone`, absent de ce conteneur, présent en CI). **Aucune requête n'est sortie** : ni
+Google, ni Supabase.
+
+### 20.3 Ce qui reste à vérifier ou à décider
+
+- Le Session pooler avec un rôle autre que `postgres` (`goship_import_stores.<ref>`) : prévu par
+  Supabase, jamais éprouvé ici (la base jetable n'a pas de pooler). Premier passage à la main.
+- La forme réelle des fichiers : les colonnes sont celles de l'aide de Google ; un en-tête
+  différent donne `FORMAT_INCONNU` et rien n'est importé, plutôt qu'une ligne devinée.
+- `store_correspondances` : remplie **après** le premier import, d'après les noms réellement lus,
+  sur proposition de Claude et accord écrit du propriétaire (§4.7).
+- App Store (Apple Analytics Reports API) : après la publication iOS (D7).
+- Rapports d'avis, de plantages et d'acquisition de Google : non lus (pas demandés).
+
