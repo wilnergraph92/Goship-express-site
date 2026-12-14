@@ -30,16 +30,25 @@ production, ni les documents techniques spécialisés.
 
 Le Communication Center et sa Phase 1.3.1 ont un statut particulier :
 
-- La Phase 1.3.1 est déclarée **NON VALIDÉE** dans
-  `docs/communication-center/PHASE_1_3_1_FINAL_INDEPENDENT_AUDIT.md`.
-- La Phase 2 est **NON AUTORISÉE**.
+- La Phase 1.3.1, déclarée **NON VALIDÉE** par
+  `docs/communication-center/PHASE_1_3_1_FINAL_INDEPENDENT_AUDIT.md`, est **VALIDÉE
+  par décision de la CEO du 14/12/2026**
+  (`docs/communication-center/COMMUNICATION_CENTER_DECISION_CEO_2026-12-14.md`),
+  avec deux réserves : pas de revue humaine indépendante, pas d’avis de juriste.
+- La Phase 2 est **AUTORISÉE dans un périmètre limité** par la même décision :
+  code, documentation, candidates et essais sur bases locales jetables, en CI et
+  dans le projet Supabase d’essai `goship-repetition-essai`, sans clé de
+  fournisseur ni donnée réelle. Toute candidate reste **interdite en
+  préproduction et en production** ; aucune action auprès d’un fournisseur et
+  aucun envoi réel. Premier canal retenu : **l’e-mail seul** ; WhatsApp reste
+  éteint.
 - Les brouillons SQL 40 à 43 dans
   `docs/communication-center/brouillons-sql/` sont hors de la chaîne officielle
   et ne doivent être exécutés nulle part.
 - Les corrections D5 préparées ne valident pas la Phase 1.3.1 et n’autorisent
   ni essai, ni migration, ni déploiement.
-- Aucune phase suivante, aucun essai sur une base jetable et aucune action
-  auprès d’un fournisseur ne sont autorisés par défaut.
+- Aucune phase au-delà de ce périmètre et aucune action auprès d’un fournisseur
+  ne sont autorisées par défaut.
 - Toute étape ultérieure exige sa propre autorisation écrite, précisant son
   périmètre et son environnement. Une autorisation pour une étape ne s’étend
   pas aux étapes suivantes.
@@ -215,7 +224,8 @@ propre. En cas de doute, il s’arrête et demande des instructions.
   et aux procédures détaillées de `docs/production/`.
 - Les brouillons 40–43 du Communication Center sont interdits d’exécution,
   quelle que soit la base, tant qu’une décision écrite distincte ne lève pas
-  explicitement cette interdiction. À ce jour, la Phase 2 reste non autorisée.
+  explicitement cette interdiction. La Phase 2, autorisée le 14/12/2026 dans un
+  périmètre limité, ne lève pas cette interdiction.
 - Une revue de code SQL peut être faite par lecture si la tâche l’autorise ;
   elle ne prouve pas le comportement d’exécution et ne remplace pas les essais
   ou revues requis.

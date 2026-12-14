@@ -17,6 +17,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 | Nouvelle revue du commit corrigé | ✅ revue de `16cdeac` faite par Claude Code à la demande de la CEO (07/12/2026), **non indépendante** : 1 défaut (R-1) reproduit puis corrigé, 4 points mineurs (R-2 à R-5, `outils/migrations-candidates/README.md`) |
 | Revue humaine indépendante du commit corrigé | 🔒 souhaitée par l'audit ; la CEO décide |
 | Fusion de `main` dans la branche de la PR #65 | ✅ autorisée par la CEO et faite le 07/12/2026 : 15 fichiers en conflit réglés ; permissions comptables ajoutées aux candidates 007, 008 et 010 (`outils/migrations-candidates/README.md`) |
+| **Validation de la Phase 1.3.1** | ✅ **décision de la CEO du 14/12/2026**, avec deux réserves (pas de revue humaine indépendante, pas d'avis de juriste) ; Phase 2 autorisée dans un périmètre limité (`COMMUNICATION_CENTER_DECISION_CEO_2026-12-14.md`) |
 | Validations juridiques (D2, STOP, conservation) | 🔒 juriste pour D2 ; **conservation et règles de consentement : décision de la CEO du 09/12/2026**, pas l'avis d'un juriste (`COMMUNICATION_CENTER_DECISION_CONSERVATION.md` : durées chiffrées, consentements = vie du compte + 4 ans, campagnes à fixer avec le comptable ; rien n'est appliqué) |
 
 ## Phase 2 — Database & backend (local)
@@ -40,13 +41,14 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 
 | Étape | État |
 |---|---|
+| Premier canal en service | **E-mail seul** (décision de la CEO du 14/12/2026) ; WhatsApp plus tard, sur décision séparée. À faire en Phase 2 : masquer l'accord WhatsApp dans « Mon compte » et l'application tant que le canal est éteint |
 | Envoi marketing par l'outbox unique `notification_envois`, sous la porte P-07, avec consentement, fréquence N-01, quotas et budgets | ✅ candidate 012 (24/11/2026), banc 646/646, image Supabase réelle 33/33 ; fréquence N-01 à régler par l'Admin (aucune valeur par défaut) |
 | Consentement marketing e-mail et lien de désinscription | ✅ candidate 012 ; `desabonnement.html` (4 langues), en-tête `List-Unsubscribe` |
 | Refus des offres reçu par l'équipe (téléphone, comptoir) | ✅ candidate 012 (25/11/2026, avis juridique) : fiche client, journal immuable, banc 670/670 |
 | Politique de confidentialité : section « Offres et nouvelles » | ✅ `confidentialite.html` (25/11/2026, 4 langues) |
 | Purge et conservation (F-11 de l'audit) | ⏳ durées décidées par la CEO le 09/12/2026 ; la purge s'écrira dans une nouvelle candidate **après** la revue indépendante, puis s'éprouvera et s'appliquera chacune avec sa propre autorisation |
 | Offres côté client : accord e-mail et WhatsApp depuis « Mon compte » | ✅ `offres.js`, panneau « Offres et nouvelles » (4 langues) |
-| Compte WhatsApp Business, modèles Meta, domaine d'envoi e-mail | 🔒 la CEO, auprès des fournisseurs |
+| Compte WhatsApp Business, modèles Meta, domaine d'envoi e-mail | 🔒 la CEO, auprès des fournisseurs ; pour le départ, seulement l'e-mail : décision C4 (même compte Brevo ou compte commercial séparé) et domaine d'envoi |
 
 ## Phase 4 — Dashboard UI
 

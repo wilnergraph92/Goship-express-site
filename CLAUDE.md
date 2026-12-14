@@ -18,8 +18,12 @@ transmet son état Git, les modifications non présentes sur GitHub, les commits
 locaux non poussés, les écarts avec la branche distante et les actions non
 terminées.
 
-Le Communication Center Phase 1.3.1 est **NON VALIDÉ** et la Phase 2 reste
-**NON AUTORISÉE**. Les brouillons SQL 40–43 ne doivent être exécutés nulle part.
+Le Communication Center Phase 1.3.1 est **VALIDÉE par décision de la CEO du
+14/12/2026**, avec réserves, et la Phase 2 est **AUTORISÉE dans un périmètre
+limité** (bases jetables, CI, projet Supabase d’essai ; jamais la préproduction
+ni la production, aucun fournisseur, aucun envoi réel ; premier canal : e-mail
+seul). Voir `docs/communication-center/COMMUNICATION_CENTER_DECISION_CEO_2026-12-14.md`.
+Les brouillons SQL 40–43 ne doivent être exécutés nulle part.
 
 L’autorisation d’une étape ne vaut pas pour les suivantes : modifier des
 documents n’autorise pas les tests ; tester sur une base jetable n’autorise pas
