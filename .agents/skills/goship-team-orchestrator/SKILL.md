@@ -26,7 +26,7 @@ Pour un relais séquentiel entre Codex et Claude Code, appliquer intégralement 
 
 Une autorisation vaut seulement pour l’étape, le périmètre et l’environnement qu’elle nomme. L’autorisation documentaire n’autorise pas de test ; une base jetable n’autorise pas la production. Aucun SQL, test, accès production, appel fournisseur, commit, push, merge ou déploiement sans autorisation écrite propre.
 
-Communication Center Phase 1.3.1 : NON VALIDÉE. Phase 2 : NON AUTORISÉE. SQL drafts 40–43 : NON EXÉCUTABLES. L’ambiguïté de docs/production/deployment.md doit être clarifiée avant une opération de production.
+Communication Center Phase 1.3.1 : VALIDÉE par décision de la CEO du 14/12/2026 (avec réserves). Phase 2 : autorisée dans un périmètre limité (bases jetables, CI, projet d’essai ; jamais la production, aucun fournisseur ; e-mail seul au départ). SQL drafts 40–43 : NON EXÉCUTABLES. L’ambiguïté de docs/production/deployment.md doit être clarifiée avant une opération de production.
 
 ## Livrable
 

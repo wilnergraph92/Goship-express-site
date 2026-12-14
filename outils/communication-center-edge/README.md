@@ -110,6 +110,7 @@ cryptographiques du service réel.
 
 ## Gouvernance
 
-Phase 1.3.1 : **NON VALIDÉE**. Phase 2 : **NON AUTORISÉE**. SQL drafts 40–43 :
+Phase 1.3.1 : **VALIDÉE** (décision de la CEO du 14/12/2026, avec réserves). Phase 2 : **autorisée dans un
+périmètre limité**, sans fournisseur ni production ; WhatsApp reste éteint (e-mail seul au départ). SQL drafts 40–43 :
 **NON EXÉCUTABLES**. Les fichiers ici sont du code local de préparation ; ils
 n'activent aucun canal, webhook, ordonnanceur ou worker distant.
