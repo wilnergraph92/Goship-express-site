@@ -47,8 +47,9 @@ jobs:
                communication-complements,
                # GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA) : base, rôle, catalogue,
                # puis le noyau des fonctions Edge contre une vraie API PostgREST ; Phase 2 (connaissances
-               # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle
-               goship-ai, goship-ai-connaissances]
+               # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle ;
+               # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule
+               goship-ai, goship-ai-connaissances, goship-ai-donnees]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -62,7 +63,7 @@ jobs:
       - name: PostgreSQL jetable
         run: pip install pgserver==0.1.4
       - name: PostgREST (API réelle, bancs mobile, pré-alertes et GoShip AI)
-        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes' || matrix.banc == 'goship-ai' || matrix.banc == 'goship-ai-connaissances'
+        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes' || startsWith(matrix.banc, 'goship-ai')
         run: |
           curl -sSL "https://github.com/PostgREST/postgrest/releases/download/$POSTGREST_VERSION/postgrest-$POSTGREST_VERSION-linux-static-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
           echo "POSTGREST=$RUNNER_TEMP/postgrest" >> "$GITHUB_ENV"

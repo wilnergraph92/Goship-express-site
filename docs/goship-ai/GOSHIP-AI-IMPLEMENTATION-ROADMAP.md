@@ -91,6 +91,11 @@ Livrables : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`, `-KNOWLEDGE-INVENTORY.md`, `-
 
 ## Phase 3 — Lecture des données en temps réel  *(J/E)*
 
+> **État au 15/12/2026** : autorisée « sans fournisseur d'IA, sur base jetable » et construite sur base
+> jetable (J) : `outils/goship-ai/sql/goship-ai-donnees.sql`, huit outils dans `catalogue.mjs`, banc
+> `essai-goship-ai-donnees.py` (126/126). Le projet d'essai (E) attend une autorisation écrite. Voir
+> `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `-DATA-PERMISSIONS.md`, `-QUERY-CATALOG.md`.
+
 1. Catalogue `assistant_*` : une fonction par question supportée, qui pose la transaction en lecture
    seule (couche 3) puis appelle la lecture existante ; vérification une à une que chaque fonction
    appelée n'écrit pas.

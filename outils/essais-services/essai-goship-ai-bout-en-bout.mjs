@@ -68,8 +68,9 @@ const modeleEquipe = modeleSimule([{ appels: [{ id: 'a', nom: 'mes_permissions',
                                    (d) => ({ texte: 'Rôle lu : ' + d.messages.at(-1).resultats[0].donnees.role })]);
 r = await edge('equipe', J.employe, { message: 'Qu\'est-ce que je peux faire dans le tableau de bord ?', module: 'colis' }, modeleEquipe);
 verifier('équipe : l\'outil « mes permissions » lit la vraie base (rôle employe)', [r.statut, r.corps.reponse], [200, 'Rôle lu : employe']);
-verifier('équipe : le modèle a reçu les deux outils de l\'équipe', modeleEquipe.recus[0].outils.map((o) => o.nom),
-         ['rechercher_connaissances', 'mes_permissions']);
+verifier('équipe : le modèle a reçu les outils que les permissions de l\'employé ouvrent', modeleEquipe.recus[0].outils.map((o) => o.nom),
+         ['rechercher_connaissances', 'mes_permissions', 'colis_situation', 'colis_a_traiter', 'clients_situation',
+          'factures_impayees']);
 
 // 4. Un client sur l'assistant de l'équipe ; un jeton falsifié ; pas de jeton
 r = await edge('equipe', J.marie, { message: 'Bonjour' }, modeleSimule([{ texte: 'x' }]));
