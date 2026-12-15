@@ -417,7 +417,7 @@ Aucun fournisseur d'IA n'est appelé ; aucune requête ne sort.
 
 ## GoShip AI, Phase 2 (base de connaissances gouvernée, base jetable seulement)
 
-    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-connaissances.py   # 171 vérifications
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-connaissances.py   # 179 vérifications
     python3 outils/goship-ai/connaissances.py verifier                                                 # fiches du dépôt
 
 Le banc installe toute la chaîne, le noyau de la Phase 1, puis
@@ -430,6 +430,9 @@ le refus, la dépréciation et le retour arrière ; les faits vivants lus par `t
 comprise) ; la recherche (séparation client / équipe, permissions, double authentification, statuts,
 dates, dépendances, langues et repli, injection, limite, forme) ; le jeu de questions de référence
 (`docs/goship-ai/connaissances/questions-reference.json`, aucune fuite, puis une mesure par langue) ;
-la même chose par la vraie API PostgREST ; les garanties de la Phase 1 ; le journal. Aucun fournisseur
+la même chose par la vraie API PostgREST ; les garanties de la Phase 1 ; le journal ; enfin
+(section L) une base sans App Intelligence : `est_proprietaire()` mise de côté, le fichier se
+réinstalle, l'administration approuve une fiche ordinaire et personne ne peut approuver une fiche
+sensible, puis la fonction est remise. Aucun fournisseur
 d'IA n'est appelé ; aucune requête ne sort. Relancer `goship-ai-noyau.sql` impose de relancer ce
 fichier (il redéfinit `assistant_rechercher_connaissances`).

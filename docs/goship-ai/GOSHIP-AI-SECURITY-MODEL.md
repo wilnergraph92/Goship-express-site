@@ -138,7 +138,7 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
 ## 6 bis. Ce que la Phase 2 garde (base de connaissances vivante)
 
 Construit sur base jetable le 15/12/2026 (`goship-ai-connaissances.sql`, banc
-`essai-goship-ai-connaissances.py`, 171 vérifications) ; portes provisoires `settings.manage` /
+`essai-goship-ai-connaissances.py`, 179 vérifications ; éprouvée aussi sur le projet d'essai E) ; portes provisoires `settings.manage` /
 titulaire propriétaire tant que les permissions `knowledge.*` (K2) ne sont pas décidées. La connaissance n'affaiblit aucune des
 trois couches : la recherche reste une fonction du catalogue en transaction lecture seule ;
 `goship_assistant` ne reçoit aucun droit sur les tables de connaissance ; les écritures de

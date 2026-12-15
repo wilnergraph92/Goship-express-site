@@ -2,11 +2,12 @@
 -- GoShip AI — Phase 2 : la base de connaissances gouvernée (15/12/2026)
 --
 -- ⚠ CANDIDAT DE DÉVELOPPEMENT. Autorisation du propriétaire du 15/12/2026 :
--- « j'autorise la phase 2 sur base jetable ». Ce fichier n'est PAS dans
--- outils/migrations.txt et ne s'exécute ni sur le projet d'essai, ni en
--- préproduction, ni en production. Seul le banc
--- outils/essais-services/essai-goship-ai-connaissances.py l'installe, sur une
--- base PostgreSQL jetable, après toute la chaîne et le noyau de la Phase 1.
+-- « j'autorise la phase 2 sur base jetable », puis « j'autorise la phase 2 sur
+-- le projet d'essai » (projet E, goship-repetition-essai). Ce fichier n'est PAS
+-- dans outils/migrations.txt et ne s'exécute ni en préproduction ni en
+-- production. Le banc outils/essais-services/essai-goship-ai-connaissances.py
+-- l'installe sur une base PostgreSQL jetable, après toute la chaîne et le noyau
+-- de la Phase 1 ; essais sur E : docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md.
 -- Plan : docs/goship-ai/GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md.
 --
 -- Ce que le fichier ajoute, sans rien retirer de l'existant :
@@ -32,6 +33,12 @@
 --                              titulaire propriétaire (app_proprietaires) ;
 --   approuver une fiche sensible : le titulaire propriétaire, en session aal2.
 -- Le jour où K2 est décidée, seule connaissance_droit() change.
+--
+-- App Intelligence (supabase-app-intelligence.sql, est_proprietaire) est
+-- FACULTATIF (décision du propriétaire du 15/12/2026, pour le projet d'essai E
+-- où ce module n'est pas installé) : sans lui, il n'y a aucun titulaire
+-- propriétaire, donc seule l'administration voit, rédige et approuve, et AUCUNE
+-- fiche sensible ne peut être approuvée (règle plus stricte, jamais plus large).
 --
 -- Rejouable : create … if not exists, create or replace, aucune suppression de
 -- donnée. Passe sous un compte CREATEROLE non super-utilisateur (comme
@@ -64,7 +71,6 @@ begin
      or to_regprocedure('public.auditer(text, text, text, jsonb, jsonb)') is null
      or to_regprocedure('public.permissions_du_role(text)') is null
      or to_regprocedure('public.session_double_auth_ok()') is null
-     or to_regprocedure('public.est_proprietaire()') is null
      or to_regprocedure('public.tarifs()') is null
      or (select count(*) from pg_roles where rolname in ('anon', 'authenticated', 'service_role')) < 3 then
     raise exception 'Base incomplète : exécutez d''abord toute la chaîne (outils/migrations.txt), puis goship-ai-noyau.sql, puis ce fichier.';
@@ -442,6 +448,27 @@ create trigger connaissances_versions_transition
 -- 5. Aides internes (ouvertes à personne)
 -- -----------------------------------------------------------------------------
 
+-- Le titulaire propriétaire (App Intelligence), s'il existe dans cette base. Sans le
+-- module, personne ne l'est : faux, jamais une erreur. L'appel passe par EXECUTE pour
+-- que ce fichier s'installe et tourne sans supabase-app-intelligence.sql.
+create or replace function public.connaissance_proprietaire()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v boolean;
+begin
+  if to_regprocedure('public.est_proprietaire()') is null then
+    return false;
+  end if;
+  execute 'select public.est_proprietaire()' into v;
+  return coalesce(v, false);
+end;
+$$;
+
 -- LES PORTES PROVISOIRES (décision K2 attendue). Seul endroit à changer quand les
 -- permissions knowledge.* existeront. peut() comprend déjà la double authentification
 -- de l'équipe ; est_proprietaire() aussi.
@@ -459,11 +486,11 @@ begin
     return false;
   end if;
   return case p_action
-    when 'voir' then public.peut('settings.manage') or public.est_proprietaire()
-    when 'rediger' then public.peut('settings.manage') or public.est_proprietaire()
-    when 'approuver' then public.peut('settings.manage') or public.est_proprietaire()
+    when 'voir' then public.peut('settings.manage') or public.connaissance_proprietaire()
+    when 'rediger' then public.peut('settings.manage') or public.connaissance_proprietaire()
+    when 'approuver' then public.peut('settings.manage') or public.connaissance_proprietaire()
     -- une fiche sensible : le titulaire propriétaire, avec son code (aal2), toujours
-    when 'approuver_sensible' then public.est_proprietaire()
+    when 'approuver_sensible' then public.connaissance_proprietaire()
                                    and v_jeton is not null and (v_jeton::jsonb ->> 'aal') = 'aal2'
     else false end;
 end;
@@ -1463,7 +1490,7 @@ begin
   -- fonction créée par « postgres » aux rôles d'API, service_role compris)
   foreach f in array array[
     'connaissance_normaliser(text)', 'connaissance_immuable()', 'connaissance_version_nouvelle()',
-    'connaissance_version_transition()', 'connaissance_droit(text)', 'connaissance_exiger(text)',
+    'connaissance_version_transition()', 'connaissance_proprietaire()', 'connaissance_droit(text)', 'connaissance_exiger(text)',
     'connaissance_motif(text, boolean)', 'connaissance_source(jsonb)', 'connaissance_identite(jsonb, uuid)',
     'connaissance_version_creer(text, jsonb, text, uuid, text)', 'connaissance_poser(bigint, jsonb)',
     'connaissance_lire_version(bigint)', 'connaissance_controler(bigint)',

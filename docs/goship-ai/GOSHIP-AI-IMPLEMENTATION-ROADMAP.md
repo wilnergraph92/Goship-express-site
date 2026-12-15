@@ -19,7 +19,7 @@ d'essai (`goship-repetition-essai`, si vous l'autorisez pour GoShip AI) ; **S** 
 | A2 | Réparer la copie externe des sauvegardes (`docs/audit-2026-12-14.md` §2.1) | propriétaire | toute nouvelle donnée en production |
 | A3 | Choisir le fournisseur d'IA, ouvrir le compte, plafonner la dépense ; me dire où la clé sera rangée (jamais dans le dépôt ni le chat) | propriétaire | essais réels du modèle |
 | A4 | Relever l'offre Supabase, les quotas des fonctions Edge et l'état des clés de signature JWT | propriétaire (ou moi avec une autorisation de lecture nommée) | choix final de la couche 2 |
-| A5 | ~~Autoriser l'usage du projet d'essai pour GoShip AI~~ — **fait** pour la Phase 1 (15/12/2026) ; chaque phase suivante demande sa propre autorisation sur E | propriétaire | essais E |
+| A5 | ~~Autoriser l'usage du projet d'essai pour GoShip AI~~ — **fait** pour la Phase 1 et pour la Phase 2 (15/12/2026) ; chaque phase suivante demande sa propre autorisation sur E | propriétaire | essais E |
 | A6 | Durée de conservation des conversations et des dossiers ; ajout du fournisseur d'IA à la politique de confidentialité | propriétaire (avis juridique conseillé) | toute donnée client réelle |
 
 ---
@@ -59,6 +59,8 @@ Livrables : `GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`, `GOSHIP-
 > jetable ».** Construit sur base jetable et CI : incréments 1 à 5 et 7 ; l'incrément 6 (écran de revue)
 > attend K3 ; portes provisoires tant que K2 n'est pas décidée ; la table `_changements` est reportée
 > à la Phase 6 (six tables au lieu de sept). État : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`.
+> **Essais sur E autorisés et faits le 15/12/2026** (« j'autorise la phase 2 sur le projet d'essai ») :
+> `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` §9–16 ; App Intelligence rendue facultative.
 
 Réutilise la Phase 1 : outil `rechercher_connaissances` et fonction `assistant_rechercher_connaissances`
 (même signature, la liste cesse d'être vide), lecture seule forcée, garde de contexte, journal, bancs et

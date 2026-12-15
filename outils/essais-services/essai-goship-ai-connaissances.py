@@ -19,7 +19,9 @@ sort ; aucun fournisseur d'IA n'est appelé. Critères : docs/goship-ai/GOSHIP-A
   H. lectures de l'équipe ;
   I. bout en bout par la vraie API PostgREST (P2-3) ;
   J. garanties de la Phase 1 (P2-9) ;
-  K. rien d'opérationnel n'a bougé (P2-9, P2-10).
+  K. rien d'opérationnel n'a bougé (P2-9, P2-10) ;
+  L. sans App Intelligence (est_proprietaire absente, comme sur le projet d'essai E) : le fichier
+     s'installe, l'administration approuve, aucune fiche sensible ne peut l'être.
 
     python3 outils/essais-services/essai-goship-ai-connaissances.py
 """
@@ -816,6 +818,40 @@ def main():
                 % journal_depart),
              'connaissance.approbation,connaissance.depreciation,connaissance.import,connaissance.redaction,'
              'connaissance.refus,connaissance.retour,connaissance.soumission,double_auth.reglage,tarif.promotion')
+
+    # -------------------------------------------------------------------------
+    print('\nL. Sans App Intelligence (est_proprietaire absente, comme sur le projet d\'essai E)')
+    # La fonction est mise de côté le temps de la section, puis remise : rien d'autre ne change.
+    db.sql('alter function public.est_proprietaire() rename to est_proprietaire_de_cote;')
+    try:
+        verifier('le fichier s\'installe quand même (troisième passage), même contrôle',
+                 G.ligne_controle(db.fichier(FICHIER)), controle)
+        verifier('le titulaire n\'existe plus pour la connaissance : faux, jamais une erreur',
+                 un(db, "set request.jwt.claims = '{\"sub\":\"%s\",\"aal\":\"aal2\"}';"
+                        "select public.connaissance_proprietaire();" % ADMIN), 'f')
+        verifier('… et cette aide n\'est ouverte à aucun compte',
+                 refus(db, ADMIN, 'select public.connaissance_proprietaire();'),
+                 'permission denied for function connaissance_proprietaire')
+        f_sans = fiche('client.essai.sansai', categorie='tarifs', sensibilite='sensible')
+        r = rediger(db, ADMIN2, f_sans, version('Prix sans App Intelligence',
+                                                'Le transport se paie au poids, au tarif en vigueur : {{tarif_par_livre}} par livre.'))
+        verifier('l\'administration rédige et soumet encore', soumettre(db, ADMIN2, r['version'])['ok'], True)
+        verifier('… mais la fiche sensible ne peut être approuvée par personne, même avec le code (aal2)',
+                 approuver_refus(db, ADMIN, r['version'], 'Décision du propriétaire', 'docs/essai/DECISION_TARIFS.md',
+                                 aal='aal2'), 'PERMISSION_DENIED')
+        r2 = rediger(db, ADMIN2, fiche('client.essai.sansai2'),
+                     version('Guide sans App Intelligence', 'Cette fiche explique où trouver vos achats annoncés.'))
+        soumettre(db, ADMIN2, r2['version'])
+        approuver(db, ADMIN, r2['version'])
+        verifier('… une fiche non sensible : l\'administration l\'approuve (settings.manage)',
+                 un(db, 'select statut from connaissances_versions where id = %s;' % r2['version']), 'VERIFIED')
+        verifier('un employé n\'a toujours aucun accès', refus(db, EMPLOYE, 'select public.connaissances_a_revoir();'),
+                 'PERMISSION_DENIED')
+    finally:
+        db.sql('alter function public.est_proprietaire_de_cote() rename to est_proprietaire;')
+    verifier('App Intelligence remise : le titulaire est de nouveau reconnu',
+             un(db, "set request.jwt.claims = '{\"sub\":\"%s\",\"aal\":\"aal1\"}';"
+                    "select public.connaissance_proprietaire();" % ADMIN), 't')
 
     db._psql(db.su, 'postgres', 'drop database %s with (force);' % S.BASE)
     db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists %s; '

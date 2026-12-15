@@ -1,6 +1,7 @@
 # GoShip AI — Gouvernance de la connaissance (Phase 2)
 
-> **Candidat de développement**, base jetable seulement (autorisation K1 du 15/12/2026). Ce document
+> **Candidat de développement**, base jetable (autorisation K1 du 15/12/2026) et projet d'essai E
+> (autorisation du 15/12/2026, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` §9–16). Ce document
 > dit qui peut écrire, soumettre et approuver une fiche, et ce que les contrôles automatiques
 > refusent. Les décisions **K2, K3 et K7 ne sont pas prises** : les règles ci-dessous sont les
 > **portes provisoires** du plan, à remplacer dès qu'elles le seront.
@@ -22,6 +23,11 @@ d'affaires : ces catégories sont toujours `sensible` et demandent la décision 
 | `procedure` | une marche à suivre de l'équipe (aucune rédigée à ce jour) | idem ; le soumetteur ne peut pas approuver |
 | `client` | annoncer un achat, lire un statut | administration ou titulaire propriétaire |
 | `sensible` | tarifs, légal, fiscal, sécurité, permissions, politique, confidentialité | **titulaire propriétaire seul**, en session `aal2` (code de double authentification), avec motif ; référence de décision si `decision_requise` ; ni l'auteur ni le soumetteur |
+
+« Titulaire propriétaire » = `est_proprietaire()` d'App Intelligence, lue par l'aide fermée
+`connaissance_proprietaire()`. **App Intelligence est facultative** (décision du propriétaire du
+15/12/2026) : sur une base où elle n'est pas installée (projet d'essai E), l'aide répond faux ; seule
+l'administration voit, rédige et approuve, et **aucune fiche sensible ne peut être approuvée**.
 
 Toutes les portes sont dans une seule fonction, `connaissance_droit()`. Quand K2 sera décidée
 (permissions `knowledge.view`, `.edit`, `.approve`, `.approve_sensitive`), seule cette fonction
