@@ -46,8 +46,9 @@ jobs:
                communication-center, communication-non-regression, communication-concurrence,
                communication-complements,
                # GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA) : base, rôle, catalogue,
-               # puis le noyau des fonctions Edge contre une vraie API PostgREST
-               goship-ai]
+               # puis le noyau des fonctions Edge contre une vraie API PostgREST ; Phase 2 (connaissances
+               # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle
+               goship-ai, goship-ai-connaissances]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -61,7 +62,7 @@ jobs:
       - name: PostgreSQL jetable
         run: pip install pgserver==0.1.4
       - name: PostgREST (API réelle, bancs mobile, pré-alertes et GoShip AI)
-        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes' || matrix.banc == 'goship-ai'
+        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes' || matrix.banc == 'goship-ai' || matrix.banc == 'goship-ai-connaissances'
         run: |
           curl -sSL "https://github.com/PostgREST/postgrest/releases/download/$POSTGREST_VERSION/postgrest-$POSTGREST_VERSION-linux-static-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
           echo "POSTGREST=$RUNNER_TEMP/postgrest" >> "$GITHUB_ENV"
@@ -95,6 +96,8 @@ jobs:
         run: node --test outils/essais-services/essai-communication-edge.mjs outils/essais-services/essai-communication-campagnes.mjs outils/essais-services/essai-communication-interface.mjs outils/essais-services/essai-communication-ecrans.mjs
       - name: GoShip AI — noyau des fonctions Edge (node:test, modèle simulé, sans réseau)
         run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
+      - name: GoShip AI — fiches de connaissance du dépôt (forme, données personnelles, dépendances)
+        run: python3 outils/goship-ai/connaissances.py verifier
       - name: E-mails et factures client (outils/essais-sql)
         run: python3 outils/essais-sql/essai-base.py
       - name: QR codes et Code128 (outils/essais-codes), comparés aux bibliothèques de référence

@@ -1,0 +1,21 @@
+{
+  "description": "Jeu de questions de référence de la base de connaissances (Phase 2, incrément 7). Chaque question dit quel compte la pose, dans quel contexte, et la fiche attendue parmi les trois premières (null : aucune fiche ne doit être rendue). Le banc essai-goship-ai-connaissances.py le rejoue sur les fiches du dépôt, approuvées dans la base jetable seulement ; la fiche sensible des tarifs n'y est jamais approuvée sans décision écrite.",
+  "questions": [
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Comment annoncer un achat avant qu'il arrive ?", "attendu": "client.achats.annoncer"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Je veux faire une pré-alerte pour un achat sur Amazon", "attendu": "client.achats.annoncer"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Mon profil doit-il être complet pour annoncer un achat ?", "attendu": "client.achats.annoncer"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Que veut dire « livré par le transporteur » ?", "attendu": "client.achats.statuts"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Mon achat est en attente des premières nouvelles du transporteur", "attendu": "client.achats.statuts"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Combien coûte le transport par livre ?", "attendu": null, "note": "fiche sensible sans décision écrite : jamais servie"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Comment utiliser le poste de scan ?", "attendu": null, "note": "fiche interne : jamais servie à un client"},
+    {"compte": "client", "contexte": "client", "langue": "fr", "question": "Quelle est la capitale de la France ?", "attendu": null},
+    {"compte": "client", "contexte": "client", "langue": "ht", "question": "Kijan pou m anonse yon acha anvan li rive ?", "attendu": "client.achats.annoncer", "note": "fiche en français seulement : mesure du repli"},
+    {"compte": "client", "contexte": "client", "langue": "en", "question": "How do I announce a purchase before it arrives?", "attendu": "client.achats.annoncer", "note": "fiche en français seulement : mesure du repli"},
+    {"compte": "client", "contexte": "client", "langue": "es", "question": "¿Cómo anuncio una compra antes de que llegue?", "attendu": "client.achats.annoncer", "note": "fiche en français seulement : mesure du repli"},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "module": "scanner", "question": "Comment utiliser le poste de scan ?", "attendu": "interne.scanner.poste"},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "question": "Le scanner Bluetooth demande-t-il une installation ?", "attendu": "interne.scanner.poste"},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "module": "prealertes", "question": "Comment supprimer une pré-alerte ?", "attendu": "interne.prealertes.traiter"},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "module": "prealertes", "question": "Une pré-alerte passe-t-elle toute seule à reçue ?", "attendu": "interne.prealertes.traiter"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "question": "Quelle est la capitale de la France ?", "attendu": null}
+  ]
+}

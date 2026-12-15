@@ -191,7 +191,12 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       const recherche = await executer({ id: 'recherche-initiale', nom: 'rechercher_connaissances',
                                          entree: { question: demande.message.slice(0, 500) } });
       const fiches = Array.isArray(recherche.donnees?.fiches) ? recherche.donnees.fiches : [];
-      sources = fiches.map((f) => ({ id: f.id, titre: f.titre, source: f.source, version: f.version }));
+      // Phase 2 : la langue servie (repli en français signalé) et la date de vérification suivent
+      // la fiche jusqu'à la réponse, pour que l'écran puisse dire d'où vient ce qu'il affiche
+      // (absentes d'une base de Phase 1 : alors rien de plus)
+      sources = fiches.map((f) => ({ id: f.id, titre: f.titre, source: f.source, version: f.version,
+                                     ...(f.langue ? { langue: f.langue, langue_de_repli: f.langue_de_repli === true } : {}),
+                                     ...(f.verifie_le ? { verifie_le: f.verifie_le } : {}) }));
       const systeme = construireConsignes({ contexte, langue, module: demande.module, fiches });
       const messages = (Array.isArray(tour.historique) ? tour.historique : [])
         .map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'utilisateur', contenu: String(h.contenu ?? '') }));

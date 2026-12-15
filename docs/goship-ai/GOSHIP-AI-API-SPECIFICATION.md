@@ -112,14 +112,16 @@ espagnole et créole sont à relire par une personne de langue maternelle.
 Toute autre demande du modèle est refusée et journalisée. Les outils de données opérationnelles
 (colis, factures, rapports…) arrivent en Phase 3, toujours en lecture seule.
 
-**Évolution prévue en Phase 2** (proposée, non construite : `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` §6 et
-§10.2). `rechercher_connaissances` garde son nom, son schéma d'entrée et la signature de
+**Phase 2** (construite sur base jetable le 15/12/2026, `goship-ai-connaissances.sql` ; forme exacte :
+`GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md` §5). `rechercher_connaissances` garde son nom, son schéma d'entrée et la signature de
 `assistant_rechercher_connaissances` ; seule la réponse s'enrichit : `fiches[{id, titre, extrait,
 source, categorie, audience, langue, version, statut, verifie_le, en_vigueur_le, faits[]}]`,
 `etat` = `ok` | `aucune_fiche` (au lieu de `base_vide`), `langue_de_repli`. Seules des fiches
 `VERIFIED`, en vigueur et dont les conditions de mise en service sont remplies sont rendues ; le
 contexte client ne reçoit jamais une fiche `interne`. Un paramètre facultatif `fiche` (relire une
-fiche par son identifiant) pourra s'ajouter ; aucun outil nouveau n'est prévu pour la connaissance.
+fiche par son identifiant) pourra s'ajouter ; aucun outil nouveau n'est prévu pour la connaissance. Les
+`sources` de la réponse des fonctions Edge portent alors aussi `langue`, `langue_de_repli` et
+`verifie_le` (absents face à une base de Phase 1).
 
 ## 5. Fonctions de la base
 

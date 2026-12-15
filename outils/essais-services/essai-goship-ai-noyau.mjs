@@ -304,6 +304,18 @@ test('4. injection : une consigne cachée dans un résultat n\'ouvre aucun outil
   assert.deepEqual(r.corps.sources, [{ id: 'f1', titre: 'Piège', source: undefined, version: undefined }]);
 });
 
+test('4. Phase 2 : une fiche servie en repli garde sa langue et sa date de vérification jusqu\'à la réponse', async () => {
+  const fiches = [{ id: 'client.achats.annoncer', titre: 'Annoncer un achat', extrait: '…', version: 2, langue: 'fr',
+                    langue_de_repli: true, verifie_le: '2026-12-15T10:00:00Z',
+                    source: { type: 'depot', reference: 'docs/goship-ai/connaissances/x.md', rang: 2 } }];
+  const { traiter } = assistant('client', { base: doublureBase({ fiches }) });
+  const r = await traiter(demande({ message: 'How do I announce a purchase?' }));
+  assert.equal(r.statut, 200);
+  assert.deepEqual(r.corps.sources, [{ id: 'client.achats.annoncer', titre: 'Annoncer un achat', version: 2,
+                                       source: fiches[0].source, langue: 'fr', langue_de_repli: true,
+                                       verifie_le: '2026-12-15T10:00:00Z' }]);
+});
+
 test('4. limite des outils : la réponse s\'arrête, le client le sait, le tour est noté incomplet', async () => {
   const boucle = { appels: [{ id: 'b', nom: 'rechercher_connaissances', entree: { question: 'encore' } }] };
   const modele = modeleSimule([boucle, boucle, boucle, boucle]);

@@ -1,4 +1,4 @@
-# GoShip AI — noyau central (Phase 1)
+# GoShip AI — noyau central (Phase 1) et base de connaissances (Phase 2)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
@@ -8,11 +8,17 @@
 
 - `sql/goship-ai-noyau.sql` — rôle `goship_assistant`, tables fermées, catalogue, santé, réglages,
   fonction « avant requête » de PostgREST, effacement avec le compte.
+- `sql/goship-ai-connaissances.sql` — **Phase 2** (autorisée le 15/12/2026 « sur base jetable ») : la base
+  de connaissances gouvernée (six tables fermées, statuts, validation, import, recherche réelle). À
+  installer après le noyau ; relancer le noyau impose de le relancer. Base jetable seulement.
+- `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
+  (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
   (Deno), qui ne font qu'appeler le noyau commun `supabase/functions/_shared/*.mjs`.
 
 Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`,
-`GOSHIP-AI-API-SPECIFICATION.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
+`GOSHIP-AI-API-SPECIFICATION.md`, et pour la Phase 2 `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`,
+`GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md`, `GOSHIP-AI-KNOWLEDGE-INVENTORY.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
 
 Avant toute installation ailleurs que sur une base jetable, il faut une autorisation écrite nommée,
 avec son environnement : installer le SQL, déclarer `db-pre-request` (configuration de tout le
