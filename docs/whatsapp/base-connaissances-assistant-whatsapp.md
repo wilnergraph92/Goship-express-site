@@ -460,10 +460,9 @@ Exemple : tarifs en espagnol → https://goshipexpress.net/es/tarifs
 
 Ces points ne sont pas l'IA : ils sont pour vous, avant de lui donner ce fichier.
 
-1. **Adresse à Miami** : « Mon compte », la page Adresse à Miami et Nos
-   services donnent `Address 2 : ABX-46780`, mais le pied de page du site écrit
-   « Unit 3, Apt 46780 ». Ce document suit « Mon compte ». Confirmez la bonne
-   forme.
+1. **Adresse à Miami** : réglé. Le propriétaire a confirmé `ABX-46780` le
+   15/12/2026 ; le pied de page du site, qui écrivait « Apt 46780 », a été
+   corrigé.
 2. **Moyens de paiement** : les conditions générales citent carte, virement
    et paiement électronique ; l'espace client connaît aussi MonCash, NatCash,
    PayPal, Azul, espèces et transfert d'argent. Ici, l'IA transfère toute
