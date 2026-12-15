@@ -15,16 +15,21 @@ d'essai (`goship-repetition-essai`, si vous l'autorisez pour GoShip AI) ; **S** 
 
 | # | Action | Qui | Bloque |
 |---|---|---|---|
-| A1 | Fusionner le déplacement du cahier hors de la racine (mise en ligne débloquée) | propriétaire | toute mise en ligne |
+| A1 | ~~Fusionner le déplacement du cahier hors de la racine~~ — **fait** (PR 103) | propriétaire | toute mise en ligne |
 | A2 | Réparer la copie externe des sauvegardes (`docs/audit-2026-12-14.md` §2.1) | propriétaire | toute nouvelle donnée en production |
 | A3 | Choisir le fournisseur d'IA, ouvrir le compte, plafonner la dépense ; me dire où la clé sera rangée (jamais dans le dépôt ni le chat) | propriétaire | essais réels du modèle |
 | A4 | Relever l'offre Supabase, les quotas des fonctions Edge et l'état des clés de signature JWT | propriétaire (ou moi avec une autorisation de lecture nommée) | choix final de la couche 2 |
-| A5 | Autoriser l'usage du projet d'essai pour GoShip AI, ou décider de créer `goship-staging` | propriétaire | essais E |
+| A5 | ~~Autoriser l'usage du projet d'essai pour GoShip AI~~ — **fait** pour la Phase 1 (15/12/2026) ; chaque phase suivante demande sa propre autorisation sur E | propriétaire | essais E |
 | A6 | Durée de conservation des conversations et des dossiers ; ajout du fournisseur d'IA à la politique de confidentialité | propriétaire (avis juridique conseillé) | toute donnée client réelle |
 
 ---
 
 ## Phase 1 — Noyau central  *(J, puis E si autorisé)*
+
+> **Faite** (PR 104, essais sur le projet d'essai PR 105, durcissement PR 106). Ce qui a été construit
+> diffère sur quelques points du plan ci-dessous (dossier `outils/goship-ai/`, SQL hors de
+> `migrations.txt`, descente de rôle par la fonction avant requête au lieu d'un jeton signé, droits
+> d'entrée provisoires) : voir `GOSHIP-AI-ARCHITECTURE.md` §6 et `GOSHIP-AI-RAPPORT-PHASES-0-1.md`.
 
 Incréments, chacun testé avant le suivant :
 1. Projet Edge `outils/goship-ai-edge/` (hors publication), deux fonctions `assistant-client` et
@@ -46,18 +51,34 @@ Livrables : `GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`, `GOSHIP-
 
 ---
 
-## Phase 2 — Base de connaissances  *(J/E)*
+## Phase 2 — Base de connaissances vivante  *(J/E)*
 
-1. Tables `connaissances`, `connaissances_versions` ; statuts `VERIFIE`, `EN_VALIDATION`, `DEPRECIE`.
-2. Script de synchronisation des fiches Markdown → table (refuse une fiche sans source ni statut).
-3. Premières fiches, **rédigées puis soumises à votre validation** : services, adresse de Miami,
-   pré-alerte, suivi, douane, livraison, facturation côté client (matière : pages publiques et base
-   WhatsApp), puis un guide de chaque onglet du tableau de bord (le manque principal de l'audit).
-4. Faits vivants (`{{tarif_par_livre}}` → `tarifs()`).
-5. Détection des conflits et des manques ; recherche filtrée par audience, permission, langue, module.
+> **Révisée le 15/12/2026** pour l'exigence « base de connaissances vivante + moteur de
+> synchronisation ». Détail, critères P2-1 à P2-10 et décisions K1–K8 :
+> `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md`. **Ne commence qu'après l'autorisation écrite K1.**
 
-Essais : une fiche `EN_VALIDATION` ou `DEPRECIE` n'est jamais citée comme actuelle ; une question sans
-fiche donne « je n'ai pas cette information » ; jeu d'essais de questions dans les 4 langues.
+Réutilise la Phase 1 : outil `rechercher_connaissances` et fonction `assistant_rechercher_connaissances`
+(même signature, la liste cesse d'être vide), lecture seule forcée, garde de contexte, journal, bancs et
+job CI `goship-ai`. Aucune seconde recherche, aucun droit nouveau pour `goship_assistant`.
+
+1. *Schéma et gouvernance* : `outils/goship-ai/sql/goship-ai-connaissances.sql` — tables
+   `connaissances`, `_versions` (immuables), `_sources` (hiérarchie), `_dependances`, `_faits`,
+   `_changements`, `_validations`, toutes fermées (`service_role` compris) ; statuts `DRAFT`,
+   `PENDING_VALIDATION`, `VERIFIED`, `DEPRECATED`, `REJECTED` ; classes `guide`, `procedure`,
+   `client`, `sensible` ; fonctions de transition ; rôle d'import qui ne peut jamais poser `VERIFIED`.
+2. *Recherche* : audiences par contexte, permission requise par `peut()`, statut, date d'effet,
+   conditions de mise en service, langue et repli, plein texte, module courant.
+3. *Faits vivants* : registre, résolution par `tarifs()` ; refus d'une fiche qui recopie une donnée vivante.
+4. *Atelier du dépôt* : fiches Markdown `docs/goship-ai/connaissances/**`, contrôle CI, import en base jetable.
+5. *Inventaire et premières fiches*, **soumises à votre validation** : côté client (services, adresse de
+   Miami, pré-alerte, suivi, douane, livraison), côté équipe (guide de chaque onglet) ; aucune fiche
+   `sensible` publiée sans votre décision.
+6. *Écran minimal de revue* dans le tableau de bord (décision K3).
+7. *Jeu de questions de référence* dans les 4 langues, client et équipe.
+
+Essais : statuts et transitions, immuabilité, approbation par classe, séparation client / interne (y
+compris par appel direct), permission requise, date d'effet, dépendance absente, faits vivants, retour
+arrière, non-régression des 148 + 23 vérifications de la Phase 1.
 
 Livrables : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`, `-KNOWLEDGE-INVENTORY.md`, `-KNOWLEDGE-GOVERNANCE.md`.
 
@@ -99,11 +120,26 @@ Livrables : `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `-HUMAN-ESCALATION.md`, `-CUSTOME
 
 ---
 
-## Phase 6 — Synchronisation continue  *(CI)*
+## Phase 6 — Synchronisation continue  *(CI, puis E sur autorisation)*
 
-Contrôle sur chaque pull request : modules touchés → fiches à revoir passées `EN_VALIDATION` ;
-proposition de mise à jour rédigée ; publication alignée sur l'installation en production ; retour à
-la version précédente d'une fiche ; surveillance des fiches périmées.
+> **Révisée le 15/12/2026.** Détail et critères P6-1 à P6-6 : `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` §9–§12.
+> La **détection seule** peut être avancée juste après la Phase 2 (décision K8).
+
+1. *Détection* (workflow `connaissances.yml`, sur chaque PR et chaque poussée sur `main`) : onglets,
+   attributs et textes du tableau de bord ; catalogue PostgreSQL comparé avant / après sur base
+   jetable (fonctions, tables, colonnes, droits) ; API ; règles métier ; procédures, politiques, guides.
+2. *Fiches touchées* par la carte des dépendances ; *analyse d'impact* (aucun, technique, procédure,
+   règle métier, suppression).
+3. *Propositions* `DRAFT` traçables (sans fournisseur : structurées ; avec fournisseur après A3 :
+   rédigées et marquées `ia_proposee`, jamais approuvables sans relecture humaine).
+4. *Validation automatique* puis *soumission* ; approbation humaine selon la classe ; **un changement
+   de règle métier pose `decision_requise` et ne publie rien sans décision écrite**.
+5. *Publication alignée* : servie seulement quand le changement est fusionné **et** installé dans
+   l'environnement ; une dépendance disparue suspend la fiche.
+6. *Historique et retour arrière* éprouvés ; *surveillance* des fiches périmées, suspendues, en conflit.
+
+Le moteur n'écrit hors de la base jetable que sur autorisation (import éteint par défaut), ne pose
+jamais `VERIFIED`, n'écrit dans aucune table opérationnelle et ne contacte aucun fournisseur en CI.
 
 Livrables : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `-KNOWLEDGE-VERSIONING.md`, `-CHANGE-DETECTION.md`,
 `-ROLLBACK-PROCEDURE.md`.
@@ -136,8 +172,12 @@ Livrables : `GOSHIP-AI-FINAL-QA-REPORT.md`, `-SECURITY-AUDIT.md`, `-DEPLOYMENT-P
 | Fichier | Changement | Phase |
 |---|---|---|
 | `outils/migrations.txt` | nouvelles migrations `supabase-assistant*.sql` à la fin (avant les candidates du Centre, à décider) | 1 |
-| `outils/supabase.sql`, `-naissance.sql`, `-suivi-externe.sql`, `-compta.sql` | permissions `assistant.*`, `support.*`, `training.view` dans `permissions_du_role` (recopies) | 1, 4, 7 |
-| `outils/production/controle-securite.sql` | listes blanches et contrôles du rôle `goship_assistant` | 1 |
+| `outils/goship-ai/sql/goship-ai-connaissances.sql` (nouveau) | tables, statuts, transitions, rôle d'import, recherche ; hors de `migrations.txt` jusqu'à décision, comme le noyau | 2 |
+| `outils/goship-ai/sql/goship-ai-noyau.sql` | corps de `assistant_rechercher_connaissances` (signature inchangée), ou redéfinition dans le fichier de la Phase 2 | 2 |
+| `.github/workflows/essais.yml`, nouveau `connaissances.yml` | banc de la connaissance ; détection et rapport d'impact | 2, 6 |
+| `outils/production/restaurer.sh` | recréer le rôle d'import des fiches sans connexion | 2 |
+| `outils/supabase.sql`, `-naissance.sql`, `-suivi-externe.sql`, `-compta.sql` (+ candidats du Centre de communication, accord du CEO) | permissions `assistant.*`, `knowledge.*`, `support.*`, `training.view` dans `permissions_du_role` (recopies) | 1, 2, 4, 7 |
+| `outils/production/controle-securite.sql` | listes blanches et contrôles du rôle `goship_assistant`, puis du rôle d'import des fiches | 1, 2 |
 | `outils/generateur/pages/admin.html`, `build.py` | panneau et widget | 4, 5 |
 | `outils/traductions/*` | textes de l'interface | 4, 5 |
 | `confidentialite.html` (+ traductions) | fournisseur d'IA, conservation | avant 5 |

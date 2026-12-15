@@ -309,7 +309,7 @@ réglage, l'en-tête de l'assistant n'a plus d'effet et ses objets restent inert
 | — | créer les permissions `assistant.*` | remplacer les droits d'entrée provisoires |
 | — | inscrire le SQL dans `migrations.txt` et `controle-securite.sql` | toute installation hors base jetable et projet d'essai |
 | — | créer la préproduction (`goship-staging`) | Phase 8 |
-| — | autoriser la Phase 2 (base de connaissances), avec son périmètre | suite du projet |
+| — | autoriser la Phase 2 (base de connaissances vivante), avec son périmètre — plan révisé et décisions K1–K8 : `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` | suite du projet |
 
 ---
 

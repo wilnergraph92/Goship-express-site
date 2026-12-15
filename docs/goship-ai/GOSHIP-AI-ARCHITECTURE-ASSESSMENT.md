@@ -1,6 +1,7 @@
 # GoShip AI — évaluation d'architecture (Phase 0)
 
-> **Statut : proposition, rien n'est construit.** Rédigée le 15/12/2026 à partir de l'audit
+> **Statut : proposition, rien n'est construit.** (§5 et §11 révisés le 15/12/2026 pour la base de
+> connaissances vivante : `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md`.) Rédigée le 15/12/2026 à partir de l'audit
 > `GOSHIP-AI-PHASE-0-AUDIT.md`. Chaque choix marqué **[décision]** attend le propriétaire ; chaque
 > point marqué **[à prouver]** est une hypothèse technique qui devra être démontrée par un essai
 > avant d'être tenue pour acquise.
@@ -94,7 +95,7 @@ fournisseur (30 jours par défaut sur l'API ; la conservation nulle dépend d'un
 |---|---|---|
 | Canaux | site public, « Mon compte », application mobile | tableau de bord (web et bureau) |
 | Identité | visiteur anonyme **ou** client connecté (jeton Supabase) | employé connecté ; permission d'équipe ⇒ session `aal2` exigée par la base |
-| Connaissance | fiches `audience = public` (+ `client` si connecté) | fiches `public`, `client`, `equipe`, filtrées par permission |
+| Connaissance | fiches `audience = public` (+ `client` si connecté) | fiches `public`, `client`, `interne`, les internes filtrées par permission dans la base |
 | Données | aucune pour un visiteur ; pour un client, **ses** colis, factures, pré-alertes via `mon_resume`, `mes_factures`, `mes_suivis_externes` — **l'outil ne prend jamais d'identifiant de client en paramètre** : il est lié à `auth.uid()` côté serveur | catalogue de lectures métier (§4), chaque lecture vérifiée par la permission correspondante dans la base |
 | Écriture permise | **une seule** : demander un dossier de support (§6) | demander un dossier de support ; enregistrer ses propres résultats de formation (§7) |
 | Interdit | données internes, autres clients, procédures internes, toute action | créer, modifier, supprimer, approuver, envoyer, payer, régler, SQL libre |
@@ -146,32 +147,52 @@ l'assistant doit les citer.
 
 ---
 
-## 5. Base de connaissances gouvernée
+## 5. Base de connaissances gouvernée et vivante
 
-**Où l'on écrit** : des fiches Markdown dans le dépôt (`docs/goship-ai/connaissances/<module>/…`,
-dossier exclu de la publication), revues par pull request comme le code. **Où l'on lit** : une table
-`connaissances` alimentée par un script de synchronisation, avec l'historique dans
-`connaissances_versions` (immuable). Ce double emplacement est assumé : le dépôt est l'atelier de
-rédaction et de revue ; la table est la seule copie que l'assistant lit, et seulement les fiches
-VÉRIFIÉES.
+> **Révisé le 15/12/2026** (exigence du propriétaire « base de connaissances vivante + moteur de
+> synchronisation »). Le détail, les critères d'acceptation et les décisions K1–K8 sont dans
+> `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` ; cette section en garde l'essentiel. Une seule base de
+> connaissances, servie par l'outil de recherche déjà livré en Phase 1 : pas de système parallèle.
 
-Champs (cahier §8.2) : identifiant, titre, contenu, module, audience (`public`, `client`, `equipe`),
-permission requise, langue, source (fichier, fonction ou page), version, statut (`VERIFIE`,
-`EN_VALIDATION`, `DEPRECIE`), créée, modifiée, vérifiée le, en vigueur le, approuvée par,
-remplace / remplacée par.
+**Où l'on écrit** : des fiches Markdown dans le dépôt (`docs/goship-ai/connaissances/<audience>/<module>/…`,
+exclu de la publication), revues par pull request comme le code. **Où l'on lit** : les tables
+`connaissances_*` de la base, alimentées par un rôle d'import dédié (patron du rôle d'import des
+stores) qui ne peut créer que des brouillons ou des propositions. **Le statut de la base fait foi** : un
+en-tête Markdown ne peut pas déclarer une fiche vérifiée ; une personne habilitée l'approuve dans la
+base.
 
-**Faits vivants** : une fiche ne recopie jamais un prix ni un délai réglé dans la base ; elle porte un
-repère (`{{tarif_par_livre}}`) que le serveur remplace au moment de la réponse par la valeur de
-`tarifs()`. C'est ce qui évite le conflit actuel « 5 $/lb fixe » contre « promotion ».
+Métadonnées obligatoires (cahier §8.2 et exigence) : identifiant stable, titre, contenu, catégorie,
+module, **audience** (`public`, `client`, `interne`), permission requise, **langue**, **sources** (avec
+leur rang dans la hiérarchie des sources), **version**, **statut**, **date d'effet**, vérifiée le / par,
+motif, référence de décision, version remplacée, origine (humain, import, synchronisation, proposition
+de l'IA), et l'**historique** complet (versions immuables, journal d'audit).
 
-**Recherche** : au départ, plein texte PostgreSQL (configuration `simple` pour le créole, qui n'a pas de
-dictionnaire) filtré par audience, permission, module courant et langue ; les fiches du module ouvert
-sont placées dans le préfixe mis en cache. Une recherche sémantique (`pgvector`) n'est utile que si les
-mesures de la Phase 2 le montrent, et demanderait un fournisseur d'empreintes en plus (l'API Claude
-n'en fournit pas).
+**Statuts** : `DRAFT`, `PENDING_VALIDATION`, `VERIFIED`, `DEPRECATED` (+ `REJECTED` pour une
+proposition refusée). Seul `VERIFIED` est servi. **Classes de sensibilité** : `guide`, `procedure`,
+`client`, `sensible` (tarifs, légal, fiscal, sécurité, permissions, politique commerciale) ; une fiche
+`sensible` exige une permission dédiée, la double authentification, un approbateur différent de
+l'auteur et la référence d'une décision écrite. Aucun rôle technique ni aucune proposition de l'IA ne
+peut poser `VERIFIED`.
 
-**Conflits** : deux fiches VÉRIFIÉES contradictoires, ou une fiche qui contredit une fonction de la
-base, ⇒ signalement à un humain, jamais d'arbitrage par le modèle.
+**Séparation client / interne** : décidée **dans la base**, à chaque recherche, d'après le contexte
+posé par l'en-tête et l'identité de la session (`peut()` pour une fiche interne) ; jamais par l'Edge ni
+par le modèle.
+
+**Faits vivants** : une fiche ne recopie jamais un prix, un statut de colis, une facture ou un paiement ;
+elle porte un repère (`{{tarif_par_livre}}`) résolu au moment de la réponse par une fonction de lecture
+autorisée (`tarifs()`, puis le catalogue de la Phase 3), avec sa source et son heure. Un contrôle
+automatique refuse une fiche qui recopie une donnée vivante.
+
+**Mise en service alignée** : une fiche vérifiée n'est servie que si ce qu'elle décrit existe dans
+l'environnement (marqueurs de présence, même méthode que `controle-securite.sql` §12 ; version du
+site publiée) et que sa date d'effet est passée.
+
+**Recherche** : plein texte PostgreSQL (configuration `simple` pour le créole) filtré par audience,
+permission, statut, date, conditions de service, langue et module ; aucun réentraînement du modèle
+(RAG sur fiches vérifiées). Une recherche sémantique (`pgvector`) seulement si les mesures de la
+Phase 2 le montrent (décision K6).
+
+**Conflits** : deux sources qui se contredisent ⇒ revue humaine, jamais d'arbitrage par le modèle.
 
 ---
 
@@ -197,7 +218,7 @@ base, ⇒ signalement à un humain, jamais d'arbitrage par le modèle.
 ## 7. Formation des employés
 
 - Modes Apprendre, Guider, S'entraîner dans le même panneau ; contenu tiré **uniquement** des fiches
-  VÉRIFIÉES `equipe` du rôle de l'employé.
+  VÉRIFIÉES `interne` que les permissions de l'employé lui ouvrent.
 - Stockage séparé : `formation_parcours`, `formation_sessions`, `formation_resultats` (tables fermées,
   aucune clé vers les tables opérationnelles), écrites par `enregistrer_resultat_formation` pour
   l'employé lui-même seulement. Lecture : l'employé voit les siens ; `training.view` pour le gérant.
@@ -237,13 +258,23 @@ base, ⇒ signalement à un humain, jamais d'arbitrage par le modèle.
 
 ---
 
-## 11. Évolution contrôlée (Phase 6, aperçu)
+## 11. Évolution contrôlée : le moteur de synchronisation (Phase 6)
 
-La détection des changements s'appuie sur ce qui existe : chaque pull request qui touche
-`outils/*.sql`, `assets/js/*.js`, `outils/generateur/pages/*` ou `outils/traductions/*` déclenche un
-contrôle qui liste les fiches liées au module touché et les passe en `EN_VALIDATION` si elles le
-citent. Rien n'est publié avant la fusion **et** l'installation en production, ni sans validation
-humaine pour les tarifs, permissions, textes juridiques et sécurité.
+> **Révisé le 15/12/2026.** Détail : `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` §9.
+
+Le moteur, en CI, **détecte** les changements des sources surveillées (onglets et textes du tableau de
+bord, schéma et migrations — catalogue PostgreSQL comparé avant / après sur base jetable —, fonctions
+et API, règles métier, procédures et politiques, guides), **trouve** les fiches touchées par la carte
+des dépendances, **classe** l'impact (aucun, technique, procédure, règle métier, suppression),
+**prépare** une proposition `DRAFT` traçable vers sa cause, la **valide** automatiquement, la
+**soumet** (`PENDING_VALIDATION`), et ne la **publie** qu'après approbation humaine et installation
+dans l'environnement. Il garde l'historique et surveille les fiches périmées, suspendues ou en
+conflit.
+
+**Un changement de code n'est jamais une décision** : un changement qui touche une règle métier
+(tarifs, frais, permissions, légal, fiscal, sécurité, politique commerciale) pose `decision_requise`
+et rien n'est publié sans la référence d'une décision écrite du propriétaire. Le moteur ne pose jamais
+`VERIFIED`, n'écrit dans aucune table opérationnelle et ne contacte aucun fournisseur en CI.
 
 ---
 
@@ -254,4 +285,7 @@ humaine pour les tarifs, permissions, textes juridiques et sécurité.
 - Elle ne donne aucune nouvelle permission opérationnelle : les seules écritures sont un dossier de
   support et ses propres résultats de formation.
 - Elle n'entraîne pas le modèle sur les conversations : les conversations ne deviennent jamais des
-  fiches sans rédaction et validation humaines.
+  fiches sans rédaction et validation humaines. Aucun réentraînement automatique : la connaissance
+  passe par la recherche dans des fiches vérifiées (RAG).
+- Elle ne laisse ni l'IA ni le moteur de synchronisation changer un tarif, une règle légale, fiscale,
+  de sécurité ou commerciale.
