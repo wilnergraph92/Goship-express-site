@@ -397,7 +397,7 @@ des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du v
 
 ## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
 
-    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (145 vérifications)
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (148 vérifications)
     node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (23 essais)
 
 Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de

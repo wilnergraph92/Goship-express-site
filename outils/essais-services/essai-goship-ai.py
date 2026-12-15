@@ -206,16 +206,44 @@ def main():
 
     # Chez Supabase, « postgres » (SQL Editor) n'est pas super-utilisateur : il a CREATEROLE et
     # possède les tables. Le fichier doit passer sous un tel compte.
+    # Et ses privilèges par défaut donnent tout ce qu'il crée aux rôles d'API, service_role compris :
+    # le fichier doit le leur reprendre (constat du projet d'essai, 15/12/2026).
     db.sql("""create role faux_postgres createrole nologin;
               grant usage, create on schema public to faux_postgres;
               grant usage on schema auth to faux_postgres;
-              alter table public.clients owner to faux_postgres;""")
+              alter table public.clients owner to faux_postgres;
+              alter default privileges for role faux_postgres in schema public
+                grant all on tables to anon, authenticated, service_role;
+              alter default privileges for role faux_postgres in schema public
+                grant all on functions to anon, authenticated, service_role;
+              alter default privileges for role faux_postgres in schema public
+                grant all on sequences to anon, authenticated, service_role;""")
     s = db.sql('set role faux_postgres;\n' + texte, echec_permis=True)
     verifier('passe sous un compte CREATEROLE non super-utilisateur, comme postgres chez Supabase',
              [l for l in s.splitlines() if l.startswith('ERROR')], [])
+    verifier('privilèges par défaut de Supabase : service_role n\'atteint aucune table ni aucun compteur '
+             'de l\'assistant',
+             un(db, "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+                    "where n.nspname = 'public' and c.relname like 'assistant\\_%%' and ("
+                    "(c.relkind = 'r' and has_table_privilege('service_role', c.oid, "
+                    "'select, insert, update, delete, truncate, references, trigger')) or "
+                    "(c.relkind = 'S' and has_sequence_privilege('service_role', c.oid, 'usage, select, update')));"),
+             '0')
+    verifier('… ni aucune fonction de l\'assistant, sauf la fonction avant requête (PostgREST l\'appelle '
+             'pour tout rôle)',
+             un(db, "select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p "
+                    "join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' "
+                    "and p.proname like 'assistant\\_%%' and has_function_privilege('service_role', p.oid, 'execute');"),
+             'assistant_avant_requete')
+    verifier('… et les visiteurs comme les comptes connectés n\'atteignent aucun compteur de l\'assistant',
+             un(db, "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+                    "cross join (values ('anon'), ('authenticated'), ('goship_assistant')) r(role) "
+                    "where n.nspname = 'public' and c.relname like 'assistant\\_%%' and c.relkind = 'S' "
+                    "and has_sequence_privilege(r.role, c.oid, 'usage, select, update');"), '0')
     db.sql("""reassign owned by faux_postgres to %s;
               revoke usage, create on schema public from faux_postgres;
-              revoke usage on schema auth from faux_postgres;""" % db.su)
+              revoke usage on schema auth from faux_postgres;
+              drop owned by faux_postgres;""" % db.su)
     controle = ligne_controle(db.fichier(FICHIER))
     controle2 = ligne_controle(db.fichier(FICHIER))
     verifier('contrôle : rôle | sans connexion | 5 au catalogue | 0 table | 5 fonctions de plus | '

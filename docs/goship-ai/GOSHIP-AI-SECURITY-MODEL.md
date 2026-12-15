@@ -3,7 +3,7 @@
 > Livrable de la Phase 1 (autorisation du 15/12/2026 : « sans fournisseur d'IA, sur base jetable »).
 > Tout ce qui est marqué **prouvé** l'est par un banc qui tourne sans réseau, sur une base PostgreSQL
 > jetable et une vraie API PostgREST 12.2.3 : `outils/essais-services/essai-goship-ai.py`
-> (145 vérifications) et `essai-goship-ai-noyau.mjs` (23 essais). Les essais sur le projet Supabase
+> (148 vérifications) et `essai-goship-ai-noyau.mjs` (23 essais). Les essais sur le projet Supabase
 > d'essai (E), autorisés le 15/12/2026, ont rejoué la descente de rôle et les refus sur la vraie
 > plateforme (25/25) et déployé les deux fonctions Edge : `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`.
 
@@ -103,6 +103,9 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
   conservation du fournisseur (A3, A6).
 - Aucun secret n'est écrit : la fonction Edge n'utilise que la clé **publique** du projet
   (`SUPABASE_PUBLISHABLE_KEYS` / `SUPABASE_ANON_KEY`), **jamais** la clé de service.
+- La clé de service elle-même n'ouvre rien de l'assistant : tables, compteurs et fonctions sont
+  retirés à `service_role` (malgré les privilèges par défaut de Supabase), sauf la fonction avant
+  requête, que PostgREST appelle pour tout rôle et qui refuse `service_role` avec l'en-tête.
 
 ## 6. Risques résiduels connus (à garder visibles)
 
@@ -136,7 +139,7 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
 
 | Section | Vérif. | Objet |
 |---|---|---|
-| A | 11 | hors de la chaîne, refuse de s'installer seul, passe sous un compte CREATEROLE non super-utilisateur (comme `postgres` chez Supabase), rejouable, aucune table existante changée, matrice des permissions inchangée |
+| A | 14 | hors de la chaîne, refuse de s'installer seul, passe sous un compte CREATEROLE non super-utilisateur (comme `postgres` chez Supabase) et reprend ce que ses privilèges par défaut donnent aux rôles d'API (`service_role` compris), rejouable, aucune table existante changée, matrice des permissions inchangée |
 | B | 38 | le rôle : sans connexion, descente avec l'en-tête seulement, refus des visiteurs, du rôle de service, des contextes inconnus ; tables et fonctions refusées ; catalogue exact |
 | C | 5 | lecture seule : écriture refusée même au super-utilisateur après une lecture du catalogue |
 | D | 15 | contextes, permissions, double authentification obligatoire |
