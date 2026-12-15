@@ -19,6 +19,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-KNOWLEDGE-INVENTORY.md` | fiches rédigées (à valider), fiches manquantes, mesure du jeu de questions | Phase 2, à valider |
 | `connaissances/` | les fiches Markdown et le jeu de questions de référence | Phase 2, propositions |
 | `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
+| `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
 base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors publication), bancs
