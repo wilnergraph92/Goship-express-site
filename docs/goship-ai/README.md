@@ -13,6 +13,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-SECURITY-MODEL.md` | les trois couches, droits d'entrée, risques résiduels, preuves | Phase 1, à revoir |
 | `GOSHIP-AI-API-SPECIFICATION.md` | contrat des deux fonctions Edge et des fonctions de la base | Phase 1, à revoir |
 | `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` | essais de la Phase 1 sur le projet Supabase d'essai (E) : preuves, constats, retour arrière | Phase 1, à revoir |
+| `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
 base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors publication), bancs
