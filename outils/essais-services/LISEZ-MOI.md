@@ -398,7 +398,7 @@ des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du v
 ## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
 
     POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (148 vérifications)
-    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (23 essais)
+    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (24 essais)
 
 Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de
 `migrations.txt` (le fichier n'y est pas : candidat de développement), sous un compte CREATEROLE non
@@ -413,3 +413,23 @@ Edge (`essai-goship-ai-bout-en-bout.mjs`, modèle simulé) contre cette vraie AP
 qu'on tenterait en contournant la fonction Edge. La section J vérifie à la fin qu'aucune table
 opérationnelle n'a changé. Le second n'a ni base ni réseau : une doublure tient lieu de base.
 Aucun fournisseur d'IA n'est appelé ; aucune requête ne sort.
+
+
+## GoShip AI, Phase 2 (base de connaissances gouvernée, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-connaissances.py   # 171 vérifications
+    python3 outils/goship-ai/connaissances.py verifier                                                 # fiches du dépôt
+
+Le banc installe toute la chaîne, le noyau de la Phase 1, puis
+`outils/goship-ai/sql/goship-ai-connaissances.sql` (candidat de développement, hors de
+`migrations.txt`), deux fois, sous un compte CREATEROLE non super-utilisateur. Il vérifie que la matrice
+des permissions, le noyau et les tables existantes ne changent pas ; le rôle d'import (jamais
+`VERIFIED`) et l'atelier du dépôt ; la rédaction et les contrôles automatiques ; l'approbation
+(auteur, soumetteur, classe sensible en `aal2`, décision, version proposée par une IA), l'immuabilité,
+le refus, la dépréciation et le retour arrière ; les faits vivants lus par `tarifs()` (promotion
+comprise) ; la recherche (séparation client / équipe, permissions, double authentification, statuts,
+dates, dépendances, langues et repli, injection, limite, forme) ; le jeu de questions de référence
+(`docs/goship-ai/connaissances/questions-reference.json`, aucune fuite, puis une mesure par langue) ;
+la même chose par la vraie API PostgREST ; les garanties de la Phase 1 ; le journal. Aucun fournisseur
+d'IA n'est appelé ; aucune requête ne sort. Relancer `goship-ai-noyau.sql` impose de relancer ce
+fichier (il redéfinit `assistant_rechercher_connaissances`).

@@ -55,7 +55,10 @@ Livrables : `GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`, `GOSHIP-
 
 > **Révisée le 15/12/2026** pour l'exigence « base de connaissances vivante + moteur de
 > synchronisation ». Détail, critères P2-1 à P2-10 et décisions K1–K8 :
-> `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md`. **Ne commence qu'après l'autorisation écrite K1.**
+> `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md`. **K1 donnée le 15/12/2026 : « j'autorise la phase 2 sur base
+> jetable ».** Construit sur base jetable et CI : incréments 1 à 5 et 7 ; l'incrément 6 (écran de revue)
+> attend K3 ; portes provisoires tant que K2 n'est pas décidée ; la table `_changements` est reportée
+> à la Phase 6 (six tables au lieu de sept). État : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`.
 
 Réutilise la Phase 1 : outil `rechercher_connaissances` et fonction `assistant_rechercher_connaissances`
 (même signature, la liste cesse d'être vide), lecture seule forcée, garde de contexte, journal, bancs et

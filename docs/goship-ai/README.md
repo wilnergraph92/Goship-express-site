@@ -13,7 +13,11 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-SECURITY-MODEL.md` | les trois couches, droits d'entrée, risques résiduels, preuves | Phase 1, à revoir |
 | `GOSHIP-AI-API-SPECIFICATION.md` | contrat des deux fonctions Edge et des fonctions de la base | Phase 1, à revoir |
 | `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` | essais de la Phase 1 sur le projet Supabase d'essai (E) : preuves, constats, retour arrière | Phase 1, à revoir |
-| `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` | base de connaissances vivante et moteur de synchronisation : plan des Phases 2 et 6, critères d'acceptation, décisions K1–K8 | proposition, à approuver |
+| `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` | base de connaissances vivante et moteur de synchronisation : plan des Phases 2 et 6, critères d'acceptation, décisions K1–K8 | approuvé pour la Phase 2 (K1, 15/12/2026) ; K2–K8 en attente |
+| `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md` | base de connaissances : tables, statuts, fonctions, recherche, import | Phase 2, à revoir |
+| `GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md` | qui rédige, soumet, approuve ; contrôles automatiques ; portes provisoires | Phase 2, à revoir |
+| `GOSHIP-AI-KNOWLEDGE-INVENTORY.md` | fiches rédigées (à valider), fiches manquantes, mesure du jeu de questions | Phase 2, à valider |
+| `connaissances/` | les fiches Markdown et le jeu de questions de référence | Phase 2, propositions |
 | `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
@@ -22,5 +26,10 @@ base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors 
 le 15/12/2026 et faits (SQL installé, `db-pre-request` déclaré, deux fonctions Edge déployées, sans
 fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA n'est contacté.
 
-Aucune autre étape (fournisseur d'IA, préproduction, production, Phase 2) n'est autorisée tant que le
-propriétaire ne l'a pas écrit.
+**Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
+`outils/goship-ai/sql/goship-ai-connaissances.sql` et `outils/goship-ai/connaissances.py`, banc
+`essai-goship-ai-connaissances.py`. Portes provisoires (K2 non décidée), pas d'écran de revue (K3 non
+décidée), fiches en français à valider.
+
+Aucune autre étape (projet d'essai E pour la Phase 2, fournisseur d'IA, préproduction, production,
+Phases 3 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.
