@@ -7,12 +7,43 @@
 // du SQL. La base revérifie tout (deuxième et troisième couches) : ce
 // catalogue ne donne aucun droit, il en retire.
 //
-// Phase 1 : deux outils. Les lectures métier (colis, factures, chiffres) sont la
-// Phase 3 ; les données d'un client, la Phase 5.
+// Phase 1 : deux outils. Phase 3 : huit lectures de l'équipe (colis, clients,
+// factures, argent, comparaisons, comptabilité, activité), chacune sous la
+// permission de son module ; la base appelle les lectures qui existent déjà
+// (goship-ai-donnees.sql). Les données d'un client sont la Phase 5.
 
 import { ErreurAssistant } from './erreurs.mjs';
 
 const MODULE = '^[a-z][a-z0-9_-]{0,39}$';
+const DATE = '^\\d{4}-\\d{2}-\\d{2}$';
+const PERIODES = ['aujourdhui', '7j', '30j', 'mois', 'mois_precedent', 'annee', 'personnalise'];
+
+// La période commune aux lectures de la Phase 3 : un code, et deux dates pour
+// « personnalise » seulement (la base le revérifie : 367 jours au plus).
+function schemaPeriode(parDefaut, autres = {}) {
+  return {
+    type: 'object',
+    properties: {
+      periode: { type: 'string', enum: PERIODES, description: `Période ; ${parDefaut} si absente.` },
+      debut: { type: 'string', pattern: DATE, description: 'AAAA-MM-JJ, avec « personnalise » seulement.' },
+      fin: { type: 'string', pattern: DATE, description: 'AAAA-MM-JJ, avec « personnalise » seulement.' },
+      ...autres
+    },
+    additionalProperties: false
+  };
+}
+
+function argumentsPeriode(entree, ctx, parDefaut) {
+  return {
+    p_contexte: ctx.contexte,
+    p_periode: entree.periode ?? parDefaut,
+    p_debut: entree.debut ?? null,
+    p_fin: entree.fin ?? null
+  };
+}
+
+// Le nombre de lignes de données rendues (journal : combien, jamais quoi).
+const longueur = (liste) => (Array.isArray(liste) ? liste.length : 0);
 
 function geler(objet) {
   Object.values(objet).forEach((v) => { if (v && typeof v === 'object') geler(v); });
@@ -55,6 +86,116 @@ export const OUTILS = geler({
     arguments: (_entree, ctx) => ({ p_contexte: ctx.contexte }),
     lignes: (resultat) => (Array.isArray(resultat?.permissions_de_la_session)
       ? resultat.permissions_de_la_session.length : 0)
+  },
+  colis_situation: {
+    contextes: ['equipe'],
+    permission: 'shipments.view',
+    rpc: 'assistant_colis_situation',
+    description: 'Colis reçus et livrés pendant une période, et maintenant : colis en cours par statut, en '
+      + '« action requise », sans mouvement depuis 7 jours. Source : le tableau de bord.',
+    schema: schemaPeriode('aujourdhui'),
+    arguments: (entree, ctx) => argumentsPeriode(entree, ctx, 'aujourdhui'),
+    lignes: () => 1
+  },
+  colis_a_traiter: {
+    contextes: ['equipe'],
+    permission: 'shipments.view',
+    rpc: 'assistant_colis_a_traiter',
+    description: 'La liste des colis à traiter, les plus anciens d\'abord : « sans_mouvement » (non livrés, sans '
+      + 'événement depuis N jours : ce qu\'on appelle colis en retard) ou « action_requise » (incident).',
+    schema: {
+      type: 'object',
+      properties: {
+        liste: { type: 'string', enum: ['sans_mouvement', 'action_requise'] },
+        jours: { type: 'integer', minimum: 1, maximum: 365 },
+        limite: { type: 'integer', minimum: 1, maximum: 25 }
+      },
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({
+      p_contexte: ctx.contexte,
+      p_liste: entree.liste ?? 'sans_mouvement',
+      p_jours: entree.jours ?? 7,
+      p_limite: entree.limite ?? 10
+    }),
+    lignes: (resultat) => longueur(resultat?.donnees?.colis)
+  },
+  clients_situation: {
+    contextes: ['equipe'],
+    permission: 'clients.view',
+    rpc: 'assistant_clients_situation',
+    description: 'Clients inscrits, nouveaux pendant une période, avec un colis en cours ; avec les rapports, '
+      + 'clients actifs (au moins un colis reçu pendant la période), inactifs et segments. Aucune liste de noms.',
+    schema: schemaPeriode('mois'),
+    arguments: (entree, ctx) => argumentsPeriode(entree, ctx, 'mois'),
+    lignes: () => 1
+  },
+  factures_impayees: {
+    contextes: ['equipe'],
+    permission: 'invoices.view',
+    rpc: 'assistant_factures_impayees',
+    description: 'Les factures ouvertes maintenant (solde supérieur à 0, non annulées) : nombre, reste dû, en '
+      + 'retard, partielles, et les plus urgentes.',
+    schema: {
+      type: 'object',
+      properties: {
+        tri: { type: 'string', enum: ['echeance', 'solde', 'anciennete'] },
+        limite: { type: 'integer', minimum: 1, maximum: 25 }
+      },
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_tri: entree.tri ?? 'echeance', p_limite: entree.limite ?? 10 }),
+    lignes: (resultat) => longueur(resultat?.donnees?.factures)
+  },
+  finances_periode: {
+    contextes: ['equipe'],
+    permission: 'reports.view',
+    rpc: 'assistant_finances_periode',
+    description: 'L\'argent d\'une période : facturé, encaissé, reste dû, moyens de paiement, créances par âge, '
+      + 'comparé à la période précédente. Source : Analytics (en USD ; ni dépenses ni résultat).',
+    schema: schemaPeriode('mois'),
+    arguments: (entree, ctx) => argumentsPeriode(entree, ctx, 'mois'),
+    lignes: () => 1
+  },
+  comparer_periodes: {
+    contextes: ['equipe'],
+    permission: 'reports.view',
+    rpc: 'assistant_comparer_periodes',
+    description: 'Compare une période à la précédente (le mois en cours au mois précédent par défaut) : colis '
+      + 'reçus, expédiés, livrés, nouveaux clients, factures, encaissé, scans. Source : Analytics.',
+    schema: schemaPeriode('mois'),
+    arguments: (entree, ctx) => argumentsPeriode(entree, ctx, 'mois'),
+    lignes: () => 1
+  },
+  comptabilite: {
+    contextes: ['equipe'],
+    permission: 'accounting.view',
+    rpc: 'assistant_comptabilite',
+    description: 'Les états comptables existants, en DOP, écritures publiées : « resultat » d\'une période '
+      + '(du, au), « bilan » à une date (au), « tresorerie » maintenant (aucune date).',
+    schema: {
+      type: 'object',
+      properties: {
+        etat: { type: 'string', enum: ['resultat', 'bilan', 'tresorerie'] },
+        du: { type: 'string', pattern: DATE },
+        au: { type: 'string', pattern: DATE }
+      },
+      required: ['etat'],
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_etat: entree.etat, p_du: entree.du ?? null, p_au: entree.au ?? null }),
+    lignes: () => 1
+  },
+  activite_periode: {
+    contextes: ['equipe'],
+    permission: 'reports.view',
+    rpc: 'assistant_activite_periode',
+    description: 'Ce qui s\'est passé pendant une période : les étapes des colis et le journal des modifications '
+      + 'que le compte peut voir, les plus récentes d\'abord, avec leurs totaux. Source : les rapports.',
+    schema: schemaPeriode('aujourdhui', { limite: { type: 'integer', minimum: 1, maximum: 25 } }),
+    arguments: (entree, ctx) => ({ ...argumentsPeriode(entree, ctx, 'aujourdhui'), p_limite: entree.limite ?? 10 }),
+    lignes: (resultat) => longueur(resultat?.donnees?.etapes_des_colis?.lignes)
+      + longueur(resultat?.donnees?.journal?.lignes)
   }
 });
 

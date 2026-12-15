@@ -20,6 +20,9 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `connaissances/` | les fiches Markdown et le jeu de questions de référence | Phase 2, propositions |
 | `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
 | `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
+| `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md` | lecture des données en temps réel : chemin d'une question, trois couches de la lecture seule, enveloppe des réponses, données personnelles | Phase 3, à revoir |
+| `GOSHIP-AI-DATA-PERMISSIONS.md` | qui lit quoi, refus par cas, parties masquées, décisions D3-1 à D3-5 | Phase 3, à revoir |
+| `GOSHIP-AI-QUERY-CATALOG.md` | les questions du cahier, les huit outils, paramètres, définitions, codes d'erreur | Phase 3, à revoir |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
 base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors publication), bancs
@@ -34,5 +37,11 @@ décidée), fiches en français à valider. **Essais de la Phase 2 sur E** : aut
 faits (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 9 à 16) ; App Intelligence rendue facultative
 (sans elle, aucune fiche sensible ne peut être approuvée) ; les vraies fiches restent en attente.
 
-Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production,
-Phases 3 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.
+**Phase 3** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur base jetable » ; code dans
+`outils/goship-ai/sql/goship-ai-donnees.sql` (huit outils de lecture de l'équipe) et
+`outils/goship-ai/supabase/functions/_shared/catalogue.mjs`, banc `essai-goship-ai-donnees.py`. Rien
+n'est installé sur le projet d'essai E, en préproduction ni en production.
+
+Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, Phase 3 sur le projet d'essai,
+préproduction, production, Phases 4 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
+écrit.

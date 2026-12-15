@@ -398,7 +398,7 @@ des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du v
 ## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
 
     POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (148 vérifications)
-    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (24 essais)
+    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (30 essais, Phase 3 comprise)
 
 Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de
 `migrations.txt` (le fichier n'y est pas : candidat de développement), sous un compte CREATEROLE non
@@ -436,3 +436,23 @@ réinstalle, l'administration approuve une fiche ordinaire et personne ne peut a
 sensible, puis la fonction est remise. Aucun fournisseur
 d'IA n'est appelé ; aucune requête ne sort. Relancer `goship-ai-noyau.sql` impose de relancer ce
 fichier (il redéfinit `assistant_rechercher_connaissances`).
+
+
+## GoShip AI, Phase 3 (lecture des données en temps réel, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-donnees.py   # 126 vérifications
+
+Le banc installe toute la chaîne, le noyau de la Phase 1, puis `outils/goship-ai/sql/goship-ai-donnees.sql`
+(candidat de développement, hors de `migrations.txt`), deux fois, sous un compte CREATEROLE non
+super-utilisateur avec les privilèges par défaut de Supabase. Données : trois colis, leurs factures, un
+paiement partiel, une échéance passée, un incident dont la note contient une consigne, un colis vieilli
+de dix jours, et un client dont le **nom** est une consigne. Sections : A installation (gardes,
+contrôle `8|0|0|4|0`, contrôle du noyau `t|f|13|0|13|0|0`, rien d'existant ne change, matrice des
+permissions et noyau intacts) ; B les lectures appelées (aucune `volatile`, aucun SQL dynamique, types
+des paramètres) ; C qui lit quoi (administrateur, gérant, employé, client, sans l'en-tête, visiteur,
+double authentification) ; D lecture seule outil par outil (une écriture dans la même transaction
+échoue) ; E paramètres hors bornes ; F chaque chiffre comparé à la lecture existante, enveloppe,
+données personnelles, parties masquées ; G consignes dans les données ; H la vraie API PostgREST et le
+noyau des fonctions Edge (`essai-goship-ai-donnees-bout-en-bout.mjs`, modèle simulé) ; I avec la Phase 2
+installée aussi ; J rien d'opérationnel n'a bougé. Aucun fournisseur d'IA n'est appelé ; aucune requête
+ne sort.

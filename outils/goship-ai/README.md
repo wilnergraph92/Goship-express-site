@@ -1,4 +1,4 @@
-# GoShip AI — noyau central (Phase 1) et base de connaissances (Phase 2)
+# GoShip AI — noyau central (Phase 1), base de connaissances (Phase 2), lecture des données (Phase 3)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
@@ -13,6 +13,11 @@
   installer après le noyau ; relancer le noyau impose de le relancer. Base jetable et projet d'essai E
   (autorisé le 15/12/2026) seulement. App Intelligence y est facultative : sans elle, aucune fiche
   sensible ne s'approuve.
+- `sql/goship-ai-donnees.sql` — **Phase 3** (autorisée le 15/12/2026 « sans fournisseur d'IA, sur base
+  jetable ») : huit outils de lecture de l'assistant de l'équipe (colis, clients, factures, argent,
+  comparaisons, comptabilité, activité), chacun sous la permission de son module, en lecture seule,
+  qui appellent les lectures existantes. À installer après le noyau (avec ou sans la Phase 2). Base
+  jetable seulement : ni E, ni préproduction, ni production.
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
@@ -20,7 +25,8 @@
 
 Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`,
 `GOSHIP-AI-API-SPECIFICATION.md`, et pour la Phase 2 `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`,
-`GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md`, `GOSHIP-AI-KNOWLEDGE-INVENTORY.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
+`GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md`, `GOSHIP-AI-KNOWLEDGE-INVENTORY.md`, et pour la Phase 3
+`GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `GOSHIP-AI-DATA-PERMISSIONS.md`, `GOSHIP-AI-QUERY-CATALOG.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
 
 Avant toute installation ailleurs que sur une base jetable, il faut une autorisation écrite nommée,
 avec son environnement : installer le SQL, déclarer `db-pre-request` (configuration de tout le
