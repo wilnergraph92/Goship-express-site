@@ -135,6 +135,17 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
 7. **Visiteurs non connectés** : refusés en Phase 1. Leur ouverture (Phase 5) demandera ses propres
    protections (anti-robot, plafond de dépense, quotas par adresse).
 
+## 6 bis. Ce que la Phase 2 devra garder (base de connaissances vivante)
+
+Proposé, non construit (`GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md`). La connaissance n'affaiblit aucune des
+trois couches : la recherche reste une fonction du catalogue en transaction lecture seule ;
+`goship_assistant` ne reçoit aucun droit sur les tables de connaissance ; les écritures de
+connaissance passent par d'autres fonctions (transitions, sous permissions `knowledge.*`) et par un
+rôle d'import à un seul droit, jamais par l'assistant. La séparation client / interne et la permission
+d'une fiche interne sont décidées dans la base à chaque recherche. Aucun rôle technique ni aucune
+proposition de l'IA ne peut rendre une fiche vérifiée ; une fiche sensible exige une personne
+habilitée, la double authentification et une décision écrite.
+
 ## 7. Ce que le banc prouve, section par section
 
 | Section | Vérif. | Objet |
