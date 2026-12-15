@@ -918,7 +918,9 @@ begin
   for v_repere in select distinct (regexp_matches(p_texte, '\{\{([a-z][a-z0-9_]{2,39})\}\}', 'g'))[1] loop
     select * into f from public.connaissances_faits where repere = v_repere;
     v_valeur := null;
-    if f.repere is not null and p_contexte = any (f.contextes) and f.fonction = 'tarifs' then
+    -- Phase 5 : un visiteur lit les faits ouverts aux clients (les tarifs du site public)
+    if f.repere is not null and (case when p_contexte = 'visiteur' then 'client' else p_contexte end) = any (f.contextes)
+       and f.fonction = 'tarifs' then
       v_valeur := p_lecture #>> f.chemin;
     end if;
     v_texte := replace(v_texte, '{{' || v_repere || '}}',
@@ -1395,7 +1397,9 @@ begin
     perform public.erreur_metier('INVALID_LIMIT', 'Entre 1 et 10 fiches.');
   end if;
   -- Le contexte décide des audiences ; le filtre est ICI, jamais dans l'Edge ni le modèle
-  v_audiences := case p_contexte when 'client' then array['public', 'client']
+  -- Phase 5 : un visiteur non connecté ne lit que les fiches PUBLIQUES
+  v_audiences := case p_contexte when 'visiteur' then array['public']
+                                 when 'client' then array['public', 'client']
                                  else array['public', 'client', 'interne'] end;
 
   -- Les mots de la question (lettres et chiffres seulement : la requête ne peut rien

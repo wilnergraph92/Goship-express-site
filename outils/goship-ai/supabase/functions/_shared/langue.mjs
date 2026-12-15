@@ -174,6 +174,31 @@ const MESSAGES = {
     es: 'No pude terminar mi respuesta. Reformule su pregunta o contacte al equipo de GoShip Express.',
     ht: 'Mwen pa t ka fini repons lan. Poze kesyon an yon lòt jan, oswa kontakte ekip GoShip Express la.'
   },
+  // Phase 5 : la demande d'aide humaine
+  ESCALATION_REQUIRES_ACCOUNT: {
+    fr: 'Pour qu\'une personne de l\'équipe reprenne votre demande, connectez-vous à votre compte, ou écrivez-nous depuis la page Contact.',
+    en: 'For a member of our team to follow up, please sign in to your account, or write to us from the Contact page.',
+    es: 'Para que una persona del equipo atienda su solicitud, inicie sesión en su cuenta o escríbanos desde la página de Contacto.',
+    ht: 'Pou yon moun nan ekip la ka okipe demann ou, konekte nan kont ou, oswa ekri nou nan paj Kontak la.'
+  },
+  REFERENCE_NOT_FOUND: {
+    fr: 'Aucun colis ni aucune facture à ce numéro dans votre compte.',
+    en: 'No parcel or invoice with this number in your account.',
+    es: 'No hay ningún paquete ni factura con este número en su cuenta.',
+    ht: 'Pa gen okenn koli ni okenn fakti ak nimewo sa a nan kont ou.'
+  },
+  INVALID_SUMMARY: {
+    fr: 'Décrivez votre demande en quelques mots (5 à 1 000 caractères).',
+    en: 'Please describe your request in a few words (5 to 1,000 characters).',
+    es: 'Describa su solicitud en pocas palabras (de 5 a 1000 caracteres).',
+    ht: 'Esplike demann ou an kèk mo (5 a 1 000 karaktè).'
+  },
+  SUPPORT_LIMIT: {
+    fr: 'Vous avez déjà des demandes en cours : l\'équipe y répondra. Vous pourrez en faire une autre ensuite.',
+    en: 'You already have requests in progress: our team will answer them. You can make another one afterwards.',
+    es: 'Ya tiene solicitudes en curso: el equipo las atenderá. Podrá hacer otra después.',
+    ht: 'Ou gen demann ki deja ap tann : ekip la ap reponn yo. Apre sa, w ap ka fè yon lòt.'
+  },
   INTERNAL_ERROR: {
     fr: 'Une erreur est survenue. Réessayez plus tard.',
     en: 'Something went wrong. Please try again later.',

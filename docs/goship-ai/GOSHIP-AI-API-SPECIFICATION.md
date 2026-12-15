@@ -9,16 +9,24 @@
 
 | Fonction Edge | Adresse (une fois déployée) | Pour qui |
 |---|---|---|
-| `assistant-client` | `POST {SUPABASE_URL}/functions/v1/assistant-client` | un client connecté |
+| `assistant-client` | `POST {SUPABASE_URL}/functions/v1/assistant-client` | un client connecté ; **Phase 5** : aussi un visiteur sans compte (canal des visiteurs, ci-dessous) |
 | `assistant-equipe` | `POST {SUPABASE_URL}/functions/v1/assistant-equipe` | un membre de l'équipe connecté |
 
-Il n'y a pas de point d'entrée pour les visiteurs non connectés (Phase 5).
+**Phase 5 (base jetable et mode démo, 15/12/2026)** : `assistant-client` accepte aussi un visiteur. Sans
+jeton d'utilisateur (ou avec la seule clé publique), le corps doit porter `visiteur` (l'UUID de
+l'installation, tiré au hasard par le navigateur) ; sinon 401 `NOT_AUTHENTICATED`. La fonction calcule
+l'empreinte de l'adresse (16 signes hexadécimaux de SHA-256(adresse | jour UTC), jamais l'adresse) et
+appelle la base **sans jeton**, avec `x-goship-visiteur` et `x-goship-adresse` : la fonction avant requête
+fait alors descendre `anon` vers `goship_assistant_visiteur`, qui n'a que cinq fonctions (ouvrir, clore,
+journaliser, chercher les fiches publiques, suivi public). Le canal naît **éteint**
+(`visiteurs_actif = false` : 503 `ASSISTANT_DISABLED`). La réponse porte `visiteur: true`. Détail :
+`GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `-CUSTOMER-SECURITY.md`.
 
 ### En-têtes de la requête
 
 | En-tête | Obligatoire | Valeur |
 |---|---|---|
-| `Authorization` | oui | `Bearer <jeton de session Supabase de l'utilisateur>` |
+| `Authorization` | oui | `Bearer <jeton de session Supabase de l'utilisateur>` ; un visiteur : `Bearer <clé publique>` |
 | `apikey` | selon la passerelle | clé **publique** du projet |
 | `Content-Type` | oui | `application/json` |
 
@@ -40,6 +48,10 @@ refusé (400 `INVALID_REQUEST`).
 | `module` | texte ou `null` | non | `^[a-z][a-z0-9_-]{0,39}$` — l'écran d'où vient la question (ex. `factures`) |
 | `cle` | texte ou `null` | non | `^[A-Za-z0-9_-]{8,80}$` — clé d'idempotence : la même clé rejouée rend 409 au lieu d'un second tour |
 | `mode` | texte ou `null` | non | Phase 4, **équipe seulement** : `apprendre`, `guider` ou `entrainer` (onglet du panneau ; `null` = « Demander »). Il change les consignes données au modèle, jamais ses outils ni ses droits. Une autre valeur, ou un mode envoyé à `assistant-client`, rend 400 `INVALID_REQUEST` sans aucun appel à la base |
+| `visiteur` | UUID ou `null` | visiteur seulement | Phase 5, **`assistant-client` seulement** : l'installation du visiteur (aucune personne). Avec un jeton d'utilisateur, il est ignoré (le compte l'emporte). Envoyé à `assistant-equipe` : 400 |
+| `action` | `dossier` ou `null` | non | Phase 5, **client connecté seulement** : « Parler à une personne ». Le message devient le résumé (5–1 000 signes) ; **aucun appel au modèle** ; la fonction appelle `assistant_demander_dossier`. Un visiteur : 401 `ESCALATION_REQUIRES_ACCOUNT` |
+| `motif` | texte | avec `action` | `colis`, `livraison`, `facture`, `paiement`, `compte`, `pre_alerte`, `reclamation`, `autre` ; seul ou sans `action` : 400 |
+| `reference` | texte ou `null` | non | avec `action` : `^[A-Za-z0-9-]{3,60}$`, un numéro de colis ou de facture **du compte** ; sinon 404 `REFERENCE_NOT_FOUND` (même réponse pour celui d'un autre client) |
 
 ```json
 { "message": "Kijan pou m swiv koli mwen ?", "langue": null, "module": "suivi", "cle": "k-3f9c2a71b0" }
@@ -96,6 +108,10 @@ ni pile, ni jeton).
 | `DUPLICATE_REQUEST` | 409 | `cle` déjà utilisée dans cette conversation |
 | `PAYLOAD_TOO_LARGE` | 413 | corps > 16 384 octets |
 | `RATE_LIMITED` | 429 | limite par heure ou par 24 h atteinte ; `reessayer_dans_s` |
+| `ESCALATION_REQUIRES_ACCOUNT` | 401 | Phase 5 : `action: "dossier"` sans compte connecté |
+| `REFERENCE_NOT_FOUND` | 404 | Phase 5 : la référence n'est ni un colis ni une facture du compte |
+| `INVALID_SUMMARY` | 400 | Phase 5 : résumé de la demande hors de 5–1 000 signes |
+| `SUPPORT_LIMIT` | 429 | Phase 5 : trois demandes en cours, ou cinq en 24 h, pour ce compte |
 | `INTERNAL_ERROR` | 500 | toute erreur imprévue |
 | `ASSISTANT_DISABLED` | 503 | interrupteur général éteint |
 | `MODEL_UNAVAILABLE` | 503 | **aucun fournisseur configuré (cas de la Phase 1)**, ou réponse du modèle vide ou illisible |
@@ -112,6 +128,16 @@ espagnole et créole sont à relire par une personne de langue maternelle.
 
 Toute autre demande du modèle est refusée et journalisée. Les outils de données opérationnelles
 (colis, factures, rapports…) arrivent en Phase 3, toujours en lecture seule.
+
+**Phase 5** (`goship-ai-client.sql`, base jetable) : contexte `client` → `rechercher_connaissances`,
+`mes_colis` (`etat` en_cours | livres | tous, `limite` 1–20), `mes_factures` (`etat` ouvertes | toutes),
+`mes_dossiers`, `suivre_colis` (`numero`) ; contexte `visiteur` → `rechercher_connaissances` (fiches
+`public` seulement) et `suivre_colis`. Chaque réponse a l'enveloppe de la Phase 3 (`outil`, `source`,
+`permission` `:own`, `lu_le`, `donnees`…). **Aucun outil d'écriture** : la demande de dossier n'est pas
+au catalogue du modèle, elle part du bouton de la personne (`action`), réponse 200
+`{dossier{numero, motif, statut, pris_en_charge, resume, reference, cree_le, maj_le}, deja, langue,
+conversation}` ; `statut` est `ouvert` à la création, `pris_en_charge` ne devient vrai que lorsque la
+base le dit (Phase 7). « Mon compte » lit `mes_dossiers_support()` (comptes connectés).
 
 **Phase 2** (construite sur base jetable le 15/12/2026, `goship-ai-connaissances.sql` ; forme exacte :
 `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md` §5). `rechercher_connaissances` garde son nom, son schéma d'entrée et la signature de

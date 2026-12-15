@@ -49,8 +49,10 @@ jobs:
                # puis le noyau des fonctions Edge contre une vraie API PostgREST ; Phase 2 (connaissances
                # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle ;
                # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule ;
-               # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi
-               goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation]
+               # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi ;
+               # Phase 5 (assistant des clients, base jetable et mode démo) : visiteurs, outils du client, dossiers
+               goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation,
+               goship-ai-client]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)

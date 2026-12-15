@@ -53,6 +53,14 @@ le champ `mode` de l'Edge. Bancs : formation 83/83, noyau 31/31, navigateur en d
 `assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
 `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`.
 
-Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phase 4
-sur E, Phases 5 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
-écrit.
+**Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
+passer à la phase suivante », même périmètre que la Phase 4) ; code dans
+`outils/goship-ai/sql/goship-ai-client.sql` (outils du client, dossiers de support), le canal des
+visiteurs dans `goship-ai-noyau.sql` (né éteint), les champs `visiteur`, `action`, `motif`, `reference`
+de l'Edge, `assets/js/assistant-client.js` (page Support et Mon compte). Bancs : client 144/144, noyau
+34/34, navigateur en démonstration 29/29. L'écran mobile n'est pas fait. Documents :
+`GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`.
+
+Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phases 4
+et 5 sur E, canal des visiteurs allumé, Phases 6 et suivantes) n'est autorisée tant que le propriétaire ne
+l'a pas écrit.

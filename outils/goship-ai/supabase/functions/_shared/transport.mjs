@@ -10,7 +10,8 @@
 import { RPC_PERMISES } from './catalogue.mjs';
 import { ErreurAssistant } from './erreurs.mjs';
 
-const CONTEXTES = new Set(['client', 'equipe']);
+const CONTEXTES = new Set(['client', 'equipe', 'visiteur']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 /** L'adresse de base des fonctions : https, ou http sur la machine elle-même (essais). */
@@ -25,16 +26,28 @@ export function adresseRpc(url, prefixe = '/rest/v1') {
 }
 
 /**
- * Un transport lié à UN compte (son jeton) et à UN contexte.
+ * Un transport lié à UN compte (son jeton) et à UN contexte. Phase 5 : le contexte
+ * « visiteur » n'a PAS de jeton (la base le voit comme anon) ; il porte son
+ * installation (x-goship-visiteur) et, si elle est lisible, l'empreinte d'adresse
+ * du jour (x-goship-adresse). La base revérifie tout (fonction avant requête).
  * @returns {{ appeler(fonction: string, args: object): Promise<any>, contexte: string }}
  */
-export function creerTransport({ url, cleApi, jeton, contexte, fetch: chercher = globalThis.fetch,
-                                 prefixe = '/rest/v1', delaiMs = 10000 }) {
+export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, adresse = null,
+                                 fetch: chercher = globalThis.fetch, prefixe = '/rest/v1', delaiMs = 10000 }) {
   const base = adresseRpc(url, prefixe);
   if (!base) throw new ErreurAssistant('INTERNAL_ERROR', 'adresse de la base absente ou refusée');
   if (!cleApi) throw new ErreurAssistant('INTERNAL_ERROR', 'clé publique du projet absente');
   if (!CONTEXTES.has(contexte)) throw new ErreurAssistant('INTERNAL_ERROR', 'contexte inconnu');
-  if (typeof jeton !== 'string' || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jeton)) {
+  const entetesCanal = { 'x-goship-assistant': contexte };
+  if (contexte === 'visiteur') {
+    // Jamais un jeton de compte dans le canal des visiteurs
+    if (jeton) throw new ErreurAssistant('INTERNAL_ERROR', 'jeton dans le canal des visiteurs');
+    if (typeof visiteur !== 'string' || !UUID.test(visiteur)) {
+      throw new ErreurAssistant('NOT_AUTHENTICATED', 'installation du visiteur absente ou illisible');
+    }
+    entetesCanal['x-goship-visiteur'] = visiteur.toLowerCase();
+    if (typeof adresse === 'string' && /^[0-9a-f]{16}$/.test(adresse)) entetesCanal['x-goship-adresse'] = adresse;
+  } else if (typeof jeton !== 'string' || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jeton)) {
     throw new ErreurAssistant('NOT_AUTHENTICATED', 'jeton absent ou illisible');
   }
 
@@ -50,8 +63,8 @@ export function creerTransport({ url, cleApi, jeton, contexte, fetch: chercher =
         method: 'POST',
         headers: {
           apikey: cleApi,
-          Authorization: `Bearer ${jeton}`,
-          'x-goship-assistant': contexte,
+          ...(contexte === 'visiteur' ? {} : { Authorization: `Bearer ${jeton}` }),
+          ...entetesCanal,
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },

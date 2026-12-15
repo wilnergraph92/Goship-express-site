@@ -134,6 +134,12 @@ quotas des visiteurs, demande de dossier de support.
 
 Livrables : `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `-HUMAN-ESCALATION.md`, `-CUSTOMER-SECURITY.md`.
 
+**État au 15/12/2026** : faite sur base jetable et en mode démo (`goship-ai-client.sql`, canal des
+visiteurs né éteint, champs de l'Edge, widget de la page Support et de Mon compte ; bancs 144/144, 34/34,
+29/29). Pas faits : l'écran mobile, l'anti-robot. Restent à autoriser : installation sur E,
+`visiteurs_actif`, `assistantClient` sur un site configuré, décisions C1 à C6
+(`GOSHIP-AI-CUSTOMER-SECURITY.md` §6), la file de l'équipe et les notifications (Phase 7).
+
 ---
 
 ## Phase 6 — Synchronisation continue  *(CI, puis E sur autorisation)*

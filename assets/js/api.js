@@ -619,6 +619,132 @@
     };
   }
 
+  /* ---- GoShip AI, Phase 5 : l'assistant des clients (fonction Edge assistant-client) -----
+     Même contrat que celui de l'équipe (GOSHIP-AI-API-SPECIFICATION.md), avec trois champs
+     de plus pour la demande d'aide humaine (action « dossier », motif, référence). Un client
+     connecté envoie le jeton de sa session ; un visiteur n'envoie que la clé publique et
+     l'identifiant de son installation (gardé dans ce navigateur, rien d'autre) : la fonction
+     lui ouvre le canal des visiteurs, qui ne lit que les fiches publiques et le suivi public.
+     Inerte (ASSISTANT_DISABLED) tant que assistantClient n'est pas true dans config.js, sauf
+     en démonstration. Une erreur garde son code et sa phrase dans la langue demandée. */
+  var CHAMPS_ASSISTANT_CLIENT = ['message', 'conversation', 'langue', 'cle', 'action', 'motif', 'reference'];
+  var MOTIFS_DOSSIER = ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre'];
+  var CLE_VISITEUR = 'gse-assistant-visiteur';
+  var UUID_VISITEUR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var ASSISTANT_CLIENT_ACTIF = CFG.assistantClient === true || MODE === 'demo';
+
+  // L'identifiant de l'installation : tiré au hasard une fois, jamais lié à une personne
+  function identifiantVisiteur() {
+    var v = stockage('lire', CLE_VISITEUR);
+    if (v && UUID_VISITEUR.test(v)) return v;
+    var o = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(o);
+    o[6] = (o[6] & 15) | 64;
+    o[8] = (o[8] & 63) | 128;
+    var h = Array.prototype.map.call(o, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    v = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    stockage('ecrire', CLE_VISITEUR, v);
+    return v;
+  }
+
+  function assistantClientBase() {
+    return {
+      actif: ASSISTANT_CLIENT_ACTIF,
+      demander: function (corps) {
+        if (!ASSISTANT_CLIENT_ACTIF) return Promise.reject(Erreur('ASSISTANT_DISABLED'));
+        var envoi = choisir(corps || {}, CHAMPS_ASSISTANT_CLIENT);
+        return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+          var s = res.data && res.data.session;
+          if (!s) envoi.visiteur = identifiantVisiteur();
+          return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-client', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + (s ? s.access_token : CFG.supabaseKey), apikey: CFG.supabaseKey,
+                       'content-type': 'application/json' },
+            body: JSON.stringify(envoi)
+          });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (r.ok && j) return j;
+            var e = j && j.erreur;
+            throw Erreur(e && /^[A-Z_]+$/.test(String(e.code)) ? e.code : 'inconnu', e && e.message ? String(e.message) : '');
+          });
+        }, function (e) {
+          throw e && e.code ? e : Erreur('reseau');
+        });
+      },
+      // « Mon compte » : ses demandes d'aide et leur statut, tel que la base le dit
+      mesDossiers: function () { return appelBase('mes_dossiers_support'); }
+    };
+  }
+
+  /* La copie démo de la demande d'aide (assistant_demander_dossier, goship-ai-client.sql) :
+     mêmes refus, mêmes plafonds, même statut honnête (« ouvert » ; personne ne le prend en
+     démonstration). Aucun modèle d'IA : une question reçoit MODEL_UNAVAILABLE, comme la
+     fonction sans fournisseur. Comparée à la base par essai-assistant-client-navigateur.mjs. */
+  function assistantClientDemo(echecDemo, rejeterDemo) {
+    var CLE_DOSSIERS = 'gse-assistant-dossiers-demo';
+    function tous() { try { return JSON.parse(stockage('lire', CLE_DOSSIERS)) || []; } catch (e) { return []; } }
+    function publicDossier(x) {
+      return { numero: x.numero, motif: x.motif, statut: x.statut, pris_en_charge: x.statut === 'pris_en_charge',
+               resume: x.resume, reference: x.reference || null, cree_le: x.cree_le, maj_le: x.maj_le };
+    }
+    function demanderDossier(corps, moi) {
+      var d = lireDonnees();
+      if (MOTIFS_DOSSIER.indexOf(corps.motif) < 0) throw Erreur('INVALID_REQUEST');
+      var cle = corps.cle == null ? null : String(corps.cle);
+      if (cle !== null && !/^[A-Za-z0-9_-]{8,80}$/.test(cle)) throw Erreur('INVALID_REQUEST');
+      var ref = corps.reference == null ? '' : String(corps.reference).trim().toUpperCase();
+      if (ref && !/^[A-Z0-9-]{3,60}$/.test(ref)) throw Erreur('INVALID_REQUEST');
+      if (!moi) throw Erreur('ESCALATION_REQUIRES_ACCOUNT');
+      // Comme la base (peut('clients.view') sur son propre compte) : tout compte connecté, l'équipe
+      // comprise, sur son propre compte — à trancher par le propriétaire (GOSHIP-AI-CUSTOMER-SECURITY.md)
+      var resume = String(corps.message).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+      if (resume.length < 5 || resume.length > 1000) throw Erreur('INVALID_SUMMARY');
+      var liste = tous();
+      var siens = liste.filter(function (x) { return x.demandeur_id === moi.id; });
+      if (cle) {
+        var meme = siens.filter(function (x) { return x.cle === cle; })[0];
+        if (meme) return { dossier: publicDossier(meme), deja: true, langue: corps.langue || LANGUE, conversation: null };
+      }
+      if (siens.filter(function (x) { return x.statut === 'ouvert' || x.statut === 'pris_en_charge'; }).length >= 3 ||
+          siens.filter(function (x) { return Date.now() - new Date(x.cree_le).getTime() < 864e5; }).length >= 5) {
+        throw Erreur('SUPPORT_LIMIT');
+      }
+      var reference = null;
+      if (ref) {
+        if (d.colis.some(function (c) { return c.numero === ref && c.client_id === moi.id; })) reference = { type: 'colis', numero: ref };
+        else if ((d.factures || []).some(function (f) { return f.numero === ref && f.client_id === moi.id; })) {
+          reference = { type: 'facture', numero: ref };
+        } else throw Erreur('REFERENCE_NOT_FOUND');
+      }
+      var n = liste.length + 1;
+      var x = { numero: 'AS-' + ('00000' + n).slice(-6), demandeur_id: moi.id, motif: corps.motif, statut: 'ouvert',
+                resume: resume, reference: reference, cle: cle, cree_le: maintenant(), maj_le: maintenant() };
+      liste.push(x);
+      stockage('ecrire', CLE_DOSSIERS, JSON.stringify(liste));
+      return { dossier: publicDossier(x), deja: false, langue: corps.langue || LANGUE, conversation: null };
+    }
+    return {
+      actif: true,
+      demander: function (corps) {
+        corps = corps || {};
+        if (typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
+        var moi = compteConnecte(lireDonnees());
+        if (corps.action === 'dossier') {
+          try { return plusTard(demanderDossier(corps, moi)); } catch (e) { return rejeterDemo(e); }
+        }
+        if (corps.action != null) return echecDemo('INVALID_REQUEST');
+        return echecDemo('MODEL_UNAVAILABLE');
+      },
+      mesDossiers: function () {
+        var moi = compteConnecte(lireDonnees());
+        if (!moi) return echecDemo('PERMISSION_DENIED');
+        return plusTard(tous().filter(function (x) { return x.demandeur_id === moi.id; })
+          .sort(function (a, b) { return a.cree_le < b.cree_le ? 1 : -1; }).slice(0, 50).map(publicDossier));
+      }
+    };
+  }
+
   // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
   // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
   // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
@@ -1105,6 +1231,8 @@
   var supabaseAPI = {
     // GoShip AI : l'assistant de l'équipe (voir assistantBase)
     assistant: assistantBase(),
+    // GoShip AI, Phase 5 : l'assistant des clients et des visiteurs (voir assistantClientBase)
+    assistantClient: assistantClientBase(),
 
     session: function () {
       return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
@@ -5732,6 +5860,7 @@
   var demoAPI = {
     // GoShip AI : aucun modèle d'IA en démonstration (voir assistantDemo)
     assistant: assistantDemo(echec),
+    assistantClient: assistantClientDemo(echec, rejeter),
 
     identifiantsAdmin: ADMIN_DEMO,
 
@@ -8690,6 +8819,7 @@
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
     assistant: { demander: ferme },
+    assistantClient: { actif: false, demander: ferme, mesDossiers: ferme },
     admin: {}
   };
 

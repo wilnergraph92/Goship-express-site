@@ -132,8 +132,9 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
    préférable avant la mise en service.
 6. **Traductions** espagnol et créole des messages d'erreur non relues par une personne de langue
    maternelle.
-7. **Visiteurs non connectés** : refusés en Phase 1. Leur ouverture (Phase 5) demandera ses propres
-   protections (anti-robot, plafond de dépense, quotas par adresse).
+7. **Visiteurs non connectés** : refusés en Phase 1. La Phase 5 (base jetable, 15/12/2026) leur ouvre un
+   canal à part, né éteint (rôle `goship_assistant_visiteur`, cinq fonctions, quotas par installation,
+   par empreinte d'adresse et global) ; l'anti-robot reste à choisir : `GOSHIP-AI-CUSTOMER-SECURITY.md`.
 
 ## 6 bis. Ce que la Phase 2 garde (base de connaissances vivante)
 

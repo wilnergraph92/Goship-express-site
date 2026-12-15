@@ -42,8 +42,9 @@ export function creerGestionnaire({ contexte, env, modele = modeleAbsent(), fetc
     modele,
     origines,
     ...(consigner ? { consigner } : {}),
-    transportPour: ({ jeton, contexte: c }) => creerTransport({
-      url: lire(env, 'SUPABASE_URL'), cleApi: clePublique(env), jeton, contexte: c, fetch: chercher, prefixe
+    transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
+      url: lire(env, 'SUPABASE_URL'), cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
+      fetch: chercher, prefixe
     })
   });
 

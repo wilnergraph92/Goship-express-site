@@ -168,7 +168,7 @@ def http(adresse, methode, chemin, corps=None, jeton=None, contexte=None):
 
 def main():
     db = S.Base()
-    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists %s; '
+    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_assistant_visiteur; drop role if exists %s; '
                                 'drop role if exists faux_postgres;' % IMPORT)
     db.sql(S.DOUBLURES)
     db.sql(D.DOUBLURE_MFA)
@@ -854,7 +854,7 @@ def main():
                     "select public.connaissance_proprietaire();" % ADMIN), 't')
 
     db._psql(db.su, 'postgres', 'drop database %s with (force);' % S.BASE)
-    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists %s; '
+    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_assistant_visiteur; drop role if exists %s; '
                                 'drop role if exists faux_postgres;' % IMPORT)
     print()
     print('%d vérifications, %d réussies.' % (len(S.RESULTATS), sum(S.RESULTATS)))

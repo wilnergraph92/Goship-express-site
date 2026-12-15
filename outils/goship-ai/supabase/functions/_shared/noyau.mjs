@@ -19,9 +19,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLE = /^[A-Za-z0-9_-]{8,80}$/;
 const MODULE = /^[a-z][a-z0-9_-]{0,39}$/;
 const NOM_OUTIL = /^[a-z][a-z0-9_]{0,39}$/;
-const CHAMPS = new Set(['message', 'conversation', 'langue', 'module', 'cle', 'mode']);
+const CHAMPS = new Set(['message', 'conversation', 'langue', 'module', 'cle', 'mode',
+                        'visiteur', 'action', 'motif', 'reference']);
 // Phase 4 : la façon d'aider qu'a choisie l'employé dans le panneau (rien = « Demander »).
 export const MODES = Object.freeze(['apprendre', 'guider', 'entrainer']);
+// Phase 5 : la demande d'aide humaine (bouton « Parler à une personne ») et ses motifs,
+// les mêmes que la base (goship-ai-client.sql, support_dossiers.motif).
+export const MOTIFS = Object.freeze(['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte',
+                                     'reclamation', 'autre']);
+const REFERENCE = /^[A-Za-z0-9-]{3,60}$/;
 // Au plus ce nombre d'appels d'outils par réponse du modèle, et d'événements par tour.
 const APPELS_PAR_REPONSE = 4;
 const EVENEMENTS_PAR_TOUR = 20;
@@ -61,7 +67,8 @@ export function lireDemande(corps) {
   for (const cle of Object.keys(corps)) {
     if (!CHAMPS.has(cle)) throw new ErreurAssistant('INVALID_REQUEST', `champ inconnu : ${cle.slice(0, 40)}`);
   }
-  const { message: texte, conversation = null, langue = null, module = null, cle = null, mode = null } = corps;
+  const { message: texte, conversation = null, langue = null, module = null, cle = null, mode = null,
+          visiteur = null, action = null, motif = null, reference = null } = corps;
   if (typeof texte !== 'string') throw new ErreurAssistant('INVALID_REQUEST', 'message : texte attendu');
   if (!texte.trim()) throw new ErreurAssistant('MESSAGE_REQUIRED');
   if (conversation !== null && (typeof conversation !== 'string' || !UUID.test(conversation))) {
@@ -73,7 +80,45 @@ export function lireDemande(corps) {
   }
   if (cle !== null && (typeof cle !== 'string' || !CLE.test(cle))) throw new ErreurAssistant('INVALID_REQUEST', 'clé illisible');
   if (mode !== null && !MODES.includes(mode)) throw new ErreurAssistant('INVALID_REQUEST', 'mode inconnu');
-  return { message: texte, conversation, langue, module, cle, mode };
+  if (visiteur !== null && (typeof visiteur !== 'string' || !UUID.test(visiteur))) {
+    throw new ErreurAssistant('INVALID_REQUEST', 'installation illisible');
+  }
+  if (action !== null && action !== 'dossier') throw new ErreurAssistant('INVALID_REQUEST', 'action inconnue');
+  if (action === null && (motif !== null || reference !== null)) {
+    throw new ErreurAssistant('INVALID_REQUEST', 'motif et référence vont avec une demande d\'aide');
+  }
+  if (action === 'dossier') {
+    if (!MOTIFS.includes(motif)) throw new ErreurAssistant('INVALID_REQUEST', 'motif inconnu');
+    if (reference !== null && (typeof reference !== 'string' || !REFERENCE.test(reference))) {
+      throw new ErreurAssistant('INVALID_REQUEST', 'référence illisible');
+    }
+    if (mode !== null || module !== null) throw new ErreurAssistant('INVALID_REQUEST', 'champ en trop');
+  }
+  return { message: texte, conversation, langue, module, cle, mode, visiteur, action, motif, reference };
+}
+
+/** Le rôle porté par un jeton (lecture seule, sans vérification : la base vérifie). */
+function roleDuJeton(jeton) {
+  try {
+    const partie = jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const brut = atob(partie);
+    const role = JSON.parse(brut)?.role;
+    return typeof role === 'string' ? role : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Phase 5 : l'empreinte d'adresse d'un visiteur, pour son quota : 16 signes de
+ * SHA-256(adresse | jour UTC). L'adresse elle-même n'est ni gardée ni transmise.
+ */
+export async function adresseVisiteur(entetes = {}, maintenant = Date.now()) {
+  const brute = String(entetes['cf-connecting-ip'] || entetes['x-real-ip']
+                       || String(entetes['x-forwarded-for'] || '').split(',')[0] || '').trim();
+  if (!brute || brute.length > 64) return null;
+  const jour = new Date(maintenant).toISOString().slice(0, 10);
+  return (await empreinte(`${brute}|${jour}`)).slice(0, 16);
 }
 
 /**
@@ -112,28 +157,66 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       demande = lireDemande(corps);
       // Les modes de formation sont ceux de l'équipe : l'assistant des clients n'en connaît aucun
       if (demande.mode !== null && contexte !== 'equipe') throw new ErreurAssistant('INVALID_REQUEST', 'mode réservé à l\'équipe');
+      // Phase 5 : le visiteur et la demande d'aide sont ceux de l'assistant des clients
+      if (contexte === 'equipe' && (demande.visiteur !== null || demande.action !== null)) {
+        throw new ErreurAssistant('INVALID_REQUEST', 'champ réservé à l\'assistant des clients');
+      }
     } catch (e) {
       return echec(codePublic(e), LANGUES.includes(corps?.langue) ? corps.langue : 'fr');
     }
     const detectee = detecterLangue(demande.message).langue;
     const langueAvant = choisirLangue({ explicite: demande.langue, detectee });
 
-    // 2. Le jeton du compte connecté : sans lui, rien ne part vers la base
-    const jeton = /^Bearer\s+(\S+)$/i.exec(String(entetes.authorization || ''))?.[1];
-    if (!jeton) return echec('NOT_AUTHENTICATED', langueAvant);
+    // 2. Le jeton du compte connecté : sans lui, rien ne part vers la base — sauf, pour
+    // l'assistant des clients (Phase 5), le canal des VISITEURS : pas de jeton de compte
+    // (ou la clé publique, rôle anon), une installation, et la base qui revérifie tout.
+    let jeton = /^Bearer\s+(\S+)$/i.exec(String(entetes.authorization || ''))?.[1] ?? null;
+    if (jeton && roleDuJeton(jeton) === 'anon') jeton = null;
+    let effectif = contexte;
+    let adresse = null;
+    if (!jeton) {
+      if (contexte !== 'client') return echec('NOT_AUTHENTICATED', langueAvant);
+      if (demande.action === 'dossier') return echec('ESCALATION_REQUIRES_ACCOUNT', langueAvant);
+      if (demande.visiteur === null) return echec('NOT_AUTHENTICATED', langueAvant);
+      effectif = 'visiteur';
+      adresse = await adresseVisiteur(entetes, maintenant());
+    }
     let transport;
     try {
-      transport = transportPour({ jeton, contexte });
+      transport = transportPour(effectif === 'visiteur'
+        ? { jeton: null, contexte: effectif, visiteur: demande.visiteur, adresse }
+        : { jeton, contexte: effectif });
     } catch (e) {
-      consigner({ evenement: 'transport', contexte, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'transport', contexte: effectif, resultat: codeJournal(e?.code) });
       return echec(codePublic(e), langueAvant);
+    }
+
+    // 2 bis. Phase 5 : la demande d'aide humaine. C'est la PERSONNE qui la fait (son
+    // bouton), pas le modèle : aucun tour, aucun modèle, elle marche même sans fournisseur.
+    // La base vérifie le compte, la conversation, la référence, les plafonds ; le statut
+    // rendu est celui de la base (« ouvert » : enregistrée, personne ne l'a encore prise).
+    if (demande.action === 'dossier') {
+      try {
+        const r = await transport.appeler('assistant_demander_dossier', {
+          p_contexte: effectif, p_conversation: demande.conversation, p_motif: demande.motif,
+          p_resume: demande.message, p_reference: demande.reference, p_langue: demande.langue ?? detectee,
+          p_cle: demande.cle
+        });
+        consigner({ evenement: 'dossier', contexte: effectif, resultat: r?.deja ? 'DEJA' : 'OUVERT',
+                    duree_ms: maintenant() - debut });
+        return repondre(200, { dossier: r?.dossier ?? null, deja: r?.deja === true, langue: langueAvant,
+                               conversation: demande.conversation });
+      } catch (e) {
+        consigner({ evenement: 'dossier', contexte: effectif, resultat: codeJournal(e?.code), duree_ms: maintenant() - debut });
+        return echec(codePublic(e), langueAvant);
+      }
     }
 
     // 3. Ouvrir le tour : la base vérifie le droit, la limite et la conversation
     let tour;
     try {
       tour = await transport.appeler('assistant_ouvrir_tour', {
-        p_contexte: contexte,
+        p_contexte: effectif,
         p_conversation: demande.conversation,
         p_message: demande.message,
         p_langue: demande.langue ?? detectee,
@@ -141,20 +224,20 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         p_cle: demande.cle
       });
     } catch (e) {
-      consigner({ evenement: 'ouverture', contexte, resultat: codeJournal(e?.code), duree_ms: maintenant() - debut });
+      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeJournal(e?.code), duree_ms: maintenant() - debut });
       return echec(codePublic(e), langueAvant);
     }
     if (!tour?.ok) {
       const extra = tour?.reessayer_dans_s ? { reessayer_dans_s: tour.reessayer_dans_s } : {};
-      consigner({ evenement: 'ouverture', contexte, resultat: codeJournal(tour?.code) });
+      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeJournal(tour?.code) });
       return echec(tour?.code || 'INTERNAL_ERROR', langueAvant, extra);
     }
     if (tour.deja) return echec('DUPLICATE_REQUEST', langueAvant, { conversation: tour.conversation });
 
     const langue = choisirLangue({ explicite: demande.langue, detectee, profil: tour.utilisateur?.langue });
-    const ctx = Object.freeze({ contexte, langue, module: demande.module });
+    const ctx = Object.freeze({ contexte: effectif, langue, module: demande.module });
     const permissions = Array.isArray(tour.utilisateur?.permissions) ? tour.utilisateur.permissions : [];
-    const outils = outilsDuContexte(contexte, permissions);
+    const outils = outilsDuContexte(effectif, permissions);
     const evenements = [];
     const utilises = [];
     let sources = [];
@@ -202,7 +285,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       sources = fiches.map((f) => ({ id: f.id, titre: f.titre, source: f.source, version: f.version,
                                      ...(f.langue ? { langue: f.langue, langue_de_repli: f.langue_de_repli === true } : {}),
                                      ...(f.verifie_le ? { verifie_le: f.verifie_le } : {}) }));
-      const systeme = construireConsignes({ contexte, langue, module: demande.module, mode: demande.mode, fiches });
+      const systeme = construireConsignes({ contexte: effectif, langue, module: demande.module, mode: demande.mode, fiches });
       const messages = (Array.isArray(tour.historique) ? tour.historique : [])
         .map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'utilisateur', contenu: String(h.contenu ?? '') }));
       const toursMax = Number.isInteger(tour.limites?.tours_outils_max) ? tour.limites.tours_outils_max : 4;
@@ -227,7 +310,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     } catch (e) {
       erreurTour = e?.code === 'MODEL_UNAVAILABLE' ? 'MODEL_UNAVAILABLE' : codeJournal(e?.code).toUpperCase();
       if (!/^[A-Z_]{3,40}$/.test(erreurTour)) erreurTour = 'INTERNAL_ERROR';
-      consigner({ evenement: 'modele', contexte, resultat: erreurTour });
+      consigner({ evenement: 'modele', contexte: effectif, resultat: erreurTour });
     }
 
     let texte = null;
@@ -243,21 +326,21 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     try {
       if (evenements.length) {
         await transport.appeler('assistant_journaliser', {
-          p_contexte: contexte, p_conversation: tour.conversation, p_evenements: evenements.slice(0, EVENEMENTS_PAR_TOUR)
+          p_contexte: effectif, p_conversation: tour.conversation, p_evenements: evenements.slice(0, EVENEMENTS_PAR_TOUR)
         });
       }
     } catch (e) {
-      consigner({ evenement: 'journal', contexte, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'journal', contexte: effectif, resultat: codeJournal(e?.code) });
     }
     try {
       await transport.appeler('assistant_clore_tour', {
-        p_contexte: contexte, p_message: tour.message, p_reponse: erreurTour ? null : texte,
+        p_contexte: effectif, p_message: tour.message, p_reponse: erreurTour ? null : texte,
         p_langue: langue, p_outils: outilsUtilises, p_erreur: erreurTour
       });
     } catch (e) {
-      consigner({ evenement: 'cloture', contexte, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'cloture', contexte: effectif, resultat: codeJournal(e?.code) });
     }
-    consigner({ evenement: 'tour', contexte, resultat: erreurTour ?? 'REPONDU', duree_ms: maintenant() - debut,
+    consigner({ evenement: 'tour', contexte: effectif, resultat: erreurTour ?? 'REPONDU', duree_ms: maintenant() - debut,
                 outils: outilsUtilises.length, refus: evenements.filter((e) => e.evenement === 'refus').length });
 
     if (erreurTour === 'TOOL_LIMIT_REACHED') {
@@ -266,6 +349,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     }
     if (erreurTour) return echec(erreurTour, langue, { conversation: tour.conversation });
     return repondre(200, { conversation: tour.conversation, message: tour.message, langue, reponse: texte,
-                           outils: outilsUtilises, sources, lu_le: new Date(maintenant()).toISOString() });
+                           outils: outilsUtilises, sources, lu_le: new Date(maintenant()).toISOString(),
+                           ...(effectif === 'visiteur' ? { visiteur: true } : {}) });
   };
 }
