@@ -17,7 +17,7 @@
   jetable ») : huit outils de lecture de l'assistant de l'équipe (colis, clients, factures, argent,
   comparaisons, comptabilité, activité), chacun sous la permission de son module, en lecture seule,
   qui appellent les lectures existantes. À installer après le noyau (avec ou sans la Phase 2). Base
-  jetable seulement : ni E, ni préproduction, ni production.
+  jetable, et projet d'essai E (installé le 15/12/2026) ; ni préproduction, ni production.
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`

@@ -1,6 +1,7 @@
-# GoShip AI — Essais des Phases 1 et 2 sur le projet d'essai (E)
+# GoShip AI — Essais des Phases 1, 2 et 3 sur le projet d'essai (E)
 
-> Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances).
+> Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances). Sections 17
+> à 24 : Phase 3 (lecture des données).
 
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
@@ -256,3 +257,107 @@ rejouer `goship-ai-noyau.sql` pour remettre la version Phase 1 de `assistant_rec
 Ni l'approbation des vraies fiches (validation du propriétaire), ni l'installation d'App Intelligence
 sur E, ni fournisseur d'IA (A3), ni préproduction, ni production, ni entrée du SQL dans
 `migrations.txt`, ni Phase 3. Chaque étape demande sa propre autorisation écrite.
+
+---
+
+# Phase 3 — lecture des données en temps réel, sur E
+
+> Autorisation du propriétaire du 15/12/2026 : « installer la Phase 3 sur le projet d'essai, en
+> préproduction », précisée le même jour par son choix « **Projet d'essai E seulement** » : installer
+> `outils/goship-ai/sql/goship-ai-donnees.sql` sur E, sans fournisseur d'IA ; la préproduction attend
+> que `goship-staging` existe et une autorisation nommée (GO/NO-GO C7, A2). Rien n'a été fait en
+> préproduction ni en production ; aucun fournisseur d'IA n'a été contacté ; aucune clé de service
+> n'a été lue ni utilisée.
+
+## 17. Résultat en une phrase
+
+Sur E, les huit outils de lecture de l'équipe se comportent comme sur la base jetable : chacun ne
+répond qu'au canal de l'assistant de l'équipe et sous la permission de son module, en transaction
+lecture seule, avec la même enveloppe ; l'employé ne lit ni l'argent, ni la comptabilité, ni
+l'activité ; le client n'en lit aucun ; aucune donnée opérationnelle n'a bougé.
+
+## 18. Ce qui a été fait, dans l'ordre
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule (19:09 UTC) | clients 5, comptes 5, journal d'audit 20 lignes (dernier id 24), colis 1, historique 1, factures, paiements, pré-alertes 0, notifications 1, envois 1, comptabilité 0, file `pg_net` 0 ; 9 conversations, 29 lignes de journal de l'assistant, 15 fonctions `assistant_*` ; `db-pre-request` déclaré ; toutes les lectures appelées par les outils présentes |
+| 2 | Installation du SQL en deux appels (garde, aides, outils 3.1 à 3.4 ; outils 3.5 à 3.8, droits, contrôle) | ligne de contrôle **`8\|0\|0\|4\|0`** (attendue) |
+| 3 | Empreinte du code installé : `md5` de `nom:md5(corps)` des 12 fonctions | **`689a029a…`, identique au fichier du dépôt** (et chaque fonction une à une) |
+| 4 | Contrôle du noyau | **`t\|f\|13\|0\|13\|0\|0`** (les 5 d'avant, plus les 8) ; seules fonctions `assistant_*` ouvertes à un rôle d'API : `assistant_avant_requete` (la fonction avant requête, à tous, voulu), `assistant_regler` et `assistant_sante` (Phase 1, à `authenticated`, sous permission) |
+| 5 | Essais SQL, HTTP, noyau | sections 19 et 20 |
+| 6 | Nettoyage | section 21 |
+
+## 19. Les vérifications
+
+**En SQL, session simulée** (`set local role authenticated`, `request.jwt.claims`, `request.headers`,
+puis `assistant_avant_requete()`, comme PostgREST) : **33/33**.
+
+| Vérification | Attendu | Obtenu |
+|---|---|---|
+| `ia-admin`, les huit outils (et `comptabilite` en `resultat`, `bilan`, `tresorerie`) | 200, enveloppe à 12 clés, rôle `goship_assistant` | idem ; `comptabilite` en DOP, les autres en USD ; transaction `on` en lecture seule, délai 5 s |
+| `ia-employe` : `colis_situation`, `colis_a_traiter`, `clients_situation`, `factures_impayees` | permis | idem ; `clients_situation` sans actifs ni segments (`parties_masquees` : `reports.view`) |
+| `ia-employe` : `finances_periode`, `comparer_periodes`, `comptabilite`, `activite_periode` | refus | `PERMISSION_DENIED` (×4) |
+| `ia-client`, canal client | refus | `TOOL_NOT_ALLOWED` |
+| `ia-client`, canal de l'équipe | refus | `PERMISSION_DENIED` |
+| client ou administrateur **sans** l'en-tête | outil fermé | `permission denied for function` (resté `authenticated`) |
+| en-tête `client`, contexte `equipe` demandé | refus | `CONTEXT_MISMATCH` |
+| période inconnue, période personnalisée de 400 jours, dates sans période personnalisée, trésorerie datée | refus | `INVALID_PERIOD` (×4) |
+| limite 26, tri inconnu, état comptable inconnu | refus | `INVALID_INPUT` (×3) |
+| aide `assistant_d_texte` appelée par l'assistant | fermée | `permission denied for function` |
+| après un outil, revenu en `postgres`, une écriture (`update … where false`) | refus | `25006 cannot execute UPDATE in a read-only transaction` ; isolément : `transaction_read_only` `off` avant l'outil, `on` après |
+
+**Par la vraie API PostgREST de E** (jetons réels, mot de passe temporaire) : **31/31** — les huit
+outils pour `ia-admin` (200, enveloppe complète, outil nommé), les quatre permis et les quatre refusés
+(403 `PERMISSION_DENIED`) pour `ia-employe`, parties masquées, bilan en DOP, client refusé
+(`TOOL_NOT_ALLOWED`, 403), outil fermé sans l'en-tête (client et administrateur), visiteur refusé,
+`CONTEXT_MISMATCH`, aide fermée, bornes (`INVALID_PERIOD`, `INVALID_INPUT`), table `factures` et
+`vue_generale` refusées par le canal de l'assistant ; témoin : l'administrateur sans l'en-tête lit
+toujours `vue_generale` (le site ne change pas).
+
+## 20. Le noyau et les fonctions Edge
+
+- **Noyau du dépôt exécuté localement contre E** (`creerGestionnaire`, préfixe `/rest/v1`, modèle
+  **simulé**, en mémoire) : **9/9**. L'administrateur demande l'encaissé du mois : `finances_periode`
+  lit E et rend **le même chiffre** qu'`analytics_finances` lu directement, avec sa source ; le modèle
+  reçoit les dix outils. L'employé reçoit six outils (pas `finances_periode`) ; s'il le demande quand
+  même : `TOOL_NOT_ALLOWED`. `colis_situation` lit le colis de E (total 1). Le client ne reçoit que
+  `rechercher_connaissances` ; une lecture de l'équipe demandée : `TOOL_NOT_ALLOWED`. Une limite de 500 :
+  `INVALID_TOOL_INPUT`, avant la base.
+- **Fonctions Edge non redéployées** (`assistant-client`, `assistant-equipe`, version 1 de la Phase 1) :
+  la nouvelle liste d'outils n'est remise qu'au modèle ; sans fournisseur, la fonction répond 503
+  `MODEL_UNAVAILABLE` avant tout appel d'outil, donc la nouvelle version ne serait pas observable sur E.
+  Elle est prouvée par le noyau local ci-dessus et par `essai-goship-ai-noyau.mjs` (30/30). Le
+  redéploiement se fera avec le fournisseur (A3).
+
+## 21. Nettoyage et contrôles finaux
+
+- Le compte synthétique `ia-admin` (créé en SQL pendant la Phase 2) n'avait jamais ouvert de session :
+  quatre colonnes de jetons de GoTrue y étaient NULL (« Database error querying schema » à la
+  connexion). Elles ont été mises à la chaîne vide, comme sur les deux autres comptes d'essai.
+- Mot de passe temporaire : généré localement, **seule son empreinte bcrypt** a été envoyée à E ; retiré
+  des trois comptes, 6 sessions et 6 jetons de rafraîchissement effacés, fichier local détruit.
+- Comptages contre le relevé (19:15 UTC) : clients 5, comptes 5, journal d'audit 20 lignes (dernier id
+  24), colis 1, historique 1, factures 0, paiements 0, pré-alertes 0, notifications 1, envois 1,
+  comptabilité 0, file `pg_net` 0 : **inchangés**. Aucune ligne nouvelle au journal d'audit.
+- Conversations 9 → 14 et journal de l'assistant 29 → 49 lignes : les cinq tours du noyau local (ce
+  journal ne garde aucun contenu).
+- Fonctions `assistant_*` : 15 → 27 (les 4 aides et les 8 outils).
+
+## 22. Ce qui reste en place sur E, et comment le retirer
+
+Restent : les 12 fonctions de la Phase 3, ouvertes au seul rôle `goship_assistant`. Elles ne servent
+qu'à travers l'assistant de l'équipe, qui n'a pas de fournisseur sur E. Retour arrière, si le
+propriétaire le demande : `drop function` des 8 outils `assistant_<outil>` et des 4 aides
+`assistant_d_*` (rien d'autre n'en dépend) ; le contrôle du noyau revient à `t|f|5|0|5|0|0`.
+
+## 23. Ce qui a été écarté
+
+- **Préproduction** : `goship-staging` n'existe pas (GO/NO-GO C7, A2) ; il faudra une autorisation
+  nommée une fois le projet créé.
+- **Écran du tableau de bord** : c'est la Phase 4.
+
+## 24. Ce que ces essais n'autorisent pas
+
+Ni fournisseur d'IA (A3), ni redéploiement des fonctions Edge, ni préproduction, ni production, ni
+entrée du SQL dans `migrations.txt`. La Phase 4 est autorisée séparément, sur base jetable et en mode
+démo seulement. Chaque étape demande sa propre autorisation écrite.

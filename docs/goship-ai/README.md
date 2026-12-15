@@ -39,9 +39,13 @@ faits (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 9 à 16) ; App Intelligence 
 
 **Phase 3** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur base jetable » ; code dans
 `outils/goship-ai/sql/goship-ai-donnees.sql` (huit outils de lecture de l'équipe) et
-`outils/goship-ai/supabase/functions/_shared/catalogue.mjs`, banc `essai-goship-ai-donnees.py`. Rien
-n'est installé sur le projet d'essai E, en préproduction ni en production.
+`outils/goship-ai/supabase/functions/_shared/catalogue.mjs`, banc `essai-goship-ai-donnees.py`.
+**Installée sur le projet d'essai E** le 15/12/2026 (choix du propriétaire « Projet d'essai E
+seulement ») : essais SQL 33/33, HTTP 31/31, noyau local 9/9 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
+sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en production.
 
-Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, Phase 3 sur le projet d'essai,
-préproduction, production, Phases 4 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
+**Phase 4** : autorisée le 15/12/2026 sur base jetable et en mode démo seulement.
+
+Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phase 4
+sur E, Phases 5 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
 écrit.

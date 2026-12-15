@@ -93,7 +93,9 @@ Livrables : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`, `-KNOWLEDGE-INVENTORY.md`, `-
 
 > **État au 15/12/2026** : autorisée « sans fournisseur d'IA, sur base jetable » et construite sur base
 > jetable (J) : `outils/goship-ai/sql/goship-ai-donnees.sql`, huit outils dans `catalogue.mjs`, banc
-> `essai-goship-ai-donnees.py` (126/126). Le projet d'essai (E) attend une autorisation écrite. Voir
+> `essai-goship-ai-donnees.py` (126/126). Installée sur le projet d'essai (E) le même jour, sans
+> fournisseur : SQL 33/33, HTTP 31/31, noyau local 9/9 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 17
+> à 24). Préproduction : attend `goship-staging` et une autorisation nommée. Voir
 > `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `-DATA-PERMISSIONS.md`, `-QUERY-CATALOG.md`.
 
 1. Catalogue `assistant_*` : une fonction par question supportée, qui pose la transaction en lecture
