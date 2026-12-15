@@ -1585,7 +1585,7 @@ LOCAL_BUSINESS = {
     'email': 'infos@goshipexpress.net',
     'address': {
         '@type': 'PostalAddress',
-        'streetAddress': '8140 NW 74th Ave, Unit 3, Apt 46780',
+        'streetAddress': '8140 NW 74th Ave, Unit 3, ABX-46780',
         'addressLocality': 'Medley',
         'addressRegion': 'FL',
         'postalCode': '33166',
@@ -1686,6 +1686,11 @@ def convert(src, out, title=None, desc=None):
     body = re.sub(r'<helmet>.*?</helmet>', '', body, flags=re.S)
     body = re.sub(r'<template id="__bundler_thumbnail">.*?</template>\n?', '', body, flags=re.S)
     body = body.strip('\n') + '\n'
+    # La maquette écrit « Apt 46780 » dans le bandeau, le pied de page et les
+    # contacts ; la bonne forme est « ABX-46780 », celle de « Mon compte » et
+    # de la base (confirmée par le propriétaire le 15/12/2026). Corrigée ici,
+    # avant tout le reste, pour que toutes les pages la reprennent.
+    body = body.replace('Unit 3, Apt 46780', 'Unit 3, ABX-46780')
 
     body = page_specific(body, src, page)
     body = process_scif(body, SCIF_RULES, page)
