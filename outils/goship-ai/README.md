@@ -2,7 +2,7 @@
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
-> même jour (`docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`). Rien ici ne s'installe ni ne se
+> même jour pour la Phase 1, puis pour la Phase 2 (`docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`). Rien ici ne s'installe ni ne se
 > déploie en préproduction ou en production. Le SQL n'est **pas** dans
 > `outils/migrations.txt`. Ce dossier n'est pas publié (`deploy.yml` exclut `outils/`).
 
@@ -10,7 +10,9 @@
   fonction « avant requête » de PostgREST, effacement avec le compte.
 - `sql/goship-ai-connaissances.sql` — **Phase 2** (autorisée le 15/12/2026 « sur base jetable ») : la base
   de connaissances gouvernée (six tables fermées, statuts, validation, import, recherche réelle). À
-  installer après le noyau ; relancer le noyau impose de le relancer. Base jetable seulement.
+  installer après le noyau ; relancer le noyau impose de le relancer. Base jetable et projet d'essai E
+  (autorisé le 15/12/2026) seulement. App Intelligence y est facultative : sans elle, aucune fiche
+  sensible ne s'approuve.
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`

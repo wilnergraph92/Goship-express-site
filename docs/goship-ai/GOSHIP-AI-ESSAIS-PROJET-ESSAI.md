@@ -1,4 +1,6 @@
-# GoShip AI — Essais de la Phase 1 sur le projet d'essai (E)
+# GoShip AI — Essais des Phases 1 et 2 sur le projet d'essai (E)
+
+> Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances).
 
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
@@ -124,4 +126,133 @@ l'assistant restent inertes.
 ## 8. Ce que ces essais n'autorisent pas
 
 Ni fournisseur d'IA (A3), ni préproduction, ni production, ni entrée du SQL dans `migrations.txt`, ni
-Phase 2. Chaque étape demande sa propre autorisation écrite.
+Phase 2 (autorisée plus tard, sections 9 à 16). Chaque étape demande sa propre autorisation écrite.
+
+---
+
+# Phase 2 — la base de connaissances gouvernée sur E
+
+> Autorisation du propriétaire du 15/12/2026 : « j'autorise la phase 2 sur le projet d'essai ».
+> Installer `outils/goship-ai/sql/goship-ai-connaissances.sql` sur E et l'éprouver. Mêmes limites
+> que la Phase 1 : ni préproduction, ni production, aucun fournisseur d'IA, aucune clé de service.
+
+## 9. Résultat en une phrase
+
+Sur E, la base de connaissances se comporte comme sur la base jetable : seules les fiches
+VÉRIFIÉES sont servies, chacune à son public, avec ses faits vivants lus dans `tarifs()` ; l'import
+ne peut rien rendre visible ; une fiche sensible ne peut être approuvée par personne sur E (App
+Intelligence n'y est pas installée) ; aucune donnée opérationnelle n'a bougé.
+
+## 10. Le point bloquant, et la décision prise
+
+Le SQL exigeait `est_proprietaire()`, la fonction d'App Intelligence
+(`supabase-app-intelligence.sql`), qui **n'est pas installée sur E** (ni les deux migrations qui la
+suivent). Installer App Intelligence sur E n'était pas autorisé. Décision du propriétaire du
+15/12/2026 : **rendre App Intelligence facultative**.
+
+- Nouvelle aide `connaissance_proprietaire()` (fermée à tous les comptes) : `est_proprietaire()` si
+  elle existe, sinon **faux**. `connaissance_droit()` l'utilise partout à la place de
+  `est_proprietaire()`.
+- Sans App Intelligence, seule l'administration (`settings.manage`) voit, rédige et approuve, et
+  **aucune fiche sensible ne peut être approuvée** : la règle est plus stricte, jamais plus large.
+- Banc : nouvelle section L (sans App Intelligence) ; **179/179**.
+- Conséquence assumée : le chemin « titulaire propriétaire en session `aal2` » n'est **pas prouvé
+  sur E** ; il l'est sur la base jetable (banc, sections D et E).
+
+## 11. Ce qui a été fait, dans l'ordre
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule (16:23 UTC) | `est_proprietaire` et `app_proprietaires` absents ; clients 4, comptes 4, journal 8 lignes (dernier id 11), colis 1, historique 1, factures, paiements, pré-alertes 0, notifications 1, envois 1, comptabilité 0, file `pg_net` vide, 7 conversations ; `tarifs()` = 5 / 5 / pas de promotion / 10 ; empreinte du noyau `a51c0476…` |
+| 2 | Installation du SQL (quatre appels : garde, rôle, tables, déclencheurs ; aides, contrôles, faits ; écritures de l'équipe, import, lectures ; recherche, droits, contrôle) | ligne de contrôle `6\|6\|0\|0\|1\|0\|5\|5` (attendue) ; 28 fonctions ; empreinte globale `nom:md5(corps)` **`9044852a…`, identique au fichier du dépôt** ; aucune fonction ouverte à `service_role` ni à `anon` ; ouvertes à `authenticated` : les 9 fonctions de l'équipe seulement ; rôle d'import sans connexion, sans héritage, 2 connexions au plus |
+| 3 | Import des 5 fiches du dépôt (`connaissances.py lot`, commit `d4b7481`) par le rôle d'import | toutes `PENDING_VALIDATION`, origine `import_depot`, sans auteur ; 7 verdicts ok sur 7 ; empreintes SHA-256 identiques au calcul local. **Elles restent en attente** : la validation des vraies fiches est celle du propriétaire |
+| 4 | Un compte d'administration synthétique (`ia-admin@goship-essai.invalid`, sans mot de passe, `definir_admin`) | rôle `admin`, `settings.manage` vrai |
+| 5 | Import de 4 fiches **synthétiques** (mot-clé « Zebulon », source : ce document) | `client.essai.projet_e`, `interne.essai.projet_e` (`shipments.view`), `client.essai.faits_e` (`{{tarif_par_livre}}`, `{{frais_service}}`), `client.essai.suspendue_e` (dépendance obligatoire absente : verdict « avertissement ») |
+| 6 | Approbation des 4 fiches synthétiques par `ia-admin` | les 4 `VERIFIED` |
+| 7 | Essais SQL, HTTP, Edge, noyau | sections 12 et 13 |
+| 8 | Nettoyage | section 14 |
+
+L'appartenance de `postgres` au rôle d'import est prise le temps d'un appel
+(`grant … with set true, inherit false`, `set role`, `reset role`, puis
+`revoke … granted by postgres`) : il ne reste que la ligne d'origine (`supabase_admin`, ADMIN).
+Un premier appel raté (une lecture faite en `authenticated`, refusée) a tout annulé, sauf une ligne
+d'appartenance, retirée à l'appel suivant ; les numéros de version 6 à 9 ont été consommés par cet
+appel annulé.
+
+## 12. Les vérifications
+
+**En SQL, session simulée** (`set local role authenticated` + `request.jwt.claims`) :
+
+| Vérification | Attendu | Obtenu |
+|---|---|---|
+| `ia-admin` en `aal2` approuve la fiche sensible `client.tarifs.transport` | refus | `PERMISSION_DENIED` « Une fiche sensible ne s'approuve que par le propriétaire, avec son code. » |
+| un employé approuve une version | refus | `PERMISSION_DENIED` |
+| un client lit la liste à revoir | refus | `PERMISSION_DENIED` |
+| `update` direct du statut, même en `postgres` | refus | `INVALID_TRANSITION` |
+| `update` direct du contenu | refus | `KNOWLEDGE_RECORD_LOCKED` |
+| `delete` d'une version | refus | `KNOWLEDGE_RECORD_LOCKED` |
+| `connaissances_sante()` par `ia-admin` | 4 VERIFIED, 5 en attente | idem ; `suspendues_ici` = `client.essai.suspendue_e` ; traductions en, es, ht manquantes pour les 4 fiches synthétiques |
+
+**Par la vraie API PostgREST de E** (jetons réels, mot de passe temporaire) : **16/16**.
+
+| Vérification | Obtenu |
+|---|---|
+| client, en-tête `client`, « Zebulon » | 200 : `client.essai.faits_e`, `client.essai.projet_e` |
+| … jamais la fiche interne, jamais la fiche suspendue, aucune fiche en attente | vérifié |
+| … faits vivants | extrait : « le transport Zebulon coûte 5 USD par livre, avec des frais de 10 USD par facture » ; aucun `{{` restant |
+| client, question sur le tarif du transport | la fiche `client.tarifs.transport` (en attente) n'est **pas** servie |
+| client avec l'en-tête de l'équipe | 403 `PERMISSION_DENIED` |
+| client sans en-tête | fermé |
+| employé, en-tête `equipe` | 200 : les deux fiches client et `interne.essai.projet_e` ; jamais la suspendue |
+| lecture directe de `connaissances_versions` (client ; employé par le canal de l'assistant) | refusée |
+| client qui appelle l'approbation | 403 `PERMISSION_DENIED` |
+| l'assistant (canal de l'équipe) qui rédige une fiche | refusé |
+| visiteur sans jeton, liste à revoir | refusé |
+| question en anglais (`p_langue = en`) | les fiches françaises servies avec `langue_de_repli = true` |
+
+## 13. Le noyau et les fonctions Edge
+
+- **Fonction Edge déployée** (`assistant-client`, version 1, celle de la Phase 1, non redéployée) :
+  503 `MODEL_UNAVAILABLE`, comme attendu sans fournisseur. Le journal de la conversation montre
+  `rechercher_connaissances` → OK, **2 lignes** : la recherche passe par le rôle `goship_assistant`
+  et trouve les fiches avant que l'absence de modèle n'arrête le tour.
+- **Noyau du dépôt exécuté localement contre E** (modèle **simulé**, en mémoire) : 200 ; `sources`
+  porte `langue`, `langue_de_repli` et `verifie_le` (ajouts de la Phase 2) ; les consignes vues par
+  le modèle contiennent 5 USD et 10 USD, aucun `{{`, ni la fiche interne ni la suspendue.
+- **Pourquoi les fonctions Edge n'ont pas été redéployées** : la seule différence est la forme de
+  `sources`, qui n'est rendue que lorsqu'un modèle répond. Sans fournisseur, la nouvelle version ne
+  serait pas observable sur E ; elle est prouvée par le noyau local ci-dessus et par
+  `essai-goship-ai-noyau.mjs` (24/24). Le redéploiement se fera avec le fournisseur (A3).
+
+## 14. Nettoyage et contrôles finaux
+
+- Les 4 fiches synthétiques sont **dépréciées** (motif « Fin des essais du projet E ») : l'assistant
+  ne sert plus rien sur E.
+- Mots de passe des trois comptes d'essai retirés, sessions et jetons de rafraîchissement effacés ;
+  le fichier du mot de passe temporaire est détruit.
+- Comptages contre le relevé : colis 1, historique 1, factures 0, paiements 0, pré-alertes 0,
+  notifications 1, envois 1, comptabilité 0, file `pg_net` 0 : **inchangés**. Clients et comptes
+  4 → 5 (`ia-admin`). Conversations 7 → 9 (fonction Edge et noyau local). `tarifs()` inchangé.
+- Journal d'audit, lignes nouvelles : `client.creation` 1 et `client.role` 1 (`ia-admin`),
+  `connaissance.import` 2 (les deux lots), `connaissance.approbation` 4,
+  `connaissance.depreciation` 4. Rien d'autre.
+- Versions : 5 `PENDING_VALIDATION` (les vraies fiches), 4 `DEPRECATED` (les synthétiques).
+- Empreinte du noyau de la Phase 1 : `a51c0476…`, **inchangée** ; `db-pre-request` toujours déclaré.
+
+## 15. Ce qui reste en place sur E, et comment le retirer
+
+Restent : le SQL des connaissances (tables, fonctions, rôle d'import sans connexion), les 5 vraies
+fiches **en attente**, les 4 fiches synthétiques dépréciées, le compte `ia-admin` sans mot de passe.
+La fiche `client.tarifs.transport` ne peut être ni approuvée ni refusée sur E tant qu'App
+Intelligence n'y est pas : c'est voulu.
+
+Retour arrière, si le propriétaire le demande : l'assistant ne sert que des fiches VÉRIFIÉES et il
+n'y en a plus ; rien d'autre n'est nécessaire. Pour tout retirer, supprimer les objets
+`connaissance*` et le rôle `goship_connaissances_import` (aucune autre table n'en dépend), puis
+rejouer `goship-ai-noyau.sql` pour remettre la version Phase 1 de `assistant_rechercher_connaissances`.
+
+## 16. Ce que ces essais n'autorisent pas
+
+Ni l'approbation des vraies fiches (validation du propriétaire), ni l'installation d'App Intelligence
+sur E, ni fournisseur d'IA (A3), ni préproduction, ni production, ni entrée du SQL dans
+`migrations.txt`, ni Phase 3. Chaque étape demande sa propre autorisation écrite.

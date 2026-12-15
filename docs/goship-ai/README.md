@@ -29,7 +29,9 @@ fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA 
 **Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
 `outils/goship-ai/sql/goship-ai-connaissances.sql` et `outils/goship-ai/connaissances.py`, banc
 `essai-goship-ai-connaissances.py`. Portes provisoires (K2 non décidée), pas d'écran de revue (K3 non
-décidée), fiches en français à valider.
+décidée), fiches en français à valider. **Essais de la Phase 2 sur E** : autorisés le 15/12/2026 et
+faits (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 9 à 16) ; App Intelligence rendue facultative
+(sans elle, aucune fiche sensible ne peut être approuvée) ; les vraies fiches restent en attente.
 
-Aucune autre étape (projet d'essai E pour la Phase 2, fournisseur d'IA, préproduction, production,
+Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production,
 Phases 3 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.

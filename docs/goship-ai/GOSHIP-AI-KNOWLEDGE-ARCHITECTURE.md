@@ -17,7 +17,7 @@
 | Atelier du dépôt | `outils/goship-ai/connaissances.py` | vérifie les fiches Markdown (`verifier`), prépare le lot d'import (`lot`) |
 | Premières fiches | `docs/goship-ai/connaissances/` | cinq fiches en français, à valider par le propriétaire |
 | Jeu de questions | `docs/goship-ai/connaissances/questions-reference.json` | 16 questions (client, employé, administrateur ; fr, ht, en, es) |
-| Banc | `outils/essais-services/essai-goship-ai-connaissances.py` | 171 vérifications, base jetable + vraie API PostgREST |
+| Banc | `outils/essais-services/essai-goship-ai-connaissances.py` | 179 vérifications, base jetable + vraie API PostgREST (section L : sans App Intelligence) |
 | Noyau Edge | `outils/goship-ai/supabase/functions/_shared/noyau.mjs` | les sources de la réponse portent aussi la langue, le repli et la date de vérification |
 | CI | `.github/workflows/essais.yml` | banc `goship-ai-connaissances` (avec PostgREST) ; `connaissances.py verifier` dans le job « Démonstration » |
 
