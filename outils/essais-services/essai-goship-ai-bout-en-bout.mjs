@@ -4,6 +4,8 @@
 // les jetons par l'environnement. Le modèle est simulé : aucun fournisseur d'IA.
 // Chaque vérification écrit une ligne « VERIF<TAB>1|0<TAB>titre<TAB>obtenu », que le
 // banc Python compte avec les siennes.
+// Le même script vise aussi un projet Supabase d'essai (autorisation écrite seulement) :
+// PGRST_URL = adresse du projet, PGRST_PREFIXE = /rest/v1, GOSHIP_CLE_API = clé PUBLIQUE.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,7 +15,8 @@ const { creerGestionnaire } = await import(join(PARTAGE, 'serveur.mjs'));
 const { modeleSimule, modeleAbsent } = await import(join(PARTAGE, 'modele.mjs'));
 
 const URL_API = process.env.PGRST_URL;
-const CLE = 'cle-publique-essai';
+const PREFIXE = process.env.PGRST_PREFIXE ?? '';
+const CLE = process.env.GOSHIP_CLE_API || 'cle-publique-essai';
 const J = {
   marie: process.env.JETON_MARIE, employe: process.env.JETON_EMPLOYE, faux: process.env.JETON_FAUX,
   gerant: process.env.JETON_GERANT
@@ -27,7 +30,7 @@ function verifier(titre, obtenu, attendu) {
 }
 
 async function edge(contexte, jeton, corps, modele) {
-  const gerer = creerGestionnaire({ contexte, env, modele, prefixe: '', consigner: () => {} });
+  const gerer = creerGestionnaire({ contexte, env, modele, prefixe: PREFIXE, consigner: () => {} });
   const entetes = { 'Content-Type': 'application/json' };
   if (jeton) entetes.Authorization = `Bearer ${jeton}`;
   const r = await gerer(new Request(`http://edge/assistant-${contexte}`, { method: 'POST', headers: entetes, body: JSON.stringify(corps) }));
@@ -39,7 +42,7 @@ async function brut(chemin, { jeton = null, contexte = null, corps = {}, methode
   const entetes = { apikey: CLE, 'Content-Type': 'application/json' };
   if (jeton) entetes.Authorization = `Bearer ${jeton}`;
   if (contexte) entetes['x-goship-assistant'] = contexte;
-  const r = await fetch(URL_API + chemin, { method: methode, headers: entetes, body: methode === 'GET' ? undefined : JSON.stringify(corps) });
+  const r = await fetch(URL_API + PREFIXE + chemin, { method: methode, headers: entetes, body: methode === 'GET' ? undefined : JSON.stringify(corps) });
   let c = null;
   try { c = await r.json(); } catch { c = null; }
   return { statut: r.status, message: c?.message ?? null, code: c?.code ?? null, corps: c };
@@ -104,6 +107,6 @@ verifier('un visiteur avec l\'en-tête : ASSISTANT_CHANNEL_REFUSED', b.message, 
 b = await brut('/rpc/assistant_ouvrir_tour', { jeton: J.employe, contexte: 'client', corps: { p_contexte: 'equipe', p_conversation: null, p_message: 'x' } });
 verifier('en-tête « client », contexte « equipe » demandé : CONTEXT_MISMATCH', b.message, 'CONTEXT_MISMATCH');
 b = await brut('/rpc/assistant_sante', { jeton: J.gerant, corps: {} });
-verifier('santé de l\'assistant : refusée au gérant (audit_logs.view)', b.message, 'PERMISSION_DENIED');
+verifier('santé de l\'assistant : refusée sans audit_logs.view (gérant, employé)', b.message, 'PERMISSION_DENIED');
 b = await brut('/rpc/mon_resume', { jeton: J.marie, corps: {} });
 verifier('témoin : sans l\'en-tête, le client lit bien son résumé (la descente ne change rien au site)', b.statut, 200);

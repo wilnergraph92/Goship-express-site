@@ -141,14 +141,15 @@ espagnol et en créole sont **à relire par une personne de langue maternelle** 
 - Aucune fiche de connaissances (Phase 2), aucun outil de données opérationnelles (Phase 3).
 - Aucune interface dans le site, le tableau de bord ou l'application (Phases 4 et 5).
 - Aucun assistant pour les visiteurs non connectés (Phase 5, avec ses protections anti-abus).
-- Aucune installation sur le projet d'essai Supabase (E), la préproduction ou la production.
+- Aucune installation en préproduction ou en production (le projet d'essai E a reçu le noyau le
+  15/12/2026 : `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`).
 
 ## 8. Décisions attendues avant la suite
 
 | Réf. | Décision | Pour |
 |---|---|---|
 | A3 | fournisseur d'IA, compte, plafond de dépense, emplacement de la clé (secret de fonction Edge) | tout essai réel du modèle |
-| A5 | essais sur le projet Supabase d'essai (E) : installer le SQL, **déclarer `db-pre-request`** (changement de configuration de tout le projet), déployer les deux fonctions | preuve sur la vraie plateforme |
+| A5 | ~~essais sur le projet Supabase d'essai (E)~~ — autorisés et faits le 15/12/2026 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`) | preuve sur la vraie plateforme |
 | A6 | durée de conservation des conversations ; mention du fournisseur dans la politique de confidentialité | toute donnée client réelle |
 | nouvelle | créer des permissions `assistant.*` (et mettre à jour les recopies de `permissions_du_role`, avec l'accord du CEO pour les candidats du Centre de communication) | remplacer les droits d'entrée provisoires |
 | nouvelle | entrée du SQL dans `migrations.txt` et `controle-securite.sql` | toute installation hors base jetable |

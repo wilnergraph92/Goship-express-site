@@ -3,8 +3,9 @@
 > Livrable de la Phase 1 (autorisation du 15/12/2026 : « sans fournisseur d'IA, sur base jetable »).
 > Tout ce qui est marqué **prouvé** l'est par un banc qui tourne sans réseau, sur une base PostgreSQL
 > jetable et une vraie API PostgREST 12.2.3 : `outils/essais-services/essai-goship-ai.py`
-> (145 vérifications) et `essai-goship-ai-noyau.mjs` (23 essais). **Rien n'est prouvé sur Supabase
-> lui-même** : c'est l'objet des essais sur le projet d'essai (E), qui demandent une autorisation.
+> (145 vérifications) et `essai-goship-ai-noyau.mjs` (23 essais). Les essais sur le projet Supabase
+> d'essai (E), autorisés le 15/12/2026, ont rejoué la descente de rôle et les refus sur la vraie
+> plateforme (25/25) et déployé les deux fonctions Edge : `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`.
 
 ## 1. La règle à tenir
 
@@ -107,8 +108,9 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
 
 1. **Changement de configuration de tout le projet.** Déclarer `db-pre-request` touche chaque requête
    PostgREST du projet. La fonction ne fait rien sans l'en-tête, mais une erreur dans la fonction
-   bloquerait l'API entière. Il faut aussi qu'elle puisse être déclarée sur Supabase et que le rôle
-   `authenticator` puisse devenir `goship_assistant` : **non prouvé sur Supabase** (essai E, A5).
+   bloquerait l'API entière. Sur Supabase, la déclaration et la descente d'`authenticator` vers
+   `goship_assistant` sont **prouvées sur le projet d'essai** (15/12/2026) ; le site y est resté
+   intact. Elles ne le sont ni en préproduction ni en production.
 2. **Descente volontaire.** Un utilisateur peut poser lui-même l'en-tête et appeler directement les
    fonctions du catalogue : il ne peut alors qu'ouvrir et clore ses propres tours et écrire dans son
    propre journal, sous les mêmes limites. Il ne gagne aucun droit (il en perd). Effet : des tours sans
