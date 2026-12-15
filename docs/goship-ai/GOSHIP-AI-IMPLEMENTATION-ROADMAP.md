@@ -121,6 +121,10 @@ courant, modes Apprendre / Guider / S'entraîner, tables de formation séparées
 
 Livrables : `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `-EMPLOYEE-TRAINING.md`, `-TRAINING-TESTS.md`.
 
+**État au 15/12/2026** : autorisée « base jetable et mode démo » ; faite (SQL, contenu, panneau, champ
+`mode`, bancs 83/83, 31/31, 34/34). Restent à autoriser : installation sur E, `assistantEquipe` sur un
+site configuré, validation des modules par le propriétaire, fournisseur d'IA.
+
 ---
 
 ## Phase 5 — Assistant client  *(J/E ; le mobile sur le profil d'essai)*

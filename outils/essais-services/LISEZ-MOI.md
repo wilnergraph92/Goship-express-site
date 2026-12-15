@@ -398,7 +398,7 @@ des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du v
 ## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
 
     POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (148 vérifications)
-    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (30 essais, Phase 3 comprise)
+    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (31 essais, Phases 3 et 4 comprises)
 
 Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de
 `migrations.txt` (le fichier n'y est pas : candidat de développement), sous un compte CREATEROLE non
@@ -456,3 +456,19 @@ données personnelles, parties masquées ; G consignes dans les données ; H la 
 noyau des fonctions Edge (`essai-goship-ai-donnees-bout-en-bout.mjs`, modèle simulé) ; I avec la Phase 2
 installée aussi ; J rien d'opérationnel n'a bougé. Aucun fournisseur d'IA n'est appelé ; aucune requête
 ne sort.
+
+## GoShip AI, Phase 4 (assistant interne et formation, base jetable et mode démo)
+
+    python3 outils/essais-services/essai-goship-ai-formation.py      # 83 vérifications, base jetable
+    python3 outils/goship-ai/formation.py verifier                   # modules du dépôt et copie démo
+    python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
+    node outils/essais-services/essai-assistant-navigateur.mjs       # 34 vérifications, mode démonstration
+
+Le premier installe toute la chaîne, le noyau de la Phase 1, puis `outils/goship-ai/sql/goship-ai-formation.sql`
+(hors de `migrations.txt`) deux fois, sous un compte CREATEROLE avec les privilèges par défaut de Supabase :
+A installation (contrôle `9|12|0|0|0|0`, l'assistant n'a rien) ; B contenu du dépôt ; C gouvernance ; D qui suit
+quoi ; E questionnaire corrigé par la base ; F étapes et suivi de l'équipe ; G langues ; H réponses réelles
+écrites dans `<tmp>/goship-essais-services/reponses-formation.json` ; I rien d'opérationnel n'a bougé. Le banc
+navigateur (lancez d'abord le premier) compare la copie démo d'`api.js` à ces réponses, puis éprouve le panneau
+(`assets/js/assistant.js`) : visibilité, Apprendre, Guider, S'entraîner, Demander sans modèle, l'employé, l'anglais,
+l'apparence sombre, le téléphone, aucune requête vers Supabase. Détail : `docs/goship-ai/GOSHIP-AI-TRAINING-TESTS.md`.

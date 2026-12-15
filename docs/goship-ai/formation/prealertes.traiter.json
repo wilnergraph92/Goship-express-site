@@ -1,0 +1,46 @@
+{
+  "code": "prealertes.traiter",
+  "langue": "fr",
+  "onglet": "prealertes",
+  "permission": "shipments.view",
+  "titre": "Recevoir un colis annoncé par une pré-alerte",
+  "resume": "Ce qu'est une pré-alerte, comment elle devient un colis à la réception, et ce que l'équipe peut modifier ou supprimer.",
+  "seuil": 80,
+  "source": "CLAUDE.md (pré-alertes vues par l'équipe, suivi externe) ; outils/supabase-prealertes-equipe.sql ; assets/js/prealertes.js ; assets/js/scanner.js",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Une annonce du client",
+        "texte": "Une pré-alerte est l'annonce d'un achat par le client : le magasin, le contenu et le numéro de suivi du vendeur. Elle n'est pas un colis : tant que le colis n'est pas reçu, elle reste « en attente ». L'onglet Pré-alertes les montre en lecture."
+      },
+      {
+        "titre": "De la pré-alerte au colis",
+        "texte": "À la réception, scannez le numéro de suivi du vendeur. S'il n'existe pas encore de colis, le poste de scan montre les pré-alertes en attente qui portent ce numéro ; vous choisissez la bonne, et le formulaire du colis s'ouvre rempli. C'est l'enregistrement du colis qui crée le colis et passe la pré-alerte à « reçu »."
+      },
+      {
+        "titre": "« Livré » n'est pas « reçu »",
+        "texte": "Quand le transporteur dit « livré », cela veut dire livré à notre entrepôt selon lui : ce n'est jamais un statut GoShip. Seule la réception enregistrée par l'équipe fait d'un achat un colis reçu."
+      },
+      {
+        "titre": "Modifier ou supprimer",
+        "texte": "Seule une pré-alerte en attente se modifie (permission de modifier les colis). La supprimer demande la permission de supprimer et un motif obligatoire ; une pré-alerte reçue ne se supprime jamais. Le journal garde la trace."
+      }
+    ],
+    "etapes": [
+      { "texte": "Scannez ou tapez le numéro de suivi du vendeur au poste de scan.", "pourquoi": "Le numéro relie le colis physique à l'annonce du client." },
+      { "texte": "Si plusieurs pré-alertes en attente portent ce numéro, choisissez celle du bon client.", "pourquoi": "Le colis et sa facture iront à ce client ; un mauvais choix envoie la facture à quelqu'un d'autre." },
+      { "texte": "Vérifiez le formulaire du colis rempli : poids, destination, lieu de réception.", "pourquoi": "La pré-alerte ne connaît ni le poids ni le lieu de réception : c'est vous qui les saisissez." },
+      { "texte": "Enregistrez le colis.", "pourquoi": "L'enregistrement crée le colis et passe la pré-alerte à « reçu » dans la même opération." }
+    ],
+    "scenario": {
+      "titre": "Deux annonces pour un numéro",
+      "texte": "Vous scannez un colis Amazon. Le poste montre deux pré-alertes en attente avec ce numéro de suivi, de deux clients différents. Le transporteur indiquait « livré » depuis deux jours. Répondez aux questions."
+    },
+    "questions": [
+      { "id": "nature", "question": "Une pré-alerte en attente, est-ce un colis ?", "choix": ["Oui", "Non : c'est l'annonce d'un achat ; le colis naît à la réception"], "bonne": 1, "explication": "Le colis n'existe qu'une fois enregistré par l'équipe à la réception." },
+      { "id": "livre", "question": "Le transporteur dit « livré ». Le colis est-il « reçu » pour GoShip ?", "choix": ["Oui, automatiquement", "Non : seule la réception enregistrée par l'équipe compte"], "bonne": 1, "explication": "Un « livré » du transporteur n'est jamais un statut GoShip." },
+      { "id": "deux", "question": "Deux pré-alertes en attente portent le même numéro. Que faire ?", "choix": ["Prendre la première de la liste", "Choisir celle du bon client avant d'enregistrer"], "bonne": 1, "explication": "Le poste montre les pré-alertes ; c'est l'employé qui choisit, et le colis ira à ce client." },
+      { "id": "supprimer", "question": "Peut-on supprimer une pré-alerte déjà reçue ?", "choix": ["Oui, avec un motif", "Non, jamais"], "bonne": 1, "explication": "Seule une pré-alerte non reçue se supprime, avec un motif obligatoire." }
+    ]
+  }
+}

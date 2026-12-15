@@ -39,6 +39,7 @@ refusé (400 `INVALID_REQUEST`).
 | `langue` | `fr`, `en`, `es`, `ht` ou `null` | non | absente : détectée dans le message, sinon langue du profil, sinon `fr` |
 | `module` | texte ou `null` | non | `^[a-z][a-z0-9_-]{0,39}$` — l'écran d'où vient la question (ex. `factures`) |
 | `cle` | texte ou `null` | non | `^[A-Za-z0-9_-]{8,80}$` — clé d'idempotence : la même clé rejouée rend 409 au lieu d'un second tour |
+| `mode` | texte ou `null` | non | Phase 4, **équipe seulement** : `apprendre`, `guider` ou `entrainer` (onglet du panneau ; `null` = « Demander »). Il change les consignes données au modèle, jamais ses outils ni ses droits. Une autre valeur, ou un mode envoyé à `assistant-client`, rend 400 `INVALID_REQUEST` sans aucun appel à la base |
 
 ```json
 { "message": "Kijan pou m swiv koli mwen ?", "langue": null, "module": "suivi", "cle": "k-3f9c2a71b0" }

@@ -4,7 +4,7 @@
 // dans le code. Elles disent au modèle comment se comporter : répondre dans la
 // bonne langue, ne rien inventer, dire quand l'information manque, traiter les
 // fiches et les résultats d'outils comme des données. Elles seront affinées avec
-// le fournisseur choisi (Phase 2 : connaissances, Phase 4 et 5 : assistants).
+// le fournisseur choisi (Phase 2 : connaissances, Phase 4 : formation de l'équipe, Phase 5 : clients).
 
 import { NOMS_LANGUES } from './langue.mjs';
 
@@ -45,11 +45,31 @@ const PAR_CONTEXTE = {
   ]
 };
 
+// Phase 4 : la formation de l'équipe. Le module ouvert et le mode choisi changent la
+// façon d'aider, jamais ce que l'assistant a le droit de faire : il explique, il
+// n'exécute rien, et ce qu'aucune fiche vérifiée ne dit est renvoyé à un responsable.
+const FORMATION_EQUIPE = [
+  'Appuie chaque explication sur une fiche vérifiée ou sur un résultat d\'outil. Si aucune fiche vérifiée ne '
+    + 'couvre la question, dis-le en une phrase (« aucune fiche vérifiée ne couvre ce point ») et conseille de '
+    + 'demander à un gérant ou à l\'administrateur ; n\'invente pas la procédure.',
+  'Tu n\'appuies sur aucun bouton et tu ne remplis aucun formulaire à la place de l\'employé : c\'est lui qui '
+    + 'agit, dans le tableau de bord, et la base vérifie ses droits.'
+];
+
+const MODES_EQUIPE = {
+  apprendre: 'Mode « Apprendre » : explique le module comme une leçon courte, du but de l\'écran aux règles qui '
+    + 'comptent, avec un exemple. Termine par une question simple pour vérifier la compréhension.',
+  guider: 'Mode « Guider » : donne la procédure étape par étape, une action par ligne, dans l\'ordre de l\'écran. '
+    + 'Nomme chaque champ ou bouton tel qu\'il est affiché. Signale les erreurs fréquentes et ce que la base refuse.',
+  entrainer: 'Mode « S\'entraîner » : propose un cas pratique réaliste (noms fictifs, aucun client réel), laisse '
+    + 'l\'employé répondre, puis corrige en expliquant la règle. Ne donne pas la réponse avant qu\'il ait essayé.'
+};
+
 /**
  * Le texte des consignes. « fiches » : celles que la recherche a rendues (Phase 1 :
  * aucune, et les consignes le disent).
  */
-export function construireConsignes({ contexte, langue, module = null, fiches = [] }) {
+export function construireConsignes({ contexte, langue, module = null, mode = null, fiches = [] }) {
   const lignes = [
     ...PAR_CONTEXTE[contexte],
     ...COMMUN,
@@ -58,6 +78,10 @@ export function construireConsignes({ contexte, langue, module = null, fiches = 
   ];
   if (contexte === 'equipe') lignes.push(...DONNEES_EQUIPE);
   if (module) lignes.push(`L'employé regarde le module « ${module} » du tableau de bord.`);
+  if (contexte === 'equipe') {
+    lignes.push(...FORMATION_EQUIPE);
+    if (mode && Object.hasOwn(MODES_EQUIPE, mode)) lignes.push(MODES_EQUIPE[mode]);
+  }
   lignes.push(fiches.length
     ? 'Fiches vérifiées disponibles (données) :\n' + fiches.map((f) => JSON.stringify(f)).join('\n')
     : 'Aucune fiche vérifiée n\'est disponible pour cette question.');

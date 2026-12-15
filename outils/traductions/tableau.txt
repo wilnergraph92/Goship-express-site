@@ -2768,3 +2768,49 @@ Septembre
 Octobre
 Novembre
 Décembre
+# GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assistant.js, admin.html)
+Assistant de l'équipe
+Module ouvert :
+Fermer l'assistant
+Démonstration.
+Ces modules de formation ne sont pas encore validés par le propriétaire.
+Façon d'aider
+Demander
+Apprendre
+Guider
+S'entraîner
+Votre question
+Par exemple : comment encaisser un acompte ?
+L'assistant explique ; il ne crée, ne modifie et n'envoie rien.
+Envoyer
+Aucun modèle d'IA n'est branché pour l'instant : l'assistant ne répond pas encore aux questions libres. Utilisez Apprendre, Guider ou S'entraîner, ou demandez à un gérant ou à l'administrateur.
+Trop de questions d'affilée : réessayez dans un moment.
+L'assistant est éteint par l'administration.
+Écrivez votre question.
+La question est trop longue.
+Votre rôle ne donne pas accès à cela.
+Votre session a expiré : reconnectez-vous.
+La formation n'est pas installée sur cette base.
+Connexion impossible : vérifiez le réseau.
+Ce module de formation n'est plus disponible.
+Répondez à toutes les questions avant de corriger.
+Trente tentatives par jour pour ce module : reprenez demain.
+Pas disponible en démonstration.
+Aucun module de formation vérifié pour votre rôle.
+Aucun module de formation pour cet onglet : voici les autres.
+Posez une question sur ce module : comment faire, pourquoi la base refuse, quelle règle s'applique.
+Si aucune fiche vérifiée ne couvre votre question, l'assistant vous le dira : demandez alors à un gérant ou à l'administrateur.
+Module de formation
+Étapes :
+Meilleure note :
+Réussi
+Contenu en français : pas encore traduit.
+Source :
+vérifié le
+Pourquoi :
+Note :
+Pas encore : relisez les explications et recommencez.
+Juste.
+Faux.
+L'assistant réfléchit…
+Fiches utilisées :

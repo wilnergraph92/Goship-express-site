@@ -19,7 +19,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLE = /^[A-Za-z0-9_-]{8,80}$/;
 const MODULE = /^[a-z][a-z0-9_-]{0,39}$/;
 const NOM_OUTIL = /^[a-z][a-z0-9_]{0,39}$/;
-const CHAMPS = new Set(['message', 'conversation', 'langue', 'module', 'cle']);
+const CHAMPS = new Set(['message', 'conversation', 'langue', 'module', 'cle', 'mode']);
+// Phase 4 : la façon d'aider qu'a choisie l'employé dans le panneau (rien = « Demander »).
+export const MODES = Object.freeze(['apprendre', 'guider', 'entrainer']);
 // Au plus ce nombre d'appels d'outils par réponse du modèle, et d'événements par tour.
 const APPELS_PAR_REPONSE = 4;
 const EVENEMENTS_PAR_TOUR = 20;
@@ -59,7 +61,7 @@ export function lireDemande(corps) {
   for (const cle of Object.keys(corps)) {
     if (!CHAMPS.has(cle)) throw new ErreurAssistant('INVALID_REQUEST', `champ inconnu : ${cle.slice(0, 40)}`);
   }
-  const { message: texte, conversation = null, langue = null, module = null, cle = null } = corps;
+  const { message: texte, conversation = null, langue = null, module = null, cle = null, mode = null } = corps;
   if (typeof texte !== 'string') throw new ErreurAssistant('INVALID_REQUEST', 'message : texte attendu');
   if (!texte.trim()) throw new ErreurAssistant('MESSAGE_REQUIRED');
   if (conversation !== null && (typeof conversation !== 'string' || !UUID.test(conversation))) {
@@ -70,7 +72,8 @@ export function lireDemande(corps) {
     throw new ErreurAssistant('INVALID_REQUEST', 'module illisible');
   }
   if (cle !== null && (typeof cle !== 'string' || !CLE.test(cle))) throw new ErreurAssistant('INVALID_REQUEST', 'clé illisible');
-  return { message: texte, conversation, langue, module, cle };
+  if (mode !== null && !MODES.includes(mode)) throw new ErreurAssistant('INVALID_REQUEST', 'mode inconnu');
+  return { message: texte, conversation, langue, module, cle, mode };
 }
 
 /**
@@ -107,6 +110,8 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     let demande;
     try {
       demande = lireDemande(corps);
+      // Les modes de formation sont ceux de l'équipe : l'assistant des clients n'en connaît aucun
+      if (demande.mode !== null && contexte !== 'equipe') throw new ErreurAssistant('INVALID_REQUEST', 'mode réservé à l\'équipe');
     } catch (e) {
       return echec(codePublic(e), LANGUES.includes(corps?.langue) ? corps.langue : 'fr');
     }
@@ -197,7 +202,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       sources = fiches.map((f) => ({ id: f.id, titre: f.titre, source: f.source, version: f.version,
                                      ...(f.langue ? { langue: f.langue, langue_de_repli: f.langue_de_repli === true } : {}),
                                      ...(f.verifie_le ? { verifie_le: f.verifie_le } : {}) }));
-      const systeme = construireConsignes({ contexte, langue, module: demande.module, fiches });
+      const systeme = construireConsignes({ contexte, langue, module: demande.module, mode: demande.mode, fiches });
       const messages = (Array.isArray(tour.historique) ? tour.historique : [])
         .map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'utilisateur', contenu: String(h.contenu ?? '') }));
       const toursMax = Number.isInteger(tour.limites?.tours_outils_max) ? tour.limites.tours_outils_max : 4;

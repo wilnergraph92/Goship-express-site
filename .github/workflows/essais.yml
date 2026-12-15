@@ -48,8 +48,9 @@ jobs:
                # GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA) : base, rôle, catalogue,
                # puis le noyau des fonctions Edge contre une vraie API PostgREST ; Phase 2 (connaissances
                # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle ;
-               # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule
-               goship-ai, goship-ai-connaissances, goship-ai-donnees]
+               # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule ;
+               # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi
+               goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -99,6 +100,8 @@ jobs:
         run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
       - name: GoShip AI — fiches de connaissance du dépôt (forme, données personnelles, dépendances)
         run: python3 outils/goship-ai/connaissances.py verifier
+      - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)
+        run: python3 outils/goship-ai/formation.py verifier
       - name: E-mails et factures client (outils/essais-sql)
         run: python3 outils/essais-sql/essai-base.py
       - name: QR codes et Code128 (outils/essais-codes), comparés aux bibliothèques de référence

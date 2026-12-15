@@ -44,7 +44,14 @@ faits (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 9 à 16) ; App Intelligence 
 seulement ») : essais SQL 33/33, HTTP 31/31, noyau local 9/9 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
 sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en production.
 
-**Phase 4** : autorisée le 15/12/2026 sur base jetable et en mode démo seulement.
+**Phase 4** : autorisée le 15/12/2026 sur base jetable et en mode démo seulement ; code dans
+`outils/goship-ai/sql/goship-ai-formation.sql` (formation des employés, tables séparées),
+`outils/goship-ai/formation.py` et `docs/goship-ai/formation/` (trois modules, **non validés**),
+`assets/js/assistant.js` (panneau du tableau de bord : Demander, Apprendre, Guider, S'entraîner) et
+le champ `mode` de l'Edge. Bancs : formation 83/83, noyau 31/31, navigateur en démonstration 34/34
+(`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
+`assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
+`GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`.
 
 Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phase 4
 sur E, Phases 5 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
