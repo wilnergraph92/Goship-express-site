@@ -76,12 +76,20 @@ jeton de rafraîchissement actif ; une connexion par mot de passe est refusée (
 
 ## 6. Constats
 
-1. **`service_role` garde l'accès aux objets de l'assistant.** Les privilèges par défaut de Supabase
-   donnent à `service_role` les 4 tables et toutes les fonctions `assistant_*`. Le fichier ne retire
-   les droits qu'à `public`, `anon` et `authenticated`. Aucune fonction Edge n'utilise la clé de
-   service, donc rien n'est ouvert à un utilisateur ; mais le retrait explicite à `service_role` serait
-   un durcissement simple (une ligne par objet). Le fichier n'a **pas** été changé pour ces essais :
-   E reste identique à `main`. À décider.
+1. **`service_role` gardait l'accès aux objets de l'assistant — corrigé le 15/12/2026.** Les
+   privilèges par défaut de Supabase donnaient à `service_role` les 4 tables et toutes les fonctions
+   `assistant_*`, et les compteurs (séquences) de `assistant_messages` et `assistant_journal` aussi
+   aux visiteurs et aux comptes connectés. Rien n'était ouvert à un utilisateur (aucune fonction Edge
+   n'utilise la clé de service, et un compteur seul ne donne aucune donnée), mais le propriétaire a
+   demandé le retrait. Le fichier retire désormais tables, compteurs et fonctions à `service_role`,
+   et les compteurs à tous les rôles d'API ; seule `assistant_avant_requete` reste ouverte à tout
+   rôle, parce que PostgREST l'appelle avant chaque requête (sinon les appels de `service_role`
+   casseraient). Le banc reproduit les privilèges par défaut de Supabase : ses trois vérifications
+   échouent sur l'ancien fichier et passent sur le nouveau (148/148). Les mêmes retraits ont été
+   appliqués sur E : aucune table ni aucun compteur pour `service_role`, aucun compteur pour les
+   rôles d'API, catalogue de `goship_assistant` inchangé (5), `assistant_sante` et
+   `assistant_regler` toujours ouvertes aux comptes connectés, l'API répond toujours (200 sans
+   l'en-tête). E reste identique au fichier.
 2. **Un employé est admis par l'assistant des clients.** La porte du contexte « client » est
    `peut('clients.view', auth.uid())` : tout compte qui peut voir son propre profil, ce qui comprend
    l'équipe. Un employé obtient donc un tour client (sans aucune donnée de client en Phase 1). C'est la

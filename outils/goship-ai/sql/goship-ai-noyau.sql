@@ -61,7 +61,9 @@ begin
      or to_regprocedure('public.auditer(text, text, text, jsonb, jsonb)') is null
      or to_regprocedure('public.session_double_auth_ok()') is null
      or not exists (select 1 from information_schema.columns
-                     where table_schema = 'public' and table_name = 'clients' and column_name = 'supprime_le') then
+                     where table_schema = 'public' and table_name = 'clients' and column_name = 'supprime_le')
+     -- Les rôles d'API de Supabase : le fichier leur retire ses objets par leur nom
+     or (select count(*) from pg_roles where rolname in ('anon', 'authenticated', 'service_role')) < 3 then
     raise exception 'Base incomplète : exécutez d''abord toute la chaîne (outils/migrations.txt), puis ce fichier.';
   end if;
   if current_setting('server_version_num')::int < 160000 then
@@ -210,13 +212,22 @@ create table if not exists public.assistant_journal (
 );
 create index if not exists assistant_journal_date_idx on public.assistant_journal (survenu_le desc);
 
+-- Fermées à tous les rôles d'API, service_role compris : chez Supabase, les privilèges
+-- par défaut du schéma public lui donnent tout ce que « postgres » crée, et les
+-- compteurs (séquences) des identifiants aux visiteurs et aux comptes connectés.
+-- Seules les fonctions de l'assistant (security definer) touchent ces tables.
 do $fermer$
 declare
   t text;
+  s text;
 begin
   foreach t in array array['assistant_reglages', 'assistant_conversations', 'assistant_messages', 'assistant_journal'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on table public.%I from public, anon, authenticated, goship_assistant', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated, service_role, goship_assistant', t);
+    s := pg_get_serial_sequence(format('public.%I', t), 'id');
+    if s is not null then
+      execute format('revoke all on sequence %s from public, anon, authenticated, service_role, goship_assistant', s);
+    end if;
   end loop;
 end
 $fermer$;
@@ -837,21 +848,22 @@ create trigger assistant_effacer_conversations
 -- -----------------------------------------------------------------------------
 -- 9. Les droits
 -- -----------------------------------------------------------------------------
--- Aides : à personne
-revoke execute on function public.assistant_immuable() from public, anon, authenticated;
-revoke execute on function public.assistant_contexte_courant() from public, anon, authenticated;
-revoke execute on function public.assistant_refus(text) from public, anon, authenticated;
-revoke execute on function public.assistant_exiger(text) from public, anon, authenticated;
-revoke execute on function public.assistant_permissions_effectives() from public, anon, authenticated;
-revoke execute on function public.assistant_lecture_seule() from public, anon, authenticated;
-revoke execute on function public.assistant_effacer_conversations() from public, anon, authenticated;
+-- Aides : à personne (service_role compris : les privilèges par défaut de Supabase
+-- lui ouvrent toute fonction créée par « postgres »)
+revoke execute on function public.assistant_immuable() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_contexte_courant() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_refus(text) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_exiger(text) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_permissions_effectives() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_lecture_seule() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_effacer_conversations() from public, anon, authenticated, service_role;
 
 -- Le catalogue : goship_assistant seulement
-revoke execute on function public.assistant_ouvrir_tour(text, uuid, text, text, text, text) from public, anon, authenticated;
-revoke execute on function public.assistant_clore_tour(text, bigint, text, text, text[], text) from public, anon, authenticated;
-revoke execute on function public.assistant_journaliser(text, uuid, jsonb) from public, anon, authenticated;
-revoke execute on function public.assistant_rechercher_connaissances(text, text, text, text, integer) from public, anon, authenticated;
-revoke execute on function public.assistant_mes_permissions(text) from public, anon, authenticated;
+revoke execute on function public.assistant_ouvrir_tour(text, uuid, text, text, text, text) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_clore_tour(text, bigint, text, text, text[], text) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_journaliser(text, uuid, jsonb) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_rechercher_connaissances(text, text, text, text, integer) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_mes_permissions(text) from public, anon, authenticated, service_role;
 grant execute on function public.assistant_ouvrir_tour(text, uuid, text, text, text, text) to goship_assistant;
 grant execute on function public.assistant_clore_tour(text, bigint, text, text, text[], text) to goship_assistant;
 grant execute on function public.assistant_journaliser(text, uuid, jsonb) to goship_assistant;
@@ -859,12 +871,14 @@ grant execute on function public.assistant_rechercher_connaissances(text, text, 
 grant execute on function public.assistant_mes_permissions(text) to goship_assistant;
 
 -- L'équipe, par permission (vérifiée dans la fonction)
-revoke execute on function public.assistant_sante() from public, anon;
-revoke execute on function public.assistant_regler(jsonb, text) from public, anon;
+revoke execute on function public.assistant_sante() from public, anon, service_role;
+revoke execute on function public.assistant_regler(jsonb, text) from public, anon, service_role;
 grant execute on function public.assistant_sante() to authenticated;
 grant execute on function public.assistant_regler(jsonb, text) to authenticated;
 
--- La fonction avant requête : tout rôle d'API (anon, authenticated, service_role)
+-- La fonction avant requête : tout rôle d'API (anon, authenticated, service_role).
+-- PostgREST l'appelle avant CHAQUE requête : la retirer à service_role casserait
+-- ses appels. Elle ne fait rien sans l'en-tête et refuse service_role avec lui.
 grant execute on function public.assistant_avant_requete() to public;
 
 
