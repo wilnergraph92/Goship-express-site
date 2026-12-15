@@ -393,3 +393,23 @@ horloge, propriétés filtrées, plafonds par installation et plafond global des
 passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
 des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000
 événements). Aucune requête ne sort ; aucun fournisseur n'est appelé.
+
+
+## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (145 vérifications)
+    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (23 essais)
+
+Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de
+`migrations.txt` (le fichier n'y est pas : candidat de développement), sous un compte CREATEROLE non
+super-utilisateur comme `postgres` chez Supabase, deux fois. Il éprouve le rôle `goship_assistant`
+(descente par la fonction avant requête, aucune table, aucune fonction de plus qu'un visiteur hors du
+catalogue), la transaction en lecture seule, les deux contextes et la double authentification, les
+conversations (idempotence, isolement), les limites (dont quatre tours simultanés), l'interrupteur,
+les réglages, la santé, l'immuabilité, l'effacement avec le compte. La section K lance PostgREST
+(binaire de `POSTGREST`, ou celui du `PATH`) avec `db-pre-request = public.assistant_avant_requete`
+et des jetons signés par un secret propre à la base jetable, puis fait tourner le noyau des fonctions
+Edge (`essai-goship-ai-bout-en-bout.mjs`, modèle simulé) contre cette vraie API, et essaie tout ce
+qu'on tenterait en contournant la fonction Edge. La section J vérifie à la fin qu'aucune table
+opérationnelle n'a changé. Le second n'a ni base ni réseau : une doublure tient lieu de base.
+Aucun fournisseur d'IA n'est appelé ; aucune requête ne sort.

@@ -9,5 +9,14 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-ARCHITECTURE-ASSESSMENT.md` | architecture proposée, choix à décider | Phase 0, à revoir |
 | `GOSHIP-AI-IMPLEMENTATION-ROADMAP.md` | phases 1 à 8, préalables, fichiers touchés | Phase 0, à revoir |
 | `GOSHIP-AI-RISK-REGISTER.md` | risques et frontières de production | Phase 0, à revoir |
+| `GOSHIP-AI-ARCHITECTURE.md` | architecture du noyau central tel qu'il est écrit | Phase 1, à revoir |
+| `GOSHIP-AI-SECURITY-MODEL.md` | les trois couches, droits d'entrée, risques résiduels, preuves | Phase 1, à revoir |
+| `GOSHIP-AI-API-SPECIFICATION.md` | contrat des deux fonctions Edge et des fonctions de la base | Phase 1, à revoir |
 
-Aucune phase au-delà de la Phase 0 n'est autorisée tant que le propriétaire ne l'a pas écrit.
+**Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
+base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors publication), bancs
+`essai-goship-ai.py` et `essai-goship-ai-noyau.mjs`. Rien n'est installé sur le projet d'essai, la
+préproduction ou la production ; aucun fournisseur d'IA n'est contacté.
+
+Aucune autre étape (projet d'essai E, fournisseur d'IA, Phase 2) n'est autorisée tant que le
+propriétaire ne l'a pas écrit.
