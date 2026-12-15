@@ -1,8 +1,9 @@
 # GoShip AI — noyau central (Phase 1)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
-> fournisseur d'IA, sur base jetable ». Rien ici ne s'installe ni ne se déploie hors d'une base
-> jetable : ni projet d'essai, ni préproduction, ni production. Le SQL n'est **pas** dans
+> fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
+> même jour (`docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`). Rien ici ne s'installe ni ne se
+> déploie en préproduction ou en production. Le SQL n'est **pas** dans
 > `outils/migrations.txt`. Ce dossier n'est pas publié (`deploy.yml` exclut `outils/`).
 
 - `sql/goship-ai-noyau.sql` — rôle `goship_assistant`, tables fermées, catalogue, santé, réglages,

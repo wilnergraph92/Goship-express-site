@@ -12,11 +12,13 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-ARCHITECTURE.md` | architecture du noyau central tel qu'il est écrit | Phase 1, à revoir |
 | `GOSHIP-AI-SECURITY-MODEL.md` | les trois couches, droits d'entrée, risques résiduels, preuves | Phase 1, à revoir |
 | `GOSHIP-AI-API-SPECIFICATION.md` | contrat des deux fonctions Edge et des fonctions de la base | Phase 1, à revoir |
+| `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` | essais de la Phase 1 sur le projet Supabase d'essai (E) : preuves, constats, retour arrière | Phase 1, à revoir |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
 base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors publication), bancs
-`essai-goship-ai.py` et `essai-goship-ai-noyau.mjs`. Rien n'est installé sur le projet d'essai, la
-préproduction ou la production ; aucun fournisseur d'IA n'est contacté.
+`essai-goship-ai.py` et `essai-goship-ai-noyau.mjs`. **Essais sur le projet d'essai (E)** : autorisés
+le 15/12/2026 et faits (SQL installé, `db-pre-request` déclaré, deux fonctions Edge déployées, sans
+fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA n'est contacté.
 
-Aucune autre étape (projet d'essai E, fournisseur d'IA, Phase 2) n'est autorisée tant que le
+Aucune autre étape (fournisseur d'IA, préproduction, production, Phase 2) n'est autorisée tant que le
 propriétaire ne l'a pas écrit.
