@@ -135,6 +135,10 @@ def main():
              un(db, "select count(*) from pg_class c cross join (values ('anon'), ('authenticated'), ('service_role')) "
                     "r(role) where c.relname in (%s) and has_table_privilege(r.role, c.oid, "
                     "'select, insert, update, delete, truncate');" % ', '.join(q(t) for t in TABLES)), '0')
+    verifier('… ni aucun de leurs compteurs (séquences des identifiants)',
+             un(db, "select count(*) from pg_class c cross join (values ('anon'), ('authenticated'), ('service_role')) "
+                    "r(role) where c.relkind = 'S' and c.relname like 'formation\\_%%' "
+                    "and has_sequence_privilege(r.role, c.oid, 'usage, select, update');"), '0')
     db.sql("""reassign owned by faux_postgres to %s;
               revoke references on public.clients from faux_postgres;
               revoke usage, create on schema public from faux_postgres;

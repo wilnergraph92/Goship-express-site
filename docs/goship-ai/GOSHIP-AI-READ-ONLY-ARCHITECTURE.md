@@ -161,7 +161,8 @@ réinstallation).
 - Aucune prévision, aucun classement du personnel, aucun calcul que la base ne fait pas déjà.
 - Aucune requête libre : une question qui ne correspond à aucun outil reçoit « je n'ai pas cette
   information » (consignes).
-- Aucune installation sur E, en préproduction ou en production ; aucun fournisseur d'IA.
+- Aucune installation en préproduction ou en production ; aucun fournisseur d'IA. (Installée depuis sur
+  le projet d'essai E, sur autorisation : `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 17 à 24.)
 
 ## 9. Risques résiduels
 

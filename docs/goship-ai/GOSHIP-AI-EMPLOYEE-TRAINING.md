@@ -2,8 +2,10 @@
 
 > **Statut : candidat de développement**, base jetable et mode démo seulement (autorisation du
 > 15/12/2026). `outils/goship-ai/sql/goship-ai-formation.sql` n'est **pas** dans
-> `outils/migrations.txt` et n'est installé nulle part ailleurs que sur les bases jetables des bancs.
-> Les trois modules du dépôt **attendent la validation du propriétaire**.
+> `outils/migrations.txt` ; il est installé sur les bases jetables des bancs et, depuis le 16/12/2026,
+> sur le projet d'essai E (autorisation de ce jour, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32), ni en préproduction ni en
+> production. Les trois modules du dépôt **attendent la validation du propriétaire** : sur E, ils sont
+> entrés en BROUILLON et aucun n'est approuvé.
 
 ## 1. Les modules
 

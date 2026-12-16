@@ -1,6 +1,7 @@
 # GoShip AI — la demande d'aide humaine (Phase 5)
 
-> **Statut : candidat de développement**, base jetable et mode démonstration seulement (15/12/2026).
+> **Statut : candidat de développement**, base jetable et mode démonstration (15/12/2026), puis projet
+> d'essai E (16/12/2026 : une demande d'essai ouverte par la vraie API, puis supprimée ; `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`).
 > La file de l'équipe et les notifications sont la Phase 7 : aujourd'hui, **personne n'est prévenu**
 > et aucun dossier ne passe à « pris en charge » sans une écriture de l'équipe qui n'existe pas encore.
 

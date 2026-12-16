@@ -2,9 +2,11 @@
 -- GoShip AI — Phase 4 : la formation des employés (15/12/2026)
 --
 -- ⚠ CANDIDAT DE DÉVELOPPEMENT. Autorisation du propriétaire du 15/12/2026 :
--- Phase 4 « Base jetable et mode démo ». Ce fichier n'est PAS dans
--- outils/migrations.txt et ne s'exécute ni sur le projet d'essai E, ni en
--- préproduction, ni en production. Le banc
+-- Phase 4 « Base jetable et mode démo » ; installation sur le projet d'essai E
+-- autorisée le 16/12/2026 (« installer la Phase 4 et la Phase 5 sur le projet
+-- d'essai E ») et faite ce jour-là (docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md,
+-- sections 25 et suivantes). Ce fichier n'est PAS dans outils/migrations.txt et
+-- ne s'exécute ni en préproduction ni en production. Le banc
 -- outils/essais-services/essai-goship-ai-formation.py l'installe sur une base
 -- PostgreSQL jetable, après toute la chaîne. Conception :
 -- docs/goship-ai/GOSHIP-AI-EMPLOYEE-TRAINING.md.
@@ -123,6 +125,20 @@ alter table public.formation_progression enable row level security;
 alter table public.formation_tentatives enable row level security;
 revoke all on public.formation_modules, public.formation_progression, public.formation_tentatives
   from public, anon, authenticated, service_role;
+-- Les compteurs des deux identifiants aussi : sur Supabase, les privilèges par défaut du
+-- schéma les ouvrent d'office aux rôles de l'API (vu sur le projet d'essai E le 16/12/2026).
+do $compteurs$
+declare
+  s text;
+begin
+  foreach s in array array[pg_get_serial_sequence('public.formation_modules', 'id'),
+                           pg_get_serial_sequence('public.formation_tentatives', 'id')] loop
+    if s is not null then
+      execute format('revoke all on sequence %s from public, anon, authenticated, service_role', s);
+    end if;
+  end loop;
+end
+$compteurs$;
 
 
 -- -----------------------------------------------------------------------------

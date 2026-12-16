@@ -5,7 +5,7 @@ Résultats du 15/12/2026.
 
 | Banc | Où | Résultat |
 |---|---|---|
-| `outils/essais-services/essai-goship-ai-formation.py` | base PostgreSQL jetable (pgserver), CI (matrice `goship-ai-formation`) | **83/83** |
+| `outils/essais-services/essai-goship-ai-formation.py` | base PostgreSQL jetable (pgserver), CI (matrice `goship-ai-formation`) | **84/84** (83 le 15/12 ; le 16/12, les compteurs des identifiants fermés aux rôles de l'API) |
 | `outils/essais-services/essai-goship-ai-noyau.mjs` | node:test, modèle simulé, CI | **31/31** (dont le champ `mode`) |
 | `outils/essais-services/essai-assistant-navigateur.mjs` | Chromium (Playwright), mode démonstration, à la main | **34/34** |
 | `python3 outils/goship-ai/formation.py verifier` | CI | 3 modules, 0 problème |
