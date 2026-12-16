@@ -201,6 +201,11 @@ reprise après panne d'un fournisseur.
 
 Livrables : `GOSHIP-AI-SUPPORT-WORKFLOW.md`, `-NOTIFICATION-ARCHITECTURE.md`, `-ESCALATION-SECURITY.md`.
 
+**État (16/12/2026)** : incrément 1 fait sur les bases jetables et la CI — la file de l'équipe
+(`goship-ai-support.sql`, banc `essai-goship-ai-support.py` 35/35, `GOSHIP-AI-SUPPORT-WORKFLOW.md`), portes
+provisoires (P7-D1 en attente). Restent : les notifications (après l'audit du Centre de communication, aucun
+envoi réel), l'écran du tableau de bord, les deux autres documents. Installé nulle part.
+
 ---
 
 ## Phase 8 — Recette, audit de sécurité, préparation  *(J/E/S)*

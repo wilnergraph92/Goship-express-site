@@ -533,3 +533,17 @@ renommée puis servie de nouveau quand elle revient (sans être dépréciée), a
 une proposition la concerne, proposition ancienne et fiche non revue (lignes datées par le banc, déclencheurs levés le
 temps d'un update), seuils plus larges ; retour arrière d'une fiche (v2 répond et est approuvée, retour à v1 = v3
 soumise, auteur refusé, approuvée par une autre personne, texte de v1, rien d'effacé, journal).
+
+## GoShip AI, Phase 7 (file de l'équipe pour les demandes d'aide, incrément 1 ; base jetable)
+
+    python3 outils/essais-services/essai-goship-ai-support.py                       # 35 vérifications, base jetable
+
+Toute la chaîne de `migrations.txt`, puis noyau, connaissances, données, formation, client et
+`outils/goship-ai/sql/goship-ai-support.sql`. A installation (hors de la chaîne, refus sans la Phase 5, contrôle
+`1|1|0|0|3|0|0`, rejouable) ; B les portes (client, assistant, visiteurs, `service_role` refusés ; un employé voit,
+prend, note, ne ferme ni n'affecte ; filtres refusés) ; C le parcours (le client ne lit « pris en charge » qu'après
+la prise par une personne, reprise idempotente, collègue refusé, note jamais montrée au client, résolution,
+fermeture, réouverture, affectation sans prise, réaffectation, priorité en tête de file, filtre « à moi », demande à
+son propre nom refusée) ; D les traces (historique du client, interventions immuables, journal sans texte, aucune
+table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` relancé). Détail :
+`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`.

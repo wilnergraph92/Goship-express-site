@@ -51,9 +51,10 @@ jobs:
                # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule ;
                # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi ;
                # Phase 5 (assistant des clients, base jetable et mode démo) : visiteurs, outils du client, dossiers ;
-               # Phase 6 (détection des changements de connaissance, base jetable) : le moteur et son catalogue
+               # Phase 6 (détection des changements de connaissance, base jetable) : le moteur et son catalogue ;
+               # Phase 7 (file de l'équipe pour les demandes d'aide, base jetable) : portes, parcours, traces
                goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation,
-               goship-ai-client, goship-ai-synchro]
+               goship-ai-client, goship-ai-synchro, goship-ai-support]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
