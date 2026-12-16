@@ -186,7 +186,11 @@ jamais baissée), `synchro.py --lot`, banc 88/88 (`GOSHIP-AI-KNOWLEDGE-VERSIONIN
 même jour (« Finir la Phase 6 ») : une proposition ne se ferme qu'avec une version qui passe les contrôles
 automatiques, la lecture dit si la fiche est servie ici, non-régression de la recherche avant / après dans le job,
 envoi vers le projet d'essai écrit mais éteint (`noter_changement.py`, `connaissances-envoi.yml`), banc 112/112.
-Restent : incrément 4 (surveillance et retour arrière) ; allumer l'envoi (autorisation nommée).
+**Incrément 4 fait** le même jour : `connaissances_surveillance` (suspendues ici, en conflit, propositions
+anciennes, décisions en attente, non revues), retour arrière éprouvé, banc 127/127
+(`GOSHIP-AI-ROLLBACK-PROCEDURE.md`). **Phase 6 terminée sur la CI et les bases jetables.** Restent, sur
+autorisation nommée : installer `goship-ai-synchro.sql` sur E et allumer l'envoi ; la ligne de
+`controle-integrite.sql` (décision) ; l'écran de revue (K3).
 
 ---
 

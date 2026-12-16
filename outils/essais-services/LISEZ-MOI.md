@@ -490,9 +490,9 @@ modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a boug�
 avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
 rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
 
-## GoShip AI, Phase 6 (synchronisation continue, incréments 1 à 3 : détection, propositions dans la base, contrôles, recherche, envoi éteint ; CI et base jetable)
+## GoShip AI, Phase 6 (synchronisation continue, incréments 1 à 4 : détection, propositions dans la base, contrôles, recherche, envoi éteint, surveillance, retour arrière ; CI et base jetable)
 
-    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 112 vérifications, bases jetables
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 127 vérifications, bases jetables
     python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
     python3 outils/essais-services/essai-goship-ai-synchro.py --recherche REF F.json  # questions de référence sur les fiches d'une référence
@@ -526,3 +526,10 @@ seconde), fichier qui n'est pas un lot refusé ; en A, le workflow `connaissance
 comparaison de deux relevés de recherche (perdues, gagnées, fuites, relevé en erreur), les avis et le résumé, puis
 le vrai relevé de l'arbre de travail et de HEAD sur des bases jetables (aucune fuite, ≥ 80 % en français, aucune
 question perdue, `config.js` jamais extrait, référence déguisée en option refusée).
+
+G (incrément 4, base jetable neuve) : `connaissances_surveillance` — base saine (rien à regarder), droits (employé,
+client, visiteurs, assistant, rôles techniques refusés ; seuils hors bornes refusés), fiche suspendue par une fonction
+renommée puis servie de nouveau quand elle revient (sans être dépréciée), aucune écriture, fiche « en conflit » quand
+une proposition la concerne, proposition ancienne et fiche non revue (lignes datées par le banc, déclencheurs levés le
+temps d'un update), seuils plus larges ; retour arrière d'une fiche (v2 répond et est approuvée, retour à v1 = v3
+soumise, auteur refusé, approuvée par une autre personne, texte de v1, rien d'effacé, journal).

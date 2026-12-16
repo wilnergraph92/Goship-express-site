@@ -1,6 +1,6 @@
 -- =============================================================================
--- GoShip AI — Phase 6, incréments 2 et 3 : les changements et les propositions dans
--- la base, et leurs contrôles automatiques (16/12/2026)
+-- GoShip AI — Phase 6, incréments 2 à 4 : les changements et les propositions dans
+-- la base, leurs contrôles automatiques, la surveillance (16/12/2026)
 --
 -- ⚠ CANDIDAT DE DÉVELOPPEMENT. Autorisation du propriétaire du 16/12/2026 :
 -- « Continuer la Phase 6 », dans le périmètre de la feuille de route : CI et
@@ -44,6 +44,15 @@
 -- dépendances obligatoires présentes dans cet environnement) : une version VERIFIED
 -- n'est active que là où le code qu'elle décrit est installé.
 --
+-- Incrément 4 (même jour, même périmètre) : une lecture de surveillance pour
+-- l'équipe (connaissances_surveillance) — fiches suspendues ici et ce qui leur
+-- manque, fiches servies alors qu'une proposition les concerne (en conflit avec le
+-- code), propositions ouvertes depuis trop longtemps, décisions du propriétaire en
+-- attente, versions soumises qui attendent, fiches vérifiées non revues depuis
+-- longtemps. Lecture seule. Le retour arrière d'une fiche reste celui de la Phase 2
+-- (connaissance_revenir : une nouvelle version, rien d'effacé) ; la procédure est
+-- docs/goship-ai/GOSHIP-AI-ROLLBACK-PROCEDURE.md.
+--
 -- Il ne redéfinit AUCUNE fonction existante. Relancer goship-ai-connaissances.sql
 -- ou goship-ai-noyau.sql ne lui retire rien (ses tables, ses fonctions et son rôle
 -- lui sont propres) ; il se relance sans risque.
@@ -58,7 +67,7 @@
 --    3. les tables (fermées)
 --    4. immuabilité et états
 --    5. noter un changement (le rôle technique)
---    6. les fonctions de l'équipe
+--    6. les fonctions de l'équipe (lire, traiter, surveiller)
 --    7. les droits
 --    8. contrôle
 -- =============================================================================
@@ -682,6 +691,97 @@ begin
 end;
 $$;
 
+-- La surveillance (incrément 4) : ce qu'une personne doit regarder, en une lecture.
+-- Lecture seule ; aucune donnée de client ; mêmes portes que la lecture des propositions.
+--   p_jours_proposition : une proposition ouverte (ou une version soumise) depuis plus
+--                         longtemps est signalée (1 à 365, 14 par défaut) ;
+--   p_jours_revue       : une version vérifiée en vigueur non revue depuis plus longtemps
+--                         est signalée (1 à 3650, 180 par défaut).
+create or replace function public.connaissances_surveillance(p_jours_proposition integer default 14,
+                                                             p_jours_revue integer default 180)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_prop interval;
+  v_revue interval;
+  r jsonb;
+begin
+  perform public.connaissance_exiger('voir');
+  if p_jours_proposition is null or p_jours_proposition not between 1 and 365
+     or p_jours_revue is null or p_jours_revue not between 1 and 3650 then
+    perform public.erreur_metier('INVALID_FILTER', 'Seuils : 1 à 365 jours (propositions), 1 à 3650 (revue).');
+  end if;
+  v_prop := make_interval(days => p_jours_proposition);
+  v_revue := make_interval(days => p_jours_revue);
+
+  with en_vigueur as (
+    select v.* from public.connaissances_versions v
+     where v.statut = 'VERIFIED' and v.en_vigueur_le <= now()
+  )
+  select jsonb_build_object(
+    'seuils', jsonb_build_object('proposition_jours', p_jours_proposition, 'revue_jours', p_jours_revue),
+    -- vérifiée mais pas servie ici : une dépendance obligatoire manque dans cet environnement
+    'suspendues_ici', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'fiche', c.id, 'versions', (select jsonb_agg(e.id order by e.id) from en_vigueur e where e.fiche = c.id),
+               'absentes', (select jsonb_agg(d.genre || ':' || d.reference order by d.genre, d.reference)
+                              from public.connaissances_dependances d
+                             where d.fiche = c.id and d.obligatoire
+                               and not public.connaissance_dependance_presente(d.genre, d.reference, d.presente)))
+             order by c.id)
+        from public.connaissances c
+       where exists (select 1 from en_vigueur e where e.fiche = c.id)
+         and not public.connaissance_servable(c.id)), '[]'::jsonb),
+    -- servie alors que le code dont elle parle a changé et que personne n'a encore répondu
+    'en_conflit', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'fiche', e.fiche, 'langue', e.langue, 'version', e.id,
+               'propositions', (select jsonb_agg(p.id order by p.id) from public.connaissances_propositions p
+                                 where p.etat = 'ouverte' and p.cible_type = 'fiche' and p.cible = e.fiche
+                                   and p.langue = e.langue),
+               'decision_requise', exists (select 1 from public.connaissances_propositions p
+                                            where p.etat = 'ouverte' and p.cible_type = 'fiche' and p.cible = e.fiche
+                                              and p.langue = e.langue and p.decision_requise))
+             order by e.fiche, e.langue)
+        from en_vigueur e
+       where exists (select 1 from public.connaissances_propositions p
+                      where p.etat = 'ouverte' and p.cible_type = 'fiche' and p.cible = e.fiche
+                        and p.langue = e.langue)), '[]'::jsonb),
+    'propositions_anciennes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'proposition', p.id, 'cible_type', p.cible_type, 'cible', p.cible, 'langue', p.langue,
+               'classe', p.classe, 'decision_requise', p.decision_requise,
+               'ouverte_depuis_jours', extract(day from now() - p.cree_le)::integer)
+             order by p.cree_le, p.id)
+        from public.connaissances_propositions p
+       where p.etat = 'ouverte' and p.cree_le < now() - v_prop), '[]'::jsonb),
+    'decisions_en_attente', (select count(*) from public.connaissances_propositions
+                              where etat = 'ouverte' and decision_requise),
+    'soumises_en_attente', coalesce((
+      select jsonb_agg(jsonb_build_object('fiche', v.fiche, 'langue', v.langue, 'version', v.id,
+                                          'soumise_depuis_jours', extract(day from now() - v.soumis_le)::integer)
+             order by v.soumis_le, v.id)
+        from public.connaissances_versions v
+       where v.statut = 'PENDING_VALIDATION' and v.soumis_le < now() - v_prop), '[]'::jsonb),
+    'non_revues', coalesce((
+      select jsonb_agg(jsonb_build_object('fiche', e.fiche, 'langue', e.langue, 'version', e.id,
+                                          'verifiee_depuis_jours', extract(day from now() - e.verifie_le)::integer)
+             order by e.verifie_le, e.id)
+        from en_vigueur e
+       where e.verifie_le < now() - v_revue), '[]'::jsonb),
+    'lu_le', now())
+  into r;
+  return r || jsonb_build_object('a_regarder',
+    jsonb_array_length(r -> 'suspendues_ici') + jsonb_array_length(r -> 'en_conflit')
+    + jsonb_array_length(r -> 'propositions_anciennes') + jsonb_array_length(r -> 'soumises_en_attente')
+    + jsonb_array_length(r -> 'non_revues'));
+end;
+$$;
+
 
 -- -----------------------------------------------------------------------------
 -- 7. Les droits. Tout à personne d'abord (les privilèges par défaut de Supabase
@@ -696,7 +796,8 @@ begin
   foreach f in array array[
     'synchro_immuable()', 'synchro_proposition_nouvelle()', 'synchro_proposition_transition()',
     'connaissances_noter_changement(jsonb)', 'connaissances_synchro(text, integer)',
-    'connaissance_proposition_traiter(bigint, text, bigint, text, text)'] loop
+    'connaissance_proposition_traiter(bigint, text, bigint, text, text)',
+    'connaissances_surveillance(integer, integer)'] loop
     foreach r in array array['public', 'anon', 'authenticated', 'service_role', 'goship_assistant',
                              'goship_assistant_visiteur', 'goship_connaissances_import',
                              'goship_connaissances_synchro'] loop
@@ -708,6 +809,7 @@ begin
   -- L'équipe : la porte est dans chaque fonction (connaissance_droit)
   grant execute on function public.connaissances_synchro(text, integer) to authenticated;
   grant execute on function public.connaissance_proposition_traiter(bigint, text, bigint, text, text) to authenticated;
+  grant execute on function public.connaissances_surveillance(integer, integer) to authenticated;
 end
 $droits$;
 -- Le rôle technique : sa seule fonction
@@ -738,7 +840,8 @@ select (select count(*) from pg_class where relnamespace = 'public'::regnamespac
            and has_function_privilege('goship_connaissances_synchro', p.oid, 'execute')
            and not has_function_privilege('anon', p.oid, 'execute')) as fonctions_du_role,
        (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-           and p.proname in ('connaissances_noter_changement', 'connaissances_synchro', 'connaissance_proposition_traiter')
+           and p.proname in ('connaissances_noter_changement', 'connaissances_synchro', 'connaissance_proposition_traiter',
+                             'connaissances_surveillance')
            and has_function_privilege('anon', p.oid, 'execute')) as fonctions_ouvertes_aux_visiteurs,
        (select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace
            and c.relname in ('connaissances_changements', 'connaissances_propositions')

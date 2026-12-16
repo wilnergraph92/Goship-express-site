@@ -73,7 +73,10 @@ Incrément 2 (changements et propositions dans la base) fait le même jour, sur 
 `GOSHIP-AI-KNOWLEDGE-VERSIONING.md`. Incrément 3 (« Finir la Phase 6 », même jour, même périmètre) : contrôles
 automatiques avant de clore une proposition, non-régression de la recherche dans le job de la CI, envoi au projet
 d'essai **écrit mais éteint** (`noter_changement.py`, `connaissances-envoi.yml`, variable `SYNCHRO_CONNAISSANCES`
-non posée, rôle sans connexion), banc 112/112.
+non posée, rôle sans connexion), banc 112/112. Incrément 4 (même jour) : surveillance
+(`connaissances_surveillance`) et retour arrière éprouvés, banc 127/127, procédure
+`GOSHIP-AI-ROLLBACK-PROCEDURE.md`. **La Phase 6 est terminée sur la CI et les bases jetables** ; rien n'est
+installé ni allumé ailleurs.
 
 **Relecture du propriétaire** (16/12/2026) : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, généré par
 `outils/goship-ai/relecture.py`, rassemble les 5 fiches et les 3 modules (bonnes réponses comprises) avec

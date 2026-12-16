@@ -36,11 +36,12 @@
 - `relecture.py` — écrit `docs/goship-ai/GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` : tout le contenu des fiches et
   des modules (bonnes réponses comprises) et l'empreinte SHA-256 de chaque fichier, pour que le propriétaire
   le lise avant de valider ; `verifier` (CI) dit s'il est à jour. Ne valide rien, n'écrit dans aucune base.
-- `sql/goship-ai-synchro.sql` — **Phase 6, incréments 2 et 3** (16/12/2026, base jetable seulement) : les changements notés
+- `sql/goship-ai-synchro.sql` — **Phase 6, incréments 2 à 4** (16/12/2026, base jetable seulement) : les changements notés
   et les propositions (`connaissances_changements`, `connaissances_propositions`, immuables), le rôle technique
   `goship_connaissances_synchro` (sans connexion, une seule fonction : `connaissances_noter_changement`), la lecture
   et le traitement par l'équipe ; depuis l'incrément 3, la version qui répond doit passer les contrôles automatiques
-  (`VALIDATION_FAILED` sinon). Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
+  (`VALIDATION_FAILED` sinon) ; l'incrément 4 ajoute la lecture `connaissances_surveillance`
+  (`docs/goship-ai/GOSHIP-AI-ROLLBACK-PROCEDURE.md`). Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
   Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
 - `noter_changement.py` — **Phase 6, incrément 3, ÉTEINT** : remet le lot à `connaissances_noter_changement` d'une
   base, connecté avec le rôle technique seulement (jamais `postgres`), dans l'environnement « essai » seulement

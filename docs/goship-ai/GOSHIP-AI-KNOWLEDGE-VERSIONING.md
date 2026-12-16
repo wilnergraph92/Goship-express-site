@@ -94,8 +94,8 @@ Journal d'audit : `connaissance.changement` (sans contenu : comptes seulement) e
 ## 5. Ce qui n'est pas fait
 
 - **Allumer l'envoi** (ci-dessus) : autorisation nommée.
-- **Surveillance** (propositions ouvertes depuis N jours, fiches suspendues ou en conflit) et **retour
-  arrière** éprouvé : incrément 4 (`GOSHIP-AI-ROLLBACK-PROCEDURE.md`, à écrire).
+- ~~Surveillance et retour arrière~~ : faits à l'incrément 4 (`connaissances_surveillance`,
+  `GOSHIP-AI-ROLLBACK-PROCEDURE.md`).
 - **Écran de revue** dans le tableau de bord (décision K3) : sans lui, lire et traiter passent par les
   fonctions.
 - **Rédaction par l'IA** d'un texte proposé : après la décision A3 (fournisseur), jamais approuvable sans
@@ -103,8 +103,8 @@ Journal d'audit : `connaissance.changement` (sans contenu : comptes seulement) e
 
 ## 6. Vérifications (16/12/2026)
 
-`python3 outils/essais-services/essai-goship-ai-synchro.py` : **112/112** depuis l'incrément 3 (88 à l'incrément
-2 ; l'incrément 3 ajoute les contrôles en E, l'envoi contre la base jetable, et la section F de la recherche), (sections A à D de l'incrément 1,
+`python3 outils/essais-services/essai-goship-ai-synchro.py` : **127/127** depuis l'incrément 4 (112 à
+l'incrément 3, 88 à l'incrément 2 ; l'incrément 3 ajoute les contrôles en E, l'envoi contre la base jetable, et la section F de la recherche), (sections A à D de l'incrément 1,
 plus la section E sur une base jetable neuve : installation, rejouabilité, droits rôle par rôle, import des
 fiches et des modules du dépôt, lot noté, rien d'autre écrit, aucune version publiée, décision jamais
 baissée, lots refusés, règle sans fiche, cible hors de la base, immuabilité, lecture et traitement par

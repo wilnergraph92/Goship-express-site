@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Éprouve la Phase 6 de GoShip AI, incréments 1 (la DÉTECTION des changements de connaissance) et 2
-(les changements et les propositions notés dans une base jetable).
+"""Éprouve la Phase 6 de GoShip AI, incréments 1 (la DÉTECTION des changements de connaissance), 2
+(les changements et les propositions notés dans une base jetable), 3 (contrôles, recherche, envoi
+éteint) et 4 (surveillance et retour arrière).
 
 outils/goship-ai/synchro.py (candidat de développement ; autorisation du 16/12/2026 : « commencer la
 Phase 6 », sur la CI et des bases jetables seulement). Le moteur compare deux états du dépôt, trouve
@@ -22,11 +23,21 @@ Il n'écrit rien ailleurs que dans son rapport.
      goship_connaissances_synchro note un changement et ses propositions, et rien d'autre ; la base
      ne baisse jamais une décision requise, refuse ce qui n'est pas du moteur, garde tout immuable ;
      l'équipe lit et traite (une règle métier ne se ferme qu'avec une version « décision requise » ou
-     la référence d'une décision écrite) ; aucune version n'est jamais publiée.
+     la référence d'une décision écrite) ; aucune version n'est jamais publiée. Incrément 3 : une
+     version qui échoue aux contrôles automatiques ne ferme pas une proposition ; l'envoi
+     (noter_changement.py) éprouvé contre cette base jetable : postgres refusé, environnements hors de
+     la liste refusés, rôle sans connexion, noté une fois ;
+  F. incrément 3 : la non-régression de la recherche (comparaison de deux relevés, avis, résumé, vrai
+     relevé de l'arbre de travail et de HEAD sur des bases jetables) ;
+  G. incrément 4, sur une base JETABLE neuve : la surveillance (fiche suspendue par une fonction
+     renommée puis rétablie, fiche en conflit, proposition ancienne, fiche non revue, droits, aucune
+     écriture) et le retour arrière d'une fiche (nouvelle version, autre approbateur, rien d'effacé).
 
     python3 outils/essais-services/essai-goship-ai-synchro.py
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF SORTIE.json
         (pour la CI : le relevé du catalogue d'une référence Git, sur une base jetable)
+    python3 outils/essais-services/essai-goship-ai-synchro.py --recherche REF SORTIE.json
+        (pour la CI : le jeu de questions de référence rejoué sur les fiches d'une référence Git)
 """
 import importlib.util
 import io
@@ -540,6 +551,7 @@ def main():
 
     section_e(base, tarif)
     section_f()
+    section_g()
 
     print()
     print('%d vérifications, %d réussies.' % (len(RESULTATS), sum(RESULTATS)))
@@ -864,6 +876,137 @@ def section_e(base, tarif):
     json.dump({'requete': 'drop table clients'}, open(faux, 'w', encoding='utf-8'))
     verifier('… un fichier qui n\'est pas un lot du moteur est refusé avant la base',
              'LOT_ILLISIBLE' in envoyer(bonne, lot_fichier=faux)[1], True)
+
+
+def section_g():
+    print('G. Incrément 4 : surveillance et retour arrière (base jetable neuve)')
+    db, S = base_jetable()
+    G = charger('essai_goship_ai_g', os.path.join(ICI, 'essai-goship-ai.py'))
+    D = G.D
+    ADMIN, ADMIN2, EMPLOYE, MARIE = G.ADMIN, G.ADMIN2, G.EMPLOYE, G.MARIE
+    C = charger('atelier_connaissances_g', os.path.join(RACINE, 'outils', 'goship-ai', 'connaissances.py'))
+    installer(db, S, Y.Lecteur().lire)
+    un = lambda requete: db.sql(requete).splitlines()[-1].strip()
+    for uid, email, nom in ((ADMIN, 'equipe@goship.test', 'Ada Admin'), (ADMIN2, 'equipe2@goship.test', 'Alix'),
+                            (EMPLOYE, 'employe@goship.test', 'Emma'), (MARIE, 'marie@exemple.com', 'Marie')):
+        db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Jacmel",
+                          "telephone":"+509 3000 0000","langue":"fr"}'::jsonb);""" % (uid, email, nom))
+    db.sql("select public.definir_admin('equipe@goship.test');")
+    S.jsonq(db, ADMIN, "select public.changer_role('equipe2@goship.test', 'admin');")
+    S.jsonq(db, ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
+    lues, _ = C.tout_lire()
+    lot = C.lot(lues)
+    db.sql('set role %s;\nselect public.connaissances_importer(%s);' % (IMPORT, J(lot)))
+    sensibles = {f['id'] for f in lot['fiches'] if f['sensibilite'] == 'sensible'}
+    for v in D.obj(db, ADMIN2, 'select public.connaissances_a_revoir();')['versions']:
+        if v['statut'] == 'PENDING_VALIDATION' and v['fiche'] not in sensibles:
+            D.obj(db, ADMIN2, "select public.connaissance_approuver(%s, 'Relue pour le banc', null);" % v['version'])
+    surv = lambda *seuils: D.obj(db, ADMIN, 'select public.connaissances_surveillance(%s);'
+                                 % ', '.join(str(s) for s in seuils))
+    chercher = lambda question: [f['id'] for f in G.obj(db, MARIE if question[0] == 'c' else EMPLOYE,
+                                                        'client' if question[0] == 'c' else 'equipe',
+                                                        'select public.assistant_rechercher_connaissances(%s, %s, '
+                                                        "'fr', null, 3);" % (G.q(question[0] == 'c' and 'client'
+                                                                                or 'equipe'), G.q(question[1:])))
+                                 ['fiches']]
+    s0 = surv()
+    verifier('surveillance d\'une base saine : rien à regarder (la fiche sensible attend sa décision, non publiée)',
+             (s0['a_regarder'], s0['suspendues_ici'], s0['en_conflit'], s0['decisions_en_attente']), (0, [], [], 0))
+    verifier('… lecture refusée à un employé, à un client ; seuils hors bornes refusés',
+             [D.erreur(db, c, 'select public.connaissances_surveillance();') for c in (EMPLOYE, MARIE)]
+             + [D.erreur(db, ADMIN, 'select public.connaissances_surveillance(%s);' % x) for x in ('0', '14, 0', 'null')],
+             ['PERMISSION_DENIED', 'PERMISSION_DENIED', 'INVALID_FILTER', 'INVALID_FILTER', 'INVALID_FILTER'])
+    verifier('… ni les visiteurs, ni l\'assistant, ni les rôles techniques ne l\'appellent',
+             un("select count(*) from (values ('anon'), ('service_role'), ('goship_assistant'), "
+                "('goship_assistant_visiteur'), ('%s'), ('%s')) r(role) where has_function_privilege(r.role, "
+                "'public.connaissances_surveillance(integer, integer)', 'execute');" % (IMPORT, SYNCHRO)), '0')
+
+    # Une dépendance disparaît (fonction renommée dans CETTE base jetable) : suspendue ici, signalée
+    question = 'eComment supprimer une pré-alerte ?'
+    avant_suspension = 'interne.prealertes.traiter' in chercher(question)
+    db.sql('alter function public.supprimer_prealerte(uuid, text) rename to supprimer_prealerte_renommee;')
+    s1 = surv()
+    verifier('une fonction dont dépend une fiche vérifiée disparaît : la fiche est suspendue ici, ce qui manque est dit',
+             (avant_suspension, [(x['fiche'], x['absentes']) for x in s1['suspendues_ici']],
+              'interne.prealertes.traiter' in chercher(question)),
+             (True, [('interne.prealertes.traiter', ['fonction:public.supprimer_prealerte'])], False))
+    verifier('… elle n\'est pas dépréciée pour autant (rien n\'est changé dans les versions)',
+             un("select string_agg(statut, ',') from connaissances_versions where fiche = 'interne.prealertes.traiter';"),
+             'VERIFIED')
+    db.sql('alter function public.supprimer_prealerte_renommee(uuid, text) rename to supprimer_prealerte;')
+    verifier('… retour arrière du code : la fonction revient, la fiche est servie de nouveau, plus rien à regarder',
+             ('interne.prealertes.traiter' in chercher(question), surv()['a_regarder']), (True, 0))
+    photo = db.sql(LIGNES)
+    surv(), surv(1, 1)
+    verifier('… et la surveillance n\'écrit rien (aucune ligne de la base changée)', db.sql(LIGNES), photo)
+
+    # Le code change : une proposition s'ouvre sur une fiche vérifiée → en conflit
+    lot_c = {'moteur': Y.VERSION, 'origine': 'essai', 'avant': 'a', 'apres': 'b', 'catalogue': 'non_demande',
+             'changements': [{'categorie': 'fonction_sql', 'genre': 'fonction', 'reference': 'public.creer_prealerte',
+                              'nature': 'modification', 'fiches_touchees': 1}],
+             'propositions': [{'type': 'fiche', 'id': 'client.achats.annoncer', 'langue': 'fr', 'classe': 'technique',
+                               'decision_requise': False,
+                               'causes': [{'categorie': 'fonction_sql', 'genre': 'fonction',
+                                           'reference': 'public.creer_prealerte', 'nature': 'modification',
+                                           'classe': 'technique'}]}]}
+    noter = json.loads(db.sql('set role %s;\nselect public.connaissances_noter_changement(%s);' % (SYNCHRO, J(lot_c)))
+                       .splitlines()[-1])
+    pid = un("select id from connaissances_propositions where changement_id = %s;" % noter['changement'])
+    s2 = surv()
+    verifier('le code d\'une fiche servie change : elle est signalée « en conflit » jusqu\'à la réponse',
+             [(x['fiche'], x['propositions'], x['decision_requise']) for x in s2['en_conflit']],
+             [('client.achats.annoncer', [int(pid)], False)])
+    # Dater des lignes : le banc lève les déclencheurs le temps d'un update (comme essai-rapports.py)
+    db.sql("set session_replication_role = replica; update connaissances_propositions set cree_le = now() - "
+           "interval '20 days' where id = %s; update connaissances_versions set verifie_le = now() - "
+           "interval '200 days' where fiche = 'interne.scanner.poste' and statut = 'VERIFIED';" % pid)
+    s3 = surv()
+    verifier('une proposition ouverte depuis 20 jours, une fiche vérifiée il y a 200 jours : signalées',
+             ([(x['proposition'], x['ouverte_depuis_jours']) for x in s3['propositions_anciennes']],
+              [(x['fiche'], x['verifiee_depuis_jours']) for x in s3['non_revues']]),
+             ([(int(pid), 20)], [('interne.scanner.poste', 200)]))
+    verifier('… avec des seuils plus larges (30 jours, un an), plus rien de cela',
+             (surv(30, 365)['propositions_anciennes'], surv(30, 365)['non_revues']), ([], []))
+
+    # Retour arrière d'une fiche : v2 répond au changement, puis se révèle fausse → on revient à v1
+    v1 = un("select id || '|' || numero from connaissances_versions where fiche = 'client.achats.annoncer' "
+            "and langue = 'fr' and statut = 'VERIFIED';").split('|')
+    contenu_v1 = un("select md5(contenu) from connaissances_versions where id = %s;" % v1[0])
+    meta = [m for _, m, _ in lues if m['id'] == 'client.achats.annoncer'][0]
+    corps = [c for _, m, c in lues if m['id'] == 'client.achats.annoncer'][0]
+    ident = {k: meta.get(k) or None for k in ('categorie', 'module', 'audience', 'permission_requise', 'sensibilite')}
+    ident['id'] = 'client.achats.annoncer'
+    v2 = D.obj(db, ADMIN, 'select public.connaissance_rediger(%s, %s);' % (J(ident), J(
+        {'langue': 'fr', 'titre': meta['titre'], 'contenu': corps + '\n\nUne précision qui se révélera fausse.',
+         'source': {'type': 'fonction_sql', 'reference': 'public.creer_prealerte'}})))['version']
+    D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'traitee', %s, 'Fiche relue');" % (pid, v2))
+    D.obj(db, ADMIN, 'select public.connaissance_soumettre(%s);' % v2)
+    D.obj(db, ADMIN2, "select public.connaissance_approuver(%s, 'Relue', null);" % v2)
+    verifier('la version 2 répond, est approuvée ; la 1 est dépréciée ; le conflit est levé',
+             (un("select string_agg(numero || ':' || statut, ',' order by numero) from connaissances_versions "
+                 "where fiche = 'client.achats.annoncer' and langue = 'fr';"), surv()['en_conflit']),
+             ('1:DEPRECATED,2:VERIFIED', []))
+    retour = D.obj(db, ADMIN, "select public.connaissance_revenir('client.achats.annoncer', 'fr', %s, "
+                              "'La version 2 était fausse : retour à la 1');" % v1[1])
+    verifier('retour arrière : une NOUVELLE version (3) reprend la 1, soumise ; la 2 reste servie en attendant',
+             (retour['numero'], retour['statut'], un("select statut from connaissances_versions where id = %s;" % v2)),
+             (3, 'PENDING_VALIDATION', 'VERIFIED'))
+    verifier('… l\'auteur du retour ne l\'approuve pas lui-même',
+             D.erreur(db, ADMIN, "select public.connaissance_approuver(%s, 'Retour', null);" % retour['version']),
+             'SELF_APPROVAL')
+    D.obj(db, ADMIN2, "select public.connaissance_approuver(%s, 'Retour vérifié', null);" % retour['version'])
+    verifier('… approuvé par une autre personne : la 3 (contenu de la 1) est servie, la 2 dépréciée, rien d\'effacé',
+             (un("select string_agg(numero || ':' || statut, ',' order by numero) from connaissances_versions "
+                 "where fiche = 'client.achats.annoncer' and langue = 'fr';"),
+              un("select md5(contenu) from connaissances_versions where id = %s;" % retour['version']) == contenu_v1,
+              'client.achats.annoncer' in chercher('cComment annoncer un achat avant qu\'il arrive ?')),
+             ('1:DEPRECATED,2:DEPRECATED,3:VERIFIED', True, True))
+    verifier('… tout est au journal : proposition, approbations, retour (avec son motif)',
+             un("select (select count(*) from journal_audit where action = 'connaissance.proposition') || '|' || "
+                "(select count(*) from journal_audit where action = 'connaissance.retour' and motif ~ 'fausse') || '|' || "
+                "(select count(*) from connaissances_propositions where id = %s and etat = 'traitee' "
+                "and version_reponse = %s);" % (pid, v2)), '1|1|1')
 
 
 def section_f():
