@@ -1,7 +1,8 @@
-# GoShip AI — Essais des Phases 1, 2 et 3 sur le projet d'essai (E)
+# GoShip AI — Essais des Phases 1 à 5 sur le projet d'essai (E)
 
 > Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances). Sections 17
-> à 24 : Phase 3 (lecture des données).
+> à 24 : Phase 3 (lecture des données). Sections 25 à 32 : Phases 4 (formation de l'équipe) et 5
+> (assistant des clients).
 
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
@@ -361,3 +362,152 @@ propriétaire le demande : `drop function` des 8 outils `assistant_<outil>` et d
 Ni fournisseur d'IA (A3), ni redéploiement des fonctions Edge, ni préproduction, ni production, ni
 entrée du SQL dans `migrations.txt`. La Phase 4 est autorisée séparément, sur base jetable et en mode
 démo seulement. Chaque étape demande sa propre autorisation écrite.
+
+---
+
+# Phases 4 et 5 sur le projet d'essai E (16/12/2026)
+
+> Autorisation du propriétaire du 16/12/2026 : « installer la Phase 4 et la Phase 5 sur le projet
+> d'essai E, puis commencer la Phase 6 ». Même projet (`goship-repetition-essai`,
+> `omrtsyfmnswdpvlmvkmr`), **sans fournisseur d'IA**. Ni la préproduction ni la production n'ont été
+> touchées. Aucun fournisseur d'IA n'a été contacté ; aucune clé de service n'a été lue ni utilisée ;
+> aucun message n'a été envoyé (file `pg_net` vide du début à la fin).
+
+## 25. Résultat en une phrase
+
+Sur E, la formation de l'équipe et l'assistant des clients se comportent comme sur la base
+jetable : les modules du dépôt sont entrés en brouillon et aucun employé ne les voit tant que
+l'administration ne les a pas approuvés ; la base corrige les questionnaires sans jamais montrer les
+réponses ; le client ne lit que ses colis, ses factures et ses demandes, et sa demande d'aide naît
+« ouverte », jamais « prise en charge » ; le canal des visiteurs reste éteint et ne peut rien ouvrir ;
+aucune donnée opérationnelle n'a bougé.
+
+## 26. Ce qui a été fait, dans l'ordre
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule (00:12 UTC) | clients 5, comptes 5, journal d'audit 20 lignes (dernier id 24), colis 1, historique 1, factures, paiements, pré-alertes 0, notifications 1, envois 1, comptabilité 0, file `pg_net` 0 ; 14 conversations, 49 lignes de journal de l'assistant, 9 versions de fiches ; `db-pre-request` déclaré |
+| 2 | Comparaison préalable, sur base jetable : ancienne chaîne de E (noyau Phase 1, connaissances, données) + noyau du dépôt + correctif, contre une installation neuve | **0 différence** sur 89 fonctions et 25 tables (corps, signatures, droits, contraintes) |
+| 3 | Noyau du dépôt (canal des visiteurs, rôle `goship_assistant_visiteur`), en deux appels, puis le **correctif** : `connaissance_resoudre` et `assistant_rechercher_connaissances` de `goship-ai-connaissances.sql`, et la section des droits de `goship-ai-donnees.sql` | contrôle du noyau **`t\|f\|13\|0\|13\|0\|0`** (attendu) |
+| 4 | `goship-ai-formation.sql` | contrôle **`9\|12\|0\|0\|0\|0`** (attendu) |
+| 5 | `goship-ai-client.sql` | contrôle **`5\|0\|t\|t\|0`** (attendu) |
+| 6 | Empreinte de tout le SQL de GoShip AI installé | 89 fonctions, `empreinte_corps` **`6ede19ce…`, identique à la base jetable** ; 25 tables ; trois rôles sans connexion ni héritage (`goship_assistant`, `goship_assistant_visiteur`, `goship_connaissances_import`) ; `goship_assistant_visiteur` membre de `anon` seulement |
+| 7 | Défaut corrigé (section 28) : compteurs de la formation fermés | `compteurs_ouverts` **0** |
+| 8 | Redéploiement des deux fonctions Edge (version 2, `verify_jwt` vrai, fichiers du dépôt inchangés) | `assistant-client`, `assistant-equipe` actives |
+| 9 | Import des trois modules du dépôt par une session simulée de `ia-admin` (`formation_importer`) | trois modules **BROUILLON**, `numero` 1 ; empreintes **identiques** à celles du lot calculé sur le dépôt |
+| 10 | Essais SQL et HTTP | sections 27 et 29 |
+| 11 | Nettoyage | section 30 |
+
+**Pourquoi le correctif (étape 3).** Rejouer le noyau retire au rôle `goship_assistant` tous ses droits
+sur les fonctions et remet la recherche de connaissances de la Phase 1. Sur E, la Phase 2 et la
+Phase 3 étaient déjà installées : sans le correctif, l'assistant aurait perdu ses outils et la
+recherche gouvernée. Le commentaire de `goship-ai-donnees.sql` qui disait le contraire est corrigé, et
+la règle est écrite dans `outils/goship-ai/README.md`.
+
+## 27. Les vérifications en SQL (session simulée)
+
+`set local role authenticated|anon`, `request.jwt.claims`, `request.headers`, puis
+`assistant_avant_requete()`, comme PostgREST ; chaque cas est annulé (rien n'est gardé).
+
+| Cas | Attendu | Obtenu |
+|---|---|---|
+| `ia-client`, en-tête `client` | rôle `goship_assistant`, lecture seule posée par l'outil | idem (`transaction_read_only` `off` avant, `on` après) |
+| `assistant_mes_colis`, `assistant_mes_factures`, `assistant_mes_dossiers` | les siens seulement | 0 colis, 0 facture, 0 demande (le compte n'en a pas) |
+| `assistant_suivre_colis` sur `GSE-1001-DO` | suivi public | trouvé, clés publiques seulement |
+| demande d'aide avec le colis d'un autre client | refus | `REFERENCE_NOT_FOUND` |
+| demande d'aide, puis la même clé | « ouvert », puis la même | `deja` faux puis vrai, même numéro `AS-…`, langue `ht`, 1 ligne d'historique, 1 ligne d'audit **sans le texte** |
+| motif inconnu | refus | `INVALID_REASON` |
+| `ia-employe`, `assistant_mes_colis` sur le canal de l'équipe | refus | `TOOL_NOT_ALLOWED` |
+| `ia-employe` sur le canal des clients | ses propres colis (voulu : `shipments.view`) | 0 |
+| contexte différent de l'en-tête | refus | `CONTEXT_MISMATCH` |
+| sans l'en-tête, `mes_dossiers_support` direct | outil fermé ; « Mon compte » ouvert | `permission denied for function` ; 0 |
+| table `support_dossiers` lue par l'assistant | refus | `permission denied for table` |
+| visiteur (`anon` + `x-goship-visiteur`), canal éteint | rôle `goship_assistant_visiteur`, refus | `ASSISTANT_DISABLED` |
+| visiteur, canal allumé **le temps du cas** | ouvre un tour, suit un numéro | tour ouvert, 0 fiche, suivi trouvé, clés `historique, maj_le, numero, pays_destination, service, statut` |
+| visiteur : `assistant_mes_colis`, `assistant_demander_dossier` | refus | `permission denied for function` (×2) |
+| `anon` sans l'en-tête ; compte connecté qui se dit visiteur | refus | `permission denied` ; `ASSISTANT_CHANNEL_REFUSED` |
+| formation, `ia-admin` : `formation_a_valider` | les 3 brouillons, avec les réponses | idem |
+| formation, deux modules approuvés **le temps du cas** | l'employé voit ces deux-là ; le module sans réponses ni explications ; tout juste 100, une erreur 80, réussi ; un brouillon introuvable ; le client refusé | idem (`TRAINING_NOT_FOUND`, `PERMISSION_DENIED`) |
+| `ia-employe`, `formation_importer` | refus | `PERMISSION_DENIED` |
+| l'assistant appelle `formation_catalogue` | refus | `permission denied for function` |
+
+## 28. Le défaut trouvé sur E, et sa correction
+
+L'empreinte de E comparée à la base jetable montrait les **compteurs** (séquences des identifiants)
+de `formation_modules` et `formation_tentatives` ouverts à `anon`, `authenticated` et
+`service_role` : sur Supabase, les privilèges par défaut du schéma les donnent d'office aux rôles de
+l'API. Les tables, elles, étaient bien fermées ; un compteur ouvert ne lit aucune donnée, mais il
+laisse lire ou faire avancer un numéro. Correction : `goship-ai-formation.sql` retire tous les droits
+sur ces deux compteurs juste après ceux des tables ; le banc `essai-goship-ai-formation.py` le vérifie
+(**il échoue sans la correction, 84/84 avec**). Appliquée sur E : `compteurs_ouverts` 0.
+
+Deux autres écarts de droits sont attendus et laissés tels quels : `assistant_avant_requete()` garde
+sur E des droits explicites pour `anon`, `authenticated` et `service_role` posés en Phase 1 (même effet
+que le droit à `public` de la base jetable) ; le droit `MAINTAIN` sur les tables n'existe qu'à partir
+de PostgreSQL 17.
+
+## 29. Les fonctions Edge et l'API réelle
+
+Les fonctions ont été **redéployées** (version 2), à la différence de la Phase 3 (section 20) : la
+demande d'aide (`action: "dossier"`) et le canal des visiteurs se jouent **avant** le modèle, donc
+s'observent sans fournisseur. Fichiers déployés identiques au dépôt (empreintes SHA-256 relevées
+avant envoi). Mot de passe temporaire comme en Phase 3. **31/31** :
+
+| Appel | Attendu | Obtenu |
+|---|---|---|
+| `assistant-client`, visiteur, demande d'aide | 401 `ESCALATION_REQUIRES_ACCOUNT` | idem |
+| visiteur, question, canal éteint | 503 `ASSISTANT_DISABLED` (code rendu par la base) | idem |
+| clé publique sans installation ; sans jeton | 401 `NOT_AUTHENTICATED` ; 401 de la passerelle | idem |
+| `ia-client`, question | 503 `MODEL_UNAVAILABLE` (aucun fournisseur) | idem |
+| `ia-client`, demande d'aide, puis la même clé | 200, « ouvert », puis `deja` vrai, même numéro | idem |
+| demande d'aide sur `GSE-1001-DO` (autre client) | 404 `REFERENCE_NOT_FOUND` | idem |
+| motif inconnu ; `mode` chez les clients ; champ inconnu | 400 `INVALID_REQUEST` (×3) | idem |
+| `assistant-equipe`, `ia-employe`, modes `guider` et `entrainer` | 503 `MODEL_UNAVAILABLE` (×2) | idem |
+| champ `visiteur` ou demande d'aide chez l'équipe | 400 (×2) | idem |
+| `ia-client` sur l'assistant de l'équipe ; clé publique | 403 ; refusé | idem |
+| PostgREST : `assistant_mes_dossiers` (client, en-tête) ; `mes_dossiers_support` (client ; employé) | sa demande seule ; aucune | idem |
+| tables `support_dossiers` (client, visiteur) et `formation_modules` (même l'administrateur) | refus | 401/403 |
+| visiteur `assistant_mes_dossiers` ; client sans en-tête `assistant_demander_dossier` | refus | idem |
+| `formation_catalogue` (employé) ; `formation_module` d'un brouillon | aucun module ; `TRAINING_NOT_FOUND` | idem |
+| `formation_a_valider` (administrateur ; employé) ; `formation_importer` (employé) ; catalogue (client) | 3 brouillons ; 403 ; 403 ; 403 | idem |
+
+Trois de ces lectures avaient d'abord échoué dans le script d'essai, qui attendait un objet là où
+la base rend une liste (`mes_dossiers_support`, `formation_a_valider`) ; relancées seules avec la bonne
+forme, sans nouvelle demande d'aide : 3/3.
+
+## 30. Nettoyage et contrôles finaux
+
+- Demande d'aide d'essai (`AS-000004`) supprimée ; son historique est parti avec elle. Sa ligne du
+  journal d'audit (`support.dossier.creation`, **sans le texte**) reste : le journal ne s'efface pas.
+- Mot de passe temporaire : seule son empreinte bcrypt est allée à E ; retiré des trois comptes,
+  6 sessions et 6 jetons de rafraîchissement effacés, fichier local détruit.
+- Comptages contre le relevé : clients 5, comptes 5, colis 1, historique 1, factures 0, paiements 0,
+  pré-alertes 0, notifications 1, envois 1, comptabilité 0, file et réponses `pg_net` 0 :
+  **inchangés**.
+- Journal d'audit 20 → 22 lignes : `formation.import` (étape 9) et `support.dossier.creation` (la
+  demande HTTP). Rien d'autre.
+- Conversations 14 → 17 et journal de l'assistant 49 → 59 lignes : les tours ouverts par les fonctions
+  Edge et arrêtés faute de modèle (ce journal ne garde aucun contenu).
+- Canal des visiteurs : **éteint** (`visiteurs_actif` faux) ; assistant : allumé, comme avant.
+- Formation : 3 modules en BROUILLON, aucune tentative ; 5 tables nouvelles
+  (`formation_modules`, `formation_progression`, `formation_tentatives`, `support_dossiers`,
+  `support_dossiers_historique`), toutes fermées.
+
+## 31. Ce qui reste en place sur E, et comment le retirer
+
+Restent : le noyau à jour (canal des visiteurs éteint), la formation (trois modules **non
+approuvés**), l'assistant des clients (aucune demande), les deux fonctions Edge en version 2. Les
+modules attendent la relecture du propriétaire : aucun n'a été approuvé de façon durable.
+
+Retour arrière, si le propriétaire le demande : supprimer les objets `formation_*`, `support_*`,
+`mes_dossiers_support` et les cinq outils `assistant_mes_*`, `assistant_demander_dossier`,
+`assistant_suivre_colis` (aucune table opérationnelle n'en dépend) ; le canal des visiteurs peut rester
+éteint dans le noyau.
+
+## 32. Ce que ces essais n'autorisent pas
+
+Ni l'approbation des modules de formation ou des fiches (validation du propriétaire), ni l'allumage
+du canal des visiteurs ou des drapeaux `assistantEquipe` / `assistantClient` du site, ni fournisseur
+d'IA (A3), ni préproduction, ni production, ni entrée du SQL dans `migrations.txt`. La Phase 6 est
+commencée séparément, sur la CI et des bases jetables seulement. Chaque étape demande sa propre
+autorisation écrite.

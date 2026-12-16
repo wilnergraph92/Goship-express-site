@@ -1,6 +1,7 @@
 # GoShip AI — la sécurité de l'assistant des clients (Phase 5)
 
-> **Statut : candidat de développement**, base jetable et mode démonstration seulement (15/12/2026).
+> **Statut : candidat de développement**, base jetable et mode démonstration (15/12/2026), puis projet
+> d'essai E (16/12/2026, canal des visiteurs éteint ; `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32).
 > Complète `GOSHIP-AI-SECURITY-MODEL.md` (Phase 1) et `GOSHIP-AI-DATA-PERMISSIONS.md` (Phase 3) ; en cas
 > de contradiction, la règle la plus restrictive s'applique.
 

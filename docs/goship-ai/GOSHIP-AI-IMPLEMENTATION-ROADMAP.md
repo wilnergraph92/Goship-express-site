@@ -122,7 +122,12 @@ courant, modes Apprendre / Guider / S'entraîner, tables de formation séparées
 Livrables : `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `-EMPLOYEE-TRAINING.md`, `-TRAINING-TESTS.md`.
 
 **État au 15/12/2026** : autorisée « base jetable et mode démo » ; faite (SQL, contenu, panneau, champ
-`mode`, bancs 83/83, 31/31, 34/34). Restent à autoriser : installation sur E, `assistantEquipe` sur un
+`mode`, bancs 83/83, 31/31, 34/34).
+
+**État au 16/12/2026** : installée sur le projet d'essai E (autorisation du 16/12/2026) ; les trois
+modules du dépôt y sont en BROUILLON, aucun approuvé ; un défaut corrigé (compteurs de la formation
+ouverts aux rôles de l'API par Supabase ; banc 84/84) ; essais SQL et HTTP
+(`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 25 à 32). Restent à autoriser : `assistantEquipe` sur un
 site configuré, validation des modules par le propriétaire, fournisseur d'IA.
 
 ---
@@ -136,8 +141,12 @@ Livrables : `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `-HUMAN-ESCALATION.md`, `-CUSTOME
 
 **État au 15/12/2026** : faite sur base jetable et en mode démo (`goship-ai-client.sql`, canal des
 visiteurs né éteint, champs de l'Edge, widget de la page Support et de Mon compte ; bancs 144/144, 34/34,
-29/29). Pas faits : l'écran mobile, l'anti-robot. Restent à autoriser : installation sur E,
-`visiteurs_actif`, `assistantClient` sur un site configuré, décisions C1 à C6
+29/29). Pas faits : l'écran mobile, l'anti-robot.
+
+**État au 16/12/2026** : installée sur le projet d'essai E, fonctions Edge redéployées (version 2) ;
+demande d'aide éprouvée de bout en bout par la vraie API (« ouvert », rejeu idempotent, colis d'un autre
+client refusé), canal des visiteurs **éteint** sur E ; 31/31 en HTTP (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
+sections 25 à 32). Restent à autoriser : `visiteurs_actif`, `assistantClient` sur un site configuré, décisions C1 à C6
 (`GOSHIP-AI-CUSTOMER-SECURITY.md` §6), la file de l'équipe et les notifications (Phase 7).
 
 ---
@@ -165,6 +174,14 @@ jamais `VERIFIED`, n'écrit dans aucune table opérationnelle et ne contacte auc
 
 Livrables : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `-KNOWLEDGE-VERSIONING.md`, `-CHANGE-DETECTION.md`,
 `-ROLLBACK-PROCEDURE.md`.
+
+**État au 16/12/2026** : commencée (« puis commencer la Phase 6 »), sur la CI et des bases jetables
+seulement. **Incrément 1 (détection) fait** : moteur `outils/goship-ai/synchro.py`, workflow
+`.github/workflows/connaissances.yml` (lecture seule, sans secret, catalogue PostgreSQL avant / après sur
+deux bases jetables), banc `essai-goship-ai-synchro.py` 52/52 ; critères P6-1, P6-2 et P6-5 éprouvés pour la
+détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). Restent : incréments 2 à 4
+(propositions dans la base, publication alignée, surveillance et retour arrière), import vers un projet
+Supabase (autorisation nommée).
 
 ---
 

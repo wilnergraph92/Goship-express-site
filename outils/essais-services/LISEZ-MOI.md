@@ -459,7 +459,7 @@ ne sort.
 
 ## GoShip AI, Phase 4 (assistant interne et formation, base jetable et mode démo)
 
-    python3 outils/essais-services/essai-goship-ai-formation.py      # 83 vérifications, base jetable
+    python3 outils/essais-services/essai-goship-ai-formation.py      # 84 vérifications, base jetable
     python3 outils/goship-ai/formation.py verifier                   # modules du dépôt et copie démo
     python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
     node outils/essais-services/essai-assistant-navigateur.mjs       # 34 vérifications, mode démonstration
@@ -489,3 +489,20 @@ modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a boug�
 `<tmp>/goship-essais-services/reponses-client.json`, que le banc navigateur compare à la copie démo d'`api.js`
 avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
 rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
+
+## GoShip AI, Phase 6 (synchronisation continue, incrément 1 : détection ; CI et base jetable)
+
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 52 vérifications, base jetable
+    python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
+    python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
+
+Le banc éprouve le moteur `outils/goship-ai/synchro.py` : A garde-fous (aucun module réseau, seul programme
+lancé : git, seules écritures : son rapport, jamais `VERIFIED`, jamais `config.js` ; le workflow
+`connaissances.yml` en lecture seule, sans secret ni adresse de projet) ; B le dépôt réel (aucun changement de HEAD
+à HEAD, la carte couvre toutes les fiches et tous les modules) ; C un changement simulé de chaque catégorie, en
+mémoire (onglet ajouté ou retiré, fonction renommée, tarif changé dans la base et dans la copie démo, permission
+ajoutée à un rôle, colonne retirée, texte, procédure, page légale, fonction Edge, fiche, commentaire seul) : fiches
+touchées, classe, décision requise, rien de publiable ; D le catalogue PostgreSQL avant / après sur une base
+jetable (toute la chaîne et GoShip AI, jamais les brouillons 40–43) : fonction renommée, colonne supprimée, droit
+ouvert, compteur ouvert, règle d'accès changée, et le moteur n'a écrit aucune ligne. Aucune requête ne sort.
+Détail : `docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md`.

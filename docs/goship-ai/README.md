@@ -48,10 +48,11 @@ sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en
 `outils/goship-ai/sql/goship-ai-formation.sql` (formation des employés, tables séparées),
 `outils/goship-ai/formation.py` et `docs/goship-ai/formation/` (trois modules, **non validés**),
 `assets/js/assistant.js` (panneau du tableau de bord : Demander, Apprendre, Guider, S'entraîner) et
-le champ `mode` de l'Edge. Bancs : formation 83/83, noyau 31/31, navigateur en démonstration 34/34
+le champ `mode` de l'Edge. Bancs : formation 84/84, noyau 31/31, navigateur en démonstration 34/34
 (`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
 `assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
-`GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`.
+`GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`. **Installée sur le projet d'essai E**
+le 16/12/2026 : modules du dépôt en BROUILLON, aucun approuvé.
 
 **Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
 passer à la phase suivante », même périmètre que la Phase 4) ; code dans
@@ -60,7 +61,14 @@ visiteurs dans `goship-ai-noyau.sql` (né éteint), les champs `visiteur`, `acti
 de l'Edge, `assets/js/assistant-client.js` (page Support et Mon compte). Bancs : client 144/144, noyau
 34/34, navigateur en démonstration 29/29. L'écran mobile n'est pas fait. Documents :
 `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`.
+**Installée sur le projet d'essai E** le 16/12/2026 avec la Phase 4 (autorisation de ce jour), fonctions
+Edge redéployées, canal des visiteurs éteint : HTTP 31/31 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections
+25 à 32).
 
-Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phases 4
-et 5 sur E, canal des visiteurs allumé, Phases 6 et suivantes) n'est autorisée tant que le propriétaire ne
-l'a pas écrit.
+**Phase 6** : commencée le 16/12/2026 sur la CI et des bases jetables seulement ; incrément 1 (détection des
+changements de connaissance) fait : `outils/goship-ai/synchro.py`, `.github/workflows/connaissances.yml`, banc
+`essai-goship-ai-synchro.py` 52/52. Documents : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `GOSHIP-AI-CHANGE-DETECTION.md`.
+
+Aucune autre étape (approbation des vraies fiches ou des modules, fournisseur d'IA, préproduction,
+production, canal des visiteurs allumé, Phase 6 ailleurs que sur la CI et les bases jetables, Phases 7 et
+suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.

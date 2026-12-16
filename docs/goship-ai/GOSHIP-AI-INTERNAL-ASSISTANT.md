@@ -2,8 +2,9 @@
 
 > **Statut : candidat de développement.** Autorisation du propriétaire du 15/12/2026 : Phase 4
 > « base jetable et mode démo » (code, essais sur base jetable, interface éprouvée en mode
-> démonstration dans un navigateur d'essai ; aucun fournisseur d'IA ; rien sur le projet d'essai E,
-> en préproduction ni en production). Ce document décrit ce qui est fait et ce qui reste à autoriser.
+> démonstration dans un navigateur d'essai ; aucun fournisseur d'IA ; rien en préproduction ni en
+> production). Le SQL de la formation et la fonction `assistant-equipe` (champ `mode`) sont installés
+> depuis le 16/12/2026 sur le projet d'essai E (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32) ; le panneau n'y est pas branché. Ce document décrit ce qui est fait et ce qui reste à autoriser.
 
 ## 1. Ce que l'employé voit
 

@@ -5,9 +5,12 @@
 -- « si tout est bon passer à la phase suivante », dans le périmètre des phases
 -- précédentes : base jetable et mode démo, sans fournisseur d'IA. Ce fichier
 -- n'est PAS dans outils/migrations.txt et ne s'exécute ni en préproduction ni
--- en production. Seul le banc outils/essais-services/essai-goship-ai-client.py
--- l'installe, sur une base PostgreSQL jetable, après toute la chaîne et les
--- fichiers de GoShip AI (noyau, connaissances, données, formation).
+-- en production. Le banc outils/essais-services/essai-goship-ai-client.py
+-- l'installe sur une base PostgreSQL jetable, après toute la chaîne et les
+-- fichiers de GoShip AI (noyau, connaissances, données, formation). Installé
+-- aussi sur le projet d'essai E le 16/12/2026, sur autorisation écrite du
+-- propriétaire (docs/goship-ai/GOSHIP-AI-ESSAIS-PROJET-ESSAI.md, sections 25 et
+-- suivantes) ; le canal des visiteurs y reste éteint.
 --
 -- Ce que le fichier ajoute, sans rien retirer ni réécrire de l'existant :
 --   - quatre lectures du client CONNECTÉ, pour l'assistant : ses colis, ses

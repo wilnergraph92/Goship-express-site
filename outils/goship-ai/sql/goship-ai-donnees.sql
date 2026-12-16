@@ -31,8 +31,10 @@
 -- tronqués à 200 signes, et l'enveloppe le rappelle.
 --
 -- Ordre : toute la chaîne, goship-ai-noyau.sql, (goship-ai-connaissances.sql),
--- puis ce fichier. Relancer le noyau n'oblige pas à relancer celui-ci, mais il
--- est rejouable : create or replace, aucune suppression.
+-- puis ce fichier. Relancer le noyau retire au rôle goship_assistant tous ses
+-- droits sur les fonctions (section 2 du noyau) : il impose donc de relancer
+-- ensuite ce fichier, qui les rend (vu sur le projet d'essai E le 16/12/2026).
+-- Il est rejouable : create or replace, aucune suppression.
 --
 -- Contenu :
 --    1. garde

@@ -1,8 +1,9 @@
 # GoShip AI — l'assistant des clients (Phase 5)
 
 > **Statut : candidat de développement.** Construit le 15/12/2026 sur **base jetable et en mode
-> démonstration** seulement, dans le même périmètre que la Phase 4 : aucun fournisseur d'IA, rien sur
-> le projet d'essai E, en préproduction ni en production, aucun envoi. L'écran de l'application mobile
+> démonstration**, dans le même périmètre que la Phase 4 : aucun fournisseur d'IA, rien en préproduction
+> ni en production, aucun envoi. Installé le 16/12/2026 sur le projet d'essai E (autorisation de ce jour,
+> `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32), canal des visiteurs éteint. L'écran de l'application mobile
 > (dépôt séparé) n'est pas fait. Ce document décrit ce qui est fait et ce qui reste à autoriser.
 > Sécurité : `GOSHIP-AI-CUSTOMER-SECURITY.md`. Demande d'aide humaine : `GOSHIP-AI-HUMAN-ESCALATION.md`.
 
