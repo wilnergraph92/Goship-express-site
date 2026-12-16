@@ -225,6 +225,28 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-vue="comptabilite"]').hasAttribute('aria-busy'));
   verifier('606 : la facture du transporteur attend ses données fiscales',
     (await page.$$('[data-cpt-avertissements] li[data-code="DATA_MISSING"]')).length > 0, true);
+  // Le geste d'une ligne du 606 : visible sans défiler (en tête de ligne), et à côté de son avertissement
+  const geste606 = await page.$eval('[data-cpt-corps] tbody tr', (r) => {
+    const b = r.querySelector('button');
+    const x = b.getBoundingClientRect();
+    return [b.textContent, r.firstElementChild.contains(b), x.right <= innerWidth];
+  });
+  verifier('606 : « Compléter » en tête de la ligne, à l\'écran sans défiler', geste606, ['Compléter', true, true]);
+  verifier('606 : l\'avertissement nomme le fournisseur et porte son bouton',
+    await page.$eval('[data-cpt-avertissements] li[data-code="DATA_MISSING"]', (li) =>
+      [/Papeler/.test(li.textContent), !!li.querySelector('button')]), [true, true]);
+  await capture(page, '8a-fiscal-606', true);
+  const sansDonnees = (await page.$$('[data-cpt-avertissements] li[data-code="DATA_MISSING"]')).length;
+  await page.click('[data-cpt-avertissements] li[data-code="DATA_MISSING"] button');
+  verifier('… le bouton de l\'avertissement ouvre les données fiscales de l\'achat',
+    await page.$eval('[data-dialogue="compta-formulaire"]', (d) => d.open && /fiscales de l/.test(d.textContent)), true);
+  await remplir(page, { ncf: 'B0100000777', rnc_fournisseur: '131234567', type_bien_service: '02',
+                        montant_services: '1500', forme_paiement: '01', classification: 'non_assujetti' });
+  verifier('606 : les données fiscales d\'un achat s\'enregistrent', await envoyer(page), '');
+  verifier('… un « données pas notées » de moins, la ligne dit « Corriger »',
+    [(await page.$$('[data-cpt-avertissements] li[data-code="DATA_MISSING"]')).length,
+     (await texte(page, '[data-cpt-corps] tbody')).includes('B0100000777'),
+     (await page.$$('[data-cpt-corps] tbody button >> text="Corriger"')).length > 0], [sansDonnees - 1, true, true]);
   await page.click('text=Noter la revue du comptable');
   await remplir(page, { comptable: 'Lic. Ana Pérez' });
   verifier('la revue du comptable se note', await envoyer(page), '');

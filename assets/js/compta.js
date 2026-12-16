@@ -1368,6 +1368,22 @@
         { titre: 'Lignes', valeur: String(rap.nb_lignes) },
         { titre: 'À corriger', valeur: String(bloquants), alerte: bloquants > 0 },
         { titre: 'À vérifier', valeur: String(avert.length - bloquants - avert.filter(function (a) { return a.gravite === 'info'; }).length) }]));
+      // Le geste d'une ligne (Compléter ou Corriger), là où l'on en a besoin : en tête de sa ligne du
+      // tableau, et à côté de chaque avertissement qui la désigne. Le tableau a une vingtaine de
+      // colonnes : posé au bout, le bouton restait hors de l'écran.
+      var lignes = rap.lignes || [];
+      var avecGeste = gerer && fmt !== '608' && leMois.statut !== 'revu';
+      function geste(l) {
+        return bouton(l.saisie ? 'Corriger' : 'Compléter', function () {
+          if (fmt === '607') formulaireVente(l); else formulaireAchat(l);
+        }, !l.saisie);
+      }
+      function ligneDe(a) {
+        if (!a.source_type || a.source_id === undefined) return null;
+        return lignes.filter(function (l) {
+          return l.source_type === a.source_type && String(l.source_id) === String(a.source_id);
+        })[0] || null;
+      }
       if (avert.length) {
         var ul = el('ul', 'gs-cpt__avertissements');
         ul.setAttribute('data-cpt-avertissements', '');
@@ -1379,6 +1395,17 @@
           li.appendChild(document.createTextNode(' '));
           li.appendChild(el('span', null, AVERTISSEMENTS[a.code] || a.code));
           if (a.reference) li.appendChild(el('span', 'gs-cpt__reference', ' · ' + a.reference));
+          // Sans numéro de document (une dépense), rien ne disait de quelle ligne il s'agit : le
+          // fournisseur (ou le client), la date et le montant de la ligne la nomment
+          var l = ligneDe(a);
+          if (l) {
+            var qui = l.fournisseur || l.client || l.facture || '';
+            var quand = l.date_comprobante || '';
+            var combien = l.montant !== undefined ? montant(l.montant, l.devise) : (l.montant_usd !== undefined ? montant(l.montant_usd, 'USD') : '');
+            var desc = [qui, quand ? jour(quand) : '', combien].filter(function (x) { return x; }).join(' · ');
+            if (desc) li.appendChild(el('span', 'gs-cpt__reference', ' · ' + desc));
+            if (avecGeste) li.appendChild(geste(l));
+          }
           ul.appendChild(li);
         });
         br.appendChild(ul);
@@ -1390,23 +1417,16 @@
       var toutes = (rap.colonnes || []).map(function (c) { return c[0]; });
       var cles = DEVANT.filter(function (k) { return toutes.indexOf(k) >= 0; })
         .concat(toutes.filter(function (k) { return DEVANT.indexOf(k) < 0; }));
-      var lignes = rap.lignes || [];
-      var avecGeste = gerer && fmt !== '608' && leMois.statut !== 'revu';
       br.appendChild(lignes.length ? tableau(
-        cles.map(function (k) { return COLONNES_FISCALES[k] || k; }).concat(avecGeste ? [''] : []),
+        (avecGeste ? [''] : []).concat(cles.map(function (k) { return COLONNES_FISCALES[k] || k; })),
         lignes.map(function (l) {
           var cells = cles.map(function (k) { return valeurFiscale(k, l[k]); });
-          if (avecGeste) {
-            cells.push(actionsLigne([bouton(l.saisie ? 'Corriger' : 'Compléter', function () {
-              if (fmt === '607') formulaireVente(l); else formulaireAchat(l);
-            }, !l.saisie)]));
-          }
-          return cells;
+          return avecGeste ? [actionsLigne([geste(l)])].concat(cells) : cells;
         }), null,
-        cles.map(function (k, i) {
+        (avecGeste ? [''] : []).concat(cles.map(function (k, i) {
           if (i === 0) return 'Total';
           return rap.totaux && rap.totaux[k] !== undefined ? montant(rap.totaux[k]) : '';
-        }).concat(avecGeste ? [''] : [])) : vide('Rien pour ce mois.'));
+        }))) : vide('Rien pour ce mois.'));
       noeuds.push(br);
 
       // Les règles fiscales
