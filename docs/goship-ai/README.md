@@ -39,9 +39,28 @@ faits (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 9 à 16) ; App Intelligence 
 
 **Phase 3** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur base jetable » ; code dans
 `outils/goship-ai/sql/goship-ai-donnees.sql` (huit outils de lecture de l'équipe) et
-`outils/goship-ai/supabase/functions/_shared/catalogue.mjs`, banc `essai-goship-ai-donnees.py`. Rien
-n'est installé sur le projet d'essai E, en préproduction ni en production.
+`outils/goship-ai/supabase/functions/_shared/catalogue.mjs`, banc `essai-goship-ai-donnees.py`.
+**Installée sur le projet d'essai E** le 15/12/2026 (choix du propriétaire « Projet d'essai E
+seulement ») : essais SQL 33/33, HTTP 31/31, noyau local 9/9 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
+sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en production.
 
-Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, Phase 3 sur le projet d'essai,
-préproduction, production, Phases 4 et suivantes) n'est autorisée tant que le propriétaire ne l'a pas
-écrit.
+**Phase 4** : autorisée le 15/12/2026 sur base jetable et en mode démo seulement ; code dans
+`outils/goship-ai/sql/goship-ai-formation.sql` (formation des employés, tables séparées),
+`outils/goship-ai/formation.py` et `docs/goship-ai/formation/` (trois modules, **non validés**),
+`assets/js/assistant.js` (panneau du tableau de bord : Demander, Apprendre, Guider, S'entraîner) et
+le champ `mode` de l'Edge. Bancs : formation 83/83, noyau 31/31, navigateur en démonstration 34/34
+(`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
+`assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
+`GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`.
+
+**Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
+passer à la phase suivante », même périmètre que la Phase 4) ; code dans
+`outils/goship-ai/sql/goship-ai-client.sql` (outils du client, dossiers de support), le canal des
+visiteurs dans `goship-ai-noyau.sql` (né éteint), les champs `visiteur`, `action`, `motif`, `reference`
+de l'Edge, `assets/js/assistant-client.js` (page Support et Mon compte). Bancs : client 144/144, noyau
+34/34, navigateur en démonstration 29/29. L'écran mobile n'est pas fait. Documents :
+`GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`.
+
+Aucune autre étape (approbation des vraies fiches, fournisseur d'IA, préproduction, production, Phases 4
+et 5 sur E, canal des visiteurs allumé, Phases 6 et suivantes) n'est autorisée tant que le propriétaire ne
+l'a pas écrit.

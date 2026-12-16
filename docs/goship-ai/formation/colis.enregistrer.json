@@ -1,0 +1,51 @@
+{
+  "code": "colis.enregistrer",
+  "langue": "fr",
+  "onglet": "colis",
+  "permission": "shipments.create",
+  "titre": "Enregistrer un colis à la réception",
+  "resume": "Ce que la base décide (prix, statut, facture), ce que vous saisissez, et pourquoi chaque champ compte pour le client.",
+  "seuil": 80,
+  "source": "CLAUDE.md (Facturation ; Colis) ; supabase-services.sql, -lieu-reception.sql, -frais-service.sql, -corrections.sql ; formulaire colis d'admin.html",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que la base décide pour vous",
+        "texte": "Quand vous enregistrez un colis, la base de données calcule elle-même son prix (poids × tarif en vigueur), pose son statut de départ et crée sa facture. Le champ « Prix du colis » du formulaire n'est qu'un aperçu : un prix envoyé par la page est ignoré. Le tarif proposé est celui en vigueur (une promotion peut être allumée par l'administration) ; un autre tarif est un « tarif particulier », réservé à qui peut modifier les factures."
+      },
+      {
+        "titre": "Le frais de service ne naît pas avec le colis",
+        "texte": "La facture créée à l'enregistrement n'a pas de frais de service. Ils s'appliquent plus tard, une seule fois par facture : quand on regroupe des factures (case « Appliquer le frais de service ») ou quand on encaisse (question Oui / Non). Si les frais sont déjà sur la facture, ils ne s'ajoutent jamais une seconde fois."
+      },
+      {
+        "titre": "Destination et lieu de réception",
+        "texte": "Le pays de destination et la ville de livraison sont deux champs distincts et obligatoires ; pour Haïti et la République dominicaine, la ville se choisit dans la liste. Le lieu de réception (où le colis est reçu : Miami, Santo Domingo…) est obligatoire : sans lui, la base refuse le colis. Le client le lit dans son e-mail, par exemple « Colis reçu à Miami »."
+      },
+      {
+        "titre": "Poids, prix fixé à la main, étiquette",
+        "texte": "Au prix calculé, le poids est obligatoire, supérieur à 0 et au plus 10 000 lb ; on n'écrit jamais 0 pour un poids inconnu. « Fixer le prix à la main » (forfait, accord particulier) demande la permission de modifier les factures, et le poids devient alors facultatif. L'étiquette imprime l'adresse de livraison du colis si elle est saisie, jamais l'adresse personnelle du profil du client, et la date d'enregistrement du colis."
+      }
+    ],
+    "etapes": [
+      { "texte": "Cliquez sur « Enregistrer un colis » dans la barre du haut.", "pourquoi": "C'est le seul chemin qui passe par les règles de la base : prix, statut de départ, doublons et journal." },
+      { "texte": "Choisissez le client (son code GSE ou son nom).", "pourquoi": "Le colis, sa facture et les messages au client sont rattachés à ce compte." },
+      { "texte": "Décrivez le contenu ; ajoutez l'expéditeur (magasin) et le numéro de suivi du vendeur s'ils sont connus.", "pourquoi": "Le numéro de suivi relie le colis à une pré-alerte du client et permet de le retrouver au scanner." },
+      { "texte": "Saisissez le poids en livres et vérifiez l'aperçu du prix.", "pourquoi": "Le prix est calculé par la base à partir du poids : une erreur de pesée devient une erreur de facture." },
+      { "texte": "Choisissez le service, le pays de destination et la ville de livraison ; l'adresse de livraison seulement si le colis est livré à une adresse.", "pourquoi": "Ce sont les filtres des tableaux et ce qu'imprime l'étiquette ; l'adresse du profil n'y figure jamais." },
+      { "texte": "Indiquez le lieu de réception.", "pourquoi": "Obligatoire : la base refuse le colis sans lui, et le client le lit dans l'e-mail « Colis reçu à … »." },
+      { "texte": "Ajoutez si besoin un message pour le client, puis cliquez sur « Enregistrer le colis ».", "pourquoi": "Le message est visible par le client dans son espace ; la base le prévient elle-même selon ses règles." },
+      { "texte": "Ouvrez la fiche du colis et imprimez l'étiquette.", "pourquoi": "L'étiquette porte le code-barres et le QR que le poste de scan relira à chaque étape." }
+    ],
+    "scenario": {
+      "titre": "Au comptoir de Miami",
+      "texte": "Une cliente dépose un colis de 3 lb pour Cap-Haïtien. Elle demande si le frais de service est déjà compté et si son adresse personnelle sera imprimée sur l'étiquette. Le colis arrive par le magasin, avec un numéro de suivi du vendeur. Répondez aux questions comme vous lui répondriez."
+    },
+    "questions": [
+      { "id": "frais", "question": "Le frais de service est-il ajouté au moment où l'on enregistre le colis ?", "choix": ["Oui, toujours", "Non : il s'applique au regroupement ou à l'encaissement, une seule fois", "Seulement pour le service maritime"], "bonne": 1, "explication": "La facture créée à l'enregistrement n'a pas de frais de service ; ils s'ajoutent au regroupement ou à l'encaissement, jamais deux fois." },
+      { "id": "prix", "question": "Qui calcule le prix d'un colis au prix normal ?", "choix": ["La page du tableau de bord", "La base de données : poids × tarif en vigueur", "L'employé, à la main"], "bonne": 1, "explication": "Le prix envoyé par une page est ignoré : la base le calcule et le garde sur le colis." },
+      { "id": "lieu", "question": "Peut-on enregistrer un colis sans lieu de réception ?", "choix": ["Oui, Miami est mis par défaut", "Non : la base refuse le colis sans lieu de réception"], "bonne": 1, "explication": "Il n'y a plus de lieu par défaut ; le lieu sert aussi à l'e-mail « Colis reçu à … »." },
+      { "id": "adresse", "question": "Quelle adresse l'étiquette imprime-t-elle ?", "choix": ["L'adresse du profil du client", "L'adresse de livraison du colis, si elle est saisie", "L'adresse de l'entrepôt de Miami"], "bonne": 1, "explication": "L'étiquette ne lit que les champs du colis : jamais l'adresse personnelle du profil." },
+      { "id": "poids", "question": "Le poids est inconnu au moment de l'enregistrement, au prix calculé. Que faire ?", "choix": ["Écrire 0 lb", "Peser le colis : au prix calculé, le poids est obligatoire et supérieur à 0"], "bonne": 1, "explication": "La base n'enregistre jamais 0 à la place d'un poids absent ; sans pesée, pas de prix juste." }
+    ]
+  }
+}

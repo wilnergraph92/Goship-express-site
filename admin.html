@@ -40,6 +40,7 @@
 <script src="assets/js/graphiques.js" defer></script>
 <script src="assets/js/compta.js" defer></script>
 <script src="assets/js/app-intelligence.js" defer></script>
+<script src="assets/js/assistant.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -119,6 +120,9 @@
       <div class="gs-td__outils" data-barre-connecte hidden>
         <span class="gs-direct" data-direct hidden><span class="gs-direct__point" aria-hidden="true"></span><span class="gs-direct__texte">En direct</span></span>
         <button type="button" class="gs-bouton gs-bouton--plein gs-td__nouveau" data-action="nouveau-colis" data-permission="shipments.create" title="Enregistrer un colis"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Enregistrer un colis</span></button>
+        <!-- GoShip AI, assistant de l'équipe et formation (assets/js/assistant.js) : caché tant que
+             le panneau n'est pas autorisé sur ce site (mode démo, ou assistantEquipe dans config.js) -->
+        <button type="button" class="gs-td__icone gs-td__assistant" data-action="assistant" aria-expanded="false" aria-controls="panneau-assistant" aria-label="Assistant de l'équipe" title="Assistant de l'équipe" hidden><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.5l1-1.2 2 .8c-.2 1.2-1.1 1.9-2.3 1.7-2.7-.4-4.9-2.6-5.3-5.3-.2-1.2.5-2.1 1.7-2.3l.8 2Z"/></svg></button>
         <!-- La langue du tableau de bord (assets/js/tableau-langue.js) : une préférence de cet
              appareil. Le code de la langue dans la barre, son nom dans la liste. -->
         <label class="gs-td__langue" title="Langue du tableau de bord"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg><select data-langue-tableau aria-label="Langue du tableau de bord" translate="no">
@@ -2669,6 +2673,38 @@
     <button type="button" class="gs-bouton gs-bouton--plein" data-action="fermer">Terminé</button>
   </div>
 </dialog>
+
+<!-- GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assets/js/assistant.js,
+     docs/goship-ai/GOSHIP-AI-INTERNAL-ASSISTANT.md). Il explique, guide et entraîne ; il n'exécute
+     rien. Les modules de formation viennent de la base (formation_*, versions vérifiées seulement),
+     corrigés par elle ; une question libre part vers la fonction assistant-equipe, qui dit d'elle-même
+     qu'aucun modèle n'est branché. Le module ouvert suit l'onglet du tableau de bord (goship:vue). -->
+<aside class="gs-assistant" id="panneau-assistant" data-assistant aria-labelledby="assistant-titre" hidden>
+  <div class="gs-assistant__tete">
+    <div>
+      <h2 class="gs-assistant__titre" id="assistant-titre">Assistant de l'équipe</h2>
+      <p class="gs-assistant__module"><span>Module ouvert :</span> <strong data-assistant-module></strong></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-assistant-fermer aria-label="Fermer l'assistant"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <p class="gs-assistant__demo" data-assistant-demo hidden><strong>Démonstration.</strong> Ces modules de formation ne sont pas encore validés par le propriétaire.</p>
+  <div class="gs-assistant__onglets" role="tablist" aria-label="Façon d'aider">
+    <button type="button" role="tab" aria-selected="true" data-assistant-onglet="demander">Demander</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="apprendre">Apprendre</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="guider">Guider</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="entrainer">S'entraîner</button>
+  </div>
+  <div class="gs-assistant__corps" data-assistant-corps role="tabpanel" aria-live="polite"></div>
+  <form class="gs-assistant__question" data-assistant-form novalidate>
+    <label class="gs-assistant__etiquette" for="assistant-message">Votre question</label>
+    <textarea id="assistant-message" name="message" rows="3" maxlength="2000" data-assistant-message placeholder="Par exemple : comment encaisser un acompte ?"></textarea>
+    <div class="gs-assistant__envoi">
+      <p class="gs-assistant__aide">L'assistant explique ; il ne crée, ne modifie et n'envoie rien.</p>
+      <button type="submit" class="gs-bouton gs-bouton--plein gs-bouton--petit" data-assistant-envoyer>Envoyer</button>
+    </div>
+    <div class="gs-assistant__reponses" data-assistant-reponses aria-live="polite"></div>
+  </form>
+</aside>
 
 <div class="gs-toast" data-toast role="status" aria-live="polite" hidden></div>
 </body>

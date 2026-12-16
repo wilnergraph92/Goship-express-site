@@ -168,7 +168,7 @@ def lancer_postgrest(db):
 def main():
     db = S.Base()
     # Un rôle vaut pour tout le serveur d'essai : celui d'un passage précédent est repris à zéro.
-    db._psql(db.su, 'postgres', 'drop role if exists %s; drop role if exists faux_postgres;' % ROLE)
+    db._psql(db.su, 'postgres', 'drop role if exists %s; drop role if exists goship_assistant_visiteur; drop role if exists faux_postgres;' % ROLE)
     db.sql(S.DOUBLURES)
     db.sql(D.DOUBLURE_MFA)
 
@@ -569,7 +569,7 @@ def main():
                 % journal_depart), 'assistant.reglages,client.modification,client.suppression_demandee,double_auth.reglage')
 
     db._psql(db.su, 'postgres', 'drop database %s with (force);' % S.BASE)
-    db._psql(db.su, 'postgres', 'drop role if exists %s; drop role if exists faux_postgres;' % ROLE)
+    db._psql(db.su, 'postgres', 'drop role if exists %s; drop role if exists goship_assistant_visiteur; drop role if exists faux_postgres;' % ROLE)
     print()
     print('%d vérifications, %d réussies.' % (len(S.RESULTATS), sum(S.RESULTATS)))
     sys.exit(0 if all(S.RESULTATS) else 1)

@@ -140,7 +140,8 @@ espagnol et en créole sont **à relire par une personne de langue maternelle** 
 - Aucun adaptateur de fournisseur d'IA (décision A3) ; aucune clé ; aucun appel sortant.
 - Aucune fiche de connaissances (Phase 2), aucun outil de données opérationnelles (Phase 3).
 - Aucune interface dans le site, le tableau de bord ou l'application (Phases 4 et 5).
-- Aucun assistant pour les visiteurs non connectés (Phase 5, avec ses protections anti-abus).
+- Aucun assistant pour les visiteurs non connectés (Phase 5, avec ses protections anti-abus ; construit sur
+  base jetable le 15/12/2026, né éteint : `GOSHIP-AI-CUSTOMER-SECURITY.md`).
 - Aucune installation en préproduction ou en production (le projet d'essai E a reçu le noyau le
   15/12/2026 : `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`).
 

@@ -93,7 +93,9 @@ Livrables : `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`, `-KNOWLEDGE-INVENTORY.md`, `-
 
 > **État au 15/12/2026** : autorisée « sans fournisseur d'IA, sur base jetable » et construite sur base
 > jetable (J) : `outils/goship-ai/sql/goship-ai-donnees.sql`, huit outils dans `catalogue.mjs`, banc
-> `essai-goship-ai-donnees.py` (126/126). Le projet d'essai (E) attend une autorisation écrite. Voir
+> `essai-goship-ai-donnees.py` (126/126). Installée sur le projet d'essai (E) le même jour, sans
+> fournisseur : SQL 33/33, HTTP 31/31, noyau local 9/9 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 17
+> à 24). Préproduction : attend `goship-staging` et une autorisation nommée. Voir
 > `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `-DATA-PERMISSIONS.md`, `-QUERY-CATALOG.md`.
 
 1. Catalogue `assistant_*` : une fonction par question supportée, qui pose la transaction en lecture
@@ -119,6 +121,10 @@ courant, modes Apprendre / Guider / S'entraîner, tables de formation séparées
 
 Livrables : `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `-EMPLOYEE-TRAINING.md`, `-TRAINING-TESTS.md`.
 
+**État au 15/12/2026** : autorisée « base jetable et mode démo » ; faite (SQL, contenu, panneau, champ
+`mode`, bancs 83/83, 31/31, 34/34). Restent à autoriser : installation sur E, `assistantEquipe` sur un
+site configuré, validation des modules par le propriétaire, fournisseur d'IA.
+
 ---
 
 ## Phase 5 — Assistant client  *(J/E ; le mobile sur le profil d'essai)*
@@ -127,6 +133,12 @@ Widget du site et de « Mon compte », écran de l'application mobile, séparati
 quotas des visiteurs, demande de dossier de support.
 
 Livrables : `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `-HUMAN-ESCALATION.md`, `-CUSTOMER-SECURITY.md`.
+
+**État au 15/12/2026** : faite sur base jetable et en mode démo (`goship-ai-client.sql`, canal des
+visiteurs né éteint, champs de l'Edge, widget de la page Support et de Mon compte ; bancs 144/144, 34/34,
+29/29). Pas faits : l'écran mobile, l'anti-robot. Restent à autoriser : installation sur E,
+`visiteurs_actif`, `assistantClient` sur un site configuré, décisions C1 à C6
+(`GOSHIP-AI-CUSTOMER-SECURITY.md` §6), la file de l'équipe et les notifications (Phase 7).
 
 ---
 

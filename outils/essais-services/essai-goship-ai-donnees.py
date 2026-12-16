@@ -130,7 +130,7 @@ def vieillir(db, colis_id, jours):
 
 def main():
     db = S.Base()
-    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_connaissances_import; '
+    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_assistant_visiteur; drop role if exists goship_connaissances_import; '
                                 'drop role if exists faux_postgres;')
     db.sql(S.DOUBLURES)
     db.sql(D.DOUBLURE_MFA)
@@ -495,7 +495,7 @@ def main():
     verifier('chaque rôle garde ses permissions jusqu\'au bout', D.matrice(db, tous), matrice_avant)
 
     db._psql(db.su, 'postgres', 'drop database %s with (force);' % S.BASE)
-    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_connaissances_import; '
+    db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_assistant_visiteur; drop role if exists goship_connaissances_import; '
                                 'drop role if exists faux_postgres;')
     print()
     print('%d vérifications, %d réussies.' % (len(S.RESULTATS), sum(S.RESULTATS)))

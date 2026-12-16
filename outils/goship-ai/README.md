@@ -1,4 +1,4 @@
-# GoShip AI — noyau central (Phase 1), base de connaissances (Phase 2), lecture des données (Phase 3)
+# GoShip AI — noyau central (Phase 1), connaissances (Phase 2), lecture des données (Phase 3), formation (Phase 4), assistant des clients (Phase 5)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
@@ -17,7 +17,19 @@
   jetable ») : huit outils de lecture de l'assistant de l'équipe (colis, clients, factures, argent,
   comparaisons, comptabilité, activité), chacun sous la permission de son module, en lecture seule,
   qui appellent les lectures existantes. À installer après le noyau (avec ou sans la Phase 2). Base
-  jetable seulement : ni E, ni préproduction, ni production.
+  jetable, et projet d'essai E (installé le 15/12/2026) ; ni préproduction, ni production.
+- `sql/goship-ai-formation.sql` — **Phase 4** (autorisée le 15/12/2026 « base jetable et mode démo ») :
+  la formation des employés (modules versionnés BROUILLON → VERIFIE → RETIRE, progression, tentatives
+  immuables, tables séparées des données opérationnelles), corrigée par la base. À installer après le
+  noyau. Base jetable seulement ; ni E, ni préproduction, ni production.
+- `sql/goship-ai-client.sql` — **Phase 5** (base jetable et mode démo, 15/12/2026) : les outils de
+  lecture du client (ses colis, ses factures, ses demandes, le suivi public), la demande d'aide humaine
+  (`support_dossiers`, statut honnête « ouvert ») et « Mon compte » (`mes_dossiers_support`). À installer
+  après le noyau, les connaissances et les données ; le canal des visiteurs est dans le noyau, né éteint.
+  Base jetable seulement ; ni E, ni préproduction, ni production.
+- `formation.py` — l'atelier des modules de formation (`docs/goship-ai/formation/`) : `verifier`
+  (CI), `lot` (pour `formation_importer`), `demo` (écrit `formation-demo.js`, la copie lue par le mode
+  démonstration d'`api.js` ; jamais publiée).
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
@@ -26,7 +38,9 @@
 Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`,
 `GOSHIP-AI-API-SPECIFICATION.md`, et pour la Phase 2 `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`,
 `GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md`, `GOSHIP-AI-KNOWLEDGE-INVENTORY.md`, et pour la Phase 3
-`GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `GOSHIP-AI-DATA-PERMISSIONS.md`, `GOSHIP-AI-QUERY-CATALOG.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
+`GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `GOSHIP-AI-DATA-PERMISSIONS.md`, `GOSHIP-AI-QUERY-CATALOG.md`, et pour la
+Phase 4 `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`, et pour la Phase 5 `GOSHIP-AI-CUSTOMER-ASSISTANT.md`,
+`GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
 
 Avant toute installation ailleurs que sur une base jetable, il faut une autorisation écrite nommée,
 avec son environnement : installer le SQL, déclarer `db-pre-request` (configuration de tout le

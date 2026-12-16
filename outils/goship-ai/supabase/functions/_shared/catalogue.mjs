@@ -10,7 +10,12 @@
 // Phase 1 : deux outils. Phase 3 : huit lectures de l'équipe (colis, clients,
 // factures, argent, comparaisons, comptabilité, activité), chacune sous la
 // permission de son module ; la base appelle les lectures qui existent déjà
-// (goship-ai-donnees.sql). Les données d'un client sont la Phase 5.
+// (goship-ai-donnees.sql). Phase 5 : les lectures du client CONNECTÉ (ses colis,
+// ses factures, ses demandes d'aide) et le suivi public d'un numéro, aussi pour
+// le visiteur non connecté (goship-ai-client.sql). Aucune ne prend d'identifiant
+// de client : la base lit le compte du jeton. Aucun outil n'écrit : la demande
+// d'aide humaine est une action de la personne (bouton), que l'Edge appelle
+// elle-même ; le modèle ne peut pas l'appeler.
 
 import { ErreurAssistant } from './erreurs.mjs';
 
@@ -52,7 +57,7 @@ function geler(objet) {
 
 export const OUTILS = geler({
   rechercher_connaissances: {
-    contextes: ['client', 'equipe'],
+    contextes: ['client', 'equipe', 'visiteur'],
     permission: null,
     rpc: 'assistant_rechercher_connaissances',
     description: 'Cherche dans les fiches VÉRIFIÉES de GoShip Express (services, procédures, modules) celles '
@@ -186,6 +191,68 @@ export const OUTILS = geler({
     arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_etat: entree.etat, p_du: entree.du ?? null, p_au: entree.au ?? null }),
     lignes: () => 1
   },
+  // ---- Phase 5 : le client connecté, et le suivi public (visiteur compris) ----
+  mes_colis: {
+    contextes: ['client'],
+    permission: null,
+    rpc: 'assistant_mes_colis',
+    description: 'Les colis du client connecté (les siens seulement) : le résumé de Mon compte et ses derniers '
+      + 'colis avec leur statut, leur destination et leur dernière étape. Source : Mon compte.',
+    schema: {
+      type: 'object',
+      properties: {
+        etat: { type: 'string', enum: ['en_cours', 'livres', 'tous'], description: 'en_cours si absent.' },
+        limite: { type: 'integer', minimum: 1, maximum: 20 }
+      },
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_etat: entree.etat ?? 'en_cours',
+                                   p_limite: entree.limite ?? 10 }),
+    lignes: (resultat) => longueur(resultat?.donnees?.colis)
+  },
+  mes_factures: {
+    contextes: ['client'],
+    permission: null,
+    rpc: 'assistant_mes_factures',
+    description: 'Les factures du client connecté (les siennes seulement) : montant, payé, solde, état, '
+      + 'échéance. Le lien de paiement et la note sont dans Mon compte.',
+    schema: {
+      type: 'object',
+      properties: {
+        etat: { type: 'string', enum: ['ouvertes', 'toutes'], description: 'ouvertes si absent.' },
+        limite: { type: 'integer', minimum: 1, maximum: 20 }
+      },
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_etat: entree.etat ?? 'ouvertes',
+                                   p_limite: entree.limite ?? 10 }),
+    lignes: (resultat) => longueur(resultat?.donnees?.factures)
+  },
+  mes_dossiers: {
+    contextes: ['client'],
+    permission: null,
+    rpc: 'assistant_mes_dossiers',
+    description: 'Les demandes d\'aide du client connecté et leur statut lu dans la base. « pris_en_charge » '
+      + 'n\'est vrai que si une personne de l\'équipe a pris la demande.',
+    schema: { type: 'object', properties: {}, additionalProperties: false },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte }),
+    lignes: (resultat) => longueur(resultat?.donnees?.dossiers)
+  },
+  suivre_colis: {
+    contextes: ['client', 'visiteur'],
+    permission: null,
+    rpc: 'assistant_suivre_colis',
+    description: 'Le suivi public d\'un numéro de colis GoShip ou de transporteur, exactement comme la page de '
+      + 'suivi du site : statut et étapes publiques. Rien d\'autre sur le client.',
+    schema: {
+      type: 'object',
+      properties: { numero: { type: 'string', pattern: '^[A-Za-z0-9-]{4,40}$' } },
+      required: ['numero'],
+      additionalProperties: false
+    },
+    arguments: (entree, ctx) => ({ p_contexte: ctx.contexte, p_numero: entree.numero }),
+    lignes: (resultat) => (resultat?.donnees?.trouve ? 1 : 0)
+  },
   activite_periode: {
     contextes: ['equipe'],
     permission: 'reports.view',
@@ -200,9 +267,11 @@ export const OUTILS = geler({
 });
 
 // Toutes les fonctions de la base que l'Edge a le droit d'appeler : le tour, le
-// journal, et les outils. Le transport refuse toute autre.
+// journal, les outils, et (Phase 5) la demande d'aide que la PERSONNE fait par son
+// bouton (jamais un outil du modèle). Le transport refuse toute autre.
+export const RPC_EDGE = Object.freeze(['assistant_demander_dossier']);
 export const RPC_PERMISES = Object.freeze(new Set([
-  'assistant_ouvrir_tour', 'assistant_clore_tour', 'assistant_journaliser',
+  'assistant_ouvrir_tour', 'assistant_clore_tour', 'assistant_journaliser', ...RPC_EDGE,
   ...Object.values(OUTILS).map((o) => o.rpc)
 ]));
 

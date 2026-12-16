@@ -22,6 +22,20 @@
 --   - un déclencheur qui efface les conversations quand le client supprime son
 --     compte.
 --
+-- Phase 5 (candidat, autorisée « base jetable et mode démo », même règle : jamais en
+-- préproduction ni en production sans autorisation nommée) : le canal des
+-- VISITEURS non connectés. Un troisième contexte, « visiteur », atteint par le
+-- rôle anon avec l'en-tête x-goship-assistant: visiteur ET un identifiant
+-- d'installation (x-goship-visiteur) ; il descend vers un second rôle sans
+-- connexion, goship_assistant_visiteur, qui n'a que quatre fonctions du
+-- catalogue (ouvrir, clore, journaliser, chercher les fiches PUBLIQUES). Le canal
+-- naît ÉTEINT (assistant_reglages.visiteurs_actif) ; quotas par installation,
+-- par adresse (empreinte du jour, jamais l'adresse) et plafond global par heure ;
+-- conversations des visiteurs effacées après visiteur_conservation_jours.
+-- L'identité d'un tour est assistant_moi() : le compte connecté, ou
+-- l'installation du visiteur. Les données d'un client, les dossiers de support
+-- et le suivi public : goship-ai-client.sql.
+--
 -- Pourquoi un rôle à part (docs/goship-ai/GOSHIP-AI-SECURITY-MODEL.md) : le
 -- cahier interdit à l'assistant toute écriture opérationnelle, « par des
 -- contrôles techniques, pas par des consignes ». La fonction Edge appelle la
@@ -127,6 +141,45 @@ grant usage on schema public to goship_assistant;
 -- seule la fonction avant requête fait, à la demande de l'en-tête de l'assistant.
 grant goship_assistant to authenticated with inherit false, set true;
 
+-- Phase 5 : le rôle des visiteurs. Même forme (sans connexion, sans héritage) ; le
+-- visiteur (anon) peut y DESCENDRE sans en hériter. Il ne reçoit que quatre
+-- fonctions du catalogue (§9) : aucun outil de données, aucune écriture métier.
+do $role_visiteur$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'goship_assistant_visiteur') then
+    create role goship_assistant_visiteur nologin noinherit;
+  end if;
+end;
+$role_visiteur$;
+alter role goship_assistant_visiteur nologin noinherit;
+comment on role goship_assistant_visiteur is
+  'GoShip AI (Phase 5, candidat) : le canal des visiteurs non connectés. Atteint seulement par la fonction avant requête, depuis anon. Quatre fonctions du catalogue, fiches publiques seulement.';
+do $reprendre_visiteur$
+declare
+  r record;
+  moi oid := (select oid from pg_roles where rolname = 'goship_assistant_visiteur');
+begin
+  for r in
+    select c.oid::regclass::text as nom, case when c.relkind = 'S' then 'sequence' else 'table' end as genre
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+       and exists (select 1 from aclexplode(c.relacl) a where a.grantee = moi)
+  loop
+    execute format('revoke all on %s %s from goship_assistant_visiteur', r.genre, r.nom);
+  end loop;
+  for r in
+    select p.oid::regprocedure::text as nom
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and exists (select 1 from aclexplode(p.proacl) a where a.grantee = moi)
+  loop
+    execute format('revoke all on function %s from goship_assistant_visiteur', r.nom);
+  end loop;
+end
+$reprendre_visiteur$;
+grant usage on schema public to goship_assistant_visiteur;
+grant goship_assistant_visiteur to anon with inherit false, set true;
+
 
 -- -----------------------------------------------------------------------------
 -- 3. Les tables (fermées : RLS sans règle, aucun droit d'API)
@@ -156,7 +209,7 @@ comment on table public.assistant_reglages is
 -- (comme la comptabilité) ; l'effacement avec le compte est un déclencheur (§8).
 create table if not exists public.assistant_conversations (
   id                  uuid primary key default gen_random_uuid(),
-  contexte            text not null check (contexte in ('client', 'equipe')),
+  contexte            text not null check (contexte in ('client', 'equipe', 'visiteur')),
   utilisateur_id      uuid not null,
   langue              text check (langue in ('fr', 'en', 'es', 'ht')),
   module              text check (module ~ '^[a-z][a-z0-9_-]{0,39}$'),
@@ -174,7 +227,7 @@ create table if not exists public.assistant_messages (
   id               bigint generated always as identity primary key,
   conversation_id  uuid not null references public.assistant_conversations (id) on delete cascade,
   utilisateur_id   uuid not null,
-  contexte         text not null check (contexte in ('client', 'equipe')),
+  contexte         text not null check (contexte in ('client', 'equipe', 'visiteur')),
   role             text not null check (role in ('utilisateur', 'assistant')),
   contenu          text not null default '' check (length(contenu) <= 40000),
   langue           text check (langue in ('fr', 'en', 'es', 'ht')),
@@ -201,7 +254,7 @@ create table if not exists public.assistant_journal (
   id               bigint generated always as identity primary key,
   survenu_le       timestamptz not null default now(),
   utilisateur_id   uuid,
-  contexte         text not null check (contexte in ('client', 'equipe')),
+  contexte         text not null check (contexte in ('client', 'equipe', 'visiteur')),
   conversation_id  uuid,
   evenement        text not null check (evenement in ('tour', 'outil', 'refus', 'erreur', 'quota')),
   outil            text check (outil ~ '^[a-z][a-z0-9_]{0,39}$'),
@@ -211,6 +264,54 @@ create table if not exists public.assistant_journal (
   lignes           integer check (lignes >= 0)
 );
 create index if not exists assistant_journal_date_idx on public.assistant_journal (survenu_le desc);
+
+-- 3.5 Phase 5 : le contexte « visiteur » dans une base qui avait déjà ces tables
+-- (projet d'essai) : la contrainte est remplacée par la même, élargie. Rien n'est
+-- effacé ; une base neuve a déjà la bonne contrainte (rien ne change).
+do $visiteur_contexte$
+declare
+  t text;
+  c record;
+begin
+  foreach t in array array['assistant_conversations', 'assistant_messages', 'assistant_journal'] loop
+    for c in
+      select con.conname from pg_constraint con
+       where con.conrelid = format('public.%I', t)::regclass and con.contype = 'c'
+         and pg_get_constraintdef(con.oid) like '%contexte%'
+         and pg_get_constraintdef(con.oid) not like '%visiteur%'
+    loop
+      execute format('alter table public.%I drop constraint %I', t, c.conname);
+      execute format('alter table public.%I add constraint %I check (contexte in (''client'', ''equipe'', ''visiteur''))',
+                     t, c.conname);
+    end loop;
+  end loop;
+end
+$visiteur_contexte$;
+
+-- L'adresse d'un message de visiteur : 16 signes de l'empreinte (adresse + jour)
+-- calculée par l'Edge ; jamais l'adresse elle-même. Sert au quota par adresse.
+alter table public.assistant_messages add column if not exists adresse text
+  check (adresse ~ '^[0-9a-f]{16}$');
+create index if not exists assistant_messages_visiteurs_idx
+  on public.assistant_messages (cree_le) where contexte = 'visiteur' and role = 'utilisateur';
+create index if not exists assistant_messages_adresse_idx
+  on public.assistant_messages (adresse, cree_le) where adresse is not null;
+create index if not exists assistant_conversations_visiteurs_idx
+  on public.assistant_conversations (derniere_activite_le) where contexte = 'visiteur';
+
+-- Les réglages des visiteurs : le canal naît ÉTEINT ; l'administrateur l'allume
+-- (assistant_regler, motif, journal_audit).
+alter table public.assistant_reglages add column if not exists visiteurs_actif boolean not null default false;
+alter table public.assistant_reglages add column if not exists visiteur_par_heure integer not null default 10
+  check (visiteur_par_heure between 1 and 200);
+alter table public.assistant_reglages add column if not exists visiteur_par_jour integer not null default 30
+  check (visiteur_par_jour between 1 and 1000);
+alter table public.assistant_reglages add column if not exists visiteur_adresse_par_heure integer not null default 30
+  check (visiteur_adresse_par_heure between 1 and 2000);
+alter table public.assistant_reglages add column if not exists visiteurs_par_heure integer not null default 300
+  check (visiteurs_par_heure between 1 and 100000);
+alter table public.assistant_reglages add column if not exists visiteur_conservation_jours integer not null default 30
+  check (visiteur_conservation_jours between 1 and 365);
 
 -- Fermées à tous les rôles d'API, service_role compris : chez Supabase, les privilèges
 -- par défaut du schéma public lui donnent tout ce que « postgres » crée, et les
@@ -223,10 +324,10 @@ declare
 begin
   foreach t in array array['assistant_reglages', 'assistant_conversations', 'assistant_messages', 'assistant_journal'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on table public.%I from public, anon, authenticated, service_role, goship_assistant', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated, service_role, goship_assistant, goship_assistant_visiteur', t);
     s := pg_get_serial_sequence(format('public.%I', t), 'id');
     if s is not null then
-      execute format('revoke all on sequence %s from public, anon, authenticated, service_role, goship_assistant', s);
+      execute format('revoke all on sequence %s from public, anon, authenticated, service_role, goship_assistant, goship_assistant_visiteur', s);
     end if;
   end loop;
 end
@@ -273,6 +374,49 @@ as $$
   select nullif(current_setting('goship.assistant_contexte', true), '')
 $$;
 
+-- Phase 5 : l'installation du visiteur (posée par la fonction avant requête depuis
+-- l'en-tête x-goship-visiteur ; null hors du canal des visiteurs).
+create or replace function public.assistant_visiteur_courant()
+returns uuid
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v text := nullif(current_setting('goship.assistant_visiteur', true), '');
+begin
+  if v is null or public.assistant_contexte_courant() is distinct from 'visiteur'
+     or v !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return null;
+  end if;
+  return v::uuid;
+end;
+$$;
+
+-- L'empreinte d'adresse du visiteur (16 signes hexadécimaux), ou null.
+create or replace function public.assistant_adresse_courante()
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select case when public.assistant_contexte_courant() = 'visiteur'
+               and nullif(current_setting('goship.assistant_adresse', true), '') ~ '^[0-9a-f]{16}$'
+              then current_setting('goship.assistant_adresse', true) end
+$$;
+
+-- L'identité d'un tour : le compte connecté, ou l'installation du visiteur.
+create or replace function public.assistant_moi()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when public.assistant_contexte_courant() = 'visiteur'
+              then public.assistant_visiteur_courant() else auth.uid() end
+$$;
+
 -- Qui a le droit d'ouvrir un contexte ? null = oui, sinon le code du refus.
 --   client : un compte qui peut voir SON profil (clients.view:own, ou l'équipe) ;
 --   equipe : PROVISOIRE (Phase 1) — shipments.view, que tous les rôles de l'équipe
@@ -289,14 +433,27 @@ security definer
 set search_path = ''
 as $$
 begin
-  if p_contexte is null or p_contexte not in ('client', 'equipe') then
+  if p_contexte is null or p_contexte not in ('client', 'equipe', 'visiteur') then
     return 'INVALID_CONTEXT';
+  end if;
+  -- Phase 5 : un visiteur n'arrive QUE par son canal, sans compte, avec son installation ;
+  -- un compte connecté passe par « client » (ses fiches et ses données), jamais par ici.
+  if p_contexte = 'visiteur' then
+    if public.assistant_contexte_courant() is distinct from 'visiteur' or auth.uid() is not null then
+      return 'CONTEXT_MISMATCH';
+    end if;
+    if public.assistant_visiteur_courant() is null then
+      return 'VISITOR_ID_REQUIRED';
+    end if;
+    return null;
+  end if;
+  -- Le contexte posé par l'en-tête d'abord : un visiteur qui demande « client » ou
+  -- « equipe » est refusé pour cela, avant même la question du compte.
+  if public.assistant_contexte_courant() is not null and public.assistant_contexte_courant() <> p_contexte then
+    return 'CONTEXT_MISMATCH';
   end if;
   if auth.uid() is null then
     return 'NOT_AUTHENTICATED';
-  end if;
-  if public.assistant_contexte_courant() is not null and public.assistant_contexte_courant() <> p_contexte then
-    return 'CONTEXT_MISMATCH';
   end if;
   if exists (select 1 from public.clients c where c.id = auth.uid() and c.supprime_le is not null) then
     return 'PERMISSION_DENIED';
@@ -323,11 +480,12 @@ declare
   v_refus text := public.assistant_refus(p_contexte);
 begin
   if v_refus is not null then
-    raise log 'goship assistant refus code=% contexte=% compte=%', v_refus, p_contexte, coalesce(auth.uid()::text, 'aucun');
+    raise log 'goship assistant refus code=% contexte=% compte=%', v_refus, p_contexte, coalesce(public.assistant_moi()::text, 'aucun');
     perform public.erreur_metier(v_refus, case v_refus
       when 'NOT_AUTHENTICATED' then 'Connectez-vous pour utiliser l''assistant.'
       when 'INVALID_CONTEXT' then 'Contexte d''assistant inconnu.'
       when 'CONTEXT_MISMATCH' then 'Cette requête ne vient pas de cet assistant.'
+      when 'VISITOR_ID_REQUIRED' then 'Installation du visiteur absente ou illisible.'
       else 'Assistant réservé : ce compte ne peut pas l''utiliser.' end);
   end if;
 end;
@@ -386,7 +544,9 @@ set search_path = ''
 as $$
 declare
   r public.assistant_reglages;
-  v_moi uuid := auth.uid();
+  v_moi uuid := public.assistant_moi();
+  v_adresse text := public.assistant_adresse_courante();
+  v_global integer;
   v_texte text := btrim(coalesce(p_message, ''));
   v_conv public.assistant_conversations;
   v_msg bigint;
@@ -435,12 +595,34 @@ begin
   end if;
 
   if not v_deja then
-    if not r.actif then
+    if not r.actif or (p_contexte = 'visiteur' and not r.visiteurs_actif) then
       insert into public.assistant_journal (utilisateur_id, contexte, conversation_id, evenement, resultat)
       values (v_moi, p_contexte, p_conversation, 'refus', 'ASSISTANT_DISABLED');
       return jsonb_build_object('ok', false, 'code', 'ASSISTANT_DISABLED');
     end if;
-    if p_contexte = 'client' then
+    if p_contexte = 'visiteur' then
+      -- Phase 5 : l'installation et l'adresse peuvent être inventées par qui appelle la base
+      -- sans l'Edge ; le plafond GLOBAL de l'heure, lui, ne se contourne pas.
+      select count(*) into v_global from public.assistant_messages m
+       where m.contexte = 'visiteur' and m.role = 'utilisateur' and m.cree_le > now() - interval '1 hour';
+      if v_global >= r.visiteurs_par_heure
+         or (v_adresse is not null and (select count(*) from public.assistant_messages m
+                                         where m.adresse = v_adresse and m.contexte = 'visiteur'
+                                           and m.role = 'utilisateur'
+                                           and m.cree_le > now() - interval '1 hour') >= r.visiteur_adresse_par_heure) then
+        insert into public.assistant_journal (utilisateur_id, contexte, conversation_id, evenement, resultat)
+        values (v_moi, p_contexte, p_conversation, 'quota', 'RATE_LIMITED');
+        return jsonb_build_object('ok', false, 'code', 'RATE_LIMITED', 'reessayer_dans_s', 900);
+      end if;
+      v_max_heure := r.visiteur_par_heure; v_max_jour := r.visiteur_par_jour;
+      -- Les conversations des visiteurs ne se gardent pas : les plus anciennes partent ici,
+      -- par petits lots (le journal, sans contenu, reste).
+      delete from public.assistant_conversations
+       where id in (select c.id from public.assistant_conversations c
+                     where c.contexte = 'visiteur'
+                       and c.derniere_activite_le < now() - make_interval(days => r.visiteur_conservation_jours)
+                     order by c.derniere_activite_le limit 200);
+    elsif p_contexte = 'client' then
       v_max_heure := r.client_par_heure; v_max_jour := r.client_par_jour;
     else
       v_max_heure := r.equipe_par_heure; v_max_jour := r.equipe_par_jour;
@@ -469,8 +651,9 @@ begin
       perform public.erreur_metier('CONVERSATION_FULL', 'Conversation trop longue : commencez-en une nouvelle.');
     end if;
 
-    insert into public.assistant_messages (conversation_id, utilisateur_id, contexte, role, contenu, langue, cle)
-    values (v_conv.id, v_moi, p_contexte, 'utilisateur', v_texte, p_langue, p_cle)
+    insert into public.assistant_messages (conversation_id, utilisateur_id, contexte, role, contenu, langue, cle, adresse)
+    values (v_conv.id, v_moi, p_contexte, 'utilisateur', v_texte, p_langue, p_cle,
+            case when p_contexte = 'visiteur' then v_adresse end)
     returning id into v_msg;
     update public.assistant_conversations
        set derniere_activite_le = now(), nb_messages = nb_messages + 1,
@@ -528,7 +711,7 @@ begin
   perform public.assistant_exiger(p_contexte);
   select * into r from public.assistant_reglages where id;
   select * into v_question from public.assistant_messages
-   where id = p_message and utilisateur_id = auth.uid() and contexte = p_contexte and role = 'utilisateur';
+   where id = p_message and utilisateur_id = public.assistant_moi() and contexte = p_contexte and role = 'utilisateur';
   if not found then
     perform public.erreur_metier('MESSAGE_NOT_FOUND', 'Message introuvable.');
   end if;
@@ -558,7 +741,7 @@ begin
 
   insert into public.assistant_messages (conversation_id, utilisateur_id, contexte, role, contenu, langue,
                                          repond_a, outils, erreur_code)
-  values (v_question.conversation_id, auth.uid(), p_contexte, 'assistant',
+  values (v_question.conversation_id, public.assistant_moi(), p_contexte, 'assistant',
           case when p_erreur is null then btrim(p_reponse) else '' end,
           p_langue, p_message, coalesce(p_outils, '{}'), p_erreur)
   returning id into v_id;
@@ -566,7 +749,7 @@ begin
      set derniere_activite_le = now(), nb_messages = nb_messages + 1, langue = coalesce(p_langue, langue)
    where id = v_question.conversation_id;
   insert into public.assistant_journal (utilisateur_id, contexte, conversation_id, evenement, resultat, lignes)
-  values (auth.uid(), p_contexte, v_question.conversation_id, case when p_erreur is null then 'tour' else 'erreur' end,
+  values (public.assistant_moi(), p_contexte, v_question.conversation_id, case when p_erreur is null then 'tour' else 'erreur' end,
           coalesce(p_erreur, 'REPONDU'), cardinality(coalesce(p_outils, '{}')));
   return jsonb_build_object('ok', true, 'message', v_id);
 end;
@@ -588,7 +771,7 @@ begin
   perform public.assistant_exiger(p_contexte);
   if p_conversation is not null and not exists (
        select 1 from public.assistant_conversations
-        where id = p_conversation and utilisateur_id = auth.uid() and contexte = p_contexte) then
+        where id = p_conversation and utilisateur_id = public.assistant_moi() and contexte = p_contexte) then
     perform public.erreur_metier('CONVERSATION_NOT_FOUND', 'Conversation introuvable.');
   end if;
   if jsonb_typeof(p_evenements) <> 'array' or jsonb_array_length(p_evenements) > 20 then
@@ -607,7 +790,7 @@ begin
     end if;
     insert into public.assistant_journal (utilisateur_id, contexte, conversation_id, evenement, outil, empreinte,
                                           resultat, duree_ms, lignes)
-    values (auth.uid(), p_contexte, p_conversation, e ->> 'evenement', e ->> 'outil', e ->> 'empreinte',
+    values (public.assistant_moi(), p_contexte, p_conversation, e ->> 'evenement', e ->> 'outil', e ->> 'empreinte',
             e ->> 'resultat', (e ->> 'duree_ms')::numeric::integer, (e ->> 'lignes')::numeric::integer);
     n := n + 1;
   end loop;
@@ -647,7 +830,8 @@ begin
   return jsonb_build_object(
     'fiches', '[]'::jsonb,
     'etat', 'base_vide',
-    'audience', case p_contexte when 'client' then jsonb_build_array('public', 'client')
+    'audience', case p_contexte when 'visiteur' then jsonb_build_array('public')
+                                when 'client' then jsonb_build_array('public', 'client')
                                 else jsonb_build_array('public', 'client', 'equipe') end,
     'source', 'assistant_rechercher_connaissances (base de connaissances : Phase 2)',
     'lu_le', now());
@@ -735,7 +919,9 @@ declare
   v_cle text;
   v_entiers text[] := array['message_longueur_max', 'reponse_longueur_max', 'tours_outils_max', 'historique_messages',
                             'messages_par_conversation', 'client_par_heure', 'client_par_jour',
-                            'equipe_par_heure', 'equipe_par_jour'];
+                            'equipe_par_heure', 'equipe_par_jour',
+                            'visiteur_par_heure', 'visiteur_par_jour', 'visiteur_adresse_par_heure',
+                            'visiteurs_par_heure', 'visiteur_conservation_jours'];
 begin
   perform public.exiger_permission('settings.manage');
   if length(btrim(coalesce(p_motif, ''))) < 5 then
@@ -745,9 +931,9 @@ begin
     perform public.erreur_metier('INVALID_SETTINGS', 'Rien à changer.');
   end if;
   for v_cle in select jsonb_object_keys(p_champs) loop
-    if v_cle = 'actif' then
+    if v_cle in ('actif', 'visiteurs_actif') then
       if jsonb_typeof(p_champs -> v_cle) <> 'boolean' then
-        perform public.erreur_metier('INVALID_SETTINGS', 'actif : vrai ou faux.');
+        perform public.erreur_metier('INVALID_SETTINGS', v_cle || ' : vrai ou faux.');
       end if;
     elsif v_cle = any (v_entiers) then
       if jsonb_typeof(p_champs -> v_cle) <> 'number' or (p_champs ->> v_cle)::numeric <> trunc((p_champs ->> v_cle)::numeric) then
@@ -772,6 +958,12 @@ begin
       client_par_jour = coalesce((p_champs ->> 'client_par_jour')::integer, client_par_jour),
       equipe_par_heure = coalesce((p_champs ->> 'equipe_par_heure')::integer, equipe_par_heure),
       equipe_par_jour = coalesce((p_champs ->> 'equipe_par_jour')::integer, equipe_par_jour),
+      visiteurs_actif = coalesce((p_champs ->> 'visiteurs_actif')::boolean, visiteurs_actif),
+      visiteur_par_heure = coalesce((p_champs ->> 'visiteur_par_heure')::integer, visiteur_par_heure),
+      visiteur_par_jour = coalesce((p_champs ->> 'visiteur_par_jour')::integer, visiteur_par_jour),
+      visiteur_adresse_par_heure = coalesce((p_champs ->> 'visiteur_adresse_par_heure')::integer, visiteur_adresse_par_heure),
+      visiteurs_par_heure = coalesce((p_champs ->> 'visiteurs_par_heure')::integer, visiteurs_par_heure),
+      visiteur_conservation_jours = coalesce((p_champs ->> 'visiteur_conservation_jours')::integer, visiteur_conservation_jours),
       modifie_le = now(), modifie_par = auth.uid()
     where id
     returning * into v_apres;
@@ -808,6 +1000,24 @@ begin
   end if;
   v_contexte := v_entetes::jsonb ->> 'x-goship-assistant';
   if v_contexte is null then
+    return;
+  end if;
+  -- Phase 5 : le visiteur (anon seulement) descend vers son propre rôle, avec son
+  -- installation ; l'empreinte d'adresse est facultative (forme vérifiée ou ignorée).
+  if v_contexte = 'visiteur' then
+    if current_user <> 'anon'
+       or coalesce(v_entetes::jsonb ->> 'x-goship-visiteur', '')
+          !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception using errcode = '42501', message = 'ASSISTANT_CHANNEL_REFUSED',
+        detail = 'Canal des visiteurs : sans compte, avec une installation lisible.', hint = 'goship';
+    end if;
+    perform pg_catalog.set_config('goship.assistant_contexte', 'visiteur', true);
+    perform pg_catalog.set_config('goship.assistant_visiteur', lower(v_entetes::jsonb ->> 'x-goship-visiteur'), true);
+    perform pg_catalog.set_config('goship.assistant_adresse',
+      case when coalesce(v_entetes::jsonb ->> 'x-goship-adresse', '') ~ '^[0-9a-f]{16}$'
+           then v_entetes::jsonb ->> 'x-goship-adresse' else '' end, true);
+    perform pg_catalog.set_config('statement_timeout', '8000', true);
+    set local role goship_assistant_visiteur;
     return;
   end if;
   if v_contexte not in ('client', 'equipe') or current_user <> 'authenticated' then
@@ -857,6 +1067,9 @@ revoke execute on function public.assistant_exiger(text) from public, anon, auth
 revoke execute on function public.assistant_permissions_effectives() from public, anon, authenticated, service_role;
 revoke execute on function public.assistant_lecture_seule() from public, anon, authenticated, service_role;
 revoke execute on function public.assistant_effacer_conversations() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_visiteur_courant() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_adresse_courante() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_moi() from public, anon, authenticated, service_role;
 
 -- Le catalogue : goship_assistant seulement
 revoke execute on function public.assistant_ouvrir_tour(text, uuid, text, text, text, text) from public, anon, authenticated, service_role;
@@ -869,6 +1082,12 @@ grant execute on function public.assistant_clore_tour(text, bigint, text, text, 
 grant execute on function public.assistant_journaliser(text, uuid, jsonb) to goship_assistant;
 grant execute on function public.assistant_rechercher_connaissances(text, text, text, text, integer) to goship_assistant;
 grant execute on function public.assistant_mes_permissions(text) to goship_assistant;
+
+-- Phase 5 : le visiteur, quatre fonctions (jamais ses permissions, aucun outil de données)
+grant execute on function public.assistant_ouvrir_tour(text, uuid, text, text, text, text) to goship_assistant_visiteur;
+grant execute on function public.assistant_clore_tour(text, bigint, text, text, text[], text) to goship_assistant_visiteur;
+grant execute on function public.assistant_journaliser(text, uuid, jsonb) to goship_assistant_visiteur;
+grant execute on function public.assistant_rechercher_connaissances(text, text, text, text, integer) to goship_assistant_visiteur;
 
 -- L'équipe, par permission (vérifiée dans la fonction)
 revoke execute on function public.assistant_sante() from public, anon, service_role;

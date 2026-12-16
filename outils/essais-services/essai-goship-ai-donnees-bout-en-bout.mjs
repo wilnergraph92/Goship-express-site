@@ -67,7 +67,8 @@ const modeleClient = modeleSimule([
   { appels: [{ id: 'c1', nom: 'colis_situation', entree: {} }] }, (d) => ({ texte: 'Refus : ' + dernier(d).erreur })
 ]);
 r = await edge('client', J.marie, { message: 'Combien de colis avez-vous reçus aujourd\'hui ?' }, modeleClient);
-verifier('client : aucune lecture de l\'équipe proposée', modeleClient.recus[0].outils.map((o) => o.nom), ['rechercher_connaissances']);
+verifier('client : aucune lecture de l\'équipe proposée (Phase 5 : les siennes seulement)', modeleClient.recus[0].outils.map((o) => o.nom),
+         ['rechercher_connaissances', 'mes_colis', 'mes_factures', 'mes_dossiers', 'suivre_colis']);
 verifier('… et la demander quand même : TOOL_NOT_ALLOWED', [r.statut, r.corps.reponse], [200, 'Refus : TOOL_NOT_ALLOWED']);
 
 // 5. Un paramètre hors bornes : refusé par le schéma de l'Edge, avant la base

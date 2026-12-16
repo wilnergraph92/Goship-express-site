@@ -1828,6 +1828,13 @@ def convert(src, out, title=None, desc=None):
     uses_icons = 'Material Symbols Outlined' in body
     jsonld = out in ('index.html', 'contacts.html')
     scripts = ('api',) if 'data-form="track"' in body else ()
+    # GoShip AI, Phase 5 : l'assistant des clients sur la page Support, ouvert aux visiteurs
+    # (fiches publiques et suivi public seulement). assistant-client.js ne s'y montre qu'en
+    # démonstration ou avec assistantClient: true dans config.js (décision écrite à part) ;
+    # ses textes (clés « assistant-… » de textes-compte.html) sont traduits avec la page.
+    if out == 'support.html':
+        scripts = ('api', 'assistant-client')
+        body = replace_once(body, '</main>', textes_compte(('assistant-',)) + '\n</main>', page)
     photo = re.search(r'<img fetchpriority="high" src="(assets/img/photos/[^"]+)" srcset="([^"]+)"', body)
     doc = (build_head(title, desc, OG_IMAGE_FIXE.get(out) or og_image_for(body) or OG_IMAGE_DEFAUT, uses_icons, jsonld, scripts=scripts,
                        mesure=True, photo=photo.groups() if photo else None,
@@ -1895,7 +1902,10 @@ def build_compte():
         # n'a besoin que de lui (aucune session n'y est demandée).
         # usage.js (mesure de l'usage, App Intelligence) avant compte.js, qui s'en sert : il ne
         # fait rien tant que mesureUsage n'est pas allumé dans config.js.
-        scripts = (('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres')
+        # assistant-client.js (GoShip AI, Phase 5) : l'assistant des clients, sur Mon compte seulement
+        # parmi les pages de l'espace client ; inerte sans assistantClient: true (sauf démonstration).
+        scripts = (('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres',
+                    'assistant-client')
                    if out == 'mon-compte.html'
                    else ('api', 'offres') if out == 'desabonnement.html'
                    else ('api', 'usage', 'lieux', 'compte'))

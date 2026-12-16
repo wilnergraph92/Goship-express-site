@@ -2,10 +2,11 @@
 -- GoShip AI — Phase 3 : lecture des données en temps réel (15/12/2026)
 --
 -- ⚠ CANDIDAT DE DÉVELOPPEMENT. Autorisation du propriétaire du 15/12/2026 :
--- « j'autorise la phase 3 sans fournisseur d'IA, sur base jetable ». Ce fichier
--- n'est PAS dans outils/migrations.txt et ne s'exécute ni sur le projet d'essai,
--- ni en préproduction, ni en production. Seul le banc
--- outils/essais-services/essai-goship-ai-donnees.py l'installe, sur une base
+-- « j'autorise la phase 3 sans fournisseur d'IA, sur base jetable », puis, le
+-- même jour, installation sur le projet d'essai E (goship-repetition-essai)
+-- seulement. Ce fichier n'est PAS dans outils/migrations.txt et ne s'exécute ni
+-- en préproduction ni en production. Le banc
+-- outils/essais-services/essai-goship-ai-donnees.py l'installe sur une base
 -- PostgreSQL jetable, après toute la chaîne et le noyau de la Phase 1.
 --
 -- Ce que le fichier ajoute : huit outils de lecture pour l'assistant de

@@ -9,6 +9,7 @@
 //   2. catalogue : outils par contexte et par permission (Phase 3), schémas stricts, liste fermée ;
 //   3. transport : en-têtes, refus hors catalogue, erreurs de PostgREST ;
 //   4. noyau : demande, jeton, tour, outils, refus, limites, erreurs, langues ;
+//      Phase 5 : le canal des visiteurs (sans jeton), la demande d'aide humaine, les outils du client ;
 //   5. secrets : ni jeton, ni clé, ni contenu dans les réponses et le journal ;
 //   6. adaptateur HTTP et fichiers Deno.
 import { test } from 'node:test';
@@ -23,7 +24,7 @@ const PARTAGE = join(EDGE, '_shared');
 const { detecterLangue, choisirLangue, message, CODES_MESSAGES, LANGUES } = await import(join(PARTAGE, 'langue.mjs'));
 const { OUTILS, RPC_PERMISES, outilsDuContexte, validerEntree } = await import(join(PARTAGE, 'catalogue.mjs'));
 const { creerTransport, adresseRpc } = await import(join(PARTAGE, 'transport.mjs'));
-const { creerAssistant, lireDemande } = await import(join(PARTAGE, 'noyau.mjs'));
+const { creerAssistant, lireDemande, adresseVisiteur, MOTIFS } = await import(join(PARTAGE, 'noyau.mjs'));
 const { modeleAbsent, modeleSimule } = await import(join(PARTAGE, 'modele.mjs'));
 const { creerGestionnaire, clePublique } = await import(join(PARTAGE, 'serveur.mjs'));
 const { ErreurAssistant, STATUTS } = await import(join(PARTAGE, 'erreurs.mjs'));
@@ -32,6 +33,8 @@ const JETON = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtYXJpZSJ9.SIGNATURE-SECRETE_marie
 const CLE_PUBLIQUE = 'cle-publique-du-projet';
 const CLE_SERVICE = 'cle-de-service-qui-ne-doit-jamais-sortir';
 const CONVERSATION = '6f1c2a7e-1111-4222-8333-944455556666';
+const VISITEUR = 'aaaaaaaa-1111-4111-8111-111111111111';
+const CLIENT_OUTILS = ['rechercher_connaissances', 'mes_colis', 'mes_factures', 'mes_dossiers', 'suivre_colis'];
 
 // ---------------------------------------------------------------------------
 // La doublure de la base : les cinq fonctions du catalogue, vues par PostgREST
@@ -65,6 +68,9 @@ function doublureBase({ langueProfil = 'fr', permissions = [], ouverture = null,
         return repondre(200, args.p_evenements.length);
       case 'assistant_clore_tour':
         return repondre(200, { ok: true, message: messageId + 1000 });
+      case 'assistant_demander_dossier':
+        return repondre(200, { ok: true, deja: false, dossier: { numero: 'AS-000001', statut: 'ouvert',
+                                                                pris_en_charge: false, motif: args.p_motif } });
       default:
         // Phase 3 : une lecture de l'équipe répond par son enveloppe (goship-ai-donnees.sql)
         if (donnees[fonction]) return repondre(200, donnees[fonction]);
@@ -78,8 +84,8 @@ function assistant(contexte, { base = doublureBase(), modele = modeleSimule([{ t
   const journal = [];
   const traiter = creerAssistant({
     contexte, modele, origines, consigner: (e) => journal.push(e),
-    transportPour: ({ jeton, contexte: c }) => creerTransport({
-      url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, jeton, contexte: c, fetch: base.fetch
+    transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
+      url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, jeton, contexte: c, visiteur, adresse, fetch: base.fetch
     })
   });
   return { traiter, base, modele, journal };
@@ -129,17 +135,21 @@ test('1. langues : chaque message du serveur existe dans les quatre langues', ()
 
 // ---------------------------------------------------------------------------
 test('2. catalogue : chaque contexte n\'a que ses outils', () => {
-  assert.deepEqual(outilsDuContexte('client').map((o) => o.nom), ['rechercher_connaissances']);
+  assert.deepEqual(outilsDuContexte('client').map((o) => o.nom), CLIENT_OUTILS);
+  assert.deepEqual(outilsDuContexte('visiteur').map((o) => o.nom), ['rechercher_connaissances', 'suivre_colis']);
   assert.deepEqual(outilsDuContexte('equipe', []).map((o) => o.nom), ['rechercher_connaissances', 'mes_permissions']);
   assert.deepEqual(outilsDuContexte('equipe', ['shipments.view']).map((o) => o.nom),
                    ['rechercher_connaissances', 'mes_permissions', 'colis_situation', 'colis_a_traiter']);
   assert.deepEqual(outilsDuContexte('client', ['shipments.view', 'reports.view', 'accounting.view']).map((o) => o.nom),
-                   ['rechercher_connaissances'], 'aucune lecture de l\'équipe pour le client, quelles que soient ses permissions');
+                   CLIENT_OUTILS, 'aucune lecture de l\'équipe pour le client, quelles que soient ses permissions');
   assert.deepEqual(outilsDuContexte('admin'), []);
   assert.deepEqual([...RPC_PERMISES].sort(), ['assistant_activite_periode', 'assistant_clients_situation',
     'assistant_clore_tour', 'assistant_colis_a_traiter', 'assistant_colis_situation', 'assistant_comparer_periodes',
-    'assistant_comptabilite', 'assistant_factures_impayees', 'assistant_finances_periode', 'assistant_journaliser',
-    'assistant_mes_permissions', 'assistant_ouvrir_tour', 'assistant_rechercher_connaissances']);
+    'assistant_comptabilite', 'assistant_demander_dossier', 'assistant_factures_impayees', 'assistant_finances_periode',
+    'assistant_journaliser', 'assistant_mes_colis', 'assistant_mes_dossiers', 'assistant_mes_factures',
+    'assistant_mes_permissions', 'assistant_ouvrir_tour', 'assistant_rechercher_connaissances', 'assistant_suivre_colis']);
+  // Phase 5 : aucun outil du modèle n'écrit ; la demande d'aide n'est pas un outil
+  assert.ok(!Object.values(OUTILS).some((o) => o.rpc === 'assistant_demander_dossier'));
   for (const [nom, o] of Object.entries(OUTILS)) {
     assert.equal(o.schema.additionalProperties, false, `${nom} : schéma fermé`);
     assert.match(o.rpc, /^assistant_/, `${nom} : une fonction du catalogue de la base`);
@@ -301,7 +311,7 @@ test('4. un tour complet : ouvrir, chercher, répondre, journaliser, clore', asy
   assert.ok(base.appels.every((a) => a.entetes['x-goship-assistant'] === 'client'));
   assert.equal(base.de('assistant_ouvrir_tour')[0].args.p_cle, 'cle-0001-abcd');
   const vu = modele.recus[0];
-  assert.deepEqual(vu.outils.map((o) => o.nom), ['rechercher_connaissances']);
+  assert.deepEqual(vu.outils.map((o) => o.nom), CLIENT_OUTILS);
   assert.match(vu.systeme, /Aucune fiche vérifiée/);
   assert.match(vu.systeme, /N'invente jamais/);
   assert.deepEqual(vu.messages, [{ role: 'utilisateur', contenu: 'Où est mon colis ?' }]);
@@ -393,6 +403,153 @@ test('4. Phase 3 : les consignes des données sont pour l\'équipe seulement', a
   const { traiter } = assistant('client', { modele });
   await traiter(demande({ message: 'Bonjour' }));
   assert.doesNotMatch(modele.recus[0].systeme, /période exacte/);
+});
+
+test('4. Phase 4 : le mode de formation, vérifié, réservé à l\'équipe, et sans aucun outil de plus', async () => {
+  // Un mode inconnu ou d'un mauvais type : refusé avant tout appel à la base
+  for (const mode of ['executer', 'APPRENDRE', 1, true, {}]) {
+    assert.throws(() => lireDemande({ message: 'x', mode }), ErreurAssistant, `mode ${JSON.stringify(mode)}`);
+  }
+  assert.equal(lireDemande({ message: 'x' }).mode, null);
+  assert.equal(lireDemande({ message: 'x', mode: 'guider' }).mode, 'guider');
+  // L'assistant des clients ne connaît aucun mode : 400, aucune requête
+  const client = assistant('client');
+  const refus = await client.traiter(demande({ message: 'Bonjour', mode: 'apprendre' }));
+  assert.equal(refus.statut, 400);
+  assert.equal(refus.corps.erreur.code, 'INVALID_REQUEST');
+  assert.equal(client.base.appels.length, 0);
+  // Chaque mode change les consignes de l'équipe, pas ses outils
+  const consignes = {};
+  const outilsVus = new Set();
+  for (const mode of [null, 'apprendre', 'guider', 'entrainer']) {
+    const modele = modeleSimule([{ texte: 'Voici.' }]);
+    const { traiter } = assistant('equipe', { modele, base: doublureBase({ permissions: ['shipments.view', 'shipments.create'] }) });
+    const r = await traiter(demande({ message: 'Comment enregistrer un colis ?', module: 'colis', mode }));
+    assert.equal(r.statut, 200, `mode ${mode}`);
+    consignes[mode] = modele.recus[0].systeme;
+    outilsVus.add(JSON.stringify(modele.recus[0].outils.map((o) => o.nom).sort()));
+    assert.match(consignes[mode], /aucune fiche vérifiée ne couvre ce point/);
+    assert.match(consignes[mode], /gérant ou à l'administrateur/);
+    assert.match(consignes[mode], /module « colis »/);
+  }
+  assert.equal(outilsVus.size, 1, 'le mode ne donne ni ne retire aucun outil');
+  assert.doesNotMatch(consignes[null], /Mode « /);
+  assert.match(consignes.apprendre, /Mode « Apprendre »/);
+  assert.match(consignes.guider, /Mode « Guider »/);
+  assert.match(consignes.entrainer, /Mode « S'entraîner »/);
+  assert.equal(new Set(Object.values(consignes)).size, 4);
+  // Les consignes de formation ne vont jamais au client
+  const m = modeleSimule([{ texte: 'Bonjour !' }]);
+  await assistant('client', { modele: m }).traiter(demande({ message: 'Bonjour' }));
+  assert.doesNotMatch(m.recus[0].systeme, /gérant ou à l'administrateur|Mode « /);
+});
+
+test('4. Phase 5 : un visiteur sans jeton passe par son canal, avec son installation et son empreinte d\'adresse', async () => {
+  const modele = modeleSimule([{ texte: 'Voici nos services.' }]);
+  const { traiter, base } = assistant('client', { modele });
+  const sansJeton = (corps, entetes = {}) => ({ methode: 'POST', entetes, corps });
+  // Sans jeton ni installation : comme avant, il faut se connecter, et rien ne part vers la base
+  let r = await traiter(sansJeton({ message: 'Bonjour' }));
+  assert.equal(r.corps.erreur.code, 'NOT_AUTHENTICATED');
+  assert.equal(base.appels.length, 0);
+  // Avec son installation : le canal des visiteurs
+  r = await traiter(sansJeton({ message: 'Quels sont vos services ?', visiteur: VISITEUR },
+                              { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' }));
+  assert.equal(r.statut, 200);
+  assert.equal(r.corps.visiteur, true);
+  for (const a of base.appels) {
+    assert.equal(a.entetes['x-goship-assistant'], 'visiteur');
+    assert.equal(a.entetes['x-goship-visiteur'], VISITEUR);
+    assert.match(a.entetes['x-goship-adresse'], /^[0-9a-f]{16}$/);
+    assert.equal(a.entetes.Authorization, undefined, 'aucun jeton de compte dans le canal des visiteurs');
+    assert.equal(a.args.p_contexte, 'visiteur');
+  }
+  assert.ok(!JSON.stringify(base.appels).includes('203.0.113.7'), 'l\'adresse ne part jamais vers la base');
+  assert.deepEqual(modele.recus[0].outils.map((o) => o.nom), ['rechercher_connaissances', 'suivre_colis']);
+  assert.match(modele.recus[0].systeme, /n'est PAS connectée/);
+  assert.match(modele.recus[0].systeme, /page Contact/);
+  assert.doesNotMatch(modele.recus[0].systeme, /mes_colis|Parler à une personne/);
+  // La clé publique (rôle anon) envoyée comme jeton : c'est encore un visiteur
+  const anon = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role: 'anon' })).toString('base64url') + '.sig';
+  const v = assistant('client', { modele: modeleSimule([{ texte: 'ok' }]) });
+  r = await v.traiter(sansJeton({ message: 'Bonjour', visiteur: VISITEUR }, { authorization: `Bearer ${anon}` }));
+  assert.equal(r.statut, 200);
+  assert.ok(v.base.appels.every((a) => a.entetes['x-goship-assistant'] === 'visiteur' && !a.entetes.Authorization));
+  // Un client connecté reste « client », même s'il envoie aussi une installation
+  const c = assistant('client', { modele: modeleSimule([{ texte: 'ok' }]) });
+  r = await c.traiter(demande({ message: 'Où est mon colis ?', visiteur: VISITEUR }));
+  assert.equal(r.statut, 200);
+  assert.ok(c.base.appels.every((a) => a.entetes['x-goship-assistant'] === 'client' && !a.entetes['x-goship-visiteur']));
+  // L'assistant de l'équipe n'a pas de visiteur
+  const e = assistant('equipe');
+  r = await e.traiter(sansJeton({ message: 'Bonjour', visiteur: VISITEUR }));
+  assert.equal(r.corps.erreur.code, 'INVALID_REQUEST');
+  assert.equal(e.base.appels.length, 0);
+  // Installation illisible : refusée avant tout appel
+  for (const visiteur of ['pas-un-uuid', 12, VISITEUR + 'x']) {
+    assert.throws(() => lireDemande({ message: 'x', visiteur }), ErreurAssistant);
+  }
+  // L'empreinte d'adresse : stable dans la journée, change le lendemain, rien sans adresse
+  const jour = Date.UTC(2026, 11, 15, 12);
+  const a1 = await adresseVisiteur({ 'cf-connecting-ip': '203.0.113.7' }, jour);
+  assert.equal(a1, await adresseVisiteur({ 'x-forwarded-for': '203.0.113.7' }, jour + 3600e3));
+  assert.notEqual(a1, await adresseVisiteur({ 'cf-connecting-ip': '203.0.113.7' }, jour + 86400e3));
+  assert.equal(await adresseVisiteur({}, jour), null);
+});
+
+test('4. Phase 5 : la demande d\'aide humaine, faite par la personne, sans modèle, au statut de la base', async () => {
+  const modele = modeleSimule([{ texte: 'jamais appelé' }]);
+  const { traiter, base, journal } = assistant('client', { modele });
+  const r = await traiter(demande({ message: 'Mon colis n\'est pas arrivé.', action: 'dossier', motif: 'livraison',
+                                    reference: 'GSE-12345', conversation: CONVERSATION, cle: 'dossier-0001-abcd' }));
+  assert.equal(r.statut, 200);
+  assert.deepEqual(r.corps.dossier, { numero: 'AS-000001', statut: 'ouvert', pris_en_charge: false, motif: 'livraison' });
+  assert.deepEqual(base.appels.map((a) => a.fonction), ['assistant_demander_dossier'], 'aucun tour, aucune recherche');
+  assert.deepEqual(base.appels[0].args, { p_contexte: 'client', p_conversation: CONVERSATION, p_motif: 'livraison',
+    p_resume: 'Mon colis n\'est pas arrivé.', p_reference: 'GSE-12345', p_langue: 'fr', p_cle: 'dossier-0001-abcd' });
+  assert.equal(modele.recus.length, 0, 'le modèle n\'est jamais appelé : la demande marche sans fournisseur');
+  assert.ok(journal.some((e) => e.evenement === 'dossier' && e.resultat === 'OUVERT'));
+  assert.ok(!JSON.stringify(journal).includes('arrivé'), 'le journal du serveur ne garde pas le texte');
+  // Un visiteur : il doit se connecter, et rien ne part vers la base
+  const v = assistant('client');
+  const rv = await v.traiter({ methode: 'POST', entetes: {},
+                               corps: { message: 'Aidez-moi svp', action: 'dossier', motif: 'colis', visiteur: VISITEUR } });
+  assert.equal(rv.statut, 401);
+  assert.equal(rv.corps.erreur.code, 'ESCALATION_REQUIRES_ACCOUNT');
+  assert.match(rv.corps.erreur.message, /connectez-vous/i);
+  assert.equal(v.base.appels.length, 0);
+  // Les refus de la base gardent leur sens
+  for (const [code, statut] of [['REFERENCE_NOT_FOUND', 404], ['SUPPORT_LIMIT', 429], ['INVALID_SUMMARY', 400],
+                                ['INVALID_REASON', 400], ['ESCALATION_NOT_AVAILABLE', 403]]) {
+    const b = doublureBase({ erreurs: { assistant_demander_dossier: { statut: 400, corps: { message: code, hint: 'goship' } } } });
+    const x = await assistant('client', { base: b }).traiter(demande({ message: 'Aidez-moi svp', action: 'dossier', motif: 'colis' }));
+    assert.equal(x.statut, statut, code);
+  }
+  // Forme : action inconnue, motif hors liste, référence illisible, champs en trop
+  for (const corps of [{ message: 'x', action: 'payer' }, { message: 'x', action: 'dossier', motif: 'urgence' },
+                       { message: 'x', action: 'dossier', motif: 'colis', reference: 'x\' or 1=1' },
+                       { message: 'x', motif: 'colis' }, { message: 'x', reference: 'GSE-1' },
+                       { message: 'x', action: 'dossier', motif: 'colis', module: 'colis' }]) {
+    assert.throws(() => lireDemande(corps), ErreurAssistant, JSON.stringify(corps));
+  }
+  assert.deepEqual([...MOTIFS], ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre']);
+  // L'équipe n'a pas cette action (Phase 7)
+  const e = assistant('equipe');
+  const re = await e.traiter(demande({ message: 'Aidez-moi', action: 'dossier', motif: 'autre' }));
+  assert.equal(re.corps.erreur.code, 'INVALID_REQUEST');
+  assert.equal(e.base.appels.length, 0);
+});
+
+test('4. Phase 5 : les consignes du client — ses outils, jamais de promesse de prise en charge', async () => {
+  const modele = modeleSimule([{ texte: 'Bonjour !' }]);
+  await assistant('client', { modele }).traiter(demande({ message: 'Bonjour' }));
+  const s = modele.recus[0].systeme;
+  assert.match(s, /mes_colis, mes_factures, mes_dossiers/);
+  assert.match(s, /Parler à une personne/);
+  assert.match(s, /pris_en_charge: true/);
+  const m = modeleSimule([{ texte: 'Bonjour !' }]);
+  await assistant('equipe', { modele: m }).traiter(demande({ message: 'Bonjour' }));
+  assert.doesNotMatch(m.recus[0].systeme, /Parler à une personne|n'est PAS connectée/);
 });
 
 test('4. injection : une consigne cachée dans un résultat n\'ouvre aucun outil', async () => {
