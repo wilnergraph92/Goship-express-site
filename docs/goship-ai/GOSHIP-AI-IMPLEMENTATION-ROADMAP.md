@@ -175,6 +175,14 @@ jamais `VERIFIED`, n'écrit dans aucune table opérationnelle et ne contacte auc
 Livrables : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `-KNOWLEDGE-VERSIONING.md`, `-CHANGE-DETECTION.md`,
 `-ROLLBACK-PROCEDURE.md`.
 
+**État au 16/12/2026** : commencée (« puis commencer la Phase 6 »), sur la CI et des bases jetables
+seulement. **Incrément 1 (détection) fait** : moteur `outils/goship-ai/synchro.py`, workflow
+`.github/workflows/connaissances.yml` (lecture seule, sans secret, catalogue PostgreSQL avant / après sur
+deux bases jetables), banc `essai-goship-ai-synchro.py` 52/52 ; critères P6-1, P6-2 et P6-5 éprouvés pour la
+détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). Restent : incréments 2 à 4
+(propositions dans la base, publication alignée, surveillance et retour arrière), import vers un projet
+Supabase (autorisation nommée).
+
 ---
 
 ## Phase 7 — Support humain et alertes  *(J/E ; e-mail seulement après autorisation du Centre de communication en production)*

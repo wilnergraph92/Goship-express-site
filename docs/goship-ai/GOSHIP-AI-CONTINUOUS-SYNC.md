@@ -1,0 +1,63 @@
+# GoShip AI — La synchronisation continue (Phase 6)
+
+> **Statut : candidat de développement, commencé le 16/12/2026.** Autorisation du propriétaire :
+> « installer la Phase 4 et la Phase 5 sur le projet d'essai E, puis commencer la Phase 6 ». Périmètre
+> de la feuille de route : **CI et bases jetables** ; le projet d'essai E seulement sur autorisation
+> nommée ; jamais la préproduction ni la production sans autorisation écrite. Plan détaillé :
+> `GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md` §9 à §12 (critères P6-1 à P6-6).
+
+## 1. Le but
+
+La base de connaissances ne doit pas prendre de retard sur le code. Quand un onglet, une fonction, une
+permission, une règle métier, une procédure ou une page légale change, les fiches qui en parlent doivent
+être retrouvées, relues et, si besoin, réécrites — **par une personne**, avec la décision écrite du
+propriétaire quand c'est une règle métier. Le moteur prépare ; il ne publie jamais.
+
+## 2. Les règles que le moteur ne franchit pas (plan §9.3)
+
+- Il ne pose jamais `VERIFIED`, ne change jamais une fiche `sensible`, n'arbitre jamais un conflit.
+- Un changement de code n'est jamais une décision : une règle métier changée pose `decision_requise`
+  et rien n'est publié sans la référence de la décision du propriétaire.
+- Il n'écrit dans aucune table opérationnelle, n'appelle aucune fonction d'écriture métier, ne lit
+  aucune donnée de client.
+- Il ne contacte aucun fournisseur en CI ; il n'écrit hors d'une base jetable que sur autorisation
+  (import éteint par défaut).
+
+## 3. Les incréments
+
+| # | Incrément | État au 16/12/2026 | Livrable |
+|---|---|---|---|
+| 1 | **Détection** : relevé du dépôt, catalogue PostgreSQL avant / après sur base jetable, carte des dépendances, classement, propositions DRAFT, résumé et avis de la CI | **fait** (CI et base jetable) : `synchro.py`, `connaissances.yml`, banc 52/52 | `GOSHIP-AI-CHANGE-DETECTION.md` |
+| 2 | Analyse d'impact et propositions dans la base : tables `connaissances_changements` et `connaissances_noter_changement` (rôle technique), versions DRAFT traçables, `decision_requise` | à faire | `GOSHIP-AI-KNOWLEDGE-VERSIONING.md` |
+| 3 | Validation et publication alignée : contrôles automatiques d'une proposition (§10.5), non-régression de la recherche, mise en service selon l'environnement, import éteint par défaut | à faire | — |
+| 4 | Surveillance et retour arrière : fiches suspendues, périmées, en conflit ; procédure éprouvée | à faire | `GOSHIP-AI-ROLLBACK-PROCEDURE.md` |
+
+Ce que l'incrément 1 couvre des critères du plan :
+
+| Critère | État |
+|---|---|
+| P6-1 — un changement de chaque catégorie produit une proposition traçable vers sa cause et ses fiches | **éprouvé** (banc, section C ; catalogue, section D) ; la proposition vit dans le rapport, pas encore dans la base |
+| P6-2 — une règle métier ne publie rien et pose `decision_requise` | **éprouvé** (tarifs dans la base et dans la copie démo, permission d'un rôle, droit d'exécution, règle d'accès) |
+| P6-3 — seule une connaissance validée et alignée devient active ; une dépendance disparue suspend la fiche | la suspension existe déjà dans la base (Phase 2) ; le moteur la **signale** (classe `suppression`) ; la publication alignée est l'incrément 3 |
+| P6-4 — historique et retour arrière | incrément 4 |
+| P6-5 — rien hors de la base jetable sans autorisation, aucun fournisseur en CI, aucune permission | **éprouvé** pour la détection (banc, section A ; workflow `contents: read`, sans secret) |
+| P6-6 — fiches périmées, suspendues ou en conflit signalées | en partie : les fiches touchées et les règles sans fiche sont signalées ; la surveillance des fiches servies est l'incrément 4 |
+
+## 4. Comment s'en servir aujourd'hui
+
+- **Dans une pull request** : ouvrir le résumé du job « Connaissances de GoShip AI ». S'il liste des fiches,
+  les relire dans la même pull request (ou en ouvrir une) ; pour une règle métier, demander la décision
+  écrite du propriétaire avant de soumettre la fiche dans la base.
+- **En local** : `python3 outils/goship-ai/synchro.py detecter --avant origin/main` (le dépôt seul), ou
+  avec `--catalogue-avant` / `--catalogue-apres` les relevés faits par
+  `python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json` (base jetable).
+- **La carte** des dépendances : `python3 outils/goship-ai/synchro.py carte`.
+
+## 5. Les décisions qui restent au propriétaire
+
+- Autoriser les incréments 2 à 4, chacun sur base jetable et CI d'abord.
+- L'import vers un projet Supabase (même le projet d'essai E) : autorisation nommée, environnement nommé,
+  interrupteur éteint par défaut (plan §10.4).
+- Une ligne de `controle-integrite.sql` pour les fiches suspendues (plan §9.2, étape 9) : décision.
+- La rédaction par un fournisseur d'IA d'un texte proposé (`ia_proposee`) : après la décision A3,
+  jamais approuvable sans relecture humaine.

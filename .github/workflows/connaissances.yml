@@ -1,0 +1,80 @@
+# ==========================================================================
+#  GoShip AI — détection des changements de connaissance (Phase 6, incrément 1)
+# ==========================================================================
+#  À chaque pull request et à chaque push sur main : ce qui a changé depuis
+#  la base de comparaison (onglets, textes, fonctions, tables, permissions,
+#  règles métier, procédures, pages légales, fonctions Edge, fiches), les
+#  fiches et modules de formation touchés, et une proposition DRAFT par fiche
+#  (outils/goship-ai/synchro.py). Le catalogue PostgreSQL avant / après se
+#  relève sur DEUX BASES JETABLES (pgserver), créées puis jetées par le job.
+#
+#  Ce workflow n'écrit rien : aucun secret, aucune base réelle, aucun
+#  fournisseur d'IA, aucun commentaire sur la pull request ; il ne pose jamais
+#  VERIFIED. Son seul produit est le résumé du job et des avis. Il ne bloque
+#  pas une fusion : une revue de connaissance se fait par une personne.
+#  Conception : docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md.
+# ==========================================================================
+
+name: Connaissances de GoShip AI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connaissances-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detection:
+    name: Détection des changements de connaissance
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # Tout l'historique : la base de comparaison est un commit antérieur
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      # pgserver 0.1.4 n'a de paquets que jusqu'à Python 3.12
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with: { python-version: '3.12' }
+      - name: Base de comparaison
+        id: base
+        env:
+          # Des empreintes de commit seulement, jamais un texte écrit par un contributeur
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          AVANT_PUSH: ${{ github.event.before }}
+        run: |
+          avant="${BASE_PR:-$AVANT_PUSH}"
+          if ! [[ "$avant" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$avant^{commit}" 2>/dev/null; then
+            avant=$(git rev-parse HEAD~1)
+          fi
+          echo "avant=$(git merge-base "$avant" HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Changements du dépôt, fiches touchées, propositions DRAFT
+        env:
+          AVANT: ${{ steps.base.outputs.avant }}
+        run: |
+          python3 outils/goship-ai/synchro.py detecter --avant "$AVANT" --apres HEAD \
+            --rapport "$RUNNER_TEMP/rapport-depot.json"
+      - name: PostgreSQL jetable
+        run: pip install pgserver==0.1.4
+      - name: Catalogue PostgreSQL avant / après (deux bases jetables)
+        env:
+          AVANT: ${{ steps.base.outputs.avant }}
+        # Un relevé qui échoue (une ancienne chaîne qui ne s'installe plus) n'arrête pas le job :
+        # le résumé dit alors que le catalogue n'a pas été comparé.
+        run: |
+          python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue "$AVANT" "$RUNNER_TEMP/catalogue-avant.json" || true
+          python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue travail "$RUNNER_TEMP/catalogue-apres.json" || true
+      - name: Rapport complet (résumé du job et avis)
+        env:
+          AVANT: ${{ steps.base.outputs.avant }}
+        run: |
+          python3 outils/goship-ai/synchro.py detecter --avant "$AVANT" --apres HEAD \
+            --catalogue-avant "$RUNNER_TEMP/catalogue-avant.json" \
+            --catalogue-apres "$RUNNER_TEMP/catalogue-apres.json" \
+            --rapport "$RUNNER_TEMP/rapport.json" --resume "$GITHUB_STEP_SUMMARY" --annotations

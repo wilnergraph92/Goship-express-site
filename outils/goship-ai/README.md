@@ -1,4 +1,4 @@
-# GoShip AI — noyau central (Phase 1), connaissances (Phase 2), lecture des données (Phase 3), formation (Phase 4), assistant des clients (Phase 5)
+# GoShip AI — noyau central (Phase 1), connaissances (Phase 2), lecture des données (Phase 3), formation (Phase 4), assistant des clients (Phase 5), synchronisation (Phase 6)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
@@ -33,6 +33,11 @@
 - `formation.py` — l'atelier des modules de formation (`docs/goship-ai/formation/`) : `verifier`
   (CI), `lot` (pour `formation_importer`), `demo` (écrit `formation-demo.js`, la copie lue par le mode
   démonstration d'`api.js` ; jamais publiée).
+- `synchro.py` — **Phase 6, incrément 1** (16/12/2026, CI et base jetable) : la détection des changements de
+  connaissance entre deux états du dépôt (onglets, textes, fonctions, tables, permissions, règles métier,
+  procédures, pages légales, fonctions Edge, fiches), la carte des dépendances des fiches et des modules, le
+  classement de l'impact et une proposition DRAFT par fiche touchée, dans un rapport seulement. Lancé par
+  `.github/workflows/connaissances.yml` ; aucune base, aucun réseau, jamais `VERIFIED`, jamais `config.js`.
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
@@ -43,7 +48,8 @@ Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-
 `GOSHIP-AI-KNOWLEDGE-GOVERNANCE.md`, `GOSHIP-AI-KNOWLEDGE-INVENTORY.md`, et pour la Phase 3
 `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `GOSHIP-AI-DATA-PERMISSIONS.md`, `GOSHIP-AI-QUERY-CATALOG.md`, et pour la
 Phase 4 `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`, et pour la Phase 5 `GOSHIP-AI-CUSTOMER-ASSISTANT.md`,
-`GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
+`GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`, et pour la Phase 6 `GOSHIP-AI-CONTINUOUS-SYNC.md`,
+`GOSHIP-AI-CHANGE-DETECTION.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
 
 **Relancer le noyau** retire à `goship_assistant` (et à `goship_assistant_visiteur`) tous leurs droits
 sur les fonctions, et remet la recherche de connaissances de la Phase 1 : il impose de relancer ensuite,

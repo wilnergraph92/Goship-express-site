@@ -101,7 +101,13 @@ def reperes_du_registre():
 
 def analyser(chemin):
     """L'en-tête et le texte d'une fiche ; lève ValueError si l'en-tête est illisible."""
-    texte = lire(chemin).replace('\r\n', '\n')
+    return analyser_texte(lire(chemin))
+
+
+def analyser_texte(texte):
+    """Comme analyser(), sur le texte d'une fiche (le moteur de synchronisation lit aussi des
+    versions anciennes, par git show, qui ne sont pas sur le disque)."""
+    texte = texte.replace('\r\n', '\n')
     if not texte.startswith('---\n'):
         raise ValueError('l\'en-tête doit commencer par une ligne « --- »')
     fin = texte.find('\n---\n', 4)

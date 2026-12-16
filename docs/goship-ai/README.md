@@ -65,6 +65,10 @@ de l'Edge, `assets/js/assistant-client.js` (page Support et Mon compte). Bancs :
 Edge redéployées, canal des visiteurs éteint : HTTP 31/31 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections
 25 à 32).
 
+**Phase 6** : commencée le 16/12/2026 sur la CI et des bases jetables seulement ; incrément 1 (détection des
+changements de connaissance) fait : `outils/goship-ai/synchro.py`, `.github/workflows/connaissances.yml`, banc
+`essai-goship-ai-synchro.py` 52/52. Documents : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `GOSHIP-AI-CHANGE-DETECTION.md`.
+
 Aucune autre étape (approbation des vraies fiches ou des modules, fournisseur d'IA, préproduction,
 production, canal des visiteurs allumé, Phase 6 ailleurs que sur la CI et les bases jetables, Phases 7 et
 suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.
