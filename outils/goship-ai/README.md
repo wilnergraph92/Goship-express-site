@@ -36,12 +36,18 @@
 - `relecture.py` — écrit `docs/goship-ai/GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` : tout le contenu des fiches et
   des modules (bonnes réponses comprises) et l'empreinte SHA-256 de chaque fichier, pour que le propriétaire
   le lise avant de valider ; `verifier` (CI) dit s'il est à jour. Ne valide rien, n'écrit dans aucune base.
-- `sql/goship-ai-synchro.sql` — **Phase 6, incrément 2** (16/12/2026, base jetable seulement) : les changements notés
+- `sql/goship-ai-synchro.sql` — **Phase 6, incréments 2 et 3** (16/12/2026, base jetable seulement) : les changements notés
   et les propositions (`connaissances_changements`, `connaissances_propositions`, immuables), le rôle technique
   `goship_connaissances_synchro` (sans connexion, une seule fonction : `connaissances_noter_changement`), la lecture
-  et le traitement par l'équipe. Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
+  et le traitement par l'équipe ; depuis l'incrément 3, la version qui répond doit passer les contrôles automatiques
+  (`VALIDATION_FAILED` sinon). Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
   Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
-- `synchro.py` — **Phase 6, incréments 1 et 2** (16/12/2026, CI et base jetable) ; `--lot` écrit le lot de
+- `noter_changement.py` — **Phase 6, incrément 3, ÉTEINT** : remet le lot à `connaissances_noter_changement` d'une
+  base, connecté avec le rôle technique seulement (jamais `postgres`), dans l'environnement « essai » seulement
+  (`ENVIRONNEMENTS_PERMIS`) ; adresse jamais affichée. Lancé par `.github/workflows/connaissances-envoi.yml`, qui ne
+  part que si `SYNCHRO_CONNAISSANCES` vaut « oui ». Jamais lancé à ce jour.
+- `synchro.py` — **Phase 6, incréments 1 à 3** (16/12/2026, CI et base jetable) ; `--recherche-avant` /
+  `--recherche-apres` comparent deux relevés du jeu de questions de référence (non-régression) ; `--lot` écrit le lot de
   `connaissances_noter_changement` dans un fichier, sans l'envoyer à aucune base : la détection des changements de
   connaissance entre deux états du dépôt (onglets, textes, fonctions, tables, permissions, règles métier,
   procédures, pages légales, fonctions Edge, fiches), la carte des dépendances des fiches et des modules, le

@@ -29,11 +29,15 @@ Il n'écrit rien ailleurs que dans son rapport.
         (pour la CI : le relevé du catalogue d'une référence Git, sur une base jetable)
 """
 import importlib.util
+import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
@@ -48,7 +52,10 @@ def charger(nom, chemin):
 
 
 MOTEUR = os.path.join(RACINE, 'outils', 'goship-ai', 'synchro.py')
+QUESTIONS = os.path.join(RACINE, 'docs', 'goship-ai', 'connaissances', 'questions-reference.json')
 WORKFLOW = os.path.join(RACINE, '.github', 'workflows', 'connaissances.yml')
+WORKFLOW_ENVOI = os.path.join(RACINE, '.github', 'workflows', 'connaissances-envoi.yml')
+ENVOI = os.path.join(RACINE, 'outils', 'goship-ai', 'noter_changement.py')
 Y = charger('synchro', MOTEUR)
 IA = ['noyau', 'connaissances', 'donnees', 'formation', 'client', 'synchro']
 # Les lignes de chaque table publique (nombre et contenu), en une empreinte
@@ -170,6 +177,104 @@ def catalogue_de(ref, sortie):
     return 0
 
 
+# Une référence Git : jamais une option déguisée (« --… »)
+REF_LISIBLE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._/~^-]{0,99}')
+
+
+def arbre_de(ref, dossier):
+    """L'arbre d'une référence Git, extrait dans dossier, SANS config.js (jamais copié, même en local)."""
+    if not REF_LISIBLE.fullmatch(ref):
+        raise SystemExit('référence illisible')
+    archive = subprocess.run(['git', '-C', RACINE, 'archive', '--format=tar', ref, '--', '.',
+                              ':(exclude,glob)**/config.js'], capture_output=True, timeout=300)
+    if archive.returncode:
+        raise SystemExit('référence Git inconnue : %s' % ref)
+    subprocess.run(['tar', '-x', '-C', dossier], input=archive.stdout, check=True, timeout=300)
+    return dossier
+
+
+def _recherche(lecteur, ref):
+    """Installe la chaîne et GoShip AI de la référence sur une base jetable, importe SES fiches (par SON
+    atelier), approuve les non sensibles avec des comptes d'essai, puis rejoue le jeu de questions de
+    l'arbre de travail. Rend (relevé, questions)."""
+    db, S = base_jetable()
+    G = charger('essai_goship_ai_r', os.path.join(ICI, 'essai-goship-ai.py'))
+    D = G.D
+    dossier = None
+    try:
+        if lecteur.ref is None:
+            arbre = RACINE
+        else:
+            dossier = tempfile.mkdtemp(prefix='recherche-', dir=S.TRAVAIL)
+            arbre = arbre_de(ref, dossier)
+        atelier = os.path.join(arbre, 'outils', 'goship-ai', 'connaissances.py')
+        if not os.path.isfile(atelier):
+            raise SystemExit('atelier des fiches absent de cette référence')
+        fichier_lot = os.path.join(S.TRAVAIL, 'recherche-lot.json')
+        r = subprocess.run([sys.executable, '-B', atelier, 'lot', fichier_lot], capture_output=True, text=True,
+                           timeout=300)
+        if r.returncode:
+            raise SystemExit('fiches de la référence illisibles : %s' % (r.stdout + r.stderr)[:300])
+        lot = json.load(open(fichier_lot, encoding='utf-8'))
+    finally:
+        if dossier:
+            shutil.rmtree(dossier, ignore_errors=True)
+    installer(db, S, lecteur.lire)
+    for uid, email, nom in ((G.ADMIN, 'equipe@goship.test', 'Ada Admin'), (G.ADMIN2, 'equipe2@goship.test', 'Alix'),
+                            (G.EMPLOYE, 'employe@goship.test', 'Emma'), (G.MARIE, 'marie@exemple.com', 'Marie')):
+        db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Jacmel",
+                          "telephone":"+509 3000 0000","langue":"fr"}'::jsonb);""" % (uid, email, nom))
+    db.sql("select public.definir_admin('equipe@goship.test');")
+    S.jsonq(db, G.ADMIN, "select public.changer_role('equipe2@goship.test', 'admin');")
+    S.jsonq(db, G.ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
+    db.sql('set role %s;\nselect public.connaissances_importer(%s);' % (IMPORT, J(lot)))
+    sensibles = {f['id'] for f in lot['fiches'] if f['sensibilite'] == 'sensible'}
+    approuvees = 0
+    for v in D.obj(db, G.ADMIN2, 'select public.connaissances_a_revoir();')['versions']:
+        if v['statut'] == 'PENDING_VALIDATION' and v['origine'] == 'import_depot' and v['fiche'] not in sensibles:
+            D.obj(db, G.ADMIN2, "select public.connaissance_approuver(%s, 'Relue pour la non-régression', null);"
+                  % v['version'])
+            approuvees += 1
+    comptes = {'client': G.MARIE, 'employe': G.EMPLOYE, 'admin': G.ADMIN}
+    resultats = []
+    for qn in json.load(open(QUESTIONS, encoding='utf-8'))['questions']:
+        rep = G.obj(db, comptes[qn['compte']], qn['contexte'],
+                    'select public.assistant_rechercher_connaissances(%s, %s, %s, %s, 3);' % (
+                        G.q(qn['contexte']), G.q(qn['question']), G.q(qn['langue']) if qn.get('langue') else 'null',
+                        G.q(qn['module']) if qn.get('module') else 'null'))
+        trouvees = [f['id'] for f in rep['fiches']]
+        resultats.append({
+            'question': qn['question'], 'langue': qn.get('langue') or 'fr', 'compte': qn['compte'],
+            'contexte': qn['contexte'], 'attendu': qn['attendu'], 'trouvees': trouvees,
+            'bonne': (not trouvees) if qn['attendu'] is None else qn['attendu'] in trouvees,
+            # une fiche interne au client, une fiche non vérifiée, une fiche sensible : jamais
+            'fuite': ((qn['contexte'] == 'client' and any(f['audience'] == 'interne' for f in rep['fiches']))
+                      or any(f['statut'] != 'VERIFIED' for f in rep['fiches'])
+                      or any(i in sensibles for i in trouvees))})
+    return {'fiches': len(lot['fiches']), 'approuvees': approuvees}, resultats
+
+
+def recherche_de(ref, sortie):
+    """Mode CI : la non-régression de la recherche (incrément 3). Le jeu de questions de référence de
+    l'arbre de travail, rejoué sur les fiches d'une référence Git dans une base jetable ; écrit les fiches
+    trouvées par question (identifiants seulement). Une référence qui ne s'installe pas : le relevé porte
+    l'erreur et le job continue."""
+    try:
+        if ref not in ('.', 'travail') and not REF_LISIBLE.fullmatch(ref):
+            raise SystemExit('référence illisible')
+        lecteur = Y.Lecteur(None if ref in ('.', 'travail') else ref)
+        releve, questions = _recherche(lecteur, ref)
+        donnees = {'_releve': dict(releve, ref=lecteur.nom()), 'questions': questions}
+    except (SystemExit, ValueError, subprocess.SubprocessError, OSError) as e:
+        donnees = {'_releve': {'ref': ref, 'erreur': str(e)[:500]}}
+    json.dump(donnees, open(sortie, 'w', encoding='utf-8'), ensure_ascii=False)
+    print('recherche de %s : %s' % (donnees['_releve']['ref'], 'erreur' if 'erreur' in donnees['_releve'] else
+                                    '%d / %d questions justes' % (sum(x['bonne'] for x in donnees['questions']),
+                                                                  len(donnees['questions']))))
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------
 def main():
     source = open(MOTEUR, encoding='utf-8').read()
@@ -206,6 +311,29 @@ def main():
               if x.lower() in wf.lower()], [])
     verifier('… et n\'installe rien de la chaîne ailleurs que sur une base jetable (pgserver)',
              ('pgserver' in wf, 'psql "postgres' in wf, 'db push' in wf), (True, False, False))
+    verifier('… la non-régression de la recherche avant / après est dans le rapport (incrément 3)',
+             ('--recherche "$AVANT"' in wf, '--recherche travail' in wf, '--recherche-avant' in wf,
+              '--recherche-apres' in wf), (True, True, True, True))
+
+    # L'envoi (incrément 3) : éteint par défaut, projet d'essai seulement, rôle technique seulement
+    we = open(WORKFLOW_ENVOI, encoding='utf-8').read() if os.path.isfile(WORKFLOW_ENVOI) else ''
+    envoi = open(ENVOI, encoding='utf-8').read()
+    verifier('envoi : éteint tant que SYNCHRO_CONNAISSANCES ≠ « oui », même lancé à la main',
+             re.findall(r'^\s+if: (.+)$', we, re.M), ["vars.SYNCHRO_CONNAISSANCES == 'oui'"])
+    verifier('… jamais sur une pull request ; lecture seule du dépôt',
+             ('pull_request' in we, re.findall(r'^\s*(contents|pull-requests|issues|id-token|actions)\s*:\s*(\w+)', we,
+                                               re.M)), (False, [('contents', 'read')]))
+    verifier('… environnement « goship-ai-essai », cible « essai », un seul secret (jamais postgres)',
+             (re.findall(r'^\s+environment: (\S+)', we, re.M), re.findall(r'ENVIRONNEMENT_CIBLE: (\S+)', we),
+              sorted(set(re.findall(r'secrets\.([A-Z_]+)', we))), 'SUPABASE_DB_URL' in we.replace(
+                  'Jamais SUPABASE_DB_URL', '')),
+             (['goship-ai-essai'], ['essai'], ['CONNAISSANCES_DB_URL'], False))
+    verifier('… le script : aucun module réseau, seul psql est lancé, permis : « essai » seulement',
+             (sorted(set(re.findall(r'^(?:import|from)\s+([a-z_.]+)', envoi, re.M)) & {'urllib.request', 'http',
+                                                                                    'socket', 'requests', 'ssl'}),
+              re.findall(r"subprocess\.run\(\[([^,]+),", envoi), re.findall(r"^ENVIRONNEMENTS_PERMIS = (.+)$", envoi, re.M),
+              "'VERIFIED'" in envoi),
+             ([], ["os.environ.get('PSQL'"], ["('essai',)"], False))
 
     # -----------------------------------------------------------------------------------------
     print('B. Le dépôt réel')
@@ -411,6 +539,7 @@ def main():
              db.sql(LIGNES), photo)
 
     section_e(base, tarif)
+    section_f()
 
     print()
     print('%d vérifications, %d réussies.' % (len(RESULTATS), sum(RESULTATS)))
@@ -631,6 +760,43 @@ def section_e(base, tarif):
     verifier('une proposition technique (sans décision requise) : « sans suite » avec un motif suffit',
              D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'sans_suite', null, "
                               "'La fiche dit encore vrai');" % autre_p)['etat'], 'sans_suite')
+
+    # Incrément 3 : la version qui répond doit passer les contrôles automatiques de la base
+    res6 = resultat(noter(dict(technique, apres='d')))
+    p6 = un("select id from connaissances_propositions where changement_id = %s;" % res6['changement'])
+    fiche_s = [m for _, m, _ in lues if m['id'] == 'interne.scanner.poste'][0]
+    corps_s = [c for _, m, c in lues if m['id'] == 'interne.scanner.poste'][0]
+    ident_s = {k: fiche_s.get(k) or None for k in ('categorie', 'module', 'audience', 'permission_requise',
+                                                   'sensibilite')}
+    ident_s['id'] = 'interne.scanner.poste'
+    source_s = {'type': 'fichier_code', 'reference': 'assets/js/scanner.js'}
+
+    def version_s(ajout):
+        return D.obj(db, ADMIN, 'select public.connaissance_rediger(%s, %s);' % (J(ident_s), J(
+            {'langue': 'fr', 'titre': fiche_s['titre'], 'contenu': corps_s + '\n\n' + ajout, 'source': source_s})))
+
+    sale = version_s('En cas de doute, écrire à poste.scanner@exemple.com.')
+    validations = un("select count(*) from connaissances_validations;")
+    detail = [l for l in D.session(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'traitee', %s, "
+                                                "'Fiche relue');" % (p6, sale['version']), 'aal1', echec_permis=True)
+              .splitlines() if l.startswith(('ERROR:', 'DETAIL:'))]
+    verifier('incrément 3 : une version qui échoue aux contrôles (adresse e-mail) ne ferme pas la proposition',
+             (detail[0].split(':', 1)[1].strip(), 'donnee_personnelle' in ' '.join(detail[1:]),
+              un("select etat from connaissances_propositions where id = %s;" % p6)),
+             ('VALIDATION_FAILED', True, 'ouverte'))
+    verifier('… les verdicts de ce passage sont annulés avec l\'erreur (aucune trace partielle)',
+             un("select count(*) from connaissances_validations;"), validations)
+    propre = version_s('Relue après le changement de l\'onglet.')
+    verifier('… la version corrigée la ferme ; elle reste un brouillon (rien n\'est publié)',
+             (D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'traitee', %s, 'Fiche relue');"
+                    % (p6, propre['version']))['etat'],
+              un("select statut from connaissances_versions where id = %s;" % propre['version'])),
+             ('traitee', 'DRAFT'))
+    lue = {x['proposition']: x for x in D.obj(db, ADMIN, "select public.connaissances_synchro('traitee');")
+           ['propositions']}
+    verifier('… la lecture dit où en est la version qui répond et si la fiche est servie ici',
+             (lue[int(p6)]['version_reponse_statut'], lue[int(p6)]['servable_ici']), ('DRAFT', True))
+
     rid = un("select id from connaissances_propositions where cible_type = 'regle' limit 1;")
     verifier('la règle sans fiche se ferme « sans suite » avec la référence d\'une décision écrite',
              D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'sans_suite', null, "
@@ -639,7 +805,7 @@ def section_e(base, tarif):
     verifier('… chaque traitement est au journal ; toujours aucune version VERIFIED', un(
         "select (select count(*) from journal_audit where action = 'connaissance.proposition') || '|' || "
         "(select count(*) from connaissances_versions where statut = 'VERIFIED');"),
-        '3|0')
+        '4|0')
 
     # Relancer les autres fichiers de GoShip AI ne retire ni n'ouvre rien ici
     avant_relance = un("select count(*) || '|' || count(*) filter (where etat = 'ouverte') from connaissances_propositions;")
@@ -664,8 +830,108 @@ def section_e(base, tarif):
         refuse = True
     verifier('… une origine inconnue est refusée avant même la base', refuse, True)
 
+    # Incrément 3 : l'envoi (noter_changement.py), éprouvé contre CETTE base jetable seulement
+    def envoyer(adresse, environnement='essai', lot_fichier=sortie):
+        env = dict(os.environ, CONNAISSANCES_DB_URL=adresse, ENVIRONNEMENT_CIBLE=environnement, PSQL=str(S.PSQL))
+        r = subprocess.run([sys.executable, '-B', ENVOI, lot_fichier], env=env, capture_output=True, text=True,
+                           timeout=120)
+        return r.returncode, (r.stdout + r.stderr).strip()
+
+    bonne = 'postgresql://%s@/%s?host=%s' % (SYNCHRO, S.BASE, db.socket)
+    code_p, texte_p = envoyer('postgresql://postgres:secret-de-test@/%s?host=%s' % (S.BASE, db.socket))
+    verifier('envoi : une adresse avec postgres (le compte des sauvegardes) est refusée, sans l\'afficher',
+             (code_p, 'MAUVAIS_ROLE' in texte_p, 'secret-de-test' in texte_p), (1, True, False))
+    verifier('… un environnement hors de la liste (production, préproduction) est refusé avant toute connexion',
+             [envoyer(bonne, e)[1].split('(')[1].split(')')[0] for e in ('production', 'preproduction', '')],
+             ['ENVIRONNEMENT_REFUSE'] * 3)
+    changements = un("select count(*) from connaissances_changements;")
+    code_f, texte_f = envoyer(bonne)
+    verifier('… le rôle né sans connexion : rien n\'est noté (BASE_CONNEXION_FERMEE), l\'adresse n\'est pas écrite',
+             (code_f, 'BASE_CONNEXION_FERMEE' in texte_f, db.socket in texte_f,
+              un("select count(*) from connaissances_changements;")), (1, True, False, changements))
+    db.sql('alter role %s login;' % SYNCHRO)
+    try:
+        premier, second = envoyer(bonne), envoyer(bonne)
+    finally:
+        db.sql('alter role %s nologin;' % SYNCHRO)
+    verifier('… connexion ouverte (base jetable) : le lot est noté une fois, le second envoi dit « déjà noté »',
+             (premier[0], 'Lot noté' in premier[1], second[0], '(déjà noté)' in second[1],
+              int(un("select count(*) from connaissances_changements;")) - int(changements)), (0, True, 0, True, 1))
+    verifier('… et rien n\'est publié : aucune version VERIFIED, aucun module VERIFIE', un(
+        "select (select count(*) from connaissances_versions where statut = 'VERIFIED') || '|' || "
+        "(select count(*) from formation_modules where statut = 'VERIFIE');"), '0|0')
+    faux = os.path.join(S.TRAVAIL, 'pas-un-lot.json')
+    json.dump({'requete': 'drop table clients'}, open(faux, 'w', encoding='utf-8'))
+    verifier('… un fichier qui n\'est pas un lot du moteur est refusé avant la base',
+             'LOT_ILLISIBLE' in envoyer(bonne, lot_fichier=faux)[1], True)
+
+
+def section_f():
+    print('F. Incrément 3 : non-régression de la recherche')
+    q1 = {'question': 'Comment annoncer un achat ?', 'langue': 'fr', 'compte': 'client', 'contexte': 'client',
+          'attendu': 'client.achats.annoncer'}
+    q2 = dict(q1, question='Comment utiliser le poste de scan ?', attendu=None)
+    q3 = dict(q1, question='Le scanner :: demande-t-il\nune installation ?', compte='employe', contexte='equipe',
+              attendu='interne.scanner.poste')
+    avant = {'_releve': {'ref': 'a'}, 'questions': [
+        dict(q1, trouvees=['client.achats.annoncer'], bonne=True, fuite=False),
+        dict(q2, trouvees=[], bonne=True, fuite=False),
+        dict(q3, trouvees=[], bonne=False, fuite=False)]}
+    apres = {'_releve': {'ref': 'b'}, 'questions': [
+        dict(q1, trouvees=['client.achats.statuts'], bonne=False, fuite=False),
+        dict(q2, trouvees=['interne.scanner.poste'], bonne=False, fuite=True),
+        dict(q3, trouvees=['interne.scanner.poste'], bonne=True, fuite=False)]}
+    c = Y.comparer_recherche(avant, apres)
+    verifier('perdues, gagnées, fuites (après seulement), justes avant / après',
+             ([x['question'] for x in c['perdues']], [x['attendu'] for x in c['gagnees']],
+              [x['trouvees'] for x in c['fuites']], c['justes_avant'], c['justes_apres'], c['total']),
+             (['Comment annoncer un achat ?', 'Comment utiliser le poste de scan ?'], ['interne.scanner.poste'],
+              [['interne.scanner.poste']], 2, 1, 3))
+    verifier('un relevé en erreur ou absent : « non comparée », sans chiffre',
+             [Y.comparer_recherche(avant, {'_releve': {'erreur': 'chaîne illisible'}})['etat'],
+              Y.comparer_recherche(None, apres)['etat']],
+             ['non comparée : chaîne illisible', 'non comparée : relevé absent'])
+    rapport = {'avant': 'a', 'apres': 'b', 'propositions': [], 'changements': [], 'recherche': c,
+               'resume': {'changements': 0, 'sans_impact': 0, 'propositions': 0, 'decisions_requises': 0,
+                          'regles_sans_fiche': 0}}
+    avis = Y.annotations(rapport)
+    verifier('avis : une question perdue et une fuite deviennent des avertissements, sur une seule ligne',
+             (sum(1 for a in avis if a.startswith('::warning title=Recherche en recul::')),
+              sum(1 for a in avis if a.startswith('::warning title=Fuite dans la recherche::')),
+              all('\n' not in a and a.count('::') == 2 for a in avis)), (2, 1, True))
+    texte = Y.resume_markdown(rapport)
+    verifier('résumé : la section de la recherche, avec les questions perdues et les fuites',
+             ('Non-régression de la recherche' in texte, 'Justes : **2 / 3** avant, **1 / 3** après' in texte,
+              'Fuites (à corriger' in texte), (True, True, True))
+    # Le vrai relevé, sur une base jetable : l'arbre de travail et HEAD
+    G = charger('essai_goship_ai_f', os.path.join(ICI, 'essai-goship-ai.py'))
+    sortie = os.path.join(G.S.TRAVAIL, 'recherche-banc.json')
+    recherche_de('travail', sortie)
+    reel = json.load(open(sortie, encoding='utf-8'))
+    francais = [x['bonne'] for x in reel.get('questions', []) if x['langue'] == 'fr']
+    verifier('relevé réel (arbre de travail) : aucune fuite, en français la bonne fiche ≥ 80 %',
+             ('erreur' in reel['_releve'], [x['question'] for x in reel['questions'] if x['fuite']],
+              bool(francais) and sum(francais) / len(francais) >= 0.8), (False, [], True))
+    verifier('… le relevé ne garde que des identifiants de fiches (aucun contenu de fiche)',
+             sorted({k for x in reel['questions'] for k in x}),
+             ['attendu', 'bonne', 'compte', 'contexte', 'fuite', 'langue', 'question', 'trouvees'])
+    recherche_de('HEAD', os.path.join(G.S.TRAVAIL, 'recherche-head.json'))
+    tete = json.load(open(os.path.join(G.S.TRAVAIL, 'recherche-head.json'), encoding='utf-8'))
+    comp = Y.comparer_recherche(tete, reel)
+    verifier('HEAD contre l\'arbre de travail : comparée, aucune question perdue, aucune fuite',
+             (comp['etat'], comp['perdues'], comp['fuites']), ('comparée sur base jetable', [], []))
+    verifier('… config.js n\'est jamais extrait d\'une référence (archive sans lui)',
+             [n for n in tarfile.open(fileobj=io.BytesIO(subprocess.run(
+                 ['git', '-C', RACINE, 'archive', '--format=tar', 'HEAD', '--', '.', ':(exclude,glob)**/config.js'],
+                 capture_output=True, timeout=300).stdout)).getnames() if os.path.basename(n) == 'config.js'], [])
+    verifier('… une référence illisible (option déguisée) est refusée',
+             (recherche_de('--output=/x', sortie + '.refus'),
+              json.load(open(sortie + '.refus', encoding='utf-8'))['_releve'].get('erreur')), (0, 'référence illisible'))
+
 
 if __name__ == '__main__':
     if len(sys.argv) == 4 and sys.argv[1] == '--catalogue':
         sys.exit(catalogue_de(sys.argv[2], sys.argv[3]))
+    if len(sys.argv) == 4 and sys.argv[1] == '--recherche':
+        sys.exit(recherche_de(sys.argv[2], sys.argv[3]))
     sys.exit(main())

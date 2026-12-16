@@ -182,8 +182,11 @@ deux bases jetables), banc `essai-goship-ai-synchro.py` 52/52 ; critères P6-1, 
 détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). **Incrément 2 (changements et
 propositions dans la base) fait** le même jour (« Continuer la Phase 6 ») sur base jetable seulement :
 `outils/goship-ai/sql/goship-ai-synchro.sql` (tables immuables, rôle technique sans connexion, décision requise
-jamais baissée), `synchro.py --lot`, banc 88/88 (`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`). Restent : incréments 3
-et 4 (publication alignée, surveillance et retour arrière), envoi vers un projet Supabase (autorisation nommée).
+jamais baissée), `synchro.py --lot`, banc 88/88 (`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`). **Incrément 3 fait** le
+même jour (« Finir la Phase 6 ») : une proposition ne se ferme qu'avec une version qui passe les contrôles
+automatiques, la lecture dit si la fiche est servie ici, non-régression de la recherche avant / après dans le job,
+envoi vers le projet d'essai écrit mais éteint (`noter_changement.py`, `connaissances-envoi.yml`), banc 112/112.
+Restent : incrément 4 (surveillance et retour arrière) ; allumer l'envoi (autorisation nommée).
 
 ---
 

@@ -1,6 +1,6 @@
 -- =============================================================================
--- GoShip AI — Phase 6, incrément 2 : les changements et les propositions dans la base
--- (16/12/2026)
+-- GoShip AI — Phase 6, incréments 2 et 3 : les changements et les propositions dans
+-- la base, et leurs contrôles automatiques (16/12/2026)
 --
 -- ⚠ CANDIDAT DE DÉVELOPPEMENT. Autorisation du propriétaire du 16/12/2026 :
 -- « Continuer la Phase 6 », dans le périmètre de la feuille de route : CI et
@@ -33,6 +33,16 @@
 -- la proposition ne se ferme qu'avec une version qui porte decision_requise
 -- (donc approuvable seulement avec la référence de la décision écrite du
 -- propriétaire), ou « sans suite » avec cette référence.
+--
+-- Incrément 3 (« Finir la Phase 6 », 16/12/2026, même périmètre) : la version qui
+-- répond à une proposition doit passer les contrôles automatiques de la base
+-- (connaissance_controler : donnée personnelle, donnée vivante recopiée, audience,
+-- repères connus, consignes, traduction ; une dépendance absente n'est qu'un
+-- avertissement : la fiche serait suspendue ici) ; sinon VALIDATION_FAILED et la
+-- proposition reste ouverte. La lecture de l'équipe dit, pour chaque proposition
+-- traitée, où en est la version qui y répond et si la fiche est servie ICI (ses
+-- dépendances obligatoires présentes dans cet environnement) : une version VERIFIED
+-- n'est active que là où le code qu'elle décrit est installé.
 --
 -- Il ne redéfinit AUCUNE fonction existante. Relancer goship-ai-connaissances.sql
 -- ou goship-ai-noyau.sql ne lui retire rien (ses tables, ses fonctions et son rôle
@@ -539,7 +549,14 @@ begin
         'version_reponse', p.version_reponse, 'traitee_le', p.traitee_le, 'motif', p.motif,
         'reference_decision', p.reference_decision, 'cree_le', p.cree_le,
         'sensibilite', (select k.sensibilite from public.connaissances k
-                         where p.cible_type = 'fiche' and k.id = p.cible))
+                         where p.cible_type = 'fiche' and k.id = p.cible),
+        -- incrément 3 : où en est la version qui répond, et la fiche est-elle servie ICI ?
+        'version_reponse_statut', case when p.cible_type in ('fiche', 'regle') and p.version_reponse is not null
+                                       then (select x.statut from public.connaissances_versions x
+                                              where x.id = p.version_reponse) end,
+        'servable_ici', case when p.cible_type = 'fiche'
+                                  and exists (select 1 from public.connaissances k where k.id = p.cible)
+                             then public.connaissance_servable(p.cible) end)
         order by p.decision_requise desc, p.id)
       from (select * from public.connaissances_propositions where etat = p_etat
              order by decision_requise desc, id limit v_limite) p), '[]'::jsonb),
@@ -555,6 +572,9 @@ $$;
 --                    s'approuvera donc qu'avec la référence de la décision du propriétaire).
 --                    Pour un module (qui n'a pas ce champ), la référence de décision est
 --                    demandée ici.
+--                    Une version de fiche doit passer les contrôles automatiques
+--                    (connaissance_controler) : sinon VALIDATION_FAILED, avec la liste des
+--                    contrôles en échec (incrément 3).
 --   « sans_suite » : rien à changer ; motif obligatoire, et la référence de la décision
 --                    écrite du propriétaire si une décision est requise.
 -- Ne change JAMAIS le statut d'une version ni d'un module.
@@ -575,6 +595,7 @@ declare
   v_module record;
   v_motif text;
   v_ref text := nullif(btrim(coalesce(p_reference_decision, '')), '');
+  v_echecs text;
 begin
   perform public.connaissance_exiger('rediger');
   select * into p from public.connaissances_propositions where id = p_proposition for update;
@@ -603,6 +624,17 @@ begin
       if p.decision_requise and not v.decision_requise then
         perform public.erreur_metier('DECISION_REQUIRED',
           'Une règle métier a changé : la version qui répond doit porter « décision requise ».');
+      end if;
+      -- Incrément 3 : les contrôles automatiques de la base, rejoués maintenant (le registre
+      -- des faits et l'environnement ont pu changer depuis la rédaction). Les verdicts de ce
+      -- passage sont annulés avec l'erreur : la phrase les nomme.
+      if not public.connaissance_controler(v.id) then
+        select string_agg(distinct x.controle, ', ') into v_echecs
+          from public.connaissances_validations x
+         where x.version_id = v.id and x.verdict = 'echec' and x.survenu_le = now();
+        perform public.erreur_metier('VALIDATION_FAILED',
+          left('La version ne passe pas les contrôles automatiques (' || coalesce(v_echecs, '?')
+               || ') : corrigez-la, puis répondez avec la nouvelle version.', 300));
       end if;
     else
       if to_regclass('public.formation_modules') is null then

@@ -70,7 +70,10 @@ changements de connaissance) fait : `outils/goship-ai/synchro.py`, `.github/work
 `essai-goship-ai-synchro.py` 52/52. Documents : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `GOSHIP-AI-CHANGE-DETECTION.md`.
 Incrément 2 (changements et propositions dans la base) fait le même jour, sur base jetable seulement :
 `outils/goship-ai/sql/goship-ai-synchro.sql`, `synchro.py --lot`, banc 88/88 ; document
-`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`.
+`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`. Incrément 3 (« Finir la Phase 6 », même jour, même périmètre) : contrôles
+automatiques avant de clore une proposition, non-régression de la recherche dans le job de la CI, envoi au projet
+d'essai **écrit mais éteint** (`noter_changement.py`, `connaissances-envoi.yml`, variable `SYNCHRO_CONNAISSANCES`
+non posée, rôle sans connexion), banc 112/112.
 
 **Relecture du propriétaire** (16/12/2026) : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, généré par
 `outils/goship-ai/relecture.py`, rassemble les 5 fiches et les 3 modules (bonnes réponses comprises) avec

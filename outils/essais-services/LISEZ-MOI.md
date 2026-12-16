@@ -490,11 +490,12 @@ modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a boug�
 avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
 rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
 
-## GoShip AI, Phase 6 (synchronisation continue, incréments 1 et 2 : détection, propositions dans la base ; CI et base jetable)
+## GoShip AI, Phase 6 (synchronisation continue, incréments 1 à 3 : détection, propositions dans la base, contrôles, recherche, envoi éteint ; CI et base jetable)
 
-    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 88 vérifications, bases jetables
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 112 vérifications, bases jetables
     python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
+    python3 outils/essais-services/essai-goship-ai-synchro.py --recherche REF F.json  # questions de référence sur les fiches d'une référence
 
 Le banc éprouve le moteur `outils/goship-ai/synchro.py` : A garde-fous (aucun module réseau, seul programme
 lancé : git, seules écritures : son rapport, jamais `VERIFIED`, jamais `config.js` ; le workflow
@@ -514,3 +515,14 @@ journal sans contenu, même lot noté deux fois = même changement) ; décision 
 (statut, clé inconnue, caractère de contrôle, origine) ; règle sans fiche ; cible hors de la base ; immuabilité ;
 lecture et traitement par l'équipe (motif, décision, version d'avant le constat, version sans « décision requise »,
 employé refusé) ; relance des autres fichiers de GoShip AI ; `synchro.py detecter --lot`.
+
+Incrément 3 : en E, une version qui échoue aux contrôles automatiques (adresse e-mail) ne ferme pas la proposition
+(`VALIDATION_FAILED`, contrôle nommé, aucun verdict partiel gardé), la version corrigée la ferme et reste un
+brouillon, la lecture dit le statut de la version qui répond et si la fiche est servie ici ; `noter_changement.py`
+contre la base jetable : adresse `postgres` refusée sans être affichée, environnements hors de la liste refusés,
+rôle né sans connexion (rien n'est noté), connexion ouverte le temps de l'essai (noté une fois, « déjà noté » la
+seconde), fichier qui n'est pas un lot refusé ; en A, le workflow `connaissances-envoi.yml` éteint par défaut
+(`SYNCHRO_CONNAISSANCES`), jamais sur une pull request, environnement `goship-ai-essai`, un seul secret. F : la
+comparaison de deux relevés de recherche (perdues, gagnées, fuites, relevé en erreur), les avis et le résumé, puis
+le vrai relevé de l'arbre de travail et de HEAD sur des bases jetables (aucune fuite, ≥ 80 % en français, aucune
+question perdue, `config.js` jamais extrait, référence déguisée en option refusée).

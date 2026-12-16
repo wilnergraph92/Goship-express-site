@@ -1,4 +1,4 @@
-# GoShip AI — Changements, propositions et versions dans la base (Phase 6, incrément 2)
+# GoShip AI — Changements, propositions et versions dans la base (Phase 6, incréments 2 et 3)
 
 > **Statut : candidat de développement, fait le 16/12/2026 sur base jetable et CI seulement.**
 > Autorisation du propriétaire : « Continuer la Phase 6 », dans le périmètre de la feuille de route
@@ -66,12 +66,34 @@ ni dans `formation_modules`.
 Journal d'audit : `connaissance.changement` (sans contenu : comptes seulement) et `connaissance.proposition`
 (état, cible, version, référence de décision).
 
-## 4. Ce qui n'est pas fait (incréments 3 et 4)
+## 4. Ce que l'incrément 3 ajoute (16/12/2026, « Finir la Phase 6 », base jetable et CI)
 
-- **Envoyer le lot** à un projet Supabase depuis la CI : incrément 3, interrupteur éteint par défaut (comme
-  `SYNCHRO_STORES`), rôle `goship_connaissances_synchro`, environnement nommé, **jamais la production sans
-  autorisation écrite**. Le rôle n'a aujourd'hui aucune connexion possible.
-- **Contrôles automatiques d'une proposition** et non-régression de la recherche (§10.5) : incrément 3.
+- **Contrôles automatiques avant de clore une proposition** : `connaissance_proposition_traiter(…, 'traitee',
+  version)` rejoue `connaissance_controler` sur la version qui répond (donnée personnelle, donnée vivante
+  recopiée, repères connus, audience, consigne, traduction ; une dépendance absente reste un avertissement). Un
+  échec : `VALIDATION_FAILED`, avec les contrôles nommés dans la phrase ; la proposition reste ouverte et aucun
+  verdict partiel n'est gardé. La version reste un brouillon : clore la proposition ne la publie pas.
+- **Publication alignée, lue par l'équipe** : `connaissances_synchro` rend, pour chaque proposition, le statut de
+  la version qui y répond (`version_reponse_statut`) et si la fiche est servie ICI (`servable_ici` : ses
+  dépendances obligatoires présentes dans cet environnement). Une version VERIFIED n'est active que là où le code
+  qu'elle décrit est installé (règle de la Phase 2, `connaissance_servable`, inchangée).
+- **Non-régression de la recherche** : `essai-goship-ai-synchro.py --recherche REF F.json` rejoue le jeu de
+  questions de référence sur les fiches d'une référence Git, dans une base jetable où ses fiches non sensibles
+  sont approuvées par des comptes d'essai ; `synchro.py --recherche-avant / --recherche-apres` dit les questions
+  perdues, gagnées et les fuites (avertissements du job). Le relevé ne garde que des identifiants de fiches ;
+  `config.js` n'est jamais extrait d'une référence.
+- **Envoi au projet d'essai, écrit mais ÉTEINT** : `outils/goship-ai/noter_changement.py` et
+  `.github/workflows/connaissances-envoi.yml`. Il ne part que si la variable `SYNCHRO_CONNAISSANCES` vaut « oui »
+  (même lancé à la main), jamais sur une pull request, depuis l'environnement GitHub `goship-ai-essai` (secret
+  `CONNAISSANCES_DB_URL`), avec le rôle `goship_connaissances_synchro` seulement (une adresse `postgres` est
+  refusée), vers l'environnement « essai » seulement (`ENVIRONNEMENTS_PERMIS` ; la préproduction et la production
+  demandent une autorisation écrite, puis une pull request). L'adresse n'est jamais affichée. Pour l'allumer,
+  trois gestes du propriétaire, chacun sur autorisation écrite : installer `goship-ai-synchro.sql` sur E, ouvrir la
+  connexion du rôle (`alter role goship_connaissances_synchro login password '…'`), poser le secret et la variable.
+
+## 5. Ce qui n'est pas fait
+
+- **Allumer l'envoi** (ci-dessus) : autorisation nommée.
 - **Surveillance** (propositions ouvertes depuis N jours, fiches suspendues ou en conflit) et **retour
   arrière** éprouvé : incrément 4 (`GOSHIP-AI-ROLLBACK-PROCEDURE.md`, à écrire).
 - **Écran de revue** dans le tableau de bord (décision K3) : sans lui, lire et traiter passent par les
@@ -79,9 +101,10 @@ Journal d'audit : `connaissance.changement` (sans contenu : comptes seulement) e
 - **Rédaction par l'IA** d'un texte proposé : après la décision A3 (fournisseur), jamais approuvable sans
   relecture humaine.
 
-## 5. Vérifications (16/12/2026)
+## 6. Vérifications (16/12/2026)
 
-`python3 outils/essais-services/essai-goship-ai-synchro.py` : **88/88** (sections A à D de l'incrément 1,
+`python3 outils/essais-services/essai-goship-ai-synchro.py` : **112/112** depuis l'incrément 3 (88 à l'incrément
+2 ; l'incrément 3 ajoute les contrôles en E, l'envoi contre la base jetable, et la section F de la recherche), (sections A à D de l'incrément 1,
 plus la section E sur une base jetable neuve : installation, rejouabilité, droits rôle par rôle, import des
 fiches et des modules du dépôt, lot noté, rien d'autre écrit, aucune version publiée, décision jamais
 baissée, lots refusés, règle sans fiche, cible hors de la base, immuabilité, lecture et traitement par

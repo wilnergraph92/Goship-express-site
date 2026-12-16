@@ -77,7 +77,7 @@ Le rapport JSON (`--rapport`) contient tous les changements, et une proposition 
 
 ```json
 { "type": "fiche", "id": "client.tarifs.transport", "langue": "fr", "chemin": "docs/goship-ai/connaissances/…",
-  "statut": "DRAFT", "publiable": false, "origine": "moteur", "version_moteur": "6.2",
+  "statut": "DRAFT", "publiable": false, "origine": "moteur", "version_moteur": "6.3",
   "classe": "regle_metier", "decision_requise": true, "a_revoir": "Une règle métier a changé dans le code…",
   "causes": [{ "categorie": "regle_metier", "genre": "fonction", "reference": "public.tarifs", "nature": "modification",
                "fichier": "outils/supabase-compta-tarifs.sql", "detail": "corps", "sujet": "tarifs",
@@ -102,7 +102,10 @@ et une note pour toute règle métier changée qu'aucune fiche n'explique encore
 - Elle ne lit pas l'état servi d'une fiche (VERIFIED ou non) : il est dans la base, pas dans le dépôt.
   Les avis valent pour toute fiche touchée.
 - Contrôles automatiques d'une proposition, publication alignée, surveillance, retour arrière :
-  incréments 2 à 4 (`GOSHIP-AI-CONTINUOUS-SYNC.md`).
+  incréments 2 à 4 (`GOSHIP-AI-CONTINUOUS-SYNC.md`). Depuis l'incrément 3 (moteur 6.3), le job ajoute la
+  **non-régression de la recherche** : le jeu de questions de référence rejoué sur les fiches d'avant et
+  d'après dans deux bases jetables (`--recherche` du banc), comparé par `--recherche-avant` /
+  `--recherche-apres` ; une question perdue ou une fuite devient un avertissement, et le résumé les liste.
 
 ## 8. Limites connues
 
