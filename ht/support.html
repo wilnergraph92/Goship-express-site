@@ -22,10 +22,12 @@
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="../assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/css/site.css?v=8fe2ec7f4d">
+<link rel="stylesheet" href="../assets/css/site.css?v=f06ef97f7f">
 <script src="../assets/js/config.js?v=6409a2332f" defer></script>
 <script src="../assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="../assets/js/fond.js?v=0b9ed39ea0" defer></script>
+<script src="../assets/js/api.js?v=e69f46981a" defer></script>
+<script src="../assets/js/assistant-client.js?v=176f0b497a" defer></script>
 <script src="../assets/js/mesure.js?v=4ad33e7870" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/support">
@@ -159,6 +161,56 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">Ou gen yon kesyon?</p>
+  <p data-t="assistant-titre">Asistan GoShip</p>
+  <p data-t="assistant-intro">Poze kesyon w sou sèvis nou yo, koli w yo oswa fakti w yo. Asistan an reponn sèlman ak enfòmasyon ki verifye, li pa chanje anyen nan kont ou.</p>
+  <p data-t="assistant-intro-visiteur">San kont, asistan an reponn sou sèvis nou yo ak swivi yon nimewo koli. Konekte pou w pale de koli w yo ak fakti w yo.</p>
+  <p data-t="assistant-demo">Demonstrasyon: pa gen okenn modèl IA ki konekte isit la.</p>
+  <p data-t="assistant-question">Kesyon ou</p>
+  <p data-t="assistant-envoyer">Voye</p>
+  <p data-t="assistant-fermer">Fèmen asistan an</p>
+  <p data-t="assistant-vous">Ou</p>
+  <p data-t="assistant-reponse">Asistan</p>
+  <p data-t="assistant-humain">Pale ak yon moun</p>
+  <p data-t="assistant-humain-intro">Dekri demann ou: li ale bay ekip GoShip la, k ap reponn ou. Pa gen anyen ki pwomèt toutotan yon moun pa pran l an chaj.</p>
+  <p data-t="assistant-motif">Sijè</p>
+  <p data-t="assistant-motif-colis">Yon koli</p>
+  <p data-t="assistant-motif-livraison">Yon livrezon</p>
+  <p data-t="assistant-motif-facture">Yon fakti</p>
+  <p data-t="assistant-motif-paiement">Yon peman</p>
+  <p data-t="assistant-motif-compte">Kont mwen</p>
+  <p data-t="assistant-motif-pre_alerte">Yon pre-alèt</p>
+  <p data-t="assistant-motif-reclamation">Yon plent</p>
+  <p data-t="assistant-motif-autre">Lòt bagay</p>
+  <p data-t="assistant-reference">Nimewo koli oswa fakti (si ou vle)</p>
+  <p data-t="assistant-resume">Demann ou</p>
+  <p data-t="assistant-transmettre">Voye bay ekip la</p>
+  <p data-t="assistant-annuler">Anile</p>
+  <p data-t="assistant-dossier-ouvert">Demann {numero} anrejistre. Estati: ouvè — pèsonn poko pran l an chaj; ekip la ap reponn ou.</p>
+  <p data-t="assistant-dossier-deja">Demann sa a deja anrejistre sou nimewo {numero}.</p>
+  <p data-t="assistant-connexion">Konekte</p>
+  <p data-t="assistant-contact">Paj Kontak</p>
+  <p data-t="assistant-mes-demandes">Demann èd mwen yo</p>
+  <p data-t="assistant-aucune-demande">Pa gen demann pou kounye a.</p>
+  <p data-t="assistant-statut-ouvert">Ouvè — ap tann ekip la</p>
+  <p data-t="assistant-statut-pris_en_charge">Ekip la pran l an chaj</p>
+  <p data-t="assistant-statut-resolu">Rezoud</p>
+  <p data-t="assistant-statut-ferme">Fèmen</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">Asistan an poko reponn kesyon: pa gen okenn modèl IA ki konekte. Ou ka pale ak yon moun.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Twòp kesyon youn dèyè lòt : eseye ankò nan yon ti moman.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">Asistan an etenn pou kounye a.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Ekri kesyon ou.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Mesaj ou a twò long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Pou w pale ak yon moun, konekte nan kont ou, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Pa gen okenn koli ni fakti ak nimewo sa a nan kont ou.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Dekri demann ou nan 5 a 1 000 karaktè.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Ou deja gen plizyè demann k ap tann: ekip la ap reponn. Eseye ankò pita.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Kont sa a pa ka mande èd isit la.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Sesyon ou ekspire : konekte ankò.</p>
+  <p data-t="assistant-erreur-reseau">Pa ka konekte : verifye rezo a.</p>
+  <p data-t="assistant-erreur-inconnu">Yon erè rive. Eseye ankò.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">

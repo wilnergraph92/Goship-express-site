@@ -858,6 +858,55 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 .gs-tableau--modifs td{vertical-align:top}
 .gs-modifs__ligne{display:block}
 
+/* GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assistant.js). Un panneau
+   fixe à droite, par-dessus le contenu ; le bouton de la barre l'ouvre et le ferme. */
+.gs-assistant{position:fixed;top:0;right:0;bottom:0;z-index:80;display:flex;flex-direction:column;width:min(420px,100vw);border-left:1px solid var(--app-bord);background:#fff;box-shadow:-30px 0 60px -30px rgba(6,26,63,.45);animation:gs-dialogue .2s ease both}
+.gs-assistant[hidden]{display:none}
+.gs-assistant__tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 10px;border-bottom:1px solid #eef2f8}
+.gs-assistant__titre{margin:0;font-size:17px;font-weight:800;color:var(--ink)}
+.gs-assistant__titre:focus{outline:none}
+.gs-assistant__module{margin:4px 0 0;font-size:13px;color:#626d87}
+.gs-assistant__demo{margin:10px 18px 0;padding:8px 12px;border-radius:12px;background:#fef4dc;font-size:13px;color:#7a4f00}
+.gs-assistant__onglets{display:flex;gap:4px;margin:12px 18px 0;padding:4px;border-radius:999px;background:#f1f4fa}
+.gs-assistant__onglets button{flex:1;padding:7px 6px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;font-weight:700;color:#626d87;cursor:pointer}
+.gs-assistant__onglets button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 6px -2px rgba(6,26,63,.25)}
+.gs-assistant__corps{flex:1;overflow-y:auto;padding:14px 18px}
+.gs-assistant__choix{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px;font-weight:700;color:#626d87}
+.gs-assistant__choix select{padding:8px 10px;border:1px solid var(--app-bord);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
+.gs-assistant__module-titre{margin:6px 0 4px;font-size:16px;color:var(--ink)}
+.gs-assistant__resume,.gs-assistant__intro{margin:0 0 8px;font-size:14px;color:#3a4560}
+.gs-assistant__note,.gs-assistant__source,.gs-assistant__aide,.gs-assistant__attente,.gs-assistant__vide{margin:6px 0;font-size:12.5px;color:#626d87}
+.gs-assistant__progression{margin:6px 0 12px;font-size:13px;color:#3a4560}
+.gs-assistant__lecon{margin:0 0 12px;padding:10px 12px;border:1px solid #eef2f8;border-radius:12px}
+.gs-assistant__lecon h4,.gs-assistant__cas h4{margin:0 0 4px;font-size:14px;color:var(--ink)}
+.gs-assistant__lecon p,.gs-assistant__cas p{margin:0;font-size:13.5px;line-height:1.5;color:#3a4560}
+.gs-assistant__etapes{margin:0 0 10px;padding-left:20px}
+.gs-assistant__etape{margin:0 0 10px;font-size:13.5px;color:var(--ink)}
+.gs-assistant__etape label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.gs-assistant__pourquoi{margin:4px 0 0 24px;font-size:12.5px;color:#626d87}
+.gs-assistant__cas{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#f1f4fa}
+.gs-assistant__q{margin:0 0 10px;padding:10px 12px;border:1px solid #eef2f8;border-radius:12px}
+.gs-assistant__q legend{padding:0 4px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.gs-assistant__q label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13.5px;color:#3a4560;cursor:pointer}
+.gs-assistant__q input,.gs-assistant__etape input{flex:none;width:auto;height:auto;margin:3px 0 0;padding:0;box-shadow:none}
+.gs-assistant__q label span,.gs-assistant__etape label span{flex:1;text-align:left}
+.gs-assistant__q--juste{border-color:#86d8a8;background:#effaf3}
+.gs-assistant__q--faux{border-color:#f3a7a0;background:#fdf1f0}
+.gs-assistant__explication{margin:6px 0 0;font-size:12.5px;color:#3a4560}
+.gs-assistant__quiz-pied{display:flex;justify-content:flex-end}
+.gs-assistant__reussi{font-weight:700;color:#137a3d}
+.gs-assistant__echoue{font-weight:700;color:#a83d07}
+.gs-assistant__erreur{margin:6px 0;padding:8px 12px;border-radius:12px;background:#fdf1f0;font-size:13px;color:#a12a20}
+.gs-assistant__question{padding:12px 18px 16px;border-top:1px solid #eef2f8}
+.gs-assistant__etiquette{display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:#626d87}
+.gs-assistant__question textarea{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--app-bord);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--ink);resize:vertical}
+.gs-assistant__envoi{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.gs-assistant__reponses{max-height:30vh;overflow-y:auto}
+.gs-assistant__bulle{margin:8px 0;padding:8px 12px;border-radius:12px;background:#f1f4fa;font-size:13.5px;white-space:pre-wrap;color:var(--ink)}
+.gs-assistant__bulle--moi{margin-left:24px;background:#e8efff}
+.gs-assistant__sources{margin:4px 0;padding-left:18px}
+@media (max-width:600px){.gs-assistant{width:100vw;border-left:0}}
+
 /* ---- L'apparence sombre (réglage « Apparence ») -----------------------------------------
    Posée par apparence.js et admin.js sur <html data-apparence="sombre">, pour le tableau
    de bord seulement. D'abord la contrepartie sombre de chaque couleur claire des cartes,
@@ -1755,3 +1804,21 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-ai__mois-fleche:hover,[data-apparence="sombre"] .gs-admin-body button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-ai__mois-jour,[data-apparence="sombre"] .gs-admin-body .gs-ai__frise-corps{color:var(--ai-texte)}
 [data-apparence="sombre"] .gs-admin-body .gs-cpt__echeance{background:var(--ai-piste)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant{border-left-color:#22304f;background:#0e1830;box-shadow:-30px 0 60px -30px rgba(0,0,0,.8)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__tete,[data-apparence="sombre"] .gs-admin-body .gs-assistant__question{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__titre,[data-apparence="sombre"] .gs-admin-body .gs-assistant__module-titre,[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon h4,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas h4,[data-apparence="sombre"] .gs-admin-body .gs-assistant__etape,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q legend{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__module,[data-apparence="sombre"] .gs-admin-body .gs-assistant__note,[data-apparence="sombre"] .gs-admin-body .gs-assistant__source,[data-apparence="sombre"] .gs-admin-body .gs-assistant__aide,[data-apparence="sombre"] .gs-admin-body .gs-assistant__attente,[data-apparence="sombre"] .gs-admin-body .gs-assistant__vide,[data-apparence="sombre"] .gs-admin-body .gs-assistant__choix,[data-apparence="sombre"] .gs-admin-body .gs-assistant__pourquoi,[data-apparence="sombre"] .gs-admin-body .gs-assistant__etiquette{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__resume,[data-apparence="sombre"] .gs-admin-body .gs-assistant__intro,[data-apparence="sombre"] .gs-admin-body .gs-assistant__progression,[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon p,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas p,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q label,[data-apparence="sombre"] .gs-admin-body .gs-assistant__explication{color:#dce5f7}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__demo{background:rgba(242,166,0,.16);color:#fcd77f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas,[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle{background:#132041}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets button{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets button[aria-selected="true"]{background:#22304f;color:#ffffff;box-shadow:none}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__choix select,[data-apparence="sombre"] .gs-admin-body .gs-assistant__question textarea{border-color:#22304f;background:#0b1429;color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__q--juste{border-color:#1f7a45;background:rgba(34,197,94,.12)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__q--faux{border-color:#7a2e2a;background:rgba(240,68,56,.12)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__reussi{color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__echoue{color:#fdba74}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__erreur{background:rgba(240,68,56,.14);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle--moi{background:#1c2c55}

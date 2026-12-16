@@ -367,6 +367,384 @@
     return o;
   }
 
+  /* ---- GoShip AI, Phase 4 : la formation de l'équipe -----------------------------
+     outils/goship-ai/sql/goship-ai-formation.sql : des modules VÉRIFIÉS par
+     l'administration (leçons, étapes du mode « Guider », cas et questions du mode
+     « S'entraîner »), servis selon la permission de chaque module ; la base corrige
+     les questionnaires (les bonnes réponses ne quittent jamais la base) et garde la
+     progression de chacun. Rien n'y touche un colis, une facture ni un paiement.
+     La copie démo lit outils/goship-ai/formation-demo.js (généré par
+     outils/goship-ai/formation.py, jamais publié) : mêmes formes, mêmes refus, la
+     progression dans ce navigateur ; la gouvernance (importer, approuver, retirer,
+     suivi de l'équipe) n'y est pas simulée et refuse avec DEMO_FORMATION. */
+  var FORMATION_FONCTIONS = {
+    catalogue: ['formation_catalogue', ['p_onglet', 'p_langue']],
+    module: ['formation_module', ['p_code', 'p_langue']],
+    noterEtape: ['formation_noter_etape', ['p_code', 'p_etape', 'p_faite', 'p_langue']],
+    repondre: ['formation_repondre', ['p_code', 'p_reponses', 'p_langue']],
+    suivi: ['formation_suivi', []],
+    importer: ['formation_importer', ['p_lot', 'p_motif']],
+    aValider: ['formation_a_valider', []],
+    approuver: ['formation_approuver', ['p_id', 'p_motif']],
+    retirer: ['formation_retirer', ['p_id', 'p_motif']]
+  };
+  var FORMATION_GOUVERNANCE = ['suivi', 'importer', 'aValider', 'approuver', 'retirer'];
+
+  function formationBase(appeler) {
+    var o = {};
+    Object.keys(FORMATION_FONCTIONS).forEach(function (cle) {
+      var def = FORMATION_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  /* ---- GoShip AI : l'assistant de l'équipe (fonction Edge assistant-equipe) ---------
+     Le contrat est docs/goship-ai/GOSHIP-AI-API-SPECIFICATION.md : seuls ces champs
+     partent, avec le jeton de la session (jamais une autre clé) ; une erreur garde son
+     code (MODEL_UNAVAILABLE, RATE_LIMITED…) et sa phrase dans la langue demandée. Sans
+     fournisseur d'IA, la fonction répond MODEL_UNAVAILABLE, et c'est ce que l'écran dit. */
+  var CHAMPS_ASSISTANT = ['message', 'conversation', 'langue', 'module', 'cle', 'mode'];
+
+  function assistantBase() {
+    return {
+      demander: function (corps) {
+        var envoi = choisir(corps || {}, CHAMPS_ASSISTANT);
+        return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+          var s = res.data && res.data.session;
+          if (!s) throw Erreur('non-autorise');
+          return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-equipe', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + s.access_token, apikey: CFG.supabaseKey,
+                       'content-type': 'application/json' },
+            body: JSON.stringify(envoi)
+          });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (r.ok && j) return j;
+            var e = j && j.erreur;
+            throw Erreur(e && /^[A-Z_]+$/.test(String(e.code)) ? e.code : 'inconnu', e && e.message ? String(e.message) : '');
+          });
+        }, function (e) {
+          throw e && e.code ? e : Erreur('reseau');
+        });
+      }
+    };
+  }
+
+  // La copie démo de la formation : celle de la base, règle par règle (essai-assistant-navigateur.mjs)
+  function formationDemo(plusTardDemo, echecDemo, rejeterDemo) {
+    var CLE_PROGRES = 'gse-formation-demo';
+    var LANGUES_FORMATION = ['fr', 'en', 'es', 'ht'];
+    var promesse = null;
+
+    function charger() {
+      if (window.GoshipFormationDemo) return Promise.resolve(window.GoshipFormationDemo.modules || []);
+      if (!promesse) {
+        promesse = chargerScript('outils/goship-ai/formation-demo.js').then(function () {
+          if (!window.GoshipFormationDemo) throw Erreur('absent');
+          return window.GoshipFormationDemo.modules || [];
+        });
+        promesse.catch(function () { promesse = null; });
+      }
+      return promesse;
+    }
+    function equipe() {
+      var moi = compteConnecte(lireDonnees());
+      if (!moi) throw Erreur('non-autorise');
+      if (!peutCompte(moi, 'shipments.view')) throw Erreur('non-autorise');
+      return moi;
+    }
+    function langueDe(l) {
+      var v = String(l == null || String(l).trim() === '' ? 'fr' : l).trim().toLowerCase();
+      if (LANGUES_FORMATION.indexOf(v) < 0) throw Erreur('INVALID_LANGUAGE', 'Langue : fr, en, es ou ht.');
+      return v;
+    }
+    // Le module en service : la langue demandée, sinon le français
+    function enService(modules, code, langue) {
+      var trouve = null;
+      modules.forEach(function (m) {
+        if (m.code !== code || (m.langue !== langue && m.langue !== 'fr')) return;
+        if (!trouve || m.langue === langue) trouve = m;
+      });
+      return trouve;
+    }
+    function ouvrir(modules, moi, code, langue) {
+      var m = enService(modules, String(code == null ? '' : code).slice(0, 100), langue);
+      if (!m) throw Erreur('TRAINING_NOT_FOUND', 'Aucun module de formation vérifié sous ce nom.');
+      if (!peutCompte(moi, m.permission)) throw Erreur('non-autorise', 'Ce module demande une permission que votre rôle n\'a pas.');
+      return m;
+    }
+    function progres() {
+      try { return JSON.parse(stockage('lire', CLE_PROGRES)) || {}; } catch (e) { return {}; }
+    }
+    function garder(p) { stockage('ecrire', CLE_PROGRES, JSON.stringify(p)); }
+    function ligne(p, moi, code, creer) {
+      if (!p[moi.id]) { if (!creer) return null; p[moi.id] = {}; }
+      if (!p[moi.id][code]) { if (!creer) return null; p[moi.id][code] = { etapes: [], tentatives: [] }; }
+      return p[moi.id][code];
+    }
+    function etat(moi, m) {
+      var l = ligne(progres(), moi, m.code, false) || { etapes: [], tentatives: [] };
+      var t = l.tentatives;
+      return {
+        etapes_faites: l.etapes.slice(),
+        etapes_total: (m.contenu.etapes || []).length,
+        tentatives: t.length,
+        meilleur_score: t.length ? Math.max.apply(null, t.map(function (x) { return x.score; })) : null,
+        reussie: t.some(function (x) { return x.reussie; }),
+        derniere: t.length ? t[t.length - 1].le : null
+      };
+    }
+    function contenuPublic(c) {
+      var o = {};
+      Object.keys(c).forEach(function (k) { if (k !== 'questions') o[k] = c[k]; });
+      o.questions = (c.questions || []).map(function (q) { return { id: q.id, question: q.question, choix: q.choix }; });
+      return o;
+    }
+    function essayer(f) {
+      return function () {
+        var args = arguments;
+        return charger().then(function (modules) {
+          try { return plusTardDemo(f.apply(null, [modules].concat(Array.prototype.slice.call(args)))); }
+          catch (e) { return rejeterDemo(e); }
+        }, function (e) { return rejeterDemo(e); });
+      };
+    }
+
+    var o = {
+      catalogue: essayer(function (modules, onglet, langue) {
+        var moi = equipe(), v = langueDe(langue);
+        var o2 = onglet == null || String(onglet).trim() === '' ? null : String(onglet).trim();
+        if (o2 !== null && !/^[a-z][a-z0-9_-]{0,39}$/.test(o2)) throw Erreur('INVALID_MODULE', 'Onglet inconnu.');
+        var codes = [];
+        modules.forEach(function (m) { if (codes.indexOf(m.code) < 0) codes.push(m.code); });
+        var liste = codes.map(function (c) { return enService(modules, c, v); })
+          .filter(function (m) { return m && peutCompte(moi, m.permission); });
+        liste.sort(function (a, b) {
+          var pa = a.onglet === o2 ? 0 : 1, pb = b.onglet === o2 ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          if (a.onglet !== b.onglet) return a.onglet < b.onglet ? -1 : 1;
+          return a.code < b.code ? -1 : (a.code > b.code ? 1 : 0);
+        });
+        return {
+          modules: liste.map(function (m) {
+            return { code: m.code, onglet: m.onglet, titre: m.titre, resume: m.resume, langue: m.langue,
+                     langue_de_repli: m.langue !== v, version: 1, verifie_le: null, seuil: m.seuil,
+                     questions: (m.contenu.questions || []).length, etat: etat(moi, m) };
+          }),
+          onglet: o2, langue: v, lu_le: new Date().toISOString(),
+          source: 'copie de démonstration (outils/goship-ai/formation-demo.js), modules non validés',
+          demo: true
+        };
+      }),
+
+      module: essayer(function (modules, code, langue) {
+        var moi = equipe(), v = langueDe(langue), m = ouvrir(modules, moi, code, v);
+        var p = progres();
+        ligne(p, moi, m.code, true);
+        garder(p);
+        return { code: m.code, onglet: m.onglet, titre: m.titre, resume: m.resume, langue: m.langue,
+                 langue_de_repli: m.langue !== v, version: 1, verifie_le: null, seuil: m.seuil, source: m.source,
+                 contenu: contenuPublic(m.contenu), etat: etat(moi, m), demo: true };
+      }),
+
+      noterEtape: essayer(function (modules, code, etape, faite, langue) {
+        var moi = equipe(), m = ouvrir(modules, moi, code, langueDe(langue));
+        var total = (m.contenu.etapes || []).length;
+        if (typeof etape !== 'number' || etape % 1 !== 0 || etape < 1 || etape > total) {
+          throw Erreur('INVALID_INPUT', 'Étape de 1 à ' + total + '.');
+        }
+        var p = progres(), l = ligne(p, moi, m.code, true);
+        var avec = faite !== false;
+        l.etapes = l.etapes.filter(function (e) { return e !== etape; });
+        if (avec) l.etapes.push(etape);
+        l.etapes.sort(function (a, b) { return a - b; });
+        garder(p);
+        return etat(moi, m);
+      }),
+
+      repondre: essayer(function (modules, code, reponses, langue) {
+        var moi = equipe(), m = ouvrir(modules, moi, code, langueDe(langue));
+        var questions = m.contenu.questions || [];
+        if (!reponses || typeof reponses !== 'object' || Array.isArray(reponses)) {
+          throw Erreur('INVALID_INPUT', 'Réponses : un objet { identifiant de question : indice du choix }.');
+        }
+        var cles = Object.keys(reponses);
+        if (cles.some(function (k) { return !questions.some(function (q) { return q.id === k; }); })) {
+          throw Erreur('INVALID_INPUT', 'Une réponse désigne une question inconnue.');
+        }
+        if (cles.length !== questions.length) throw Erreur('ANSWERS_INCOMPLETE', 'Répondez à toutes les questions.');
+        var p = progres(), l = ligne(p, moi, m.code, true), jour = Date.now() - 86400000;
+        if (l.tentatives.filter(function (t) { return Date.parse(t.le) > jour; }).length >= 30) {
+          throw Erreur('TOO_MANY_ATTEMPTS', 'Trente tentatives par jour pour ce module : reprenez demain.');
+        }
+        var bonnes = 0;
+        var corrections = questions.map(function (q) {
+          var r = reponses[q.id];
+          if (typeof r !== 'number' || r % 1 !== 0 || r < 0 || r > q.choix.length - 1) {
+            throw Erreur('INVALID_INPUT', 'Chaque réponse est l\'indice d\'un des choix.');
+          }
+          var juste = r === q.bonne;
+          if (juste) bonnes += 1;
+          return { id: q.id, juste: juste, choisie: r, bonne: q.bonne, explication: q.explication };
+        });
+        var score = Math.round(100 * bonnes / questions.length);
+        var reussie = score >= m.seuil;
+        l.tentatives.push({ score: score, reussie: reussie, le: new Date().toISOString() });
+        garder(p);
+        return { code: m.code, version: 1, bonnes: bonnes, total: questions.length, score: score, seuil: m.seuil,
+                 reussie: reussie, corrections: corrections, etat: etat(moi, m) };
+      })
+    };
+    FORMATION_GOUVERNANCE.forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_FORMATION'); };
+    });
+    return o;
+  }
+
+  // Le mode démonstration n'a aucun modèle d'IA : il le dit, comme la fonction sans fournisseur
+  function assistantDemo(echecDemo) {
+    return {
+      demander: function (corps) {
+        var moi = compteConnecte(lireDonnees());
+        if (!moi || !peutCompte(moi, 'shipments.view')) return echecDemo('non-autorise');
+        if (!corps || typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
+        return echecDemo('MODEL_UNAVAILABLE');
+      }
+    };
+  }
+
+  /* ---- GoShip AI, Phase 5 : l'assistant des clients (fonction Edge assistant-client) -----
+     Même contrat que celui de l'équipe (GOSHIP-AI-API-SPECIFICATION.md), avec trois champs
+     de plus pour la demande d'aide humaine (action « dossier », motif, référence). Un client
+     connecté envoie le jeton de sa session ; un visiteur n'envoie que la clé publique et
+     l'identifiant de son installation (gardé dans ce navigateur, rien d'autre) : la fonction
+     lui ouvre le canal des visiteurs, qui ne lit que les fiches publiques et le suivi public.
+     Inerte (ASSISTANT_DISABLED) tant que assistantClient n'est pas true dans config.js, sauf
+     en démonstration. Une erreur garde son code et sa phrase dans la langue demandée. */
+  var CHAMPS_ASSISTANT_CLIENT = ['message', 'conversation', 'langue', 'cle', 'action', 'motif', 'reference'];
+  var MOTIFS_DOSSIER = ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre'];
+  var CLE_VISITEUR = 'gse-assistant-visiteur';
+  var UUID_VISITEUR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var ASSISTANT_CLIENT_ACTIF = CFG.assistantClient === true || MODE === 'demo';
+
+  // L'identifiant de l'installation : tiré au hasard une fois, jamais lié à une personne
+  function identifiantVisiteur() {
+    var v = stockage('lire', CLE_VISITEUR);
+    if (v && UUID_VISITEUR.test(v)) return v;
+    var o = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(o);
+    o[6] = (o[6] & 15) | 64;
+    o[8] = (o[8] & 63) | 128;
+    var h = Array.prototype.map.call(o, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    v = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    stockage('ecrire', CLE_VISITEUR, v);
+    return v;
+  }
+
+  function assistantClientBase() {
+    return {
+      actif: ASSISTANT_CLIENT_ACTIF,
+      demander: function (corps) {
+        if (!ASSISTANT_CLIENT_ACTIF) return Promise.reject(Erreur('ASSISTANT_DISABLED'));
+        var envoi = choisir(corps || {}, CHAMPS_ASSISTANT_CLIENT);
+        return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+          var s = res.data && res.data.session;
+          if (!s) envoi.visiteur = identifiantVisiteur();
+          return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-client', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + (s ? s.access_token : CFG.supabaseKey), apikey: CFG.supabaseKey,
+                       'content-type': 'application/json' },
+            body: JSON.stringify(envoi)
+          });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (r.ok && j) return j;
+            var e = j && j.erreur;
+            throw Erreur(e && /^[A-Z_]+$/.test(String(e.code)) ? e.code : 'inconnu', e && e.message ? String(e.message) : '');
+          });
+        }, function (e) {
+          throw e && e.code ? e : Erreur('reseau');
+        });
+      },
+      // « Mon compte » : ses demandes d'aide et leur statut, tel que la base le dit
+      mesDossiers: function () { return appelBase('mes_dossiers_support'); }
+    };
+  }
+
+  /* La copie démo de la demande d'aide (assistant_demander_dossier, goship-ai-client.sql) :
+     mêmes refus, mêmes plafonds, même statut honnête (« ouvert » ; personne ne le prend en
+     démonstration). Aucun modèle d'IA : une question reçoit MODEL_UNAVAILABLE, comme la
+     fonction sans fournisseur. Comparée à la base par essai-assistant-client-navigateur.mjs. */
+  function assistantClientDemo(echecDemo, rejeterDemo) {
+    var CLE_DOSSIERS = 'gse-assistant-dossiers-demo';
+    function tous() { try { return JSON.parse(stockage('lire', CLE_DOSSIERS)) || []; } catch (e) { return []; } }
+    function publicDossier(x) {
+      return { numero: x.numero, motif: x.motif, statut: x.statut, pris_en_charge: x.statut === 'pris_en_charge',
+               resume: x.resume, reference: x.reference || null, cree_le: x.cree_le, maj_le: x.maj_le };
+    }
+    function demanderDossier(corps, moi) {
+      var d = lireDonnees();
+      if (MOTIFS_DOSSIER.indexOf(corps.motif) < 0) throw Erreur('INVALID_REQUEST');
+      var cle = corps.cle == null ? null : String(corps.cle);
+      if (cle !== null && !/^[A-Za-z0-9_-]{8,80}$/.test(cle)) throw Erreur('INVALID_REQUEST');
+      var ref = corps.reference == null ? '' : String(corps.reference).trim().toUpperCase();
+      if (ref && !/^[A-Z0-9-]{3,60}$/.test(ref)) throw Erreur('INVALID_REQUEST');
+      if (!moi) throw Erreur('ESCALATION_REQUIRES_ACCOUNT');
+      // Comme la base (peut('clients.view') sur son propre compte) : tout compte connecté, l'équipe
+      // comprise, sur son propre compte — à trancher par le propriétaire (GOSHIP-AI-CUSTOMER-SECURITY.md)
+      var resume = String(corps.message).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+      if (resume.length < 5 || resume.length > 1000) throw Erreur('INVALID_SUMMARY');
+      var liste = tous();
+      var siens = liste.filter(function (x) { return x.demandeur_id === moi.id; });
+      if (cle) {
+        var meme = siens.filter(function (x) { return x.cle === cle; })[0];
+        if (meme) return { dossier: publicDossier(meme), deja: true, langue: corps.langue || LANGUE, conversation: null };
+      }
+      if (siens.filter(function (x) { return x.statut === 'ouvert' || x.statut === 'pris_en_charge'; }).length >= 3 ||
+          siens.filter(function (x) { return Date.now() - new Date(x.cree_le).getTime() < 864e5; }).length >= 5) {
+        throw Erreur('SUPPORT_LIMIT');
+      }
+      var reference = null;
+      if (ref) {
+        if (d.colis.some(function (c) { return c.numero === ref && c.client_id === moi.id; })) reference = { type: 'colis', numero: ref };
+        else if ((d.factures || []).some(function (f) { return f.numero === ref && f.client_id === moi.id; })) {
+          reference = { type: 'facture', numero: ref };
+        } else throw Erreur('REFERENCE_NOT_FOUND');
+      }
+      var n = liste.length + 1;
+      var x = { numero: 'AS-' + ('00000' + n).slice(-6), demandeur_id: moi.id, motif: corps.motif, statut: 'ouvert',
+                resume: resume, reference: reference, cle: cle, cree_le: maintenant(), maj_le: maintenant() };
+      liste.push(x);
+      stockage('ecrire', CLE_DOSSIERS, JSON.stringify(liste));
+      return { dossier: publicDossier(x), deja: false, langue: corps.langue || LANGUE, conversation: null };
+    }
+    return {
+      actif: true,
+      demander: function (corps) {
+        corps = corps || {};
+        if (typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
+        var moi = compteConnecte(lireDonnees());
+        if (corps.action === 'dossier') {
+          try { return plusTard(demanderDossier(corps, moi)); } catch (e) { return rejeterDemo(e); }
+        }
+        if (corps.action != null) return echecDemo('INVALID_REQUEST');
+        return echecDemo('MODEL_UNAVAILABLE');
+      },
+      mesDossiers: function () {
+        var moi = compteConnecte(lireDonnees());
+        if (!moi) return echecDemo('PERMISSION_DENIED');
+        return plusTard(tous().filter(function (x) { return x.demandeur_id === moi.id; })
+          .sort(function (a, b) { return a.cree_le < b.cree_le ? 1 : -1; }).slice(0, 50).map(publicDossier));
+      }
+    };
+  }
+
   // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
   // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
   // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
@@ -851,6 +1229,11 @@
   }
 
   var supabaseAPI = {
+    // GoShip AI : l'assistant de l'équipe (voir assistantBase)
+    assistant: assistantBase(),
+    // GoShip AI, Phase 5 : l'assistant des clients et des visiteurs (voir assistantClientBase)
+    assistantClient: assistantClientBase(),
+
     session: function () {
       return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
         nettoyerAdresse();
@@ -1744,6 +2127,9 @@
 
       // App Intelligence, réservée au propriétaire : voir AI_FONCTIONS
       appIntelligence: appIntelligenceBase(appelBase),
+
+      // GoShip AI, formation de l'équipe : voir FORMATION_FONCTIONS
+      formation: formationBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -5472,6 +5858,10 @@
   }
 
   var demoAPI = {
+    // GoShip AI : aucun modèle d'IA en démonstration (voir assistantDemo)
+    assistant: assistantDemo(echec),
+    assistantClient: assistantClientDemo(echec, rejeter),
+
     identifiantsAdmin: ADMIN_DEMO,
 
     session: function () {
@@ -6570,6 +6960,9 @@
 
       // App Intelligence n'a pas de copie démo (voir AI_FONCTIONS) : pas de propriétaire, tout refuse
       appIntelligence: appIntelligenceDemo(plusTard, echec),
+
+      // GoShip AI, formation de l'équipe : la copie démo (voir formationDemo)
+      formation: formationDemo(plusTard, echec, rejeter),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus
@@ -8425,6 +8818,8 @@
     surveiller: function () { return function () {}; },
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
+    assistant: { demander: ferme },
+    assistantClient: { actif: false, demander: ferme, mesDossiers: ferme },
     admin: {}
   };
 
