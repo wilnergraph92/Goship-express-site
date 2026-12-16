@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Éprouve la Phase 6 de GoShip AI, incrément 1 : la DÉTECTION des changements de connaissance.
+"""Éprouve la Phase 6 de GoShip AI, incréments 1 (la DÉTECTION des changements de connaissance) et 2
+(les changements et les propositions notés dans une base jetable).
 
 outils/goship-ai/synchro.py (candidat de développement ; autorisation du 16/12/2026 : « commencer la
 Phase 6 », sur la CI et des bases jetables seulement). Le moteur compare deux états du dépôt, trouve
@@ -16,7 +17,12 @@ Il n'écrit rien ailleurs que dans son rapport.
      commentaire seul ;
   D. le catalogue PostgreSQL avant / après, relevé sur une base JETABLE (toute la chaîne et
      GoShip AI) : fonction renommée, colonne supprimée, droit ouvert, règle d'accès changée ;
-     les fiches touchées sont trouvées par le moteur ; le moteur n'a rien écrit dans la base.
+     les fiches touchées sont trouvées par le moteur ; le moteur n'a rien écrit dans la base ;
+  E. incrément 2, sur une base JETABLE neuve (goship-ai-synchro.sql) : le rôle technique
+     goship_connaissances_synchro note un changement et ses propositions, et rien d'autre ; la base
+     ne baisse jamais une décision requise, refuse ce qui n'est pas du moteur, garde tout immuable ;
+     l'équipe lit et traite (une règle métier ne se ferme qu'avec une version « décision requise » ou
+     la référence d'une décision écrite) ; aucune version n'est jamais publiée.
 
     python3 outils/essais-services/essai-goship-ai-synchro.py
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF SORTIE.json
@@ -44,7 +50,7 @@ def charger(nom, chemin):
 MOTEUR = os.path.join(RACINE, 'outils', 'goship-ai', 'synchro.py')
 WORKFLOW = os.path.join(RACINE, '.github', 'workflows', 'connaissances.yml')
 Y = charger('synchro', MOTEUR)
-IA = ['noyau', 'connaissances', 'donnees', 'formation', 'client']
+IA = ['noyau', 'connaissances', 'donnees', 'formation', 'client', 'synchro']
 # Les lignes de chaque table publique (nombre et contenu), en une empreinte
 LIGNES = r"""
 create or replace function pg_temp.lignes() returns text language plpgsql as $f$
@@ -116,7 +122,8 @@ def base_jetable():
     S, D = G.S, G.D
     db = S.Base()
     db._psql(db.su, 'postgres', 'drop role if exists goship_assistant; drop role if exists goship_assistant_visiteur; '
-                                'drop role if exists goship_connaissances_import; drop role if exists faux_postgres;')
+                                'drop role if exists goship_connaissances_import; drop role if exists goship_connaissances_synchro; '
+                                'drop role if exists faux_postgres;')
     db.sql(S.DOUBLURES)
     db.sql(D.DOUBLURE_MFA)
     return db, S
@@ -174,8 +181,10 @@ def main():
                                                                           'requests', 'ftplib', 'smtplib'}), [])
     verifier('… et ne lance aucun programme que git', sorted(set(re.findall(r"subprocess\.run\(\[\s*'([a-z]+)'", source))),
              ['git'])
-    verifier('… n\'écrit aucun fichier que son rapport (--rapport, --resume)',
-             len(re.findall(r"open\(.*?, '[aw]'", source)), 2)
+    verifier('… n\'écrit aucun fichier que son rapport (--rapport, --resume) et son lot (--lot)',
+             len(re.findall(r"open\(.*?, '[aw]'", source)), 3)
+    verifier('… et le lot ne part vers aucune base (aucun pilote PostgreSQL, aucun psql)',
+             (re.findall(r'^\s*import (psycopg\w*|asyncpg|pg8000)', source, re.M), 'psql' in source), ([], False))
     verifier('… ne pose jamais VERIFIED (propositions DRAFT, jamais publiables)',
              ("'VERIFIED'" not in source, "'statut': 'DRAFT', 'publiable': False" in source), (True, True))
     try:
@@ -401,9 +410,259 @@ def main():
     verifier('le moteur n\'a rien écrit dans la base (lignes de toutes les tables inchangées)',
              db.sql(LIGNES), photo)
 
+    section_e(base, tarif)
+
     print()
     print('%d vérifications, %d réussies.' % (len(RESULTATS), sum(RESULTATS)))
     return 0 if all(RESULTATS) else 1
+
+
+# ---------------------------------------------------------------------------------------------
+# E. Incrément 2 : le changement et ses propositions notés dans la base (goship-ai-synchro.sql),
+#    sur une base JETABLE neuve. Le rôle technique ne note que ça ; rien n'est publié.
+# ---------------------------------------------------------------------------------------------
+SYNCHRO = 'goship_connaissances_synchro'
+IMPORT = 'goship_connaissances_import'
+FICHIER_SYNCHRO = os.path.join(RACINE, 'outils', 'goship-ai', 'sql', 'goship-ai-synchro.sql')
+# Les lignes de chaque table publique, sauf ce que le moteur a le droit d'écrire (et le journal)
+LIGNES_HORS_SYNCHRO = LIGNES.replace(
+    "relkind = 'r'\n            order by relname",
+    "relkind = 'r'\n              and relname not in ('connaissances_changements', 'connaissances_propositions', "
+    "'journal_audit')\n            order by relname")
+
+
+def J(valeur):
+    return "'%s'::jsonb" % json.dumps(valeur, ensure_ascii=False).replace("'", "''")
+
+
+def section_e(base, tarif):
+    print('E. Incrément 2 : changements et propositions dans la base (base jetable neuve)')
+    assert LIGNES_HORS_SYNCHRO != LIGNES
+    db, S = base_jetable()
+    G = charger('essai_goship_ai_e', os.path.join(ICI, 'essai-goship-ai.py'))
+    D = G.D
+    ADMIN, EMPLOYE, MARIE = G.ADMIN, G.EMPLOYE, G.MARIE
+    C = charger('atelier_connaissances_e', os.path.join(RACINE, 'outils', 'goship-ai', 'connaissances.py'))
+    F = charger('atelier_formation_e', os.path.join(RACINE, 'outils', 'goship-ai', 'formation.py'))
+    n = installer(db, S, Y.Lecteur().lire)
+    verifier('goship-ai-synchro.sql installé après les autres fichiers de GoShip AI', n[-1],
+             'outils/goship-ai/sql/goship-ai-synchro.sql')
+    texte = open(FICHIER_SYNCHRO, encoding='utf-8').read()
+    controle = texte[texte.rindex('\nselect (select count(*)'):]
+    verifier('contrôle du fichier : 2 tables fermées, aucun droit d\'API, une seule fonction au rôle',
+             db.sql(controle).splitlines()[-1].strip(), '2|2|0|0|1|0|0')
+    sortie = db.sql(texte, echec_permis=True)
+    verifier('rejouable : relancé, aucune erreur et le même contrôle',
+             ([l for l in sortie.splitlines() if l.startswith('ERROR')], db.sql(controle).splitlines()[-1].strip()),
+             ([], '2|2|0|0|1|0|0'))
+    verifier('le rôle technique est né sans connexion',
+             db.sql("select rolcanlogin from pg_roles where rolname = '%s';" % SYNCHRO).splitlines()[-1].strip(), 'f')
+    un = lambda requete: db.sql(requete).splitlines()[-1].strip()
+    verifier('ni les visiteurs, ni les comptes, ni service_role, ni l\'assistant, ni l\'import ne notent un changement',
+             un("select count(*) from (values ('anon'), ('authenticated'), ('service_role'), ('goship_assistant'), "
+                "('goship_assistant_visiteur'), ('%s')) r(role) where has_function_privilege(r.role, "
+                "'public.connaissances_noter_changement(jsonb)', 'execute');" % IMPORT), '0')
+    verifier('… et le rôle technique n\'importe aucune fiche, ne lit aucune table de la connaissance',
+             un("select has_function_privilege('%s', 'public.connaissances_importer(jsonb)', 'execute') "
+                "or has_table_privilege('%s', 'public.connaissances_versions', 'select') "
+                "or has_table_privilege('%s', 'public.connaissances_propositions', 'select');" % (SYNCHRO, SYNCHRO, SYNCHRO)),
+             'f')
+
+    # Les comptes, les fiches du dépôt (rôle d'import) et les modules (administration)
+    for uid, email, nom in ((ADMIN, 'equipe@goship.test', 'Ada Admin'), (EMPLOYE, 'employe@goship.test', 'Emma'),
+                            (MARIE, 'marie@exemple.com', 'Marie')):
+        db.sql("""insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+                  values ('%s', '%s', now(), '{"nom_complet":"%s","pays":"HT","ville":"Jacmel",
+                          "telephone":"+509 3000 0000","langue":"fr"}'::jsonb);""" % (uid, email, nom))
+    db.sql("select public.definir_admin('equipe@goship.test');")
+    S.jsonq(db, ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
+    lues, erreurs = C.tout_lire()
+    imp = json.loads(db.sql('set role %s;\nselect public.connaissances_importer(%s);' % (IMPORT, J(C.lot(lues))))
+                     .splitlines()[-1])
+    imp_f = D.obj(db, ADMIN, "select public.formation_importer(%s, 'Essai du moteur');" % J(F.lot()))
+    verifier('fiches du dépôt importées (au plus à valider) et modules en brouillon',
+             (erreurs, imp['creees'], [x['resultat'] for x in imp_f['resultats']]),
+             ([], len(lues), ['importe'] * len(F.lot()['modules'])))
+
+    def noter(lot, role=SYNCHRO):
+        return db.sql('set role %s;\nselect public.connaissances_noter_changement(%s);' % (role, J(lot)),
+                      echec_permis=True)
+
+    def resultat(sortie):
+        for ligne in sortie.splitlines():
+            if ligne.startswith('ERROR:'):
+                return ligne.split(':', 1)[1].strip()
+        return json.loads(sortie.splitlines()[-1])
+
+    # Le changement de la section C4 : frais de service changés dans tarifs()
+    r = rapport(base, tarif)
+    lot = Y.lot_base(r, 'essai', 'banc incrément 2')
+    verifier('le lot du moteur : clés connues seulement, aucun contenu de code',
+             (sorted(lot), sorted({k for c in lot['changements'] for k in c}) <= ['categorie', 'fiches_touchees', 'genre',
+                                                                                  'nature', 'reference', 'sujet']),
+             (['apres', 'avant', 'catalogue', 'changements', 'moteur', 'origine', 'propositions', 'reference'], True))
+    photo = db.sql(LIGNES_HORS_SYNCHRO)
+    journal = un("select count(*) from journal_audit;")
+    verifier('un compte connecté ne note pas de changement (droit refusé)',
+             'permission denied' in noter(lot, 'authenticated'), True)
+    res = resultat(noter(lot))
+    attendues = [p for p in r['propositions'] if p['type'] == 'fiche' and p['id'] in {m['id'] for _, m, _ in lues}
+                 or p['type'] == 'module']
+    verifier('le rôle technique note le changement : une proposition par fiche ou module de cette base',
+             (res['deja'], res['propositions'] >= len(attendues), res['decisions_requises'] >= 1),
+             (False, True, True))
+    pr = {(x[0], x[1]): x for x in [l.split('|') for l in db.sql(
+        "select cible_type, cible, classe, decision_requise::text, etat, coalesce(version_au_moment::text, '') "
+        "from connaissances_propositions;").splitlines() if l.count('|') == 5]}
+    verifier('la fiche des tarifs : classe règle métier, décision requise, ouverte, liée à sa version du moment',
+             (pr.get(('fiche', 'client.tarifs.transport'), [''] * 6)[2:5],
+              pr.get(('fiche', 'client.tarifs.transport'), [''] * 6)[5] != ''),
+             (['regle_metier', 'true', 'ouverte'], True))
+    verifier('rien d\'autre n\'est écrit : versions, modules, tables opérationnelles inchangés',
+             db.sql(LIGNES_HORS_SYNCHRO), photo)
+    verifier('… aucune version VERIFIED, aucun module VERIFIE', un(
+        "select (select count(*) from connaissances_versions where statut = 'VERIFIED') || '|' || "
+        "(select count(*) from formation_modules where statut = 'VERIFIE');"), '0|0')
+    verifier('… une ligne au journal, sans contenu', un(
+        "select count(*) || '|' || bool_and(not (apres::text ~ 'frais_service')) from journal_audit "
+        "where action = 'connaissance.changement';"), '1|true')
+    res2 = resultat(noter(lot))
+    verifier('le même lot noté deux fois rend le même changement (« deja »), rien de plus',
+             (res2['deja'], res2['changement'] == res['changement'], un("select count(*) from connaissances_changements;"),
+              int(un("select count(*) from journal_audit;")) - int(journal)), (True, True, '1', 1))
+
+    # La base ne baisse jamais une décision requise, et refuse ce qui n'est pas du moteur
+    baisse = json.loads(json.dumps(lot))
+    baisse['reference'] = 'décision baissée'
+    for p in baisse['propositions']:
+        p['decision_requise'] = False
+    resultat(noter(baisse))
+    verifier('un lot qui « oublie » la décision requise : la base la pose quand même', un(
+        "select decision_requise from connaissances_propositions p join connaissances_changements c "
+        "on c.id = p.changement_id where c.reference = 'décision baissée' and p.cible = 'client.tarifs.transport';"),
+        't')
+    statut = json.loads(json.dumps(lot))
+    statut['propositions'][0]['statut'] = 'VERIFIED'
+    autre = dict(lot, publier=True)
+    controle_car = json.loads(json.dumps(lot))
+    controle_car['changements'][0]['reference'] = 'x\u0007y'
+    prod = dict(lot, origine='production')
+    verifier('refusés : un statut dans une proposition, une clé inconnue, un caractère de contrôle, une origine inconnue',
+             [resultat(noter(x)) for x in (statut, autre, controle_car, prod)], ['INVALID_BATCH'] * 4)
+    regle = {'moteur': Y.VERSION, 'origine': 'essai', 'avant': 'a', 'apres': 'b', 'catalogue': 'compare',
+             'changements': [{'categorie': 'regle_metier', 'genre': 'regle_rls', 'reference': 'prealertes.lecture',
+                              'nature': 'modification', 'sujet': 'securite', 'fiches_touchees': 0}],
+             'propositions': []}
+    res3 = resultat(noter(regle))
+    verifier('une règle métier dont aucune fiche ne parle : une proposition « règle », décision requise',
+             (res3['propositions'], un("select cible_type || '|' || cible || '|' || decision_requise::text || '|' || "
+                                       "coalesce(langue, '-') from connaissances_propositions where changement_id = %s;"
+                                       % res3['changement'])), (1, 'regle|securite|true|-'))
+    hors = dict(regle, changements=[], propositions=[{'type': 'fiche', 'id': 'client.inexistante', 'langue': 'fr',
+                                                      'classe': 'technique', 'decision_requise': False,
+                                                      'causes': [{'categorie': 'api', 'genre': 'methode',
+                                                                  'reference': 'x', 'nature': 'ajout',
+                                                                  'classe': 'technique'}]}])
+    res4 = resultat(noter(hors))
+    verifier('une fiche que cette base ne connaît pas : rendue « hors_base », rien n\'est créé',
+             (res4['propositions'], res4['hors_base']), (0, [{'type': 'fiche', 'id': 'client.inexistante'}]))
+
+    # Immuabilité, même depuis le SQL Editor
+    pid = un("select id from connaissances_propositions where cible = 'client.tarifs.transport' order by id limit 1;")
+    verifier('un changement noté ne se modifie, ne s\'efface ni ne se vide (SQL Editor)',
+             ['KNOWLEDGE_RECORD_LOCKED' in db.erreur('sql', x) for x in (
+                 "update connaissances_changements set avant = 'z';", 'delete from connaissances_changements;',
+                 'truncate connaissances_changements cascade;')], [True, True, True])
+    verifier('une proposition ne s\'efface pas, ne change pas de contenu, ne se ferme pas hors de la fonction',
+             ['KNOWLEDGE_RECORD_LOCKED' in db.erreur('sql', 'delete from connaissances_propositions where id = %s;' % pid),
+              'KNOWLEDGE_RECORD_LOCKED' in db.erreur('sql', "update connaissances_propositions set classe = 'technique' "
+                                                            "where id = %s;" % pid),
+              'INVALID_TRANSITION' in db.erreur('sql', "update connaissances_propositions set etat = 'sans_suite', "
+                                                       "traitee_le = now(), traitee_par = '%s', motif = 'motif long' "
+                                                       "where id = %s;" % (ADMIN, pid))], [True, True, True])
+
+    # L'équipe : lire et traiter (portes provisoires de connaissance_droit)
+    lecture = D.obj(db, ADMIN, 'select public.connaissances_synchro();')
+    verifier('l\'administration lit les propositions ouvertes, décisions requises d\'abord',
+             (lecture['decisions_ouvertes'] >= 2, lecture['propositions'][0]['decision_requise'],
+              len(lecture['changements'])), (True, True, 4))
+    verifier('un employé, un client ne lisent rien ; un état inconnu est refusé',
+             [D.erreur(db, c, 'select public.connaissances_synchro();') for c in (EMPLOYE, MARIE)]
+             + [D.erreur(db, ADMIN, "select public.connaissances_synchro('tout');")],
+             ['PERMISSION_DENIED', 'PERMISSION_DENIED', 'INVALID_FILTER'])
+    trait = lambda compte, *args: D.erreur(db, compte, 'select public.connaissance_proposition_traiter(%s);'
+                                           % ', '.join(args))
+    verifier('« sans suite » sur une règle métier : motif, puis référence de décision obligatoires',
+             [trait(ADMIN, pid, "'sans_suite'"), trait(ADMIN, pid, "'sans_suite'", 'null', "'Rien à changer'")],
+             ['REASON_REQUIRED', 'DECISION_REQUIRED'])
+    ancienne = un("select version_au_moment from connaissances_propositions where id = %s;" % pid)
+    verifier('« traitee » par la version d\'avant le constat : refusé', trait(ADMIN, pid, "'traitee'", ancienne),
+             'VERSION_MISMATCH')
+    fiche_t = [m for _, m, _ in lues if m['id'] == 'client.tarifs.transport'][0]
+    corps_t = [c for _, m, c in lues if m['id'] == 'client.tarifs.transport'][0]
+    ident = {k: fiche_t.get(k) or None for k in ('categorie', 'module', 'audience', 'permission_requise', 'sensibilite')}
+    ident['id'] = 'client.tarifs.transport'
+    source = {'type': 'fonction_sql', 'reference': 'public.tarifs()'}
+    sans = D.obj(db, ADMIN, 'select public.connaissance_rediger(%s, %s);' % (J(ident), J(
+        {'langue': 'fr', 'titre': fiche_t['titre'], 'contenu': corps_t + '\n\nRelue après le changement.',
+         'source': source})))
+    verifier('une nouvelle version SANS « décision requise » ne ferme pas une règle métier',
+             trait(ADMIN, pid, "'traitee'", str(sans['version'])), 'DECISION_REQUIRED')
+    avec = D.obj(db, ADMIN, 'select public.connaissance_rediger(%s, %s);' % (J(ident), J(
+        {'langue': 'fr', 'titre': fiche_t['titre'], 'contenu': corps_t + '\n\nRelue, décision à citer.',
+         'source': source, 'decision_requise': True})))
+    verifier('un employé ne traite pas une proposition', trait(EMPLOYE, pid, "'traitee'", str(avec['version'])),
+             'PERMISSION_DENIED')
+    fait = D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'traitee', %s, 'Fiche relue');"
+                 % (pid, avec['version']))
+    verifier('la version qui porte « décision requise » la ferme ; la version reste un brouillon',
+             (fait['etat'], un("select statut from connaissances_versions where id = %s;" % avec['version'])),
+             ('traitee', 'DRAFT'))
+    verifier('… une proposition traitée ne se traite pas deux fois',
+             trait(ADMIN, pid, "'sans_suite'", 'null', "'Encore une fois'", "'DECISION-2026-12-16'"),
+             'INVALID_TRANSITION')
+    technique = dict(regle, apres='c', changements=[], propositions=[{
+        'type': 'fiche', 'id': 'interne.scanner.poste', 'langue': 'fr', 'classe': 'technique',
+        'decision_requise': False, 'causes': [{'categorie': 'tableau_de_bord', 'genre': 'onglet',
+                                               'reference': 'scanner', 'nature': 'modification',
+                                               'classe': 'technique'}]}])
+    res5 = resultat(noter(technique))
+    autre_p = un("select id from connaissances_propositions where changement_id = %s;" % res5['changement'])
+    verifier('une proposition technique (sans décision requise) : « sans suite » avec un motif suffit',
+             D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'sans_suite', null, "
+                              "'La fiche dit encore vrai');" % autre_p)['etat'], 'sans_suite')
+    rid = un("select id from connaissances_propositions where cible_type = 'regle' limit 1;")
+    verifier('la règle sans fiche se ferme « sans suite » avec la référence d\'une décision écrite',
+             D.obj(db, ADMIN, "select public.connaissance_proposition_traiter(%s, 'sans_suite', null, "
+                              "'Aucune fiche à écrire', 'DECISION-PROPRIETAIRE-2026-12-16');" % rid)['etat'],
+             'sans_suite')
+    verifier('… chaque traitement est au journal ; toujours aucune version VERIFIED', un(
+        "select (select count(*) from journal_audit where action = 'connaissance.proposition') || '|' || "
+        "(select count(*) from connaissances_versions where statut = 'VERIFIED');"),
+        '3|0')
+
+    # Relancer les autres fichiers de GoShip AI ne retire ni n'ouvre rien ici
+    avant_relance = un("select count(*) || '|' || count(*) filter (where etat = 'ouverte') from connaissances_propositions;")
+    for nom in ('noyau', 'connaissances', 'donnees', 'formation', 'client'):
+        db.fichier(os.path.join(RACINE, 'outils', 'goship-ai', 'sql', 'goship-ai-%s.sql' % nom))
+    verifier('noyau, connaissances, données, formation, client relancés : même contrôle, propositions gardées',
+             (db.sql(controle).splitlines()[-1].strip(),
+              un("select count(*) || '|' || count(*) filter (where etat = 'ouverte') from connaissances_propositions;")),
+             ('2|2|0|0|1|0|0', avant_relance))
+
+    # La ligne de commande écrit le lot dans un fichier, sans base
+    sortie = os.path.join(S.TRAVAIL, 'lot-synchro.json')
+    subprocess.run([sys.executable, '-B', MOTEUR, 'detecter', '--avant', 'HEAD', '--lot', sortie, '--origine', 'essai',
+                    '--resume', os.devnull], check=True, capture_output=True, timeout=300)
+    ecrit = json.load(open(sortie, encoding='utf-8'))
+    verifier('synchro.py detecter --lot : le lot dans un fichier (origine, moteur %s)' % Y.VERSION,
+             (ecrit['origine'], ecrit['moteur'], ecrit['avant']), ('essai', Y.VERSION, 'HEAD'))
+    try:
+        Y.lot_base(r, 'production')
+        refuse = False
+    except ValueError:
+        refuse = True
+    verifier('… une origine inconnue est refusée avant même la base', refuse, True)
 
 
 if __name__ == '__main__':

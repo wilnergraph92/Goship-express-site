@@ -28,7 +28,7 @@ propriétaire quand c'est une règle métier. Le moteur prépare ; il ne publie 
 | # | Incrément | État au 16/12/2026 | Livrable |
 |---|---|---|---|
 | 1 | **Détection** : relevé du dépôt, catalogue PostgreSQL avant / après sur base jetable, carte des dépendances, classement, propositions DRAFT, résumé et avis de la CI | **fait** (CI et base jetable) : `synchro.py`, `connaissances.yml`, banc 52/52 | `GOSHIP-AI-CHANGE-DETECTION.md` |
-| 2 | Analyse d'impact et propositions dans la base : tables `connaissances_changements` et `connaissances_noter_changement` (rôle technique), versions DRAFT traçables, `decision_requise` | à faire | `GOSHIP-AI-KNOWLEDGE-VERSIONING.md` |
+| 2 | Analyse d'impact et propositions dans la base : tables `connaissances_changements` et `connaissances_propositions`, `connaissances_noter_changement` (rôle technique `goship_connaissances_synchro`), versions traçables, `decision_requise` jamais baissée | **fait** (base jetable ; « Continuer la Phase 6 », 16/12/2026) : `goship-ai-synchro.sql`, `synchro.py --lot`, banc 88/88 | `GOSHIP-AI-KNOWLEDGE-VERSIONING.md` |
 | 3 | Validation et publication alignée : contrôles automatiques d'une proposition (§10.5), non-régression de la recherche, mise en service selon l'environnement, import éteint par défaut | à faire | — |
 | 4 | Surveillance et retour arrière : fiches suspendues, périmées, en conflit ; procédure éprouvée | à faire | `GOSHIP-AI-ROLLBACK-PROCEDURE.md` |
 
@@ -36,11 +36,11 @@ Ce que l'incrément 1 couvre des critères du plan :
 
 | Critère | État |
 |---|---|
-| P6-1 — un changement de chaque catégorie produit une proposition traçable vers sa cause et ses fiches | **éprouvé** (banc, section C ; catalogue, section D) ; la proposition vit dans le rapport, pas encore dans la base |
-| P6-2 — une règle métier ne publie rien et pose `decision_requise` | **éprouvé** (tarifs dans la base et dans la copie démo, permission d'un rôle, droit d'exécution, règle d'accès) |
+| P6-1 — un changement de chaque catégorie produit une proposition traçable vers sa cause et ses fiches | **éprouvé** (banc, section C ; catalogue, section D) ; depuis l'incrément 2, la proposition est aussi notée dans une base jetable, liée à la version du moment et à la version qui y répond (section E) |
+| P6-2 — une règle métier ne publie rien et pose `decision_requise` | **éprouvé** (tarifs dans la base et dans la copie démo, permission d'un rôle, droit d'exécution, règle d'accès) ; dans la base, `decision_requise` n'est jamais baissée et la proposition ne se ferme qu'avec une version « décision requise » ou la référence d'une décision écrite (section E) |
 | P6-3 — seule une connaissance validée et alignée devient active ; une dépendance disparue suspend la fiche | la suspension existe déjà dans la base (Phase 2) ; le moteur la **signale** (classe `suppression`) ; la publication alignée est l'incrément 3 |
 | P6-4 — historique et retour arrière | incrément 4 |
-| P6-5 — rien hors de la base jetable sans autorisation, aucun fournisseur en CI, aucune permission | **éprouvé** pour la détection (banc, section A ; workflow `contents: read`, sans secret) |
+| P6-5 — rien hors de la base jetable sans autorisation, aucun fournisseur en CI, aucune permission | **éprouvé** pour la détection (banc, section A ; workflow `contents: read`, sans secret) et pour l'incrément 2 (le moteur écrit le lot dans un fichier, ne l'envoie à aucune base ; le rôle technique est né sans connexion ; `permissions_du_role` non touchée) |
 | P6-6 — fiches périmées, suspendues ou en conflit signalées | en partie : les fiches touchées et les règles sans fiche sont signalées ; la surveillance des fiches servies est l'incrément 4 |
 
 ## 4. Comment s'en servir aujourd'hui

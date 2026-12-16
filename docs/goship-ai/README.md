@@ -68,6 +68,9 @@ Edge redéployées, canal des visiteurs éteint : HTTP 31/31 (`GOSHIP-AI-ESSAIS-
 **Phase 6** : commencée le 16/12/2026 sur la CI et des bases jetables seulement ; incrément 1 (détection des
 changements de connaissance) fait : `outils/goship-ai/synchro.py`, `.github/workflows/connaissances.yml`, banc
 `essai-goship-ai-synchro.py` 52/52. Documents : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `GOSHIP-AI-CHANGE-DETECTION.md`.
+Incrément 2 (changements et propositions dans la base) fait le même jour, sur base jetable seulement :
+`outils/goship-ai/sql/goship-ai-synchro.sql`, `synchro.py --lot`, banc 88/88 ; document
+`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`.
 
 **Relecture du propriétaire** (16/12/2026) : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, généré par
 `outils/goship-ai/relecture.py`, rassemble les 5 fiches et les 3 modules (bonnes réponses comprises) avec

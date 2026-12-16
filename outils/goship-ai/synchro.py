@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Le moteur de synchronisation de GoShip AI — Phase 6, incrément 1 : la DÉTECTION.
+"""Le moteur de synchronisation de GoShip AI — Phase 6, incréments 1 (la DÉTECTION) et 2 (le lot des
+propositions pour la base).
 
 Plan : docs/goship-ai/GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md §9 ; ce qu'il fait et ne fait pas :
 docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md. Candidat de développement (autorisation du
@@ -19,7 +20,8 @@ Entre deux états du dépôt (deux références Git, ou une référence et l'arb
      (références, fichier, objet) et les passages à relire. Sans fournisseur d'IA, aucune phrase
      n'est rédigée à la place d'une personne.
 
-Ce qu'il ne fait JAMAIS : écrire ailleurs que dans son rapport (aucune base, aucun fichier du dépôt),
+Ce qu'il ne fait JAMAIS : écrire ailleurs que dans son rapport et son lot (aucune base, aucun fichier
+du dépôt ; le lot de --lot est un fichier que seul le banc note, sur une base jetable),
 poser VERIFIED, appeler le réseau, lire assets/js/config.js (il contient des clés), tenir un
 changement de code pour une décision. Le catalogue PostgreSQL avant / après se relève sur une base
 JETABLE (outils/essais-services/essai-goship-ai-synchro.py --catalogue) ; ce module ne fait que
@@ -27,6 +29,9 @@ comparer deux relevés.
 
     python3 outils/goship-ai/synchro.py detecter --avant REF [--apres REF] [--catalogue-avant F
             --catalogue-apres F] [--rapport F.json] [--resume F.md] [--annotations]
+            [--lot F.json --origine pull_request|push|manuel|essai --reference TEXTE]
+        --lot écrit le lot de connaissances_noter_changement (goship-ai-synchro.sql) : il ne l'envoie
+        à aucune base ; seul le banc le note, sur une base jetable.
     python3 outils/goship-ai/synchro.py carte              la carte des dépendances (JSON)
     python3 outils/goship-ai/synchro.py requete-catalogue  la requête du relevé de catalogue (SQL)
 
@@ -41,7 +46,7 @@ import re
 import subprocess
 import sys
 
-VERSION = '6.1'
+VERSION = '6.2'
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
 
@@ -728,6 +733,44 @@ def annotations(rapport):
 
 
 # ---------------------------------------------------------------------------------------------
+# 6 bis. Le lot pour la base (incrément 2) : connaissances_noter_changement
+# ---------------------------------------------------------------------------------------------
+ORIGINES = ('pull_request', 'push', 'manuel', 'essai')
+
+
+def lot_base(rapport, origine='manuel', reference=None):
+    """Le lot que reçoit connaissances_noter_changement (goship-ai-synchro.sql, rôle technique
+    goship_connaissances_synchro) : les clés des changements et des propositions, jamais un contenu
+    de code. La base revérifie tout, ne baisse jamais une décision requise et n'écrit aucune version.
+    Ce module n'envoie ce lot nulle part : il l'écrit dans un fichier (--lot)."""
+    if origine not in ORIGINES:
+        raise ValueError('origine : %s' % ', '.join(ORIGINES))
+    note = rapport.get('catalogue') or 'non demandé'
+    catalogue = ('compare' if note.startswith('comparé') else
+                 'non_compare' if note.startswith('catalogue non comparé') else 'non_demande')
+
+    def cle(c, *extra):
+        d = {k: c[k] for k in ('categorie', 'genre', 'reference', 'nature') + extra if c.get(k) is not None}
+        d['reference'] = str(d['reference'])[:200]
+        return d
+
+    lot = {
+        'moteur': VERSION, 'origine': origine,
+        'avant': str(rapport.get('avant') or 'inconnu')[:80], 'apres': str(rapport.get('apres') or 'inconnu')[:80],
+        'catalogue': catalogue,
+        'changements': [cle(c, 'sujet', 'fiches_touchees') for c in rapport['changements']],
+        'propositions': [{'type': p['type'], 'id': p['id'], 'langue': p['langue'] or 'fr', 'classe': p['classe'],
+                          'decision_requise': bool(p['decision_requise']),
+                          'causes': [cle(c, 'classe') for c in p['causes']][:50],
+                          'passages': [x[:300] for x in p['passages']][:5]}
+                         for p in rapport['propositions']],
+    }
+    if reference:
+        lot['reference'] = str(reference)[:120]
+    return lot
+
+
+# ---------------------------------------------------------------------------------------------
 # 7. La ligne de commande
 # ---------------------------------------------------------------------------------------------
 def detecter(avant, apres=None, catalogue_avant=None, catalogue_apres=None):
@@ -783,6 +826,10 @@ def main(args):
             f.write(texte + '\n')
     else:
         print(texte)
+    if _option(args, '--lot'):
+        with open(_option(args, '--lot'), 'w', encoding='utf-8') as f:
+            json.dump(lot_base(rapport, _option(args, '--origine') or 'manuel', _option(args, '--reference')), f,
+                      ensure_ascii=False, indent=1)
     if '--annotations' in args:
         for ligne in annotations(rapport):
             print(ligne)

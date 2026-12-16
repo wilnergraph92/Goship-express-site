@@ -179,9 +179,11 @@ Livrables : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `-KNOWLEDGE-VERSIONING.md`, `-CHANGE
 seulement. **Incrément 1 (détection) fait** : moteur `outils/goship-ai/synchro.py`, workflow
 `.github/workflows/connaissances.yml` (lecture seule, sans secret, catalogue PostgreSQL avant / après sur
 deux bases jetables), banc `essai-goship-ai-synchro.py` 52/52 ; critères P6-1, P6-2 et P6-5 éprouvés pour la
-détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). Restent : incréments 2 à 4
-(propositions dans la base, publication alignée, surveillance et retour arrière), import vers un projet
-Supabase (autorisation nommée).
+détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). **Incrément 2 (changements et
+propositions dans la base) fait** le même jour (« Continuer la Phase 6 ») sur base jetable seulement :
+`outils/goship-ai/sql/goship-ai-synchro.sql` (tables immuables, rôle technique sans connexion, décision requise
+jamais baissée), `synchro.py --lot`, banc 88/88 (`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`). Restent : incréments 3
+et 4 (publication alignée, surveillance et retour arrière), envoi vers un projet Supabase (autorisation nommée).
 
 ---
 

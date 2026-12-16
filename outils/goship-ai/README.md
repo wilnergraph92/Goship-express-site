@@ -36,7 +36,13 @@
 - `relecture.py` — écrit `docs/goship-ai/GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` : tout le contenu des fiches et
   des modules (bonnes réponses comprises) et l'empreinte SHA-256 de chaque fichier, pour que le propriétaire
   le lise avant de valider ; `verifier` (CI) dit s'il est à jour. Ne valide rien, n'écrit dans aucune base.
-- `synchro.py` — **Phase 6, incrément 1** (16/12/2026, CI et base jetable) : la détection des changements de
+- `sql/goship-ai-synchro.sql` — **Phase 6, incrément 2** (16/12/2026, base jetable seulement) : les changements notés
+  et les propositions (`connaissances_changements`, `connaissances_propositions`, immuables), le rôle technique
+  `goship_connaissances_synchro` (sans connexion, une seule fonction : `connaissances_noter_changement`), la lecture
+  et le traitement par l'équipe. Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
+  Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
+- `synchro.py` — **Phase 6, incréments 1 et 2** (16/12/2026, CI et base jetable) ; `--lot` écrit le lot de
+  `connaissances_noter_changement` dans un fichier, sans l'envoyer à aucune base : la détection des changements de
   connaissance entre deux états du dépôt (onglets, textes, fonctions, tables, permissions, règles métier,
   procédures, pages légales, fonctions Edge, fiches), la carte des dépendances des fiches et des modules, le
   classement de l'impact et une proposition DRAFT par fiche touchée, dans un rapport seulement. Lancé par

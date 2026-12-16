@@ -77,7 +77,7 @@ Le rapport JSON (`--rapport`) contient tous les changements, et une proposition 
 
 ```json
 { "type": "fiche", "id": "client.tarifs.transport", "langue": "fr", "chemin": "docs/goship-ai/connaissances/…",
-  "statut": "DRAFT", "publiable": false, "origine": "moteur", "version_moteur": "6.1",
+  "statut": "DRAFT", "publiable": false, "origine": "moteur", "version_moteur": "6.2",
   "classe": "regle_metier", "decision_requise": true, "a_revoir": "Une règle métier a changé dans le code…",
   "causes": [{ "categorie": "regle_metier", "genre": "fonction", "reference": "public.tarifs", "nature": "modification",
                "fichier": "outils/supabase-compta-tarifs.sql", "detail": "corps", "sujet": "tarifs",
@@ -96,8 +96,9 @@ et une note pour toute règle métier changée qu'aucune fiche n'explique encore
 
 - Elle **ne bloque pas** une fusion : la revue est humaine.
 - Elle **n'importe rien** dans une base : l'import vers un projet Supabase reste éteint par défaut et
-  demandera une autorisation nommée (plan §10.4). Les tables `connaissances_changements` et la fonction
-  `connaissances_noter_changement` (plan §10.1) ne sont **pas** créées.
+  demandera une autorisation nommée (plan §10.4). Depuis l'incrément 2 (16/12/2026), `synchro.py --lot` écrit
+  le lot de `connaissances_noter_changement` dans un fichier, et le banc le note sur une base jetable
+  seulement (`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
 - Elle ne lit pas l'état servi d'une fiche (VERIFIED ou non) : il est dans la base, pas dans le dépôt.
   Les avis valent pour toute fiche touchée.
 - Contrôles automatiques d'une proposition, publication alignée, surveillance, retour arrière :

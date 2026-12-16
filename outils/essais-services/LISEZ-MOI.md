@@ -490,9 +490,9 @@ modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a boug�
 avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
 rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
 
-## GoShip AI, Phase 6 (synchronisation continue, incrément 1 : détection ; CI et base jetable)
+## GoShip AI, Phase 6 (synchronisation continue, incréments 1 et 2 : détection, propositions dans la base ; CI et base jetable)
 
-    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 52 vérifications, base jetable
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 88 vérifications, bases jetables
     python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
 
@@ -506,3 +506,11 @@ touchées, classe, décision requise, rien de publiable ; D le catalogue Postgre
 jetable (toute la chaîne et GoShip AI, jamais les brouillons 40–43) : fonction renommée, colonne supprimée, droit
 ouvert, compteur ouvert, règle d'accès changée, et le moteur n'a écrit aucune ligne. Aucune requête ne sort.
 Détail : `docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md`.
+
+E (incrément 2, `goship-ai-synchro.sql`, sur une base jetable neuve) : contrôle et rejouabilité du fichier ; rôle
+`goship_connaissances_synchro` sans connexion, une seule fonction, aucune table ; fiches et modules du dépôt importés ;
+le lot du moteur noté (une proposition par fiche ou module de la base, rien d'autre écrit, aucune version publiée,
+journal sans contenu, même lot noté deux fois = même changement) ; décision requise jamais baissée ; lots refusés
+(statut, clé inconnue, caractère de contrôle, origine) ; règle sans fiche ; cible hors de la base ; immuabilité ;
+lecture et traitement par l'équipe (motif, décision, version d'avant le constat, version sans « décision requise »,
+employé refusé) ; relance des autres fichiers de GoShip AI ; `synchro.py detecter --lot`.
