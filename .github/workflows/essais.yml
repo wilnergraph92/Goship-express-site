@@ -105,6 +105,8 @@ jobs:
         run: python3 outils/goship-ai/connaissances.py verifier
       - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)
         run: python3 outils/goship-ai/formation.py verifier
+      - name: GoShip AI — document de relecture du propriétaire à jour (fiches et modules)
+        run: python3 -B outils/goship-ai/relecture.py verifier
       - name: E-mails et factures client (outils/essais-sql)
         run: python3 outils/essais-sql/essai-base.py
       - name: QR codes et Code128 (outils/essais-codes), comparés aux bibliothèques de référence

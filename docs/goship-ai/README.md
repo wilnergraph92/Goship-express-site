@@ -69,6 +69,11 @@ Edge redéployées, canal des visiteurs éteint : HTTP 31/31 (`GOSHIP-AI-ESSAIS-
 changements de connaissance) fait : `outils/goship-ai/synchro.py`, `.github/workflows/connaissances.yml`, banc
 `essai-goship-ai-synchro.py` 52/52. Documents : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `GOSHIP-AI-CHANGE-DETECTION.md`.
 
+**Relecture du propriétaire** (16/12/2026) : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, généré par
+`outils/goship-ai/relecture.py`, rassemble les 5 fiches et les 3 modules (bonnes réponses comprises) avec
+l'empreinte de chaque fichier. Le propriétaire a choisi de les relire avant toute validation ; le canal des
+visiteurs reste éteint (même jour) tant que l'anti-robot et un fournisseur d'IA ne sont pas en place.
+
 Aucune autre étape (approbation des vraies fiches ou des modules, fournisseur d'IA, préproduction,
 production, canal des visiteurs allumé, Phase 6 ailleurs que sur la CI et les bases jetables, Phases 7 et
 suivantes) n'est autorisée tant que le propriétaire ne l'a pas écrit.

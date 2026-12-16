@@ -76,7 +76,8 @@ teste un nom de rôle. Double authentification : celle du reste du tableau de bo
 ## 4. Le parcours d'un module, du dépôt à l'employé
 
 1. Écrire ou modifier `docs/goship-ai/formation/<code>.json` ; `formation.py verifier` puis `demo`.
-2. Le propriétaire relit le contenu (cette étape n'a pas eu lieu pour les trois modules).
+2. Le propriétaire relit le contenu : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` (`outils/goship-ai/relecture.py`), remis le
+   16/12/2026 ; aucune décision n'est encore donnée pour les trois modules.
 3. Sur une base autorisée : `formation_importer` avec le lot (`formation.py lot`), motif obligatoire.
 4. L'administration relit (`formation_a_valider`) puis approuve (`formation_approuver`, motif).
 5. L'employé voit le module dans le panneau de l'assistant (`GOSHIP-AI-INTERNAL-ASSISTANT.md`).

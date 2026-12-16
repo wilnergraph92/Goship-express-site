@@ -33,6 +33,9 @@
 - `formation.py` — l'atelier des modules de formation (`docs/goship-ai/formation/`) : `verifier`
   (CI), `lot` (pour `formation_importer`), `demo` (écrit `formation-demo.js`, la copie lue par le mode
   démonstration d'`api.js` ; jamais publiée).
+- `relecture.py` — écrit `docs/goship-ai/GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` : tout le contenu des fiches et
+  des modules (bonnes réponses comprises) et l'empreinte SHA-256 de chaque fichier, pour que le propriétaire
+  le lise avant de valider ; `verifier` (CI) dit s'il est à jour. Ne valide rien, n'écrit dans aucune base.
 - `synchro.py` — **Phase 6, incrément 1** (16/12/2026, CI et base jetable) : la détection des changements de
   connaissance entre deux états du dépôt (onglets, textes, fonctions, tables, permissions, règles métier,
   procédures, pages légales, fonctions Edge, fiches), la carte des dépendances des fiches et des modules, le
