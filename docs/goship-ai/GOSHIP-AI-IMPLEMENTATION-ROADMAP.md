@@ -179,9 +179,18 @@ Livrables : `GOSHIP-AI-CONTINUOUS-SYNC.md`, `-KNOWLEDGE-VERSIONING.md`, `-CHANGE
 seulement. **Incrément 1 (détection) fait** : moteur `outils/goship-ai/synchro.py`, workflow
 `.github/workflows/connaissances.yml` (lecture seule, sans secret, catalogue PostgreSQL avant / après sur
 deux bases jetables), banc `essai-goship-ai-synchro.py` 52/52 ; critères P6-1, P6-2 et P6-5 éprouvés pour la
-détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). Restent : incréments 2 à 4
-(propositions dans la base, publication alignée, surveillance et retour arrière), import vers un projet
-Supabase (autorisation nommée).
+détection (`GOSHIP-AI-CHANGE-DETECTION.md`, `GOSHIP-AI-CONTINUOUS-SYNC.md`). **Incrément 2 (changements et
+propositions dans la base) fait** le même jour (« Continuer la Phase 6 ») sur base jetable seulement :
+`outils/goship-ai/sql/goship-ai-synchro.sql` (tables immuables, rôle technique sans connexion, décision requise
+jamais baissée), `synchro.py --lot`, banc 88/88 (`GOSHIP-AI-KNOWLEDGE-VERSIONING.md`). **Incrément 3 fait** le
+même jour (« Finir la Phase 6 ») : une proposition ne se ferme qu'avec une version qui passe les contrôles
+automatiques, la lecture dit si la fiche est servie ici, non-régression de la recherche avant / après dans le job,
+envoi vers le projet d'essai écrit mais éteint (`noter_changement.py`, `connaissances-envoi.yml`), banc 112/112.
+**Incrément 4 fait** le même jour : `connaissances_surveillance` (suspendues ici, en conflit, propositions
+anciennes, décisions en attente, non revues), retour arrière éprouvé, banc 127/127
+(`GOSHIP-AI-ROLLBACK-PROCEDURE.md`). **Phase 6 terminée sur la CI et les bases jetables.** Restent, sur
+autorisation nommée : installer `goship-ai-synchro.sql` sur E et allumer l'envoi ; la ligne de
+`controle-integrite.sql` (décision) ; l'écran de revue (K3).
 
 ---
 
@@ -191,6 +200,11 @@ Dossiers, priorités, routage, file dans le tableau de bord, notification de l'�
 reprise après panne d'un fournisseur.
 
 Livrables : `GOSHIP-AI-SUPPORT-WORKFLOW.md`, `-NOTIFICATION-ARCHITECTURE.md`, `-ESCALATION-SECURITY.md`.
+
+**État (16/12/2026)** : incrément 1 fait sur les bases jetables et la CI — la file de l'équipe
+(`goship-ai-support.sql`, banc `essai-goship-ai-support.py` 35/35, `GOSHIP-AI-SUPPORT-WORKFLOW.md`), portes
+provisoires (P7-D1 en attente). Restent : les notifications (après l'audit du Centre de communication, aucun
+envoi réel), l'écran du tableau de bord, les deux autres documents. Installé nulle part.
 
 ---
 

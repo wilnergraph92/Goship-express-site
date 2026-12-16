@@ -1,0 +1,89 @@
+# ==========================================================================
+#  GoShip AI — envoi des changements de connaissance au projet d'essai
+#  (Phase 6, incrément 3) — ÉTEINT PAR DÉFAUT
+# ==========================================================================
+#  Après chaque push sur main : le moteur (outils/goship-ai/synchro.py) relève ce
+#  qui a changé depuis le push précédent et écrit son lot ; noter_changement.py le
+#  remet à public.connaissances_noter_changement du projet d'ESSAI seulement,
+#  connecté avec le rôle goship_connaissances_synchro (un seul droit). La base en
+#  fait une trace et des propositions ouvertes, à relire par une personne : rien
+#  n'est publié, aucune version n'est écrite, VERIFIED jamais.
+#
+#  Rien ne part tant que le propriétaire ne l'a pas allumé :
+#    - la variable SYNCHRO_CONNAISSANCES doit valoir « oui » (même pour un lancement
+#      à la main) ;
+#    - goship-ai-synchro.sql doit être installé sur le projet d'essai, et le rôle
+#      goship_connaissances_synchro ouvert par le propriétaire (il naît sans
+#      connexion) — deux gestes qui demandent une autorisation écrite nommant E ;
+#    - l'environnement GitHub « goship-ai-essai » porte le secret
+#      CONNAISSANCES_DB_URL (Session pooler, utilisateur goship_connaissances_synchro.<ref>).
+#  Jamais la préproduction ni la production : ENVIRONNEMENT_CIBLE est « essai » ici,
+#  et noter_changement.py refuse tout autre environnement (une autorisation écrite,
+#  puis une pull request, pour en ajouter un). Jamais SUPABASE_DB_URL (postgres).
+#  Aucun fournisseur d'IA, aucun commentaire sur GitHub, aucune écriture du dépôt.
+#  Conception : docs/goship-ai/GOSHIP-AI-CONTINUOUS-SYNC.md, incrément 3.
+# ==========================================================================
+
+name: Connaissances de GoShip AI — envoi au projet d'essai
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: connaissances-envoi
+  cancel-in-progress: false
+
+jobs:
+  envoi:
+    name: Noter les changements dans le projet d'essai
+    if: vars.SYNCHRO_CONNAISSANCES == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: goship-ai-essai
+    env:
+      CONNAISSANCES_DB_URL: ${{ secrets.CONNAISSANCES_DB_URL }}
+      ENVIRONNEMENT_CIBLE: essai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with: { python-version: '3.12' }
+      - name: Réglage posé ?
+        run: |
+          if [ -z "$CONNAISSANCES_DB_URL" ]; then
+            echo "::error::Rien n'est envoyé : CONNAISSANCES_DB_URL absent de l'environnement goship-ai-essai."
+            exit 1
+          fi
+          # Même contrôle que les sauvegardes (Session pooler, port 5432), sans rien afficher de l'adresse
+          bash outils/production/verifier-adresse.sh CONNAISSANCES_DB_URL
+      - name: psql
+        run: command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+      - name: Base de comparaison
+        id: base
+        env:
+          # Des empreintes de commit seulement, jamais un texte écrit par un contributeur
+          AVANT_PUSH: ${{ github.event.before }}
+        run: |
+          avant="$AVANT_PUSH"
+          if ! [[ "$avant" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$avant^{commit}" 2>/dev/null; then
+            avant=$(git rev-parse HEAD~1)
+          fi
+          echo "avant=$avant" >> "$GITHUB_OUTPUT"
+      - name: Lot du moteur (un fichier, sans base)
+        env:
+          AVANT: ${{ steps.base.outputs.avant }}
+        run: |
+          python3 outils/goship-ai/synchro.py detecter --avant "$AVANT" --apres HEAD \
+            --lot "$RUNNER_TEMP/lot.json" --origine push --reference "$(git rev-parse --short=12 HEAD)" \
+            --resume "$GITHUB_STEP_SUMMARY"
+      - name: Noter dans le projet d'essai
+        run: python3 outils/goship-ai/noter_changement.py "$RUNNER_TEMP/lot.json" | tee -a "$GITHUB_STEP_SUMMARY"

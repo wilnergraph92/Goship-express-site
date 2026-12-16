@@ -6,7 +6,10 @@
 #  règles métier, procédures, pages légales, fonctions Edge, fiches), les
 #  fiches et modules de formation touchés, et une proposition DRAFT par fiche
 #  (outils/goship-ai/synchro.py). Le catalogue PostgreSQL avant / après se
-#  relève sur DEUX BASES JETABLES (pgserver), créées puis jetées par le job.
+#  relève sur DEUX BASES JETABLES (pgserver), créées puis jetées par le job ;
+#  de même la non-régression de la recherche (incrément 3) : le jeu de questions
+#  de référence rejoué sur les fiches d'avant et d'après, approuvées dans ces
+#  bases jetables seulement par des comptes d'essai.
 #
 #  Ce workflow n'écrit rien : aucun secret, aucune base réelle, aucun
 #  fournisseur d'IA, aucun commentaire sur la pull request ; il ne pose jamais
@@ -70,6 +73,12 @@ jobs:
         run: |
           python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue "$AVANT" "$RUNNER_TEMP/catalogue-avant.json" || true
           python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue travail "$RUNNER_TEMP/catalogue-apres.json" || true
+      - name: Non-régression de la recherche avant / après (deux bases jetables)
+        env:
+          AVANT: ${{ steps.base.outputs.avant }}
+        run: |
+          python3 outils/essais-services/essai-goship-ai-synchro.py --recherche "$AVANT" "$RUNNER_TEMP/recherche-avant.json" || true
+          python3 outils/essais-services/essai-goship-ai-synchro.py --recherche travail "$RUNNER_TEMP/recherche-apres.json" || true
       - name: Rapport complet (résumé du job et avis)
         env:
           AVANT: ${{ steps.base.outputs.avant }}
@@ -77,4 +86,6 @@ jobs:
           python3 outils/goship-ai/synchro.py detecter --avant "$AVANT" --apres HEAD \
             --catalogue-avant "$RUNNER_TEMP/catalogue-avant.json" \
             --catalogue-apres "$RUNNER_TEMP/catalogue-apres.json" \
+            --recherche-avant "$RUNNER_TEMP/recherche-avant.json" \
+            --recherche-apres "$RUNNER_TEMP/recherche-apres.json" \
             --rapport "$RUNNER_TEMP/rapport.json" --resume "$GITHUB_STEP_SUMMARY" --annotations

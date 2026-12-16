@@ -1,4 +1,4 @@
-# GoShip AI — noyau central (Phase 1), connaissances (Phase 2), lecture des données (Phase 3), formation (Phase 4), assistant des clients (Phase 5), synchronisation (Phase 6)
+# GoShip AI — noyau central (Phase 1), connaissances (Phase 2), lecture des données (Phase 3), formation (Phase 4), assistant des clients (Phase 5), synchronisation (Phase 6), support humain (Phase 7)
 
 > **Candidat de développement.** Autorisation du propriétaire du 15/12/2026 : « Phase 1 sans
 > fournisseur d'IA, sur base jetable », puis essais sur le projet d'essai (E) autorisés et faits le
@@ -33,7 +33,28 @@
 - `formation.py` — l'atelier des modules de formation (`docs/goship-ai/formation/`) : `verifier`
   (CI), `lot` (pour `formation_importer`), `demo` (écrit `formation-demo.js`, la copie lue par le mode
   démonstration d'`api.js` ; jamais publiée).
-- `synchro.py` — **Phase 6, incrément 1** (16/12/2026, CI et base jetable) : la détection des changements de
+- `relecture.py` — écrit `docs/goship-ai/GOSHIP-AI-RELECTURE-PROPRIETAIRE.md` : tout le contenu des fiches et
+  des modules (bonnes réponses comprises) et l'empreinte SHA-256 de chaque fichier, pour que le propriétaire
+  le lise avant de valider ; `verifier` (CI) dit s'il est à jour. Ne valide rien, n'écrit dans aucune base.
+- `sql/goship-ai-synchro.sql` — **Phase 6, incréments 2 à 4** (16/12/2026, base jetable seulement) : les changements notés
+  et les propositions (`connaissances_changements`, `connaissances_propositions`, immuables), le rôle technique
+  `goship_connaissances_synchro` (sans connexion, une seule fonction : `connaissances_noter_changement`), la lecture
+  et le traitement par l'équipe ; depuis l'incrément 3, la version qui répond doit passer les contrôles automatiques
+  (`VALIDATION_FAILED` sinon) ; l'incrément 4 ajoute la lecture `connaissances_surveillance`
+  (`docs/goship-ai/GOSHIP-AI-ROLLBACK-PROCEDURE.md`). Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
+  Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
+- `sql/goship-ai-support.sql` — **Phase 7, incrément 1** (16/12/2026, base jetable seulement) : la file de l'équipe
+  pour les demandes d'aide de la Phase 5 — `support_file`, `support_fiche`, `support_changer` (prendre pour soi,
+  résoudre, fermer, rouvrir, priorité, affecter, noter ; motif obligatoire sauf pour prendre), table immuable
+  `support_interventions`, journal sans texte. Après `goship-ai-client.sql` ; portes provisoires sur `clients.view` /
+  `clients.edit` (P7-D1). Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`).
+- `noter_changement.py` — **Phase 6, incrément 3, ÉTEINT** : remet le lot à `connaissances_noter_changement` d'une
+  base, connecté avec le rôle technique seulement (jamais `postgres`), dans l'environnement « essai » seulement
+  (`ENVIRONNEMENTS_PERMIS`) ; adresse jamais affichée. Lancé par `.github/workflows/connaissances-envoi.yml`, qui ne
+  part que si `SYNCHRO_CONNAISSANCES` vaut « oui ». Jamais lancé à ce jour.
+- `synchro.py` — **Phase 6, incréments 1 à 3** (16/12/2026, CI et base jetable) ; `--recherche-avant` /
+  `--recherche-apres` comparent deux relevés du jeu de questions de référence (non-régression) ; `--lot` écrit le lot de
+  `connaissances_noter_changement` dans un fichier, sans l'envoyer à aucune base : la détection des changements de
   connaissance entre deux états du dépôt (onglets, textes, fonctions, tables, permissions, règles métier,
   procédures, pages légales, fonctions Edge, fiches), la carte des dépendances des fiches et des modules, le
   classement de l'impact et une proposition DRAFT par fiche touchée, dans un rapport seulement. Lancé par
@@ -49,7 +70,7 @@ Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-
 `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md`, `GOSHIP-AI-DATA-PERMISSIONS.md`, `GOSHIP-AI-QUERY-CATALOG.md`, et pour la
 Phase 4 `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`, et pour la Phase 5 `GOSHIP-AI-CUSTOMER-ASSISTANT.md`,
 `GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`, et pour la Phase 6 `GOSHIP-AI-CONTINUOUS-SYNC.md`,
-`GOSHIP-AI-CHANGE-DETECTION.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
+`GOSHIP-AI-CHANGE-DETECTION.md`, et pour la Phase 7 `GOSHIP-AI-SUPPORT-WORKFLOW.md`. Bancs : `outils/essais-services/LISEZ-MOI.md`, section GoShip AI.
 
 **Relancer le noyau** retire à `goship_assistant` (et à `goship_assistant_visiteur`) tous leurs droits
 sur les fonctions, et remet la recherche de connaissances de la Phase 1 : il impose de relancer ensuite,

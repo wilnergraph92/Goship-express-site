@@ -51,9 +51,10 @@ jobs:
                # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule ;
                # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi ;
                # Phase 5 (assistant des clients, base jetable et mode démo) : visiteurs, outils du client, dossiers ;
-               # Phase 6 (détection des changements de connaissance, base jetable) : le moteur et son catalogue
+               # Phase 6 (détection des changements de connaissance, base jetable) : le moteur et son catalogue ;
+               # Phase 7 (file de l'équipe pour les demandes d'aide, base jetable) : portes, parcours, traces
                goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation,
-               goship-ai-client, goship-ai-synchro]
+               goship-ai-client, goship-ai-synchro, goship-ai-support]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -105,6 +106,8 @@ jobs:
         run: python3 outils/goship-ai/connaissances.py verifier
       - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)
         run: python3 outils/goship-ai/formation.py verifier
+      - name: GoShip AI — document de relecture du propriétaire à jour (fiches et modules)
+        run: python3 -B outils/goship-ai/relecture.py verifier
       - name: E-mails et factures client (outils/essais-sql)
         run: python3 outils/essais-sql/essai-base.py
       - name: QR codes et Code128 (outils/essais-codes), comparés aux bibliothèques de référence
