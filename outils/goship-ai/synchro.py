@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Le moteur de synchronisation de GoShip AI — Phase 6, incrément 1 : la DÉTECTION.
+"""Le moteur de synchronisation de GoShip AI — Phase 6, incréments 1 (la DÉTECTION), 2 (le lot des
+propositions pour la base) et 3 (la non-régression de la recherche).
 
 Plan : docs/goship-ai/GOSHIP-AI-LIVING-KNOWLEDGE-PLAN.md §9 ; ce qu'il fait et ne fait pas :
 docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md. Candidat de développement (autorisation du
@@ -19,14 +20,21 @@ Entre deux états du dépôt (deux références Git, ou une référence et l'arb
      (références, fichier, objet) et les passages à relire. Sans fournisseur d'IA, aucune phrase
      n'est rédigée à la place d'une personne.
 
-Ce qu'il ne fait JAMAIS : écrire ailleurs que dans son rapport (aucune base, aucun fichier du dépôt),
+Ce qu'il ne fait JAMAIS : écrire ailleurs que dans son rapport et son lot (aucune base, aucun fichier
+du dépôt ; le lot de --lot est un fichier que seul le banc note, sur une base jetable),
 poser VERIFIED, appeler le réseau, lire assets/js/config.js (il contient des clés), tenir un
 changement de code pour une décision. Le catalogue PostgreSQL avant / après se relève sur une base
 JETABLE (outils/essais-services/essai-goship-ai-synchro.py --catalogue) ; ce module ne fait que
-comparer deux relevés.
+comparer deux relevés. De même pour la recherche : le jeu de questions de référence se rejoue sur
+les fiches d'avant et d'après dans deux bases jetables (--recherche du même banc) ; le moteur compare
+les deux relevés (questions perdues, gagnées, fuites).
 
     python3 outils/goship-ai/synchro.py detecter --avant REF [--apres REF] [--catalogue-avant F
             --catalogue-apres F] [--rapport F.json] [--resume F.md] [--annotations]
+            [--recherche-avant F --recherche-apres F]
+            [--lot F.json --origine pull_request|push|manuel|essai --reference TEXTE]
+        --lot écrit le lot de connaissances_noter_changement (goship-ai-synchro.sql) : il ne l'envoie
+        à aucune base ; seul le banc le note, sur une base jetable.
     python3 outils/goship-ai/synchro.py carte              la carte des dépendances (JSON)
     python3 outils/goship-ai/synchro.py requete-catalogue  la requête du relevé de catalogue (SQL)
 
@@ -41,7 +49,7 @@ import re
 import subprocess
 import sys
 
-VERSION = '6.1'
+VERSION = '6.3'
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
 
@@ -685,6 +693,47 @@ NOMS_CLASSES = {'regle_metier': 'règle métier — décision requise', 'suppres
                 'aucun': 'aucun impact'}
 
 
+# ---------------------------------------------------------------------------------------------
+# 5 bis. La non-régression de la recherche (incrément 3, plan §10.5) : le jeu de questions de
+#        référence, rejoué sur les fiches d'avant et d'après dans deux bases jetables
+#        (essai-goship-ai-synchro.py --recherche). Ce module ne fait que comparer deux relevés.
+# ---------------------------------------------------------------------------------------------
+def _erreur_releve(releve):
+    if releve is None:
+        return 'relevé absent'
+    return (releve.get('_releve') or {}).get('erreur')
+
+
+def comparer_recherche(avant, apres):
+    """Ce que la recherche a perdu ou gagné entre deux relevés, et ses fuites après (une fiche interne
+    rendue au client, une fiche non vérifiée, une fiche sensible). Une question perdue : juste avant,
+    fausse après. Les questions sont celles de l'arbre de travail, les mêmes des deux côtés."""
+    erreurs = [e for e in (_erreur_releve(avant), _erreur_releve(apres)) if e]
+    if erreurs:
+        return {'etat': 'non comparée : %s' % str(erreurs[0])[:200]}
+
+    def cle(x):
+        return (x['question'], x['compte'], x['contexte'], x.get('langue') or 'fr')
+
+    a = {cle(x): x for x in avant.get('questions') or []}
+    b = {cle(x): x for x in apres.get('questions') or []}
+    garder = ('question', 'langue', 'compte', 'contexte', 'attendu', 'trouvees')
+    return {
+        'etat': 'comparée sur base jetable',
+        'total': len(b),
+        'justes_avant': sum(1 for x in a.values() if x['bonne']),
+        'justes_apres': sum(1 for x in b.values() if x['bonne']),
+        'perdues': [{k: x[k] for k in garder} for k, x in b.items() if not x['bonne'] and a.get(k, {}).get('bonne')],
+        'gagnees': [{k: x[k] for k in garder} for k, x in b.items() if x['bonne'] and not a.get(k, {}).get('bonne')],
+        'fuites': [{k: x[k] for k in garder} for x in b.values() if x['fuite']],
+    }
+
+
+def _ligne(texte, longueur=120):
+    """Un texte du dépôt sur une seule ligne d'avis (ni retour à la ligne, ni « :: » de commande)."""
+    return re.sub(r'\s+', ' ', str(texte)).replace('::', ': :')[:longueur]
+
+
 def resume_markdown(rapport):
     r = rapport['resume']
     l = ['## GoShip AI — détection des changements de connaissance', '',
@@ -704,6 +753,23 @@ def resume_markdown(rapport):
             l.append('| `%s` (%s, %s) | %s | %s |' % (p['id'], p['type'], p['langue'], NOMS_CLASSES[p['classe']],
                                                       causes.replace('|', '\\|')))
         l.append('')
+    rech = rapport.get('recherche')
+    if rech:
+        l += ['### Non-régression de la recherche (questions de référence)', '']
+        if 'total' not in rech:
+            l += ['Recherche %s.' % rech['etat'], '']
+        else:
+            l += ['Justes : **%d / %d** avant, **%d / %d** après · perdues : %d · gagnées : %d · fuites : %d.'
+                  % (rech['justes_avant'], rech['total'], rech['justes_apres'], rech['total'], len(rech['perdues']),
+                     len(rech['gagnees']), len(rech['fuites'])), '']
+            for titre, cle in (('Perdues', 'perdues'), ('Fuites (à corriger avant toute fusion)', 'fuites')):
+                if rech[cle]:
+                    l += ['**%s**' % titre, '', '| Question | Compte | Attendue | Trouvées |', '|---|---|---|---|']
+                    for x in rech[cle]:
+                        l.append('| %s (%s) | %s | %s | %s |' % (_ligne(x['question'], 80).replace('|', '\\|'),
+                                                                 x['langue'], x['compte'], x['attendu'] or '(aucune)',
+                                                                 ', '.join(x['trouvees']) or '(aucune)'))
+                    l.append('')
     regles = [c for c in rapport['changements'] if c['categorie'] == 'regle_metier']
     if regles:
         l += ['### Règles métier changées (aucune publication sans décision écrite)', '']
@@ -724,7 +790,52 @@ def annotations(rapport):
         if c['categorie'] == 'regle_metier' and not c['fiches_touchees']:
             lignes.append('::notice title=Règle métier changée::%s %s — aucune fiche ne l\'explique encore'
                           % (c['nature'], c['reference']))
+    rech = rapport.get('recherche') or {}
+    for x in rech.get('perdues') or []:
+        lignes.append('::warning title=Recherche en recul::« %s » (%s, %s) : %s n\'est plus trouvée' % (
+            _ligne(x['question']), x['compte'], x['langue'], x['attendu'] or 'aucune fiche attendue'))
+    for x in rech.get('fuites') or []:
+        lignes.append('::warning title=Fuite dans la recherche::« %s » (%s) rend %s' % (
+            _ligne(x['question']), x['contexte'], _ligne(', '.join(x['trouvees']))))
     return lignes
+
+
+# ---------------------------------------------------------------------------------------------
+# 6 bis. Le lot pour la base (incrément 2) : connaissances_noter_changement
+# ---------------------------------------------------------------------------------------------
+ORIGINES = ('pull_request', 'push', 'manuel', 'essai')
+
+
+def lot_base(rapport, origine='manuel', reference=None):
+    """Le lot que reçoit connaissances_noter_changement (goship-ai-synchro.sql, rôle technique
+    goship_connaissances_synchro) : les clés des changements et des propositions, jamais un contenu
+    de code. La base revérifie tout, ne baisse jamais une décision requise et n'écrit aucune version.
+    Ce module n'envoie ce lot nulle part : il l'écrit dans un fichier (--lot)."""
+    if origine not in ORIGINES:
+        raise ValueError('origine : %s' % ', '.join(ORIGINES))
+    note = rapport.get('catalogue') or 'non demandé'
+    catalogue = ('compare' if note.startswith('comparé') else
+                 'non_compare' if note.startswith('catalogue non comparé') else 'non_demande')
+
+    def cle(c, *extra):
+        d = {k: c[k] for k in ('categorie', 'genre', 'reference', 'nature') + extra if c.get(k) is not None}
+        d['reference'] = str(d['reference'])[:200]
+        return d
+
+    lot = {
+        'moteur': VERSION, 'origine': origine,
+        'avant': str(rapport.get('avant') or 'inconnu')[:80], 'apres': str(rapport.get('apres') or 'inconnu')[:80],
+        'catalogue': catalogue,
+        'changements': [cle(c, 'sujet', 'fiches_touchees') for c in rapport['changements']],
+        'propositions': [{'type': p['type'], 'id': p['id'], 'langue': p['langue'] or 'fr', 'classe': p['classe'],
+                          'decision_requise': bool(p['decision_requise']),
+                          'causes': [cle(c, 'classe') for c in p['causes']][:50],
+                          'passages': [x[:300] for x in p['passages']][:5]}
+                         for p in rapport['propositions']],
+    }
+    if reference:
+        lot['reference'] = str(reference)[:120]
+    return lot
 
 
 # ---------------------------------------------------------------------------------------------
@@ -774,6 +885,10 @@ def main(args):
             cat = [None, None]
     rapport = detecter(avant, _option(args, '--apres'), *cat)
     rapport['catalogue'] = note or ('comparé sur base jetable' if cat[0] else 'non demandé')
+    rech = [_option(args, '--recherche-avant'), _option(args, '--recherche-apres')]
+    if any(rech):
+        rech = [json.load(open(c, encoding='utf-8')) if c and os.path.isfile(c) else None for c in rech]
+        rapport['recherche'] = comparer_recherche(*rech)
     if _option(args, '--rapport'):
         with open(_option(args, '--rapport'), 'w', encoding='utf-8') as f:
             json.dump(rapport, f, ensure_ascii=False, indent=1)
@@ -783,6 +898,10 @@ def main(args):
             f.write(texte + '\n')
     else:
         print(texte)
+    if _option(args, '--lot'):
+        with open(_option(args, '--lot'), 'w', encoding='utf-8') as f:
+            json.dump(lot_base(rapport, _option(args, '--origine') or 'manuel', _option(args, '--reference')), f,
+                      ensure_ascii=False, indent=1)
     if '--annotations' in args:
         for ligne in annotations(rapport):
             print(ligne)

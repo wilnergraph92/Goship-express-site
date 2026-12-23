@@ -490,11 +490,12 @@ modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a boug�
 avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
 rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
 
-## GoShip AI, Phase 6 (synchronisation continue, incrément 1 : détection ; CI et base jetable)
+## GoShip AI, Phase 6 (synchronisation continue, incréments 1 à 4 : détection, propositions dans la base, contrôles, recherche, envoi éteint, surveillance, retour arrière ; CI et base jetable)
 
-    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 52 vérifications, base jetable
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 127 vérifications, bases jetables
     python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
     python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
+    python3 outils/essais-services/essai-goship-ai-synchro.py --recherche REF F.json  # questions de référence sur les fiches d'une référence
 
 Le banc éprouve le moteur `outils/goship-ai/synchro.py` : A garde-fous (aucun module réseau, seul programme
 lancé : git, seules écritures : son rapport, jamais `VERIFIED`, jamais `config.js` ; le workflow
@@ -506,3 +507,43 @@ touchées, classe, décision requise, rien de publiable ; D le catalogue Postgre
 jetable (toute la chaîne et GoShip AI, jamais les brouillons 40–43) : fonction renommée, colonne supprimée, droit
 ouvert, compteur ouvert, règle d'accès changée, et le moteur n'a écrit aucune ligne. Aucune requête ne sort.
 Détail : `docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md`.
+
+E (incrément 2, `goship-ai-synchro.sql`, sur une base jetable neuve) : contrôle et rejouabilité du fichier ; rôle
+`goship_connaissances_synchro` sans connexion, une seule fonction, aucune table ; fiches et modules du dépôt importés ;
+le lot du moteur noté (une proposition par fiche ou module de la base, rien d'autre écrit, aucune version publiée,
+journal sans contenu, même lot noté deux fois = même changement) ; décision requise jamais baissée ; lots refusés
+(statut, clé inconnue, caractère de contrôle, origine) ; règle sans fiche ; cible hors de la base ; immuabilité ;
+lecture et traitement par l'équipe (motif, décision, version d'avant le constat, version sans « décision requise »,
+employé refusé) ; relance des autres fichiers de GoShip AI ; `synchro.py detecter --lot`.
+
+Incrément 3 : en E, une version qui échoue aux contrôles automatiques (adresse e-mail) ne ferme pas la proposition
+(`VALIDATION_FAILED`, contrôle nommé, aucun verdict partiel gardé), la version corrigée la ferme et reste un
+brouillon, la lecture dit le statut de la version qui répond et si la fiche est servie ici ; `noter_changement.py`
+contre la base jetable : adresse `postgres` refusée sans être affichée, environnements hors de la liste refusés,
+rôle né sans connexion (rien n'est noté), connexion ouverte le temps de l'essai (noté une fois, « déjà noté » la
+seconde), fichier qui n'est pas un lot refusé ; en A, le workflow `connaissances-envoi.yml` éteint par défaut
+(`SYNCHRO_CONNAISSANCES`), jamais sur une pull request, environnement `goship-ai-essai`, un seul secret. F : la
+comparaison de deux relevés de recherche (perdues, gagnées, fuites, relevé en erreur), les avis et le résumé, puis
+le vrai relevé de l'arbre de travail et de HEAD sur des bases jetables (aucune fuite, ≥ 80 % en français, aucune
+question perdue, `config.js` jamais extrait, référence déguisée en option refusée).
+
+G (incrément 4, base jetable neuve) : `connaissances_surveillance` — base saine (rien à regarder), droits (employé,
+client, visiteurs, assistant, rôles techniques refusés ; seuils hors bornes refusés), fiche suspendue par une fonction
+renommée puis servie de nouveau quand elle revient (sans être dépréciée), aucune écriture, fiche « en conflit » quand
+une proposition la concerne, proposition ancienne et fiche non revue (lignes datées par le banc, déclencheurs levés le
+temps d'un update), seuils plus larges ; retour arrière d'une fiche (v2 répond et est approuvée, retour à v1 = v3
+soumise, auteur refusé, approuvée par une autre personne, texte de v1, rien d'effacé, journal).
+
+## GoShip AI, Phase 7 (file de l'équipe pour les demandes d'aide, incrément 1 ; base jetable)
+
+    python3 outils/essais-services/essai-goship-ai-support.py                       # 35 vérifications, base jetable
+
+Toute la chaîne de `migrations.txt`, puis noyau, connaissances, données, formation, client et
+`outils/goship-ai/sql/goship-ai-support.sql`. A installation (hors de la chaîne, refus sans la Phase 5, contrôle
+`1|1|0|0|3|0|0`, rejouable) ; B les portes (client, assistant, visiteurs, `service_role` refusés ; un employé voit,
+prend, note, ne ferme ni n'affecte ; filtres refusés) ; C le parcours (le client ne lit « pris en charge » qu'après
+la prise par une personne, reprise idempotente, collègue refusé, note jamais montrée au client, résolution,
+fermeture, réouverture, affectation sans prise, réaffectation, priorité en tête de file, filtre « à moi », demande à
+son propre nom refusée) ; D les traces (historique du client, interventions immuables, journal sans texte, aucune
+table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` relancé). Détail :
+`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`.
