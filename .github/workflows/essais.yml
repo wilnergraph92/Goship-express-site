@@ -102,6 +102,8 @@ jobs:
         run: node --test outils/essais-services/essai-communication-edge.mjs outils/essais-services/essai-communication-campagnes.mjs outils/essais-services/essai-communication-interface.mjs outils/essais-services/essai-communication-ecrans.mjs
       - name: GoShip AI — noyau des fonctions Edge (node:test, modèle simulé, sans réseau)
         run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
+      - name: GoShip AI — adaptateur Ollama local (node:test, faux serveur sur 127.0.0.1, aucun modèle)
+        run: node --test outils/essais-services/essai-goship-ai-ollama.mjs
       - name: GoShip AI — fiches de connaissance du dépôt (forme, données personnelles, dépendances)
         run: python3 outils/goship-ai/connaissances.py verifier
       - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)

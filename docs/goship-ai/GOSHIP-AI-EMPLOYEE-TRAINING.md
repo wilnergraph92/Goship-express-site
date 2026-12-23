@@ -4,8 +4,9 @@
 > 15/12/2026). `outils/goship-ai/sql/goship-ai-formation.sql` n'est **pas** dans
 > `outils/migrations.txt` ; il est installé sur les bases jetables des bancs et, depuis le 16/12/2026,
 > sur le projet d'essai E (autorisation de ce jour, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32), ni en préproduction ni en
-> production. Les trois modules du dépôt **attendent la validation du propriétaire** : sur E, ils sont
-> entrés en BROUILLON et aucun n'est approuvé.
+> production. Les trois modules du dépôt ont été **validés par écrit par le propriétaire le 23/12/2026**, après
+> relecture de `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, et **approuvés sur le projet d'essai E seulement** (VERIFIE,
+> empreintes contrôlées, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40). Toute autre base demandera sa propre approbation, avec les mêmes empreintes.
 
 ## 1. Les modules
 
@@ -29,7 +30,7 @@ Aucun **montant** n'est écrit dans un module : un tarif ou un frais change dans
 formation (`formation.py verifier` le refuse). Aucun champ `statut` : un module naît toujours en
 brouillon.
 
-Modules du dépôt (français, non validés) :
+Modules du dépôt (français ; validés le 23/12/2026, approuvés sur E seulement) :
 
 | Code | Onglet | Permission | Leçons | Étapes | Questions |
 |---|---|---|---|---|---|

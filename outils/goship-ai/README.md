@@ -22,8 +22,8 @@
 - `sql/goship-ai-formation.sql` — **Phase 4** (autorisée le 15/12/2026 « base jetable et mode démo ») :
   la formation des employés (modules versionnés BROUILLON → VERIFIE → RETIRE, progression, tentatives
   immuables, tables séparées des données opérationnelles), corrigée par la base. À installer après le
-  noyau. Base jetable, et projet d'essai E (installé le 16/12/2026, modules du dépôt importés en
-  BROUILLON, aucun approuvé) ; ni préproduction, ni production.
+  noyau. Base jetable, et projet d'essai E (installé le 16/12/2026 ; les trois modules du dépôt, validés
+  par le propriétaire le 23/12/2026, y sont approuvés) ; ni préproduction, ni production.
 - `sql/goship-ai-client.sql` — **Phase 5** (base jetable et mode démo, 15/12/2026) : les outils de
   lecture du client (ses colis, ses factures, ses demandes, le suivi public), la demande d'aide humaine
   (`support_dossiers`, statut honnête « ouvert ») et « Mon compte » (`mes_dossiers_support`). À installer
@@ -42,12 +42,14 @@
   et le traitement par l'équipe ; depuis l'incrément 3, la version qui répond doit passer les contrôles automatiques
   (`VALIDATION_FAILED` sinon) ; l'incrément 4 ajoute la lecture `connaissances_surveillance`
   (`docs/goship-ai/GOSHIP-AI-ROLLBACK-PROCEDURE.md`). Après tous les autres fichiers ; n'écrit aucune version, ne pose jamais `VERIFIED`.
-  Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
+  Base jetable, et projet d'essai E (installé le 23/12/2026, vide, envoi éteint) ; ni préproduction, ni
+  production (`docs/goship-ai/GOSHIP-AI-KNOWLEDGE-VERSIONING.md`).
 - `sql/goship-ai-support.sql` — **Phase 7, incrément 1** (16/12/2026, base jetable seulement) : la file de l'équipe
   pour les demandes d'aide de la Phase 5 — `support_file`, `support_fiche`, `support_changer` (prendre pour soi,
   résoudre, fermer, rouvrir, priorité, affecter, noter ; motif obligatoire sauf pour prendre), table immuable
   `support_interventions`, journal sans texte. Après `goship-ai-client.sql` ; portes provisoires sur `clients.view` /
-  `clients.edit` (P7-D1). Ni E, ni préproduction, ni production (`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`).
+  `clients.edit` (P7-D1). Base jetable, et projet d'essai E (installé le 23/12/2026) ; ni préproduction, ni
+  production (`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`).
 - `noter_changement.py` — **Phase 6, incrément 3, ÉTEINT** : remet le lot à `connaissances_noter_changement` d'une
   base, connecté avec le rôle technique seulement (jamais `postgres`), dans l'environnement « essai » seulement
   (`ENVIRONNEMENTS_PERMIS`) ; adresse jamais affichée. Lancé par `.github/workflows/connaissances-envoi.yml`, qui ne
@@ -62,7 +64,10 @@
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
   (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
-  (Deno), qui ne font qu'appeler le noyau commun `supabase/functions/_shared/*.mjs`.
+  (Deno), qui ne font qu'appeler le noyau commun `supabase/functions/_shared/*.mjs`. Sans variable posée, le
+  modèle est « aucun » (`MODEL_UNAVAILABLE`). `_shared/ollama.mjs` (23/12/2026) : un modèle Ollama **local**,
+  pris seulement avec `GOSHIP_AI_FOURNISSEUR=ollama` et une pile Supabase locale, jamais avec un projet
+  hébergé (`docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`, banc `essai-goship-ai-ollama.mjs`).
 
 Documentation : `docs/goship-ai/GOSHIP-AI-ARCHITECTURE.md`, `GOSHIP-AI-SECURITY-MODEL.md`,
 `GOSHIP-AI-API-SPECIFICATION.md`, et pour la Phase 2 `GOSHIP-AI-KNOWLEDGE-ARCHITECTURE.md`,

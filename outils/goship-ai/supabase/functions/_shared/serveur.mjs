@@ -6,12 +6,18 @@
 //   GOSHIP_AI_ORIGINES : origines autorisées, séparées par des virgules.
 // Aucune clé de service n'est lue, même si elle est présente dans
 // l'environnement (SUPABASE_SERVICE_ROLE_KEY) : le banc le vérifie.
-// Aucun fournisseur d'IA n'est branché en Phase 1 : le modèle est modeleAbsent.
+// Aucun fournisseur d'IA en ligne n'est branché : le modèle est modeleAbsent. Une seule exception,
+// pour l'ordinateur du propriétaire (autorisation du 23/12/2026) : un modèle Ollama LOCAL, posé par
+//   GOSHIP_AI_FOURNISSEUR=ollama, GOSHIP_AI_OLLAMA_MODELE (obligatoire), GOSHIP_AI_OLLAMA_URL
+//   (facultative, http://localhost:11434 par défaut, machine locale seulement),
+// et seulement si SUPABASE_URL est elle aussi locale (pile `supabase start`). Avec un projet hébergé
+// (projet d'essai, préproduction, production), ces variables sont ignorées et le journal le dit.
 
 import { creerAssistant, entetesCors, TAILLE_MAX_CORPS } from './noyau.mjs';
 import { message } from './langue.mjs';
 import { creerTransport } from './transport.mjs';
 import { modeleAbsent } from './modele.mjs';
+import { modeleOllama, estAdresseLocale } from './ollama.mjs';
 
 function lire(env, nom) {
   return (typeof env === 'function' ? env(nom) : env?.[nom]) ?? '';
@@ -30,12 +36,38 @@ export function clePublique(env) {
 }
 
 /**
+ * Le modèle choisi par l'environnement : modeleAbsent, sauf Ollama local avec une pile locale.
+ * Une configuration refusée ne fait jamais tomber la fonction : elle garde modeleAbsent et le journal
+ * dit pourquoi (code seulement).
+ */
+export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consigner = () => {} } = {}) {
+  const fournisseur = lire(env, 'GOSHIP_AI_FOURNISSEUR').trim().toLowerCase();
+  if (!fournisseur) return modeleAbsent();
+  if (fournisseur !== 'ollama') {
+    consigner({ evenement: 'configuration', resultat: 'PROVIDER_REFUSED' });
+    return modeleAbsent();
+  }
+  if (!estAdresseLocale(lire(env, 'SUPABASE_URL'))) {
+    consigner({ evenement: 'configuration', resultat: 'OLLAMA_HOSTED_PROJECT_REFUSED' });
+    return modeleAbsent();
+  }
+  try {
+    return modeleOllama({ adresse: lire(env, 'GOSHIP_AI_OLLAMA_URL') || undefined,
+                          modele: lire(env, 'GOSHIP_AI_OLLAMA_MODELE'), fetch: chercher });
+  } catch (e) {
+    consigner({ evenement: 'configuration', resultat: typeof e?.code === 'string' ? e.code : 'INTERNAL_ERROR' });
+    return modeleAbsent();
+  }
+}
+
+/**
  * Le gestionnaire d'une fonction Edge.
  * @param {{ contexte: 'client'|'equipe', env: object|function, modele?: object, fetch?: function,
  *           prefixe?: string, consigner?: function }} o
  */
-export function creerGestionnaire({ contexte, env, modele = modeleAbsent(), fetch: chercher = globalThis.fetch,
+export function creerGestionnaire({ contexte, env, modele, fetch: chercher = globalThis.fetch,
                                     prefixe = '/rest/v1', consigner }) {
+  if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, ...(consigner ? { consigner } : {}) });
   const origines = lire(env, 'GOSHIP_AI_ORIGINES').split(',').map((o) => o.trim()).filter(Boolean);
   const traiter = creerAssistant({
     contexte,
