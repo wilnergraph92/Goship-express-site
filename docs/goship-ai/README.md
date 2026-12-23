@@ -22,6 +22,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
 | `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md` | lecture des données en temps réel : chemin d'une question, trois couches de la lecture seule, enveloppe des réponses, données personnelles | Phase 3, à revoir |
 | `GOSHIP-AI-DATA-PERMISSIONS.md` | qui lit quoi, refus par cas, parties masquées, décisions D3-1 à D3-5 | Phase 3, à revoir |
+| `GOSHIP-AI-OLLAMA-LOCAL.md` | un modèle Ollama local sur l'ordinateur du propriétaire : garanties, essai sur le Mac, non éprouvé | 23/12/2026, à essayer |
 | `GOSHIP-AI-QUERY-CATALOG.md` | les questions du cahier, les huit outils, paramètres, définitions, codes d'erreur | Phase 3, à revoir |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
@@ -29,6 +30,11 @@ base jetable » ; code dans `outils/goship-ai/` (hors de `migrations.txt`, hors 
 `essai-goship-ai.py` et `essai-goship-ai-noyau.mjs`. **Essais sur le projet d'essai (E)** : autorisés
 le 15/12/2026 et faits (SQL installé, `db-pre-request` déclaré, deux fonctions Edge déployées, sans
 fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA n'est contacté.
+
+**Ollama local** (23/12/2026, « l'adaptateur Ollama en local ») : `_shared/ollama.mjs`, branché par l'environnement
+seulement avec une pile Supabase locale et une adresse locale ; jamais avec le projet d'essai, la préproduction ou la
+production ; banc `essai-goship-ai-ollama.mjs` 6/6 ; aucun vrai modèle éprouvé ici (`GOSHIP-AI-OLLAMA-LOCAL.md`).
+Le choix d'un fournisseur pour le service (A3) reste ouvert.
 
 **Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
 `outils/goship-ai/sql/goship-ai-connaissances.sql` et `outils/goship-ai/connaissances.py`, banc
@@ -46,13 +52,13 @@ sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en
 
 **Phase 4** : autorisée le 15/12/2026 sur base jetable et en mode démo seulement ; code dans
 `outils/goship-ai/sql/goship-ai-formation.sql` (formation des employés, tables séparées),
-`outils/goship-ai/formation.py` et `docs/goship-ai/formation/` (trois modules, **non validés**),
+`outils/goship-ai/formation.py` et `docs/goship-ai/formation/` (trois modules, **validés le 23/12/2026**),
 `assets/js/assistant.js` (panneau du tableau de bord : Demander, Apprendre, Guider, S'entraîner) et
 le champ `mode` de l'Edge. Bancs : formation 84/84, noyau 31/31, navigateur en démonstration 34/34
 (`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
 `assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
 `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`. **Installée sur le projet d'essai E**
-le 16/12/2026 : modules du dépôt en BROUILLON, aucun approuvé.
+le 16/12/2026 ; les trois modules, validés par le propriétaire le 23/12/2026, y sont approuvés (E seulement).
 
 **Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
 passer à la phase suivante », même périmètre que la Phase 4) ; code dans
@@ -75,21 +81,27 @@ automatiques avant de clore une proposition, non-régression de la recherche dan
 d'essai **écrit mais éteint** (`noter_changement.py`, `connaissances-envoi.yml`, variable `SYNCHRO_CONNAISSANCES`
 non posée, rôle sans connexion), banc 112/112. Incrément 4 (même jour) : surveillance
 (`connaissances_surveillance`) et retour arrière éprouvés, banc 127/127, procédure
-`GOSHIP-AI-ROLLBACK-PROCEDURE.md`. **La Phase 6 est terminée sur la CI et les bases jetables** ; rien n'est
-installé ni allumé ailleurs.
+`GOSHIP-AI-ROLLBACK-PROCEDURE.md`. **La Phase 6 est terminée sur la CI et les bases jetables** ;
+`goship-ai-synchro.sql` est **installé sur le projet d'essai E** depuis le 23/12/2026 (vide, envoi éteint) ;
+rien ailleurs.
 
 **Phase 7** : commencée le 16/12/2026 (« Finir la Phase 6, puis la Phase 7 si tout est bon »), sur les bases
 jetables et la CI seulement. Incrément 1 (la file de l'équipe pour les demandes d'aide) fait :
 `outils/goship-ai/sql/goship-ai-support.sql` (`support_file`, `support_fiche`, `support_changer`, table immuable
 `support_interventions`), banc `essai-goship-ai-support.py` 35/35. Portes provisoires (décision P7-D1 en attente :
 `permissions_du_role` ne change pas sans accord), aucune notification, aucune page. Document :
-`GOSHIP-AI-SUPPORT-WORKFLOW.md`. Installé nulle part.
+`GOSHIP-AI-SUPPORT-WORKFLOW.md`. **Installé sur le projet d'essai E** le 23/12/2026 (« toute installation sur
+E ») : parcours complet en sessions simulées, corps et droits identiques à une base jetable
+(`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; ni préproduction, ni production.
 
 **Relecture du propriétaire** (16/12/2026) : `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, généré par
 `outils/goship-ai/relecture.py`, rassemble les 5 fiches et les 3 modules (bonnes réponses comprises) avec
 l'empreinte de chaque fichier. Le propriétaire a choisi de les relire avant toute validation ; le canal des
-visiteurs reste éteint (même jour) tant que l'anti-robot et un fournisseur d'IA ne sont pas en place.
+visiteurs reste éteint (même jour) tant que l'anti-robot et un fournisseur d'IA ne sont pas en place. **Le
+23/12/2026, le propriétaire a validé par écrit les trois modules** relus (« validation pour des modules après
+relecture ») : ils sont **approuvés sur le projet d'essai E seulement**, empreintes contrôlées. Les **cinq fiches
+ne sont pas validées**.
 
-Aucune autre étape (approbation des vraies fiches ou des modules, fournisseur d'IA, préproduction,
-production, canal des visiteurs allumé, Phases 6 et 7 ailleurs que sur la CI et les bases jetables, notifications
+Aucune autre étape (approbation des vraies fiches, approbation des modules hors de E, fournisseur d'IA en
+ligne, préproduction, production, canal des visiteurs allumé, envoi de la synchronisation, notifications
 de la Phase 7, Phase 8) n'est autorisée tant que le propriétaire ne l'a pas écrit.

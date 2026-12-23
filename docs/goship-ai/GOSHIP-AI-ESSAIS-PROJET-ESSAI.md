@@ -1,8 +1,9 @@
-# GoShip AI — Essais des Phases 1 à 5 sur le projet d'essai (E)
+# GoShip AI — Essais des Phases 1 à 7 sur le projet d'essai (E)
 
 > Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances). Sections 17
 > à 24 : Phase 3 (lecture des données). Sections 25 à 32 : Phases 4 (formation de l'équipe) et 5
-> (assistant des clients).
+> (assistant des clients). Sections 33 à 40 : Phases 6 (synchronisation) et 7 (file de l'équipe), et
+> approbation des trois modules de formation relus (23/12/2026).
 
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
@@ -511,3 +512,144 @@ du canal des visiteurs ou des drapeaux `assistantEquipe` / `assistantClient` du 
 d'IA (A3), ni préproduction, ni production, ni entrée du SQL dans `migrations.txt`. La Phase 6 est
 commencée séparément, sur la CI et des bases jetables seulement. Chaque étape demande sa propre
 autorisation écrite.
+
+---
+
+# Phases 6 et 7 sur E, et approbation des modules de formation (23/12/2026)
+
+> Autorisation du propriétaire du 23/12/2026, élément par élément : « validation pour des modules après
+> relecture », « toute installation sur E ». Projet : `goship-repetition-essai` (`omrtsyfmnswdpvlmvkmr`).
+> Ni la préproduction ni la production n'ont été touchées ; aucun fournisseur d'IA ; aucun envoi ;
+> aucune clé de service lue ni utilisée. Les **fiches** de connaissance ne sont **pas** concernées par
+> cette validation : elles restent en attente.
+
+## 33. Résultat en une phrase
+
+Sur E, la synchronisation (Phase 6) et la file de l'équipe pour les demandes d'aide (Phase 7) se comportent
+comme sur la base jetable — mêmes corps de fonctions, mêmes droits — ; une demande d'essai a fait tout son
+parcours (prise, note, résolution, fermeture, réouverture, priorité, affectation) avec les refus attendus,
+puis a été supprimée ; et les trois modules de formation relus par le propriétaire sont **approuvés sur E**
+(et seulement sur E).
+
+## 34. Ce qui a été fait, dans l'ordre
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | PR 114 fusionnée (merge `ef1b5bd`), CI 61/61 | avant toute action sur E |
+| 2 | Relevé en lecture seule (18:53 UTC) | clients 5, comptes 5, journal d'audit 22 lignes (dernier id 32), colis 1, historique 1, factures, paiements, pré-alertes 0, notifications 1, envois 1 ; 17 conversations, 59 lignes de journal de l'assistant ; 0 demande d'aide ; 3 modules BROUILLON ; canal des visiteurs éteint ; aucun appareil de double authentification vérifié : **identique à la fin de la section 30** |
+| 3 | Les modules de E sont ceux qui ont été relus | `relecture.py verifier` à jour ; aucun changement de `docs/goship-ai/formation/` depuis l'import ; empreintes recalculées sur base jetable depuis le lot du dépôt = empreintes de E (`2aaf4e7b…`, `ff99ee8a…`, `de682fad…`) |
+| 4 | Les deux fichiers ne redéfinissent aucune fonction existante | vérifié dans le dépôt avant l'envoi |
+| 5 | `goship-ai-synchro.sql`, en deux appels | contrôle **`2\|2\|0\|0\|1\|0\|0`** (attendu) ; rôle `goship_connaissances_synchro` sans connexion |
+| 6 | `goship-ai-support.sql` | contrôle **`1\|1\|0\|0\|3\|0\|0`** (attendu) |
+| 7 | Comparaison avec une base jetable (chaîne + GoShip AI du dépôt) | 19 fonctions ; droits identiques (`4424944e…`) ; corps : un écart d'abord (`support_changer` : quatre lignes de **commentaires** perdues à la recopie), fonction reposée mot pour mot, puis corps identiques (`7858fa83…`) |
+| 8 | Essais par session simulée | section 35 |
+| 9 | Nettoyage | section 37 |
+| 10 | Approbation des trois modules | section 36 |
+
+Les fonctions Edge de E n'ont pas été redéployées (version 2, section 29). Le code partagé a reçu le même jour
+l'adaptateur Ollama local (`GOSHIP-AI-OLLAMA-LOCAL.md`) : sans variable posée il se comporte comme la version 2,
+et avec un projet hébergé comme E, Ollama est refusé de toute façon ; aucune variable n'a été posée sur E.
+
+## 35. Les vérifications (session simulée)
+
+`set local role authenticated|anon`, `request.jwt.claims`, `request.headers`, puis `assistant_avant_requete()`
+pour le canal de l'assistant, comme PostgREST. Une demande d'essai (`AS-000006`, clé `essai-e-phase7-1`) a été
+ouverte par `ia-client` puis supprimée (section 37). Le premier essai, en un seul appel, a été annulé en entier
+par la base : un outil de lecture de l'assistant met la transaction en **lecture seule** (voulu), et la suite
+écrivait ; rien n'en est resté, le parcours a été rejoué en quatre appels (le numéro `AS-000005` a été consommé
+par l'essai annulé).
+
+| Cas | Attendu | Obtenu |
+|---|---|---|
+| `ia-client`, canal de l'assistant | rôle `goship_assistant` ; demande « ouvert » | idem |
+| l'assistant appelle `support_file` | refus | `permission denied for function support_file` |
+| le client lit sa demande avant la prise | « ouvert », pas pris en charge | `ouvert pris=false` |
+| `ia-client` sans le canal : `support_file`, `support_changer`, `connaissances_synchro` | refus | `PERMISSION_DENIED` (×3) |
+| `ia-employe` lit la file | une demande, aucune adresse e-mail | `1 ouvert=1 email=false` |
+| `ia-employe` prend, puis reprend | « pris en charge » à son nom, puis `deja` | `pris_en_charge`, `GSE-1383` ; `deja=true` |
+| `ia-employe` note ; ferme ; résout sans motif ; filtre inconnu | note ; refus ; refus ; refus | `pris_en_charge` ; `PERMISSION_DENIED` ; `REASON_REQUIRED` ; `INVALID_FILTER` |
+| `ia-employe`, `connaissances_synchro` | refus (portes de la Phase 2) | `PERMISSION_DENIED` |
+| le client, « Mon compte » et l'assistant, après la prise | « pris en charge », sans la note | `pris_en_charge`, `pris=true`, `note_visible=false` |
+| `ia-employe` résout | « résolu » | idem |
+| `ia-admin` ferme ; ferme encore | « fermé » ; refus | `ferme` ; `INVALID_TRANSITION` |
+| `ia-admin` rouvre ; priorité haute | « ouvert », plus personne ; « haute » | idem |
+| affecter au demandeur ; à un client | refus | `INVALID_ASSIGNEE` (×2) |
+| affecter à l'employé ; il la reprend | reste « ouvert », confiée à lui ; « pris en charge » | `ouvert`, `GSE-1383` ; `pris_en_charge` |
+| fiche : interventions ; historique du client | dans l'ordre | `prise,note,statut,statut,statut,priorite,affectation` ; `ouvert,pris_en_charge,resolu,ferme,ouvert` |
+| `ia-admin`, `connaissances_synchro` ; `connaissances_surveillance` | rien noté ; rien à regarder | `{}`, 0 décision ; `a_regarder=0`, 0 suspendue |
+| visiteur (`anon`) : `support_file`, `connaissances_noter_changement` | refus | `permission denied for function` (×2) |
+| réécrire une intervention, en `postgres` | refus | `SUPPORT_RECORD_LOCKED` |
+| journal d'audit de la demande | 8 gestes, aucun texte | 8 lignes, aucun texte |
+
+**Non joué sur E, volontairement** : `connaissances_noter_changement` par le rôle technique. Un changement noté
+est immuable (il ne s'efface pas) : l'essayer sur E y aurait laissé une ligne d'essai pour toujours. Il reste
+éprouvé sur base jetable (banc `essai-goship-ai-synchro.py`) ; l'envoi depuis la CI reste éteint
+(`SYNCHRO_CONNAISSANCES` non posée, rôle sans connexion).
+
+## 36. L'approbation des trois modules de formation
+
+Le propriétaire a validé par écrit, le 23/12/2026, les trois modules qu'il a relus dans
+`GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`. La validation désigne ce qui a été lu ; l'approbation n'a donc été faite
+qu'après la vérification de l'étape 3, et la requête refusait d'elle-même d'approuver si les empreintes de E
+n'étaient pas celles du lot relu.
+
+| Module | Permission pour le suivre | Empreinte | Statut |
+|---|---|---|---|
+| `colis.enregistrer` (fr) | `shipments.create` | `2aaf4e7b…` | **VERIFIE** |
+| `factures.encaisser` (fr) | `payments.create` | `ff99ee8a…` | **VERIFIE** |
+| `prealertes.traiter` (fr) | `shipments.view` | `de682fad…` | **VERIFIE** |
+
+- Approuvés par `formation_approuver`, dans une session simulée du compte d'administration synthétique
+  `ia-admin` (le seul compte d'administration de E prévu pour les essais), motif : « Validation écrite du
+  propriétaire du 23/12/2026 après relecture (GOSHIP-AI-RELECTURE-PROPRIETAIRE.md), projet d'essai E ». Trois
+  lignes `formation.approbation` au journal d'audit, avec l'empreinte.
+- Ensuite : `ia-employe` voit `colis.enregistrer` et `prealertes.traiter`, **pas** `factures.encaisser` (le
+  rôle employé n'a pas `payments.create` : voulu) ; le module servi ne porte ni les bonnes réponses ni les
+  explications ; le client est refusé (`PERMISSION_DENIED`).
+- **Valable sur E seulement.** Une approbation vit dans la base où elle est faite : la préproduction et la
+  production (où rien n'est installé) demanderont leur propre approbation, avec les mêmes empreintes.
+- Les traductions (en, es, ht) n'existent pas encore ; un employé qui demande une autre langue reçoit le
+  français, et la page le dit.
+
+## 37. Nettoyage et contrôles finaux
+
+- Demande d'essai `AS-000006` supprimée ; son historique et ses interventions sont partis avec elle. Ses
+  9 lignes du journal d'audit (création et 8 gestes, **sans texte**) restent : le journal ne s'efface pas.
+- Comptages contre le relevé : clients 5, comptes 5, colis 1, historique 1, factures 0, paiements 0,
+  pré-alertes 0, notifications 1, envois 1, conversations 17, journal de l'assistant 59 : **inchangés**.
+- Journal d'audit 22 → 34 lignes : les 9 de la demande d'essai et les 3 approbations. Rien d'autre.
+- Demandes d'aide 0, interventions 0, changements notés 0, propositions 0, tentatives de formation 0.
+- Canal des visiteurs : **éteint**. Quatre rôles techniques, tous sans connexion.
+
+## 38. Ce qui reste en place sur E, et comment le retirer
+
+Restent : les tables et fonctions de la synchronisation (vides) et de la file de l'équipe (vide), le rôle
+`goship_connaissances_synchro` (sans connexion, une seule fonction), et les trois modules **approuvés**.
+
+Retour arrière, si le propriétaire le demande :
+- un module : `formation_retirer(id, motif)` par l'administration (il disparaît du catalogue ; rien n'est
+  effacé, les progressions restent) ;
+- la file : supprimer `support_file`, `support_fiche`, `support_changer`, les aides `support_droit`,
+  `support_exiger`, `support_nom`, `support_ligne`, la table `support_interventions` ; les quatre colonnes
+  ajoutées à `support_dossiers` peuvent rester (vides, la Phase 5 les ignore) ;
+- la synchronisation : supprimer ses quatre fonctions, ses trois fonctions de déclencheur, ses deux tables
+  (vides) et le rôle `goship_connaissances_synchro`.
+Aucune table opérationnelle n'en dépend.
+
+## 39. Constats
+
+1. **La recopie à la main peut perdre du texte.** Les fichiers passent par l'outil SQL du connecteur, collés
+   dans la requête : quatre lignes de commentaires de `support_changer` avaient sauté. La comparaison des
+   empreintes avec une base jetable (étape 7) l'a vu tout de suite ; elle reste obligatoire à chaque
+   installation sur E.
+2. **Un outil de lecture de l'assistant rend la transaction en lecture seule** jusqu'à sa fin : un script
+   d'essai qui mélange une lecture de l'assistant et une écriture de l'équipe doit les séparer.
+3. Les portes de la file sont **provisoires** (P7-D1) : sur E comme ailleurs, `clients.view` pour voir et
+   prendre, `clients.edit` pour fermer, rouvrir, prioriser, affecter.
+
+## 40. Ce que ces essais n'autorisent pas
+
+Ni l'approbation des fiches de connaissance (elles attendent toujours votre validation), ni les notifications
+de la Phase 7, ni l'envoi des changements depuis la CI (`SYNCHRO_CONNAISSANCES`), ni l'allumage du canal des
+visiteurs ou des drapeaux `assistantEquipe` / `assistantClient`, ni fournisseur d'IA en ligne, ni
+préproduction, ni production, ni entrée du SQL dans `migrations.txt`.

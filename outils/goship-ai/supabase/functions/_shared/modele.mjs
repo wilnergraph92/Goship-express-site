@@ -3,10 +3,10 @@
 // Le noyau ne connaît aucun fournisseur : il parle à un objet qui a une seule
 // méthode, repondre({ systeme, messages, outils, langue }), et qui rend soit
 // { texte }, soit { appels: [{ id, nom, entree }] } (le modèle demande des
-// outils). Un adaptateur de fournisseur (Claude, ou un autre) traduira cette
-// forme vers son API ; il sera écrit quand le propriétaire aura choisi le
-// fournisseur (préalable A3 de la feuille de route), pas avant : la Phase 1 est
-// autorisée « sans fournisseur d'IA ».
+// outils). Un adaptateur de fournisseur traduit cette forme vers son API. Le seul
+// écrit est celui d'un modèle Ollama LOCAL (ollama.mjs, autorisation du 23/12/2026),
+// branché par serveur.mjs avec une pile Supabase locale seulement ; un fournisseur
+// pour le service attend le choix du propriétaire (préalable A3).
 //
 // Ce fichier ne contient donc que deux modèles :
 //   - modeleAbsent : ce que l'Edge utilise tant qu'aucun fournisseur n'est

@@ -3,9 +3,9 @@
 > **Statut** : candidat de développement, éprouvé sur des **bases jetables seulement** (16/12/2026,
 > autorisation « Finir la Phase 6, puis la Phase 7 si tout est bon » ; CI, bases jetables, mode démo ;
 > aucun fournisseur d'IA, aucun envoi). `outils/goship-ai/sql/goship-ai-support.sql` n'est **pas** dans
-> `outils/migrations.txt` et n'est installé **nulle part** : ni sur le projet d'essai E, ni en
-> préproduction, ni en production. Son installation où que ce soit demande une autorisation écrite qui
-> nomme l'environnement.
+> `outils/migrations.txt`. **Installé sur le projet d'essai E** le 23/12/2026 (« toute installation sur E »,
+> `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; ni en préproduction, ni en production. Son installation ailleurs demande une
+> autorisation écrite qui nomme l'environnement.
 
 ## 1. Ce que ça fait
 
@@ -93,5 +93,8 @@ fermeture, réouverture, affectation, réaffectation, priorité, filtres, compte
 nom refusée ; notes jamais chez le client ni dans le journal ; interventions immuables ; aucune table
 opérationnelle touchée ; effacement en cascade ; `goship-ai-client.sql` relancé sans perte.
 
-Non éprouvé : le projet d'essai E, la préproduction, la production ; la vraie API PostgREST (les appels
-passent par le rôle `authenticated` et le jeton, comme PostgREST, mais sans le serveur) ; toute page.
+Éprouvé aussi sur le projet d'essai E (23/12/2026) : mêmes corps de fonctions et mêmes droits qu'une base jetable,
+un parcours complet en sessions simulées, refus attendus, journal sans texte, nettoyage (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40).
+
+Non éprouvé : la préproduction, la production ; la vraie API PostgREST (les appels passent par le rôle
+`authenticated` et le jeton, comme PostgREST, mais sans le serveur) ; toute page.

@@ -547,3 +547,14 @@ fermeture, réouverture, affectation sans prise, réaffectation, priorité en t�
 son propre nom refusée) ; D les traces (historique du client, interventions immuables, journal sans texte, aucune
 table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` relancé). Détail :
 `docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`.
+
+## GoShip AI, adaptateur Ollama local (23/12/2026 ; aucun modèle, aucun réseau)
+
+    node --test outils/essais-services/essai-goship-ai-ollama.mjs                    # 6 essais, faux serveur Ollama sur 127.0.0.1
+
+1 l'adresse (machine locale seulement, refusée à la création : domaines, réseau local, identifiants, chemin) ;
+2 la traduction vers `/api/chat` et retour (outils, historique, résultats, raisonnement `<think>` retiré) ; 3 un tour
+complet par la fonction Edge (outil permis servi, outil inconnu refusé par le noyau, ni jeton ni clé vers Ollama) ;
+4 les pannes (`MODEL_UNAVAILABLE`, réponse d'Ollama jamais recopiée, tour clos) ; 5 le branchement (Ollama seulement
+avec `GOSHIP_AI_FOURNISSEUR=ollama` et une pile Supabase locale ; avec un projet hébergé, aucun appel) ; 6 le code
+(aucune adresse extérieure, aucune clé, fonctions Deno inchangées). Détail : `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.

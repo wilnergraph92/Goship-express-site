@@ -125,7 +125,8 @@ Livrables : `GOSHIP-AI-INTERNAL-ASSISTANT.md`, `-EMPLOYEE-TRAINING.md`, `-TRAINI
 `mode`, bancs 83/83, 31/31, 34/34).
 
 **État au 16/12/2026** : installée sur le projet d'essai E (autorisation du 16/12/2026) ; les trois
-modules du dépôt y sont en BROUILLON, aucun approuvé ; un défaut corrigé (compteurs de la formation
+modules du dépôt, entrés en BROUILLON, y sont **approuvés depuis le 23/12/2026** (validation écrite du propriétaire
+après relecture ; sections 33 à 40) ; un défaut corrigé (compteurs de la formation
 ouverts aux rôles de l'API par Supabase ; banc 84/84) ; essais SQL et HTTP
 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, sections 25 à 32). Restent à autoriser : `assistantEquipe` sur un
 site configuré, validation des modules par le propriétaire, fournisseur d'IA.
@@ -189,7 +190,8 @@ envoi vers le projet d'essai écrit mais éteint (`noter_changement.py`, `connai
 **Incrément 4 fait** le même jour : `connaissances_surveillance` (suspendues ici, en conflit, propositions
 anciennes, décisions en attente, non revues), retour arrière éprouvé, banc 127/127
 (`GOSHIP-AI-ROLLBACK-PROCEDURE.md`). **Phase 6 terminée sur la CI et les bases jetables.** Restent, sur
-autorisation nommée : installer `goship-ai-synchro.sql` sur E et allumer l'envoi ; la ligne de
+autorisation nommée : allumer l'envoi (`goship-ai-synchro.sql` est **installé sur E** depuis le 23/12/2026,
+`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; la ligne de
 `controle-integrite.sql` (décision) ; l'écran de revue (K3).
 
 ---
@@ -204,7 +206,8 @@ Livrables : `GOSHIP-AI-SUPPORT-WORKFLOW.md`, `-NOTIFICATION-ARCHITECTURE.md`, `-
 **État (16/12/2026)** : incrément 1 fait sur les bases jetables et la CI — la file de l'équipe
 (`goship-ai-support.sql`, banc `essai-goship-ai-support.py` 35/35, `GOSHIP-AI-SUPPORT-WORKFLOW.md`), portes
 provisoires (P7-D1 en attente). Restent : les notifications (après l'audit du Centre de communication, aucun
-envoi réel), l'écran du tableau de bord, les deux autres documents. Installé nulle part.
+envoi réel), l'écran du tableau de bord, les deux autres documents. **Installé sur le projet d'essai E** le
+23/12/2026 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; ni préproduction, ni production.
 
 ---
 
