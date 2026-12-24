@@ -118,6 +118,25 @@ Redéployées le 24/12/2026 en version 3 (code de `main`, adaptateur compris) : 
 `GOSHIP_AI_*` sur E, le projet est hébergé, le modèle reste « aucun » (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
 section 41).
 
+### Six questions en anglais et en espagnol (24/12/2026)
+
+Même Mac, même modèle, pile locale jetable, comptes synthétiques, fiches en français seulement ; passerelle
+de la pile portée à 290 s. Code : recherche avec lexique anglais / espagnol, fiche répétée raccourcie,
+`num_ctx` 8192.
+
+| Question | Fiches | Réponse | Durée |
+|---|---|---|---|
+| Annoncer un achat (en) | la bonne en premier | juste, en anglais (avant : hors sujet, en français, 157 s) | 256 s |
+| Annoncer un achat (es) | la bonne en premier | juste, en espagnol (avant : hors sujet, en français, 163 s) | 252 s |
+| « Livré par le transporteur » (en) | la bonne en premier | **en partie fausse** : dit bien que GoShip n'a pas encore reçu le colis, mais aussi qu'il est « entre les mains du transporteur » | 110 s |
+| « Livré par le transporteur » (es) | la bonne en premier | juste, en espagnol | 109 s |
+| Prix de l'assurance (en) | aucune, à raison | aucun prix inventé, mais **en français** | 52 s |
+| Prix de l'assurance (es) | aucune, à raison | aucun prix inventé, en espagnol | 58 s |
+
+Aucune coupure signalée par Ollama (`truncating input prompt`) ; la demande la plus longue fait 2 936 jetons,
+contre environ 4 250 avant. Un seul passage : le modèle peut répondre autrement une autre fois. Les deux
+réponses de plus de 250 s seraient coupées par une passerelle réglée à 150 s.
+
 ### Essais réels sur le Mac du propriétaire (23/12/2026)
 
 Rapport `rapport-20261223-204838.md` de `essais-mac/lancer.sh`, gardé sur le Mac dans
