@@ -62,7 +62,8 @@ navigateur compare ses clés aux vraies réponses de la base.
    `support.view`, `support.manage` — **non ajoutées** : `permissions_du_role` ne change pas sans votre
    accord), comment un dossier passe à « pris en charge », « résolu », « fermé ». *Le 16/12/2026,
    l'incrément 1 de la Phase 7 écrit cette file sur base jetable avec des portes provisoires :
-   `GOSHIP-AI-SUPPORT-WORKFLOW.md` (décision P7-D1).*
+   `GOSHIP-AI-SUPPORT-WORKFLOW.md` (décision P7-D1). Le 24/12/2026, P7-D1 est accordée : `support.view` et
+   `support.manage` sont ajoutées à `permissions_du_role` dans le dépôt.*
 2. **Les notifications** : prévenir l'équipe d'un nouveau dossier, prévenir le client d'un changement
    de statut (moteur de notifications existant ; aucun envoi aujourd'hui).
 3. **Les plafonds** : trois en cours, cinq par 24 h (valeurs de départ, écrites dans la fonction).

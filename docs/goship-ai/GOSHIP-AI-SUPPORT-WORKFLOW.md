@@ -13,7 +13,7 @@ La Phase 5 laisse un client connecté demander l'aide d'une personne (`assistant
 dossier naît « ouvert » et rien ne le faisait avancer. Ce fichier donne à l'équipe **trois fonctions**,
 et rien d'autre :
 
-| Fonction | Rôle | Porte (provisoire, P7-D1) |
+| Fonction | Rôle | Porte (P7-D1 : `support.view` / `support.manage`) |
 |---|---|---|
 | `support_file(filtres, page)` | la file : 50 par page, priorité haute d'abord puis la plus ancienne ; compteurs (ouvert, pris en charge, résolu, fermé, haute, non assignés, à moi) | voir |
 | `support_fiche(numero)` | la demande, l'historique vu par le client, les interventions de l'équipe (notes comprises), les 20 derniers messages de la conversation où elle est née, les actions possibles | voir |
@@ -68,8 +68,8 @@ Règles :
 - **Aucune notification** : ni à l'équipe pour une nouvelle demande, ni au client pour un changement
   de statut. Elles passeront par le moteur de notifications existant, après l'audit du Centre de
   communication ; aucun envoi réel (`GOSHIP-AI-NOTIFICATION-ARCHITECTURE.md`, à écrire).
-- **Aucune page** : pas d'onglet dans `admin.html`, pas de copie démo dans `api.js`. Le tableau de bord
-  viendra après la décision P7-D1 (les permissions).
+- **Aucune page** : pas d'onglet dans `admin.html`, pas de copie démo dans `api.js`. La décision P7-D1 est
+  prise (24/12/2026) ; l'écran du tableau de bord reste un incrément à autoriser.
 - Pas de priorité automatique, pas de routage automatique, pas de délai de réponse imposé.
 - `GOSHIP-AI-ESCALATION-SECURITY.md` (revue de sécurité de l'escalade) : à écrire avec les notifications.
 
@@ -77,15 +77,16 @@ Règles :
 
 | N° | Question | Proposition | État |
 |---|---|---|---|
-| P7-D1 | Les permissions de la file | `support.view` (voir, prendre, noter, résoudre la sienne) et `support.manage` (fermer, rouvrir, priorité, affecter) dans `permissions_du_role` ; en attendant, portes provisoires sur `clients.view` / `clients.edit`, dans **une seule** fonction (`support_droit`) | **en attente** : `permissions_du_role` ne change pas sans votre accord |
-| P7-D2 | Les notifications (équipe, client) | moteur existant, canal e-mail d'abord, éteintes à l'installation | en attente |
-| P7-D3 | Priorité automatique (ex. réclamation → haute) | aucune : la priorité reste un geste de la gérance | en attente |
-| P7-D4 | Conservation des demandes fermées et des interventions | jusqu'à la suppression du compte (comme la Phase 5) | en attente |
-| P7-D5 | Accès de l'équipe à la conversation avec l'assistant | les 20 derniers messages dans la fiche, pour qui voit la file | en attente |
+| P7-D1 | Les permissions de la file | `support.view` (voir, prendre, noter, résoudre la sienne) et `support.manage` (fermer, rouvrir, priorité, affecter) dans `permissions_du_role` ; jusque-là, portes provisoires sur `clients.view` / `clients.edit`, dans **une seule** fonction (`support_droit`) | **accordée le 24/12/2026**, mise en œuvre dans le dépôt : `support.view` à l'employé, au gérant, à l'administration ; `support.manage` au gérant et à l'administration (les mêmes rôles qu'avant). Matrice : `supabase.sql` et ses recopies, `api.js` ; `outils/supabase-permissions-support.sql` ferme la chaîne, après les candidates du Centre de communication, dont les empreintes figées pour la revue ne changent pas (choix du propriétaire). Rien n'est appliqué sur E sans un nouvel accord |
+| P7-D2 | Les notifications (équipe, client) | moteur existant, canal e-mail d'abord, éteintes à l'installation | **accordée le 24/12/2026** (l'approche) ; la mise en œuvre est un incrément à venir, après l'audit du Centre de communication, sans envoi réel |
+| P7-D3 | Priorité automatique (ex. réclamation → haute) | aucune : la priorité reste un geste de la gérance | **accordée le 24/12/2026** : c'est le comportement actuel |
+| P7-D4 | Conservation des demandes fermées et des interventions | jusqu'à la suppression du compte (comme la Phase 5) | **accordée le 24/12/2026** : c'est le comportement actuel (effacement en cascade avec le compte) |
+| P7-D5 | Accès de l'équipe à la conversation avec l'assistant | les 20 derniers messages dans la fiche, pour qui voit la file | **accordée le 24/12/2026** : c'est le comportement actuel (`support_fiche`, sous `support.view`) |
 
 ## 6. Éprouvé / non éprouvé
 
-Éprouvé sur base jetable (`outils/essais-services/essai-goship-ai-support.py`, 35 vérifications, toute la
+Éprouvé sur base jetable (`outils/essais-services/essai-goship-ai-support.py`, 42 vérifications depuis P7-D1 : matrice
+par rôle, refus de s'installer sur une matrice sans `support.*`, recopie identique à `supabase.sql` ; toute la
 chaîne de `migrations.txt` puis noyau, connaissances, données, formation, client, support) : refus de
 s'installer sans la Phase 5, rejouable, contrôle `1|1|0|0|3|0|0` ; client, assistant, visiteurs et
 `service_role` refusés ; portes par rôle ; parcours complet (prise, reprise idempotente, note, résolution,

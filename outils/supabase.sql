@@ -327,6 +327,13 @@ $$;
 --                      publier (Phase 3 du centre comptable)
 --   bank.reconcile     rapprochement bancaire (Phase 7)
 --   tax.view, tax.manage  centre fiscal, brouillons pour le comptable (Phase 6)
+--   support.view       la file des demandes d'aide des clients (GoShip AI, Phase 7,
+--                      décision P7-D1 du propriétaire du 24/12/2026) : voir la file
+--                      et une fiche, prendre une demande pour soi, la noter, résoudre
+--                      la sienne (employé, gérant, admin)
+--   support.manage     fermer, rouvrir, changer la priorité, affecter à un collègue
+--                      (gérant, admin). N'ouvrent rien tant que
+--                      outils/goship-ai/sql/goship-ai-support.sql n'est pas installé.
 --   communications.*   Communication Center (outils/migrations-candidates/, Phase 2) :
 --                      view (supervision, admin et gérant) ; templates.manage,
 --                      consents.view, queue.retry (admin) ; campaigns.view et
@@ -357,6 +364,7 @@ as $$
       'tracking.view', 'tracking.manage',
       'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
       'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+      'support.view', 'support.manage',
       'communications.view',
       'communications.templates.manage', 'communications.consents.view',
       'communications.queue.retry', 'communications.campaigns.view',
@@ -373,6 +381,7 @@ as $$
       'birthdays.view', 'programs.view',
       'tracking.view',
       'accounting.view', 'expenses.create',
+      'support.view', 'support.manage',
       'communications.view',
       'communications.campaigns.view', 'communications.campaigns.manage']
     when 'employe' then array[
@@ -380,7 +389,7 @@ as $$
       'shipments.view', 'shipments.create', 'shipments.edit',
       'shipments.scan', 'shipments.change_status', 'shipments.view_history',
       'invoices.view', 'payments.view',
-      'tracking.view']
+      'tracking.view', 'support.view']
     when 'client' then array[
       'clients.view:own', 'clients.edit:own',
       'shipments.view:own', 'shipments.view_history:own',

@@ -204,8 +204,9 @@ reprise après panne d'un fournisseur.
 Livrables : `GOSHIP-AI-SUPPORT-WORKFLOW.md`, `-NOTIFICATION-ARCHITECTURE.md`, `-ESCALATION-SECURITY.md`.
 
 **État (16/12/2026)** : incrément 1 fait sur les bases jetables et la CI — la file de l'équipe
-(`goship-ai-support.sql`, banc `essai-goship-ai-support.py` 35/35, `GOSHIP-AI-SUPPORT-WORKFLOW.md`), portes
-provisoires (P7-D1 en attente). Restent : les notifications (après l'audit du Centre de communication, aucun
+(`goship-ai-support.sql`, banc `essai-goship-ai-support.py`, `GOSHIP-AI-SUPPORT-WORKFLOW.md`). Décisions P7-D1
+à P7-D5 accordées le 24/12/2026 : `support.view` et `support.manage` dans `permissions_du_role` (dépôt ; banc 42/42 ;
+`outils/supabase-permissions-support.sql` en fin de chaîne), rien appliqué sur E sans nouvel accord. Restent : les notifications (après l'audit du Centre de communication, aucun
 envoi réel), l'écran du tableau de bord, les deux autres documents. **Installé sur le projet d'essai E** le
 23/12/2026 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; ni préproduction, ni production.
 

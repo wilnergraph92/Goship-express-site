@@ -78,6 +78,6 @@ PostgREST réelle et noyau Edge de bout en bout, rien d'opérationnel modifié.
 | C1 | Allumer le canal des visiteurs ? Avec quels quotas ? | pas avant l'anti-robot et un fournisseur ; quotas de départ ci-dessus. **24/12/2026 : allumé sur le projet d'essai E seulement**, par décision du propriétaire (aucun modèle, aucun client réel ; `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, section 42) ; éteint partout ailleurs |
 | C2 | Anti-robot : lequel ? | à choisir (fournisseur externe : décision écrite) |
 | C3 | Conservation des conversations des visiteurs (A6) | 30 jours |
-| C4 | Permissions `support.*` pour la file de l'équipe | à ajouter en Phase 7, avec votre accord (`permissions_du_role` inchangée aujourd'hui) |
+| C4 | Permissions `support.*` pour la file de l'équipe | **ajoutées le 24/12/2026** dans le dépôt (décision P7-D1, `GOSHIP-AI-SUPPORT-WORKFLOW.md`) |
 | C5 | L'équipe dans l'assistant des clients | à garder ou à refuser |
 | C6 | Tarif en vigueur pour les visiteurs (K5) | toujours non : `tarifs()` reste fermée à `anon` ; une fiche publique vérifiée peut le dire |

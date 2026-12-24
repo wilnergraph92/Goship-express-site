@@ -239,7 +239,10 @@ migrations(ordre, fichier, present) as (values
   (63, 'migrations-candidates/011-communication-reglages-decides.sql',
        exists (select 1 from pg_description d join pg_class c on c.oid = d.objoid
                 where c.relname = 'communication_consentement_reglages' and d.description like '%(candidate 011)%')),
-  (64, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire'))),
+  (64, 'migrations-candidates/012-communication-envoi-campagnes.sql', exists (select 1 from pg_proc where proname = 'communication_marketing_reglages_lire')),
+  -- GoShip AI, décision P7-D1 (24/12/2026) : pas de fonction nouvelle, la liste des permissions
+  -- porte support.* (supabase-compta.sql relancé donne le même témoin).
+  (65, 'supabase-permissions-support.sql', 'support.manage' = any (public.permissions_du_role('admin')))),
 comptes as (
   select u.id, lower(coalesce(u.email, '')) as email,
          to_jsonb(u) ->> 'last_sign_in_at' as derniere_connexion,

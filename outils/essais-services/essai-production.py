@@ -587,7 +587,10 @@ def main():
         env.update(e.get('env', {}))
         return subprocess.run(['bash', os.path.join(PRODUCTION, 'appliquer-chaine.sh')] + list(a),
                               env=env, capture_output=True, text=True)
-    OFFICIELS = [f for f in CHAINE if not f.startswith('migrations-candidates/')]
+    # Le script s'arrête à la première candidate : les fichiers officiels qui la suivent
+    # (supabase-permissions-support.sql, 24/12/2026) ne sont pas appliqués sans elles
+    premiere = next(i for i, f in enumerate(CHAINE) if f.startswith('migrations-candidates/'))
+    OFFICIELS = CHAINE[:premiere]
     r = chaine(candidates=False)
     verifier('sans APPLIQUER_CANDIDATES : arrêt avant le Communication Center, sans erreur',
              (r.returncode, r.stdout.count('OK     '), 'ARRÊT  avant migrations-candidates/' in r.stdout),
