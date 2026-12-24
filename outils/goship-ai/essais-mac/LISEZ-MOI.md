@@ -7,7 +7,8 @@ Supabase et Node 18 ou plus :
 bash outils/goship-ai/essais-mac/lancer.sh
 ```
 
-Durée : 15 à 40 minutes (premier démarrage de la pile, chaîne de migrations, réponses de `qwen3:8b`).
+Durée : 30 à 70 minutes depuis le 24/12/2026 (8 questions de plus au vrai modèle, et un essai qui
+attend volontairement plus que le délai) ; avant : 15 à 40 minutes (premier démarrage de la pile, chaîne de migrations, réponses de `qwen3:8b`).
 Rien n'est écrit dans le dépôt. Tout va dans `~/goship-ollama-essai/`, qui contient la pile locale
 jetable, le fichier de variables `ollama.env`, les journaux et le rapport. À la fin, la pile est
 arrêtée et ses volumes sont supprimés (`GARDER=1` pour la laisser démarrée).
@@ -20,6 +21,12 @@ Le script s'arrête de lui-même si une autre pile Supabase locale occupe déjà
 
 À renvoyer : `rapport-<date>.md` et `preuves-<date>.json`. Ils ne contiennent ni mot de passe ni
 jeton : le script les retire s'il en trouve.
+
+Ajouts du 24/12/2026 : langue du canal client (fr, ht, es, en), aucune balise `<think>` servie,
+l'assistant interne n'écrit rien (empreinte des tables avant / après une demande d'écriture), la file
+de support de la Phase 7 par la vraie API de la pile, et par le relais d'essai une réponse illisible,
+vide, une réflexion `<think>` à retirer, un Ollama trop lent (`B-lent`, environ `DELAI` + 20 s) et un
+Ollama arrêté.
 
 Ce que le script vérifie et ses garde-fous : en-tête de `lancer.sh` et
 `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.

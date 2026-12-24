@@ -431,7 +431,10 @@ def carte(lecteur):
                                                        'decision_proprietaire', 'migration') else [],
             'fonction_source': ref_source if type_source == 'fonction_sql' else None,
             'corps': corps})
-    for chemin in sorted(c for c in liste if c.startswith(MODULES) and c.endswith('.json')):
+    # Les modules sont à la racine du dossier ; formation/brouillons/ (traductions non relues, jamais
+    # importées, 24/12/2026) n'entre pas dans la carte
+    for chemin in sorted(c for c in liste if c.startswith(MODULES) and c.endswith('.json')
+                         and '/' not in c[len(MODULES):]):
         try:
             m = json.loads(lecteur.lire(chemin) or '')
         except ValueError:

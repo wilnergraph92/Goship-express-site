@@ -221,8 +221,9 @@ create index if not exists assistant_conversations_utilisateur_idx
   on public.assistant_conversations (utilisateur_id, contexte, derniere_activite_le desc);
 
 -- 3.3 Messages. Le contenu est gardé pour donner au modèle la suite de la
--- conversation. Durée de conservation : décision du propriétaire attendue (A6) ;
--- en attendant, rien n'est purgé, sauf à la suppression du compte.
+-- conversation. Durée de conservation des comptes : décision du propriétaire attendue
+-- (A6) ; en attendant, rien n'est purgé, sauf à la suppression du compte. Visiteurs :
+-- section 6 ter (visiteur_conservation_jours, empreinte d'adresse retirée après un jour).
 create table if not exists public.assistant_messages (
   id               bigint generated always as identity primary key,
   conversation_id  uuid not null references public.assistant_conversations (id) on delete cascade,
@@ -354,10 +355,28 @@ drop trigger if exists assistant_journal_immuable_vider on public.assistant_jour
 create trigger assistant_journal_immuable_vider
   before truncate on public.assistant_journal
   for each statement execute function public.assistant_immuable();
+-- 6 ter (24/12/2026) : une seule réécriture permise, retirer l'empreinte d'adresse
+-- d'un message de visiteur, rien d'autre de changé (minimisation, purge).
+create or replace function public.assistant_message_garde()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.adresse is not null and new.adresse is null
+     and (to_jsonb(new) - 'adresse') = (to_jsonb(old) - 'adresse') then
+    return new;
+  end if;
+  perform public.erreur_metier('ASSISTANT_RECORD_LOCKED',
+    'Le journal et les messages de l''assistant ne se modifient pas.');
+  return null;
+end;
+$$;
+revoke execute on function public.assistant_message_garde() from public, anon, authenticated, service_role;
 drop trigger if exists assistant_messages_immuable on public.assistant_messages;
 create trigger assistant_messages_immuable
   before update on public.assistant_messages
-  for each row execute function public.assistant_immuable();
+  for each row execute function public.assistant_message_garde();
 
 
 -- -----------------------------------------------------------------------------
@@ -622,6 +641,11 @@ begin
                      where c.contexte = 'visiteur'
                        and c.derniere_activite_le < now() - make_interval(days => r.visiteur_conservation_jours)
                      order by c.derniere_activite_le limit 200);
+      -- 6 ter : l'empreinte d'adresse ne sert qu'au quota de l'heure ; retirée après un jour
+      update public.assistant_messages set adresse = null
+       where id in (select m.id from public.assistant_messages m
+                     where m.adresse is not null and m.contexte = 'visiteur' and m.cree_le < now() - interval '1 day'
+                     limit 500);
     elsif p_contexte = 'client' then
       v_max_heure := r.client_par_heure; v_max_jour := r.client_par_jour;
     else
@@ -900,6 +924,13 @@ begin
                            where derniere_activite_le > now() - interval '24 hours'),
     'comptes_24h', (select count(distinct utilisateur_id) from public.assistant_journal
                      where survenu_le > now() - interval '24 hours'),
+    -- 6 ter : la conservation des visiteurs, comptée (aucun contenu)
+    'visiteurs', jsonb_build_object(
+      'conversations', (select count(*) from public.assistant_conversations where contexte = 'visiteur'),
+      'a_effacer', (select count(*) from public.assistant_conversations where contexte = 'visiteur'
+                     and derniere_activite_le < now() - make_interval(days => r.visiteur_conservation_jours)),
+      'adresses_de_plus_d_un_jour', (select count(*) from public.assistant_messages where adresse is not null
+                                      and contexte = 'visiteur' and cree_le < now() - interval '1 day')),
     'lu_le', now());
 end;
 $$;
@@ -978,6 +1009,151 @@ $$;
 
 
 -- -----------------------------------------------------------------------------
+-- 6 ter. La conservation des visiteurs (24/12/2026, local seulement)
+--    Ce qui est gardé d'un visiteur : ses conversations et messages (pour la suite
+--    de la conversation), l'empreinte d'adresse du jour sur ses questions (pour le
+--    quota de l'heure), et au journal, sans contenu, son identifiant d'installation
+--    (tiré au hasard par le navigateur). Règles :
+--    - conversations et messages effacés après visiteur_conservation_jours
+--      (30 par défaut, 1 à 365, assistant_regler) ;
+--    - l'empreinte d'adresse retirée des messages après un jour : elle ne sert
+--      qu'au quota de l'heure, et change chaque jour de toute façon ;
+--    - le journal ne se modifie pas (assistant_journal_immuable) et ne garde
+--      jamais de texte ni d'adresse.
+--    Le tour d'un visiteur en efface déjà une partie (par lots de 200). Ici : la
+--    purge complète, que rien ne lance seule (aucune tâche planifiée posée) ;
+--    la planifier (pg_cron) est une décision d'installation à part.
+-- -----------------------------------------------------------------------------
+create or replace function public.assistant_purger_visiteurs_interne()
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_jours integer;
+  v_conversations integer;
+  v_messages integer;
+  v_adresses integer;
+begin
+  select visiteur_conservation_jours into v_jours from public.assistant_reglages where id;
+  select count(*) into v_messages from public.assistant_messages m
+    join public.assistant_conversations c on c.id = m.conversation_id
+   where c.contexte = 'visiteur' and c.derniere_activite_le < now() - make_interval(days => v_jours);
+  delete from public.assistant_conversations
+   where contexte = 'visiteur' and derniere_activite_le < now() - make_interval(days => v_jours);
+  get diagnostics v_conversations = row_count;
+  update public.assistant_messages set adresse = null
+   where adresse is not null and contexte = 'visiteur' and cree_le < now() - interval '1 day';
+  get diagnostics v_adresses = row_count;
+  return jsonb_build_object('conservation_jours', v_jours, 'conversations', v_conversations,
+                            'messages', v_messages, 'adresses_retirees', v_adresses);
+end;
+$$;
+
+-- La purge à la demande : settings.manage, motif, journal_audit (des nombres, aucun contenu).
+create or replace function public.assistant_purger_visiteurs(p_motif text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_resultat jsonb;
+begin
+  perform public.exiger_permission('settings.manage');
+  if length(btrim(coalesce(p_motif, ''))) < 5 then
+    perform public.erreur_metier('REASON_REQUIRED', 'Motif obligatoire (5 caractères au moins).');
+  end if;
+  v_resultat := public.assistant_purger_visiteurs_interne();
+  perform set_config('goship.motif', btrim(p_motif), true);
+  perform public.auditer('assistant.purge_visiteurs', 'assistant', 'visiteurs', null, v_resultat);
+  return v_resultat;
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
+-- 6 bis. La signature du canal des visiteurs (24/12/2026, local seulement)
+--    Le risque (GOSHIP-AI-CUSTOMER-SECURITY.md, risque 2) : qui appelle PostgREST
+--    sans passer par l'Edge choisit lui-même son installation (x-goship-visiteur)
+--    et son empreinte d'adresse (x-goship-adresse), donc contourne les quotas par
+--    installation et par adresse en en changeant à chaque requête ; seul le plafond
+--    global de l'heure tient, et il peut l'épuiser pour tous les visiteurs.
+--    La correction : l'Edge signe « installation|adresse|heure » (HMAC-SHA256) avec
+--    un secret partagé ; la base le lit dans le coffre (secret assistant_canal_secret)
+--    et refuse un appel non signé, mal signé ou de plus de 5 minutes. Sans ce secret
+--    dans le coffre, RIEN ne change (compatibilité : une base où il n'est pas posé
+--    garde le comportement d'avant). Poser le secret, ici et dans l'Edge
+--    (GOSHIP_CANAL_VISITEUR_SECRET), est une décision d'installation à part.
+--    HMAC écrit avec sha256() de PostgreSQL : pgcrypto n'est pas requis.
+-- -----------------------------------------------------------------------------
+create or replace function public.assistant_hmac_sha256(p_cle bytea, p_message bytea)
+returns bytea
+language plpgsql
+immutable
+strict
+set search_path = ''
+as $$
+declare
+  k bytea := p_cle;
+  ki bytea;
+  ko bytea;
+  i integer;
+begin
+  if length(k) > 64 then
+    k := pg_catalog.sha256(k);
+  end if;
+  k := k || pg_catalog.decode(pg_catalog.repeat('00', 64 - length(k)), 'hex');
+  ki := k;
+  ko := k;
+  for i in 0..63 loop
+    ki := pg_catalog.set_byte(ki, i, pg_catalog.get_byte(k, i) # 54);   -- 0x36
+    ko := pg_catalog.set_byte(ko, i, pg_catalog.get_byte(k, i) # 92);   -- 0x5c
+  end loop;
+  return pg_catalog.sha256(ko || pg_catalog.sha256(ki || p_message));
+end;
+$$;
+
+-- null : pas de secret dans le coffre (canal non signé, comportement d'avant) ;
+-- true / false : signature valide ou non. Un secret de moins de 32 signes ne
+-- protège rien : refus (false), jamais un canal ouvert sans le dire.
+create or replace function public.assistant_canal_verifier(p_visiteur text, p_adresse text,
+                                                           p_horodatage text, p_signature text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_secret text;
+begin
+  if pg_catalog.to_regclass('vault.decrypted_secrets') is null then
+    return null;
+  end if;
+  select s.decrypted_secret into v_secret from vault.decrypted_secrets s
+   where s.name = 'assistant_canal_secret' limit 1;
+  if coalesce(v_secret, '') = '' then
+    return null;
+  end if;
+  if length(v_secret) < 32
+     or coalesce(p_horodatage, '') !~ '^[0-9]{10}$'
+     or coalesce(p_signature, '') !~ '^[0-9a-f]{64}$'
+     or abs(extract(epoch from now())::bigint - p_horodatage::bigint) > 300 then
+    return false;
+  end if;
+  return pg_catalog.encode(public.assistant_hmac_sha256(
+           pg_catalog.convert_to(v_secret, 'UTF8'),
+           pg_catalog.convert_to(lower(coalesce(p_visiteur, '')) || '|' || coalesce(p_adresse, '') || '|'
+                                 || p_horodatage, 'UTF8')), 'hex') = p_signature;
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
 -- 7. La fonction « avant requête » de PostgREST
 --    Inerte tant qu'elle n'est pas déclarée (db-pre-request = public.assistant_avant_requete).
 --    Sans l'en-tête x-goship-assistant : ne fait rien. Avec : seulement depuis
@@ -1010,6 +1186,14 @@ begin
           !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
       raise exception using errcode = '42501', message = 'ASSISTANT_CHANNEL_REFUSED',
         detail = 'Canal des visiteurs : sans compte, avec une installation lisible.', hint = 'goship';
+    end if;
+    -- 6 bis : avec un secret dans le coffre, l'appel doit venir de l'Edge (signature)
+    if public.assistant_canal_verifier(v_entetes::jsonb ->> 'x-goship-visiteur',
+                                       coalesce(v_entetes::jsonb ->> 'x-goship-adresse', ''),
+                                       v_entetes::jsonb ->> 'x-goship-horodatage',
+                                       v_entetes::jsonb ->> 'x-goship-signature') is false then
+      raise exception using errcode = '42501', message = 'ASSISTANT_CHANNEL_REFUSED',
+        detail = 'Canal des visiteurs : signature de l''Edge absente, invalide ou trop ancienne.', hint = 'goship';
     end if;
     perform pg_catalog.set_config('goship.assistant_contexte', 'visiteur', true);
     perform pg_catalog.set_config('goship.assistant_visiteur', lower(v_entetes::jsonb ->> 'x-goship-visiteur'), true);
@@ -1093,12 +1277,22 @@ grant execute on function public.assistant_rechercher_connaissances(text, text, 
 revoke execute on function public.assistant_sante() from public, anon, service_role;
 revoke execute on function public.assistant_regler(jsonb, text) from public, anon, service_role;
 grant execute on function public.assistant_sante() to authenticated;
+-- 6 ter : la purge à la demande, par permission ; l'aide interne, à personne
+revoke execute on function public.assistant_purger_visiteurs_interne() from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_purger_visiteurs(text) from public, anon, service_role;
+grant execute on function public.assistant_purger_visiteurs(text) to authenticated;
 grant execute on function public.assistant_regler(jsonb, text) to authenticated;
 
 -- La fonction avant requête : tout rôle d'API (anon, authenticated, service_role).
 -- PostgREST l'appelle avant CHAQUE requête : la retirer à service_role casserait
 -- ses appels. Elle ne fait rien sans l'en-tête et refuse service_role avec lui.
 grant execute on function public.assistant_avant_requete() to public;
+
+-- 6 bis : l'aide HMAC n'est ouverte à personne ; la vérification, au seul rôle anon
+-- (la fonction avant requête du visiteur tourne sous anon). Elle ne rend qu'un booléen.
+revoke execute on function public.assistant_hmac_sha256(bytea, bytea) from public, anon, authenticated, service_role;
+revoke execute on function public.assistant_canal_verifier(text, text, text, text) from public, authenticated, service_role;
+grant execute on function public.assistant_canal_verifier(text, text, text, text) to anon;
 
 
 -- -----------------------------------------------------------------------------

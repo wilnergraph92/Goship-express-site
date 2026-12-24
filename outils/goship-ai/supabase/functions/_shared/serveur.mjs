@@ -124,6 +124,8 @@ export function creerGestionnaire({ contexte, env, modele, fetch: chercher = glo
     consigner,
     transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
       url: base.url, cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
+      // Facultatif : sans lui, le canal part sans signature (la base ne l'exige que si son coffre a le secret)
+      secretCanal: lire(env, 'GOSHIP_CANAL_VISITEUR_SECRET') || null,
       fetch: base.fetch, prefixe
     })
   });

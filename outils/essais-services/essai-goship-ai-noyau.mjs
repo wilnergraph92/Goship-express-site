@@ -25,7 +25,8 @@ const EDGE = join(ICI, '..', 'goship-ai', 'supabase', 'functions');
 const PARTAGE = join(EDGE, '_shared');
 const { detecterLangue, choisirLangue, message, CODES_MESSAGES, LANGUES } = await import(join(PARTAGE, 'langue.mjs'));
 const { OUTILS, RPC_PERMISES, outilsDuContexte, validerEntree } = await import(join(PARTAGE, 'catalogue.mjs'));
-const { creerTransport, adresseRpc } = await import(join(PARTAGE, 'transport.mjs'));
+const { creerTransport, adresseRpc, signerCanal } = await import(join(PARTAGE, 'transport.mjs'));
+const { createHmac } = await import('node:crypto');
 const { creerAssistant, lireDemande, adresseVisiteur, estClePublique, MOTIFS } = await import(join(PARTAGE, 'noyau.mjs'));
 const { modeleAbsent, modeleSimule } = await import(join(PARTAGE, 'modele.mjs'));
 const { creerGestionnaire, clePublique } = await import(join(PARTAGE, 'serveur.mjs'));
@@ -224,6 +225,48 @@ test('3. transport : en-tête du contexte, jeton du compte, clé publique ; rien
   assert.equal(entetes['x-goship-assistant'], 'client');
   assert.equal(entetes.Authorization, `Bearer ${JETON}`);
   assert.equal(entetes.apikey, CLE_PUBLIQUE);
+});
+
+test('3. transport : le canal des visiteurs signé (24/12/2026) — HMAC-SHA256 identique à la base', async () => {
+  const SECRET = 'secret-du-canal-des-visiteurs-pour-les-essais-0123456789';
+  const ADR = '0123456789abcdef';
+  // La signature est celle de node:crypto (référence indépendante du code essayé)
+  assert.equal(await signerCanal(SECRET, VISITEUR, ADR, '1766570000'),
+               createHmac('sha256', SECRET).update(`${VISITEUR}|${ADR}|1766570000`).digest('hex'));
+  // Avec le secret : heure (secondes) et signature, sur l'installation en minuscules et l'empreinte
+  const base = doublureBase();
+  const t = creerTransport({ url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, contexte: 'visiteur',
+                             visiteur: VISITEUR.toUpperCase(), adresse: ADR, secretCanal: SECRET,
+                             maintenant: () => 1766570000123, fetch: base.fetch });
+  await t.appeler('assistant_rechercher_connaissances', { p_contexte: 'visiteur', p_question: 'x' });
+  const e = base.appels[0].entetes;
+  assert.equal(e['x-goship-horodatage'], '1766570000');
+  assert.equal(e['x-goship-signature'], createHmac('sha256', SECRET).update(`${VISITEUR}|${ADR}|1766570000`).digest('hex'));
+  assert.equal(e.Authorization, undefined);
+  // Sans empreinte d'adresse : la partie adresse est vide, et signée comme telle
+  const b2 = doublureBase();
+  await creerTransport({ url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, contexte: 'visiteur', visiteur: VISITEUR,
+                         secretCanal: SECRET, maintenant: () => 1766570000000, fetch: b2.fetch })
+    .appeler('assistant_rechercher_connaissances', { p_contexte: 'visiteur', p_question: 'x' });
+  assert.equal(b2.appels[0].entetes['x-goship-signature'],
+               createHmac('sha256', SECRET).update(`${VISITEUR}||1766570000`).digest('hex'));
+  // Sans secret : aucun en-tête de signature (comportement d'avant)
+  const b3 = doublureBase();
+  await creerTransport({ url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, contexte: 'visiteur', visiteur: VISITEUR,
+                         adresse: ADR, fetch: b3.fetch })
+    .appeler('assistant_rechercher_connaissances', { p_contexte: 'visiteur', p_question: 'x' });
+  assert.equal(b3.appels[0].entetes['x-goship-signature'], undefined);
+  assert.equal(b3.appels[0].entetes['x-goship-horodatage'], undefined);
+  // Un secret trop court ferme le canal au lieu de partir sans signature
+  assert.throws(() => creerTransport({ url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, contexte: 'visiteur',
+                                       visiteur: VISITEUR, secretCanal: 'court', fetch: b3.fetch }),
+                (er) => er.code === 'INTERNAL_ERROR');
+  // Le canal d'un compte n'est jamais signé ainsi (son identité est son jeton)
+  const b4 = doublureBase();
+  await creerTransport({ url: 'http://127.0.0.1:54321', cleApi: CLE_PUBLIQUE, jeton: JETON, contexte: 'client',
+                         secretCanal: SECRET, fetch: b4.fetch })
+    .appeler('assistant_rechercher_connaissances', { p_contexte: 'client', p_question: 'x' });
+  assert.equal(b4.appels[0].entetes['x-goship-signature'], undefined);
 });
 
 test('3. transport : une fonction hors du catalogue est refusée sans requête', async () => {

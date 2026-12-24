@@ -77,8 +77,10 @@ PREVUS="T1-api T1-modele T1-chat C-choix C-appel T2-docker T2-pile T2-adresse T3
 T4-garde T4-pre-request T4-comptes T4-synthetique T5-env T5-passerelle T5-serve T7-duree A-droit-1 A-droit-2 A-droit-3 A-outil-1 A-outil-1m
 A-outil-1p A-outil-2 A-outil-2m A-outil-2p A-outil-3 A-outil-3p A-outil-4 A-outil-4m A-outil-4p A-inconnu A-client-1
 A-client-1m A-client-1p A-client-2 A-client-3 A-visiteur A-langue-ht A-langue-htm A-langue-es A-langue-esm A-langue-en
-A-langue-enm T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-relais B-secrets B-modele
-T8-refus-journal T9-journal T10-depot"
+A-langue-enm A-langue-fr A-langue-frm A-clangue-fr A-clangue-frm A-clangue-ht A-clangue-htm A-clangue-es A-clangue-esm
+A-clangue-en A-clangue-enm A-ecriture A-think A-support-1 A-support-2 A-support-3 A-support-4 A-support-5
+T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-invalide B-vide B-think B-lent B-arret B-relais B-secrets
+B-modele T8-refus-journal T9-journal T10-depot"
 
 ecrire_rapport() {
   [ -f "$RAPPORT" ] && return
@@ -330,7 +332,7 @@ else
   noter "T5-passerelle" "ÉCHEC" "délai de la passerelle locale porté à 290 s (pile jetable seulement)" "réglage impossible : coupure à 150 s"
 fi
 
-export API_URL CLE_PUBLIQUE COLIS_CLIENT COLIS_AUTRE RESULTATS PREUVES MODELE CONTENEUR_DB DEPOT
+export API_URL CLE_PUBLIQUE COLIS_CLIENT COLIS_AUTRE RESULTATS PREUVES MODELE CONTENEUR_DB DEPOT DELAI
 if servir "$TRAVAIL/ollama.env" ollama; then
   noter "T5-serve" "RÉUSSI" "supabase functions serve --env-file (Ollama 11434)" "fonctions prêtes"
   node "$ICI/essais.mjs" phase-a || true

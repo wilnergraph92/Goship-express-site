@@ -16,12 +16,24 @@ fichiers de GoShip AI (noyau, connaissances, données, formation, client, suppor
      lit alors « pris en charge », l'assistant aussi) → résolu → fermé → rouvert ; affecter ne prend
      pas ; reprise idempotente ; transitions refusées ; notes internes jamais montrées au client ;
   D. traçabilité : historique du client, interventions immuables, journal d'audit sans texte ;
-     aucune table opérationnelle touchée ; l'effacement avec le compte emporte les interventions.
+     aucune table opérationnelle touchée ; l'effacement avec le compte emporte les interventions ;
+  D bis. P7-D3 (aucune priorité automatique) et P7-D5 (les 20 derniers messages dans la fiche) ;
+  E. la vraie API (24/12/2026) : un serveur PostgREST local, des jetons signés comme ceux de Supabase
+     Auth, chaque geste permis et refusé par HTTP ; jetons falsifiés, expirés, d'un inconnu, rôles
+     prétendus dans le jeton, en-têtes de l'assistant ou du visiteur : rien ne passe.
+
+PostgREST (section E) : le binaire indiqué par la variable POSTGREST, ou celui du PATH.
 
     python3 outils/essais-services/essai-goship-ai-support.py
 """
+import base64
+import hashlib
+import hmac
 import importlib.util
 import json
+import time
+import urllib.error
+import urllib.request
 import os
 import sys
 
@@ -68,6 +80,39 @@ def changer(numero, action, motif=None, valeur=None):
 def dossier(db, compte, resume, motif='colis', cle=None):
     return G.obj(db, compte, 'client', "select public.assistant_demander_dossier('client', null, %s, %s, null, 'fr', %s);"
                  % (q(motif), q(resume), q(cle) if cle else 'null'))
+
+
+def jeton_libre(charge, secret=None):
+    """Un jeton HS256 avec la charge qu'on veut (essais de falsification) ; signé du secret de la base jetable."""
+    b64 = lambda o: base64.urlsafe_b64encode(o).rstrip(b'=').decode()
+    h = b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())
+    p = b64(json.dumps(charge).encode())
+    return h + '.' + p + '.' + b64(hmac.new((secret or G.SECRET).encode(), (h + '.' + p).encode(), hashlib.sha256).digest())
+
+
+def http(adresse, fonction, corps, jeton=None, entetes=None):
+    """(statut HTTP, « ok » ou le code de la base) pour un appel RPC."""
+    tetes = {'Content-Type': 'application/json', 'Accept': 'application/json'}
+    if jeton:
+        tetes['Authorization'] = 'Bearer ' + jeton
+    tetes.update(entetes or {})
+    demande = urllib.request.Request(adresse + '/rpc/' + fonction, method='POST', headers=tetes,
+                                     data=json.dumps(corps).encode())
+    try:
+        with urllib.request.urlopen(demande, timeout=20) as r:
+            return r.status, json.loads(r.read() or b'null')
+    except urllib.error.HTTPError as e:
+        texte = e.read()
+        try:
+            corps = json.loads(texte or b'null')
+        except ValueError:
+            corps = {'message': texte.decode(errors='replace')}
+        message = corps.get('message', '') if isinstance(corps, dict) else ''
+        if isinstance(corps, dict) and corps.get('code') == '42501' and not message.isupper():
+            message = 'permission denied'
+        if isinstance(corps, dict) and str(corps.get('code', '')).startswith('PGRST3'):
+            message = 'JWT refusé'
+        return e.code, message
 
 
 def operationnel(empreintes):
@@ -275,6 +320,111 @@ def main():
              (db.sql(controle).splitlines()[-1].strip(),
               un(db, "select count(*) from information_schema.columns where table_name = 'support_dossiers' "
                      "and column_name = 'assigne_a';")), ('1|1|0|0|3|0|0', '1'))
+
+    print('\nD bis. Décisions P7-D3 et P7-D5 (24/12/2026)')
+    rec = dossier(db, JEAN, 'Je conteste le montant facturé pour mon colis.', motif='reclamation')['dossier']
+    verifier('P7-D3 : une réclamation naît en priorité « normale » (aucune priorité automatique)',
+             un(db, "select priorite from support_dossiers where numero = %s;" % q(rec['numero'])), 'normale')
+    verifier('P7-D3 : seule support_changer écrit la priorité (aucune autre fonction, aucun déclencheur)',
+             un(db, "select string_agg(distinct proname, ',' order by proname) from pg_proc "
+                    "where pronamespace = 'public'::regnamespace and prosrc ~* 'priorite\\s*=\\s*[^=]' "
+                    "and prosrc ~* 'update\\s+public\\.support_dossiers';"), 'support_changer')
+    t = G.ouvrir(db, JEAN, 'client', 'Bonjour, message numéro 0 de la conversation.')
+    for i in range(1, 25):
+        db.sql("insert into assistant_messages (conversation_id, utilisateur_id, contexte, role, contenu) "
+               "values ('%s', '%s', 'client', 'utilisateur', 'message numéro %d de la conversation');"
+               % (t['conversation'], JEAN, i))
+    d5 = G.obj(db, JEAN, 'client', "select public.assistant_demander_dossier('client', '%s', 'colis', %s, null, 'fr', null);"
+               % (t['conversation'], q('Mon colis est en retard, voir la conversation.')))['dossier']['numero']
+    conv = equipe(db, EMPLOYE, 'select public.support_fiche(%s);' % q(d5))['conversation']
+    textes = json.dumps(conv, ensure_ascii=False)
+    verifier('P7-D5 : la fiche montre les 20 derniers messages de la conversation, pas plus',
+             (len(conv), 'numéro 24 ' in textes, 'numéro 4 ' in textes, 'numéro 5 ' in textes), (20, True, False, True))
+
+    print('\nE. La vraie API PostgREST (HTTP, jetons signés)')
+    nj = dossier(db, JEAN, 'Mon colis est bloqué à la douane, que faire ?', motif='colis')['dossier']['numero']
+    audit_avant = un(db, "select count(*) from journal_audit where action like 'support.dossier.%%';")
+    proc, adresse = G.lancer_postgrest(db)
+    try:
+        t = {c: G.jeton(c) for c in (ADMIN, GERANT, EMPLOYE, EMPLOYE2, JEAN)}
+        corps = lambda action, motif=None, valeur=None: {'p_numero': nj, 'p_action': action, 'p_motif': motif,
+                                                          'p_valeur': valeur}
+        st, f = http(adresse, 'support_file', {}, t[EMPLOYE])
+        verifier('employé : la file par HTTP (200), la demande de Jean dedans, sans e-mail ni téléphone',
+                 (st, nj in [d['numero'] for d in f['dossiers']], '@' in json.dumps(f) or '3111' in json.dumps(f)),
+                 (200, True, False))
+        st, fi = http(adresse, 'support_fiche', {'p_numero': nj}, t[EMPLOYE])
+        verifier('employé : la fiche par HTTP (200)', (st, fi.get('numero') if isinstance(fi, dict) else fi), (200, nj))
+        verifier('client : ni file, ni fiche, ni changement par HTTP',
+                 [http(adresse, fn, c, t[JEAN])[1] for fn, c in (('support_file', {}), ('support_fiche', {'p_numero': nj}),
+                                                                ('support_changer', corps('prendre')))],
+                 ['PERMISSION_DENIED'] * 3)
+        verifier('sans jeton (anon) : refusé par la base (aucun droit d\'exécution)',
+                 [http(adresse, fn, c)[1] for fn, c in (('support_file', {}), ('support_changer', corps('prendre')))],
+                 ['permission denied'] * 2)
+        verifier('jeton signé d\'un autre secret (administrateur prétendu) : refusé par PostgREST',
+                 http(adresse, 'support_file', {}, jeton_libre(
+                     {'role': 'authenticated', 'aud': 'authenticated', 'sub': ADMIN, 'aal': 'aal2',
+                      'exp': int(time.time()) + 3600}, secret='un-autre-secret-' + 'x' * 40)), (401, 'JWT refusé'))
+        verifier('jeton expiré de l\'administrateur : refusé par PostgREST',
+                 http(adresse, 'support_file', {}, jeton_libre(
+                     {'role': 'authenticated', 'aud': 'authenticated', 'sub': ADMIN, 'exp': int(time.time()) - 60})),
+                 (401, 'JWT refusé'))
+        verifier('jeton du client avec un rôle prétendu (app_metadata, user_role, permissions) : rien de plus',
+                 http(adresse, 'support_changer', corps('fermer', 'Je ferme moi-même'), jeton_libre(
+                     {'role': 'authenticated', 'aud': 'authenticated', 'sub': JEAN, 'exp': int(time.time()) + 3600,
+                      'app_metadata': {'role': 'admin'}, 'user_role': 'admin',
+                      'permissions': ['support.manage', 'support.view']}))[1], 'PERMISSION_DENIED')
+        verifier('jeton d\'un compte inconnu : refusé',
+                 http(adresse, 'support_file', {}, G.jeton('99999999-9999-4999-8999-999999999999'))[1], 'PERMISSION_DENIED')
+        verifier('jeton service_role (signé du vrai secret) : aucune fonction de la file',
+                 http(adresse, 'support_file', {}, jeton_libre({'role': 'service_role', 'exp': int(time.time()) + 3600}))[1],
+                 'permission denied')
+        verifier('employé avec l\'en-tête de l\'assistant (contexte equipe) : le rôle de l\'assistant n\'a pas la file',
+                 http(adresse, 'support_file', {}, t[EMPLOYE], {'x-goship-assistant': 'equipe'})[1], 'permission denied')
+        verifier('… en-tête visiteur sans jeton : non plus',
+                 http(adresse, 'support_file', {}, None, {'x-goship-assistant': 'visiteur',
+                                                         'x-goship-visiteur': 'aaaaaaaa-1111-4111-8111-111111111111'})[1],
+                 'permission denied')
+        verifier('employé : ni fermer, ni priorité, ni affecter par HTTP',
+                 [http(adresse, 'support_changer', c, t[EMPLOYE])[1] for c in
+                  (corps('fermer', 'Essai HTTP'), corps('priorite', 'Essai HTTP', 'haute'),
+                   corps('affecter', 'Essai HTTP', EMPLOYE2))], ['PERMISSION_DENIED'] * 3)
+        verifier('administration : affecter au client demandeur refusé ; à un employé, accepté (reste « ouvert »)',
+                 (http(adresse, 'support_changer', corps('affecter', 'Essai HTTP', JEAN), t[ADMIN])[1],
+                  (lambda r: (r[0], r[1]['statut'], r[1]['assigne_a']['nom']))(
+                      http(adresse, 'support_changer', corps('affecter', 'Confié par HTTP', EMPLOYE), t[ADMIN]))),
+                 ('INVALID_ASSIGNEE', (200, 'ouvert', 'Emma Employée')))
+        verifier('administration : priorité haute (200)',
+                 (lambda r: (r[0], r[1]['priorite']))(http(adresse, 'support_changer',
+                                                            corps('priorite', 'Douane, client inquiet', 'haute'), t[ADMIN])),
+                 (200, 'haute'))
+        verifier('un autre employé ne la prend pas ; l\'employé désigné la prend (200, « pris en charge »)',
+                 (http(adresse, 'support_changer', corps('prendre'), t[EMPLOYE2])[1],
+                  (lambda r: (r[0], r[1]['statut']))(http(adresse, 'support_changer', corps('prendre'), t[EMPLOYE]))),
+                 ('ALREADY_ASSIGNED', (200, 'pris_en_charge')))
+        verifier('employé : note interne puis résolution (200, 200) ; résoudre sans motif refusé',
+                 (http(adresse, 'support_changer', corps('noter', 'Appelé la douane : papiers demandés.'), t[EMPLOYE])[0],
+                  http(adresse, 'support_changer', corps('resoudre'), t[EMPLOYE])[1],
+                  (lambda r: (r[0], r[1]['statut']))(http(adresse, 'support_changer',
+                                                           corps('resoudre', 'Papiers envoyés au client'), t[EMPLOYE]))),
+                 (200, 'REASON_REQUIRED', (200, 'resolu')))
+        verifier('gérant : fermer (200)', (lambda r: (r[0], r[1]['statut']))(
+            http(adresse, 'support_changer', corps('fermer', 'Rien de plus à faire'), t[GERANT])), (200, 'ferme'))
+        verifier('action inconnue par HTTP : refusée',
+                 http(adresse, 'support_changer', corps('supprimer', 'Essai HTTP'), t[ADMIN])[1], 'INVALID_TRANSITION')
+        verifier('le client lit « fermé » par sa lecture à lui, sans la note interne',
+                 (lambda r: (r[0], [d['statut'] for d in r[1] if d['numero'] == nj],
+                             'douane :' in json.dumps(r[1], ensure_ascii=False)))(
+                     http(adresse, 'mes_dossiers_support', {}, t[JEAN])), (200, ['ferme'], False))
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+    verifier('journal d\'audit : chaque geste réussi par HTTP (6), sans texte',
+             (int(un(db, "select count(*) from journal_audit where action like 'support.dossier.%%';")) - int(audit_avant),
+              un(db, "select coalesce(bool_or(to_jsonb(j)::text ~ '(douane|Douane|papiers|Papiers)'), false) "
+                     "from journal_audit j where action like 'support.dossier.%%';")), (6, 'f'))
+    verifier('aucune table opérationnelle touchée par les appels HTTP', operationnel(M.empreintes(db)), photo)
 
     print('\n%d vérifications, %d réussies.' % (len(S.RESULTATS), sum(S.RESULTATS)))
     return 0 if all(S.RESULTATS) else 1

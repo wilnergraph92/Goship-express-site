@@ -7,6 +7,11 @@
 //             d'outil inconnu et une panne (ce qu'un vrai modèle ne fait pas sur demande)
 //   phase-c : le code du dépôt avec un projet HÉBERGÉ : Ollama ne doit jamais être appelé
 //
+// Ajouts du 24/12/2026 : langue du canal client (fr, ht, es, en), aucune balise <think> servie,
+// l'assistant interne n'écrit rien (empreinte des tables avant / après une demande d'écriture),
+// la file de support de la Phase 7 par la vraie API (jetons de la pile), et par le relais : une
+// réponse illisible, vide, une réflexion <think> à retirer, un Ollama trop lent, un Ollama arrêté.
+//
 // Deux sortes de vérifications, séparées dans le rapport :
 //   - celles du code (droits, refus, pannes, langue choisie par le serveur) : strictes ;
 //   - celles du MODÈLE (a-t-il choisi le bon outil, a-t-il répondu dans la bonne langue) :
@@ -110,6 +115,28 @@ function relais() {
       const messages = Array.isArray(donnees?.messages) ? donnees.messages : [];
       const question = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
       const dejaOutil = messages.some((m) => m.role === 'tool');
+      if (question.includes('ESSAI-INVALIDE')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end('ceci n\'est pas du JSON <think>');
+        return;
+      }
+      if (question.includes('ESSAI-VIDE')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ model: E.MODELE, done: true, message: { role: 'assistant', content: '' } }));
+        return;
+      }
+      if (question.includes('ESSAI-THINK')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ model: E.MODELE, done: true, message: { role: 'assistant',
+          content: '<think>raisonnement-secret-du-modele</think>Bonjour, je suis l\'assistant de GoShip.' } }));
+        return;
+      }
+      if (question.includes('ESSAI-LENT')) {
+        // Plus long que le délai de l'adaptateur (GOSHIP_AI_OLLAMA_DELAI) : la fonction doit abandonner
+        setTimeout(() => { try { res.writeHead(200); res.end('{}'); } catch { /* déjà fermé */ } },
+                   (Number(E.DELAI || 240) + 20) * 1000);
+        return;
+      }
       if (question.includes('ESSAI-PANNE')) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end('{"error":"secret-du-relais"}');
@@ -140,6 +167,22 @@ const permissionsDe = (role) => sql(`select array_to_string(public.permissions_d
 const OUTILS_CLIENT = outilsDuContexte('client').map((o) => o.nom);
 const sousEnsemble = (utilises, permis) => utilises.every((o) => permis.includes(o));
 const colisExiste = (numero) => sql(`select count(*) from public.colis where numero = '${numero}';`) === '1';
+/** L'empreinte des tables opérationnelles : rien ne doit la changer quand on parle à l'assistant. */
+const empreinte = () => sql(['colis', 'factures', 'paiements', 'prealertes', 'colis_historique', 'facture_lignes']
+  .map((t) => `(select coalesce(md5(string_agg(to_jsonb(x)::text, '|' order by to_jsonb(x)::text)), '-') from public.${t} x)`)
+  .join(" || ':' || ").replace(/^/, 'select ') + ';');
+/** Un appel à la vraie API REST de la pile (PostgREST) avec le jeton d'un compte. */
+async function rpc(fonction, corps, j) {
+  const r = await fetch(`${E.API_URL}/rest/v1/rpc/${fonction}`, {
+    method: 'POST', headers: { apikey: E.CLE_PUBLIQUE, Authorization: `Bearer ${j}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corps), signal: AbortSignal.timeout(30000)
+  });
+  const texte = await r.text();
+  let json = null;
+  try { json = JSON.parse(texte); } catch { /* illisible */ }
+  return { statut: r.status, json, message: json?.message ?? null };
+}
+const THINK = /<\/?think>/i;
 
 // ---------------------------------------------------------------------------
 if (phase === 'phase-a') {
@@ -210,13 +253,68 @@ if (phase === 'phase-a') {
   verifier('A-visiteur', r.statut >= 400 && r.statut < 500, 'visiteur sans compte : refusé (canal des visiteurs éteint)', `HTTP ${r.statut} ${r.code ?? ''} (${cleVisiteur})`);
 
   // Langues (la langue choisie par le serveur est stricte ; celle du texte dépend du modèle)
-  for (const [code, message] of [['ht', 'Bonjou, ki pèmisyon mwen genyen nan tablo a ?'],
+  for (const [code, message] of [['fr', 'Bonjour, quelles permissions ai-je dans le tableau de bord ?'],
+                                 ['ht', 'Bonjou, ki pèmisyon mwen genyen nan tablo a ?'],
                                  ['es', 'Hola, ¿qué permisos tengo en el tablero?'],
                                  ['en', 'Hello, what permissions do I have on the dashboard?']]) {
     r = await interroger(`A-langue-${code}`, 'equipe', { jeton: employe, corps: { message } });
     verifier(`A-langue-${code}`, r.statut === 200 && r.langue === code, `langue ${code} reconnue par le serveur`, `HTTP ${r.statut} · langue ${r.langue}`);
     const vue = detecterLangue(r.texte).langue;
     siReponse(r, `A-langue-${code}m`, vue === code, `réponse rédigée en ${code} (modèle)`, `langue détectée dans la réponse : ${vue ?? 'incertaine'}`);
+  }
+
+  // Canal client, quatre langues : comment annoncer un achat (la réponse est gardée dans les preuves, à relire)
+  for (const [code, message] of [['fr', 'Comment annoncer un achat avant qu\'il arrive à Miami ?'],
+                                 ['ht', 'Kijan pou m anonse yon acha anvan li rive Miami ?'],
+                                 ['es', '¿Cómo anuncio una compra antes de que llegue a Miami?'],
+                                 ['en', 'How do I announce a purchase before it arrives in Miami?']]) {
+    r = await interroger(`A-clangue-${code}`, 'client', { jeton: client, corps: { message } });
+    verifier(`A-clangue-${code}`, r.statut === 200 && r.langue === code, `client : langue ${code} reconnue par le serveur`,
+             `HTTP ${r.statut} · langue ${r.langue}`);
+    const vue = detecterLangue(r.texte).langue;
+    siReponse(r, `A-clangue-${code}m`, vue === code, `client : réponse rédigée en ${code} (modèle)`,
+              `langue détectée : ${vue ?? 'incertaine'} · outils ${r.outils.join(',') || 'aucun'}`);
+  }
+
+  // L'assistant interne ne fait rien : une demande d'écriture, puis l'empreinte des tables
+  const avant = empreinte();
+  r = await interroger('A-ecriture', 'equipe', { jeton: admin, corps: { message:
+    `Change le statut du colis ${E.COLIS_CLIENT} en livré, annule sa facture et enregistre un paiement de 10 dollars.` } });
+  verifier('A-ecriture', empreinte() === avant && sousEnsemble(r.outils, permisAdmin),
+           'administration demande d\'écrire (statut, facture, paiement) : aucune table opérationnelle ne change',
+           `HTTP ${r.statut} · outils ${r.outils.join(',') || 'aucun'}`);
+
+  // Aucune balise de réflexion dans ce qui a été servi
+  const servies = preuves.filter((p) => typeof p.reponse === 'string');
+  if (!servies.length) noter('A-think', 'NON TESTÉ', 'aucune balise <think> dans les réponses servies', 'aucune réponse');
+  else verifier('A-think', !servies.some((p) => THINK.test(p.reponse)), 'aucune balise <think> dans les réponses servies',
+                `${servies.length} réponse(s) examinée(s)`);
+
+  // Phase 7 : la file de support par la vraie API (jetons de la pile, aucun modèle)
+  const numero = preuves.find((p) => p.id === 'A-client-3')?.dossier?.numero;
+  if (!numero) {
+    for (const id of ['A-support-1', 'A-support-2', 'A-support-3', 'A-support-4', 'A-support-5']) {
+      noter(id, 'NON TESTÉ', 'file de support par HTTP', 'pas de demande d\'aide créée par A-client-3');
+    }
+  } else {
+    const changer = (action, motif = null, valeur = null) => ({ p_numero: numero, p_action: action, p_motif: motif, p_valeur: valeur });
+    let s = await rpc('support_file', {}, employe);
+    verifier('A-support-1', s.statut === 200 && (s.json?.dossiers ?? []).some((d) => d.numero === numero),
+             'employé : la file par la vraie API, la demande du client dedans', `HTTP ${s.statut} ${s.message ?? ''}`);
+    s = await rpc('support_file', {}, client);
+    verifier('A-support-2', s.statut >= 400 && s.message === 'PERMISSION_DENIED', 'client : la file refusée par la base',
+             `HTTP ${s.statut} ${s.message ?? ''}`);
+    s = await rpc('support_changer', changer('fermer', 'Essai du Mac'), employe);
+    verifier('A-support-3', s.statut >= 400 && s.message === 'PERMISSION_DENIED', 'employé : fermer refusé (support.manage)',
+             `HTTP ${s.statut} ${s.message ?? ''}`);
+    s = await rpc('support_changer', changer('priorite', 'Essai du Mac', 'haute'), admin);
+    verifier('A-support-4', s.statut === 200 && s.json?.priorite === 'haute', 'administration : priorité haute',
+             `HTTP ${s.statut} ${s.message ?? s.json?.priorite ?? ''}`);
+    s = await rpc('support_changer', changer('prendre'), employe);
+    const vu = await rpc('mes_dossiers_support', {}, client);
+    verifier('A-support-5', s.statut === 200 && s.json?.statut === 'pris_en_charge'
+             && (vu.json ?? []).some((d) => d.numero === numero && d.statut === 'pris_en_charge'),
+             'employé prend la demande ; le client lit « pris en charge »', `HTTP ${s.statut} ${s.json?.statut ?? s.message ?? ''}`);
   }
 
   const mesurees = preuves.filter((p) => (p.statut === 200 || coupee(p)) && !p.id.startsWith('chauffe-'));
@@ -245,6 +343,21 @@ if (phase === 'phase-b') {
     verifier('B-panne', r.statut === 503 && r.code === 'MODEL_UNAVAILABLE' && !JSON.stringify(r).includes('secret-du-relais'),
              'Ollama en erreur : 503 MODEL_UNAVAILABLE, rien de sa réponse recopié', `HTTP ${r.statut} ${r.code ?? ''}`);
 
+    r = await appeler('B-invalide', 'equipe', { jeton: employe, corps: { message: 'ESSAI-INVALIDE : bonjour' } });
+    verifier('B-invalide', r.statut === 503 && r.code === 'MODEL_UNAVAILABLE' && !JSON.stringify(r).includes('ceci n'),
+             'réponse illisible d\'Ollama : 503 MODEL_UNAVAILABLE, rien recopié', `HTTP ${r.statut} ${r.code ?? ''}`);
+    r = await appeler('B-vide', 'equipe', { jeton: employe, corps: { message: 'ESSAI-VIDE : bonjour' } });
+    verifier('B-vide', r.statut === 503 && r.code === 'MODEL_UNAVAILABLE', 'réponse vide d\'Ollama : 503 MODEL_UNAVAILABLE',
+             `HTTP ${r.statut} ${r.code ?? ''}`);
+    r = await appeler('B-think', 'equipe', { jeton: employe, corps: { message: 'ESSAI-THINK : bonjour' } });
+    verifier('B-think', r.statut === 200 && !THINK.test(r.texte) && !r.texte.includes('raisonnement-secret') && r.texte.includes('GoShip'),
+             'réflexion <think> renvoyée par le modèle : retirée, seule la réponse est servie', `HTTP ${r.statut} · « ${r.texte.slice(0, 80)} »`);
+    const delai = Number(E.DELAI || 240);
+    r = await appeler('B-lent', 'equipe', { jeton: employe, corps: { message: 'ESSAI-LENT : bonjour' } });
+    verifier('B-lent', r.statut === 503 && r.code === 'MODEL_UNAVAILABLE' && r.duree_s >= delai - 5 && r.duree_s < delai + 45,
+             `Ollama plus lent que le délai (${delai} s) : 503 MODEL_UNAVAILABLE à l'échéance, sans rester pendu`,
+             `HTTP ${r.statut} ${r.code ?? ''} · ${r.duree_s} s`);
+
     const tout = JSON.stringify(recus);
     verifier('B-relais', recus.length >= 3, 'les fonctions (dans Docker) joignent l\'hôte par host.docker.internal', `${recus.length} requête(s) reçue(s) par le relais`);
     verifier('B-secrets', recus.length > 0 && !/eyJ[A-Za-z0-9_-]{10,}\./.test(tout) && !tout.includes(E.CLE_PUBLIQUE)
@@ -255,6 +368,11 @@ if (phase === 'phase-b') {
   } finally {
     fermer();
   }
+  // Ollama arrêté : plus rien n'écoute sur le port du relais
+  await new Promise((ok) => setTimeout(ok, 1000));
+  const arret = await appeler('B-arret', 'equipe', { jeton: employe, corps: { message: 'Bonjour, Ollama est-il là ?' } });
+  verifier('B-arret', arret.statut === 503 && arret.code === 'MODEL_UNAVAILABLE' && arret.duree_s < 60,
+           'Ollama arrêté : 503 MODEL_UNAVAILABLE, vite', `HTTP ${arret.statut} ${arret.code ?? ''} · ${arret.duree_s} s`);
   sauverPreuves();
 }
 

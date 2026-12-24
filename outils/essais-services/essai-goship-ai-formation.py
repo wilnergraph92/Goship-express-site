@@ -26,6 +26,7 @@ rien), puis ce fichier. Aucune requête ne sort ; aucun fournisseur d'IA (autori
 
     python3 outils/essais-services/essai-goship-ai-formation.py
 """
+import glob
 import importlib.util
 import json
 import os
@@ -177,7 +178,13 @@ def main():
     print('\nB. Le contenu du dépôt')
     r = subprocess.run([sys.executable, ATELIER, 'verifier'], capture_output=True, text=True)
     verifier('formation.py verifier : les modules et la copie démo sont en ordre', (r.returncode, r.stdout.strip().splitlines()[-1]),
-             (0, '%d module(s), 0 problème(s)' % len(lot['modules'])))
+             (0, '%d module(s), %d brouillon(s) de traduction (non importés), 0 problème(s)'
+              % (len(lot['modules']), len(glob.glob(os.path.join(RACINE, 'docs', 'goship-ai', 'formation', 'brouillons',
+                                                                  '*.json'))))))
+    verifier('les brouillons de traduction ne sont ni dans le lot importé ni dans la copie démo (24/12/2026)',
+             (sorted({m.get('langue', 'fr') for m in lot['modules']}),
+              'Brouillon de traduction' in open(os.path.join(RACINE, 'outils', 'goship-ai', 'formation-demo.js'),
+                                                encoding='utf-8').read()), (['fr'], False))
     verifier('aucun fichier ne déclare de statut', [m['code'] for m in lot['modules'] if 'statut' in m], [])
     verifier('avant l\'import : le catalogue est vide', obj(db, EMPLOYE, "select public.formation_catalogue('colis');")['modules'], [])
     imp = obj(db, ADMIN, "select public.formation_importer(%s, 'Import du dépôt');" % J(lot))

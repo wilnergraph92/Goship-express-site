@@ -1,0 +1,123 @@
+{
+  "code": "colis.enregistrer",
+  "langue": "ht",
+  "onglet": "colis",
+  "permission": "shipments.create",
+  "titre": "Anrejistre yon pakè lè l rive",
+  "resume": "Sa baz done a deside (pri, estati, fakti), sa ou antre, ak poukisa chak chan enpòtan pou kliyan an.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (ht), non relu, de docs/goship-ai/formation/colis.enregistrer.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Sa baz done a deside pou ou",
+        "texte": "Lè ou anrejistre yon pakè, se baz done a menm ki kalkile pri li (pwa × tarif ki an vigè), ki mete premye estati li epi ki kreye fakti li. Chan « Pri pakè a » nan fòmilè a se yon apèsi sèlman: yon pri paj la voye pa konte. Tarif yo pwopoze a se sa ki an vigè (administrasyon an ka limen yon pwomosyon); nenpòt lòt tarif se yon « tarif espesyal », ki rezève pou moun ki ka modifye fakti yo."
+      },
+      {
+        "titre": "Frè sèvis la pa fèt ansanm ak pakè a",
+        "texte": "Fakti yo kreye lè anrejistreman an pa gen frè sèvis. Yo aplike pita, yon sèl fwa pou chak fakti: lè yo regwoupe fakti (kaz « Aplike frè sèvis la ») oswa lè yo touche lajan an (kesyon Wi / Non). Si frè yo deja sou fakti a, yo pa janm ajoute yon dezyèm fwa."
+      },
+      {
+        "titre": "Destinasyon ak kote yo resevwa pakè a",
+        "texte": "Peyi destinasyon an ak vil livrezon an se de chan apa ki obligatwa; pou Ayiti ak Repiblik Dominikèn, yo chwazi vil la nan lis la. Kote yo resevwa pakè a (Miami, Santo Domingo…) obligatwa: san li, baz la refize pakè a. Kliyan an li l nan imèl li, pa egzanp « Pakè resevwa nan Miami »."
+      },
+      {
+        "titre": "Pwa, pri yo fikse alamen, etikèt",
+        "texte": "Ak pri kalkile, pwa a obligatwa, plis pase 0 epi 10 000 lb pou pi plis; yo pa janm ekri 0 pou yon pwa yo pa konnen. « Fikse pri a alamen » (fòfè, akò espesyal) mande pèmisyon pou modifye fakti, epi lè sa a pwa a vin pa obligatwa. Etikèt la enprime adrès livrezon pakè a si yo antre l, pa janm adrès pèsonèl ki nan pwofil kliyan an, ak dat yo anrejistre pakè a."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Klike sou « Anrejistre yon pakè » nan ba anlè a.",
+        "pourquoi": "Se sèl chemen ki pase nan règ baz la: pri, premye estati, doublon ak jounal."
+      },
+      {
+        "texte": "Chwazi kliyan an (kòd GSE li oswa non li).",
+        "pourquoi": "Pakè a, fakti li ak mesaj pou kliyan an mache ak kont sa a."
+      },
+      {
+        "texte": "Dekri sa ki ladan l; ajoute ekspeditè a (magazen) ak nimewo swivi vandè a si ou konnen yo.",
+        "pourquoi": "Nimewo swivi a konekte pakè a ak yon pre-alèt kliyan an epi li pèmèt eskanè a jwenn li."
+      },
+      {
+        "texte": "Antre pwa a an liv epi verifye apèsi pri a.",
+        "pourquoi": "Se baz la ki kalkile pri a apati pwa a: yon erè nan peze vin tounen yon erè nan fakti."
+      },
+      {
+        "texte": "Chwazi sèvis la, peyi destinasyon an ak vil livrezon an; adrès livrezon an sèlman si yo livre pakè a nan yon adrès.",
+        "pourquoi": "Se filt tablo yo ak sa etikèt la enprime; adrès pwofil la pa janm parèt la."
+      },
+      {
+        "texte": "Endike kote yo resevwa pakè a.",
+        "pourquoi": "Obligatwa: baz la refize pakè a san li, epi kliyan an li l nan imèl « Pakè resevwa nan … » a."
+      },
+      {
+        "texte": "Si sa nesesè, ajoute yon mesaj pou kliyan an, epi klike sou « Anrejistre pakè a ».",
+        "pourquoi": "Kliyan an wè mesaj la nan espas li; se baz la menm ki avèti l dapre règ li yo."
+      },
+      {
+        "texte": "Louvri fich pakè a epi enprime etikèt la.",
+        "pourquoi": "Etikèt la gen kòd ba a ak QR la pòs eskan an ap li nan chak etap."
+      }
+    ],
+    "scenario": {
+      "titre": "Nan kontwa Miami a",
+      "texte": "Yon kliyan depoze yon pakè 3 lb pou Okap. Li mande si frè sèvis la deja konte epi si y ap enprime adrès pèsonèl li sou etikèt la. Pakè a soti nan magazen an, ak yon nimewo swivi vandè a. Reponn kesyon yo jan ou ta reponn li."
+    },
+    "questions": [
+      {
+        "id": "frais",
+        "question": "Èske yo ajoute frè sèvis la lè yo anrejistre pakè a?",
+        "choix": [
+          "Wi, toujou",
+          "Non: yo aplike l lè yo regwoupe oswa lè yo touche lajan an, yon sèl fwa",
+          "Sèlman pou sèvis maritim"
+        ],
+        "bonne": 1,
+        "explication": "Fakti yo kreye lè anrejistreman an pa gen frè sèvis; yo ajoute yo lè yo regwoupe oswa lè yo touche, pa janm de fwa."
+      },
+      {
+        "id": "prix",
+        "question": "Kiyès ki kalkile pri yon pakè nan pri nòmal?",
+        "choix": [
+          "Paj tablo a",
+          "Baz done a: pwa × tarif ki an vigè",
+          "Anplwaye a, alamen"
+        ],
+        "bonne": 1,
+        "explication": "Pri yon paj voye pa konte: se baz la ki kalkile l epi ki kenbe l sou pakè a."
+      },
+      {
+        "id": "lieu",
+        "question": "Èske yo ka anrejistre yon pakè san kote yo resevwa l?",
+        "choix": [
+          "Wi, yo mete Miami otomatikman",
+          "Non: baz la refize pakè a san kote yo resevwa l"
+        ],
+        "bonne": 1,
+        "explication": "Pa gen kote otomatik ankò; kote a sèvi tou pou imèl « Pakè resevwa nan … » a."
+      },
+      {
+        "id": "adresse",
+        "question": "Ki adrès etikèt la enprime?",
+        "choix": [
+          "Adrès ki nan pwofil kliyan an",
+          "Adrès livrezon pakè a, si yo antre l",
+          "Adrès depo Miami a"
+        ],
+        "bonne": 1,
+        "explication": "Etikèt la li sèlman chan pakè a: pa janm adrès pèsonèl ki nan pwofil la."
+      },
+      {
+        "id": "poids",
+        "question": "Yo pa konnen pwa a lè anrejistreman an, ak pri kalkile. Kisa pou fè?",
+        "choix": [
+          "Ekri 0 lb",
+          "Peze pakè a: ak pri kalkile, pwa a obligatwa epi plis pase 0"
+        ],
+        "bonne": 1,
+        "explication": "Baz la pa janm anrejistre 0 nan plas yon pwa ki manke; san peze, pa gen pri ki jis."
+      }
+    ]
+  }
+}

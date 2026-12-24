@@ -31,6 +31,9 @@ PostgREST : le binaire indiqué par la variable POSTGREST, ou celui du PATH.
 """
 import importlib.util
 import json
+import time
+import hashlib
+import hmac
 import subprocess
 import os
 import sys
@@ -407,6 +410,75 @@ def main():
              un(db, "select count(*) from assistant_journal j where to_jsonb(j)::text ilike '%%tarifs%%' "
                     "or to_jsonb(j)::text ilike '%%bonjour%%';"), '0')
 
+    # 6 ter (24/12/2026) : la purge complète et la minimisation de l'empreinte d'adresse
+    vieux = v_ouvrir(db, 'Une question ancienne', visiteur='abababab-6666-4666-8666-000000000001', adresse=ADR2)
+    recent = v_ouvrir(db, 'Une question d\'hier', visiteur='abababab-6666-4666-8666-000000000002', adresse=ADR2)
+    db.sql("update assistant_conversations set derniere_activite_le = now() - interval '45 days' where id = '%s';"
+           % vieux['conversation'])
+    # Dater des messages : le banc lève le verrou des messages le temps d'un update
+    db.sql("alter table assistant_messages disable trigger assistant_messages_immuable; "
+           "update assistant_messages set cree_le = now() - interval '2 days' where conversation_id = '%s'; "
+           "alter table assistant_messages enable trigger assistant_messages_immuable;"
+           % recent['conversation'])
+    sante = D.obj(db, ADMIN, 'select public.assistant_sante();')
+    verifier('santé : la conservation des visiteurs est comptée (à effacer, empreintes de plus d\'un jour)',
+             [sante['visiteurs']['a_effacer'] >= 1, sante['visiteurs']['adresses_de_plus_d_un_jour'] >= 1], [True, True])
+    verifier('purge : l\'employé n\'a pas le droit', D.erreur(db, EMPLOYE,
+             "select public.assistant_purger_visiteurs('Purge des visiteurs');"), 'PERMISSION_DENIED')
+    verifier('purge : un client n\'a pas le droit', D.erreur(db, MARIE,
+             "select public.assistant_purger_visiteurs('Purge des visiteurs');"), 'PERMISSION_DENIED')
+    verifier('purge : sans motif, refusée', D.erreur(db, ADMIN, "select public.assistant_purger_visiteurs('x');"),
+             'REASON_REQUIRED')
+    verifier('purge : l\'aide interne n\'est ouverte à aucun rôle d\'API',
+             un(db, "select string_agg(r || ':' || has_function_privilege(r, 'public.assistant_purger_visiteurs_interne()', "
+                    "'execute'), ',' order by r) from unnest(array['anon', 'authenticated', 'service_role', "
+                    "'goship_assistant', %s]) r;" % q(VISITEUR)),
+             'anon:false,authenticated:false,goship_assistant:false,goship_assistant_visiteur:false,service_role:false')
+    clients_avant = un(db, "select count(*) || '|' || (select count(*) from assistant_messages where contexte <> 'visiteur') "
+                           "from assistant_conversations where contexte <> 'visiteur';")
+    journal_avant = un(db, "select count(*) from assistant_journal;")
+    p = D.obj(db, ADMIN, "select public.assistant_purger_visiteurs('Purge mensuelle des visiteurs');")
+    verifier('purge : l\'administrateur efface les conversations de plus de 30 jours et leurs messages',
+             [p['conservation_jours'], p['conversations'] >= 1, p['messages'] >= 1,
+              un(db, "select count(*) from assistant_conversations where id = '%s';" % vieux['conversation'])],
+             [30, True, True, '0'])
+    verifier('… retire l\'empreinte d\'adresse des messages de plus d\'un jour, garde la conversation récente',
+             [p['adresses_retirees'] >= 1,
+              un(db, "select count(*) || '|' || count(adresse) from assistant_messages where conversation_id = '%s';"
+                     % recent['conversation'])], [True, '1|0'])
+    verifier('… les empreintes du jour restent (quota de l\'heure)',
+             un(db, "select count(*) > 0 from assistant_messages where adresse is not null and cree_le > now() - interval '1 hour';"),
+             't')
+    verifier('… ne touche ni aux conversations des comptes, ni au journal',
+             [un(db, "select count(*) || '|' || (select count(*) from assistant_messages where contexte <> 'visiteur') "
+                     "from assistant_conversations where contexte <> 'visiteur';"),
+              un(db, "select count(*) from assistant_journal;")], [clients_avant, journal_avant])
+    verifier('… journal_audit : des nombres et le motif, aucun texte',
+             un(db, "select count(*) || '|' || bool_and(motif = 'Purge mensuelle des visiteurs') || '|' || "
+                    "bool_and(to_jsonb(a)::text not ilike '%%question%%') from journal_audit a "
+                    "where action = 'assistant.purge_visiteurs';"), '1|true|true')
+    verifier('… rejouée, elle n\'efface plus rien', 
+             [D.obj(db, ADMIN, "select public.assistant_purger_visiteurs('Purge mensuelle des visiteurs');")[k]
+              for k in ('conversations', 'messages', 'adresses_retirees')], [0, 0, 0])
+    vieux2 = v_ouvrir(db, 'Encore une question', visiteur='abababab-6666-4666-8666-000000000003', adresse=ADR1)
+    # Dater des messages : le banc lève le verrou des messages le temps d'un update
+    db.sql("alter table assistant_messages disable trigger assistant_messages_immuable; "
+           "update assistant_messages set cree_le = now() - interval '3 days' where conversation_id = '%s'; "
+           "alter table assistant_messages enable trigger assistant_messages_immuable;"
+           % vieux2['conversation'])
+    v_ouvrir(db, 'Un autre visiteur passe', visiteur='abababab-6666-4666-8666-000000000004', adresse=ADR1)
+    m = un(db, "select id from assistant_messages where adresse is not null limit 1;")
+    verifier('le verrou des messages laisse retirer l\'empreinte, et rien d\'autre',
+             [db.erreur('sql', "update assistant_messages set adresse = null, contenu = 'changé' where id = %s;" % m)
+              .count('ASSISTANT_RECORD_LOCKED') > 0,
+              db.erreur('sql', "update assistant_messages set adresse = 'aaaaaaaaaaaaaaaa' where id = %s;" % m)
+              .count('ASSISTANT_RECORD_LOCKED') > 0,
+              db.erreur('sql', "update assistant_messages set contenu = 'x' where adresse is null and id = "
+                               "(select min(id) from assistant_messages);").count('ASSISTANT_RECORD_LOCKED') > 0],
+             [True, True, True])
+    verifier('le tour d\'un visiteur retire aussi les empreintes de plus d\'un jour',
+             un(db, "select count(adresse) from assistant_messages where conversation_id = '%s';" % vieux2['conversation']), '0')
+
     # -------------------------------------------------------------------------
     print('\nE. Les lectures du client')
     mc = client(db, MARIE, "select public.assistant_mes_colis('client', 'tous', 10);")
@@ -593,6 +665,104 @@ def main():
              un(db, "select count(*) from assistant_journal j where to_jsonb(j)::text ilike '%%chaussures%%';"), '0')
 
     # -------------------------------------------------------------------------
+    print('\nG bis. La signature du canal des visiteurs (24/12/2026)')
+    # Le risque : un appel direct à PostgREST, sans l'Edge, choisit son installation et son
+    # empreinte d'adresse, et contourne ainsi les quotas par installation et par adresse.
+    SECRET_CANAL = 'secret-du-canal-des-visiteurs-pour-les-essais-0123456789'
+
+    def signe(visiteur, adresse, decalage=0, secret=SECRET_CANAL):
+        heure = str(int(time.time()) + decalage)
+        sig = hmac.new(secret.encode(), ('%s|%s|%s' % (visiteur, adresse, heure)).encode(), hashlib.sha256).hexdigest()
+        return {'x-goship-assistant': 'visiteur', 'x-goship-visiteur': visiteur, 'x-goship-adresse': adresse,
+                'x-goship-horodatage': heure, 'x-goship-signature': sig}
+
+    def tour(entetes, message='Bonjour, quels sont vos tarifs ?'):
+        return http(adresse, '/rpc/assistant_ouvrir_tour',
+                    {'p_contexte': 'visiteur', 'p_conversation': None, 'p_message': message}, entetes=entetes)
+
+    def refuse(reponse):
+        # Sans jeton, PostgREST rend 401 pour un refus de droit (42501) : le code de la base fait foi
+        st, rep = reponse
+        return 'refusé' if st in (401, 403) and isinstance(rep, dict) and rep.get('message') == 'ASSISTANT_CHANNEL_REFUSED' \
+            else '%s %s' % (st, rep)
+
+    for cle in (SECRET_CANAL, 'k' * 100, 'court'):
+        message = 'aaaaaaaa-1111-4111-8111-111111111111|0123456789abcdef|1766570000'
+        verifier('HMAC-SHA256 de la base = celui de Python (clé de %d signes)' % len(cle),
+                 un(db, "select encode(public.assistant_hmac_sha256(convert_to(%s, 'UTF8'), convert_to(%s, 'UTF8')), 'hex');"
+                        % (q(cle), q(message))),
+                 hmac.new(cle.encode(), message.encode(), hashlib.sha256).hexdigest())
+    verifier('droits : l\'aide HMAC n\'est ouverte à aucun rôle d\'API ; la vérification au seul anon',
+             un(db, "select string_agg(r || ':' || has_function_privilege(r, 'public.assistant_hmac_sha256(bytea, bytea)', 'execute')"
+                    " || '/' || has_function_privilege(r, 'public.assistant_canal_verifier(text, text, text, text)', 'execute'), ',' "
+                    "order by r) from unnest(array['anon', 'authenticated', 'service_role', 'goship_assistant', %s]) r;"
+                    % q(VISITEUR)),
+             'anon:false/true,authenticated:false/false,goship_assistant:false/false,'
+             'goship_assistant_visiteur:false/false,service_role:false/false')
+    verifier('sans secret dans le coffre : la vérification ne dit rien (canal comme avant)',
+             un(db, "select coalesce(public.assistant_canal_verifier('x', '', '1', 'y')::text, 'null');"), 'null')
+    proc, adresse = G.lancer_postgrest(db)
+    try:
+        VA, VB = 'f1f1f1f1-1111-4111-8111-000000000001', 'f1f1f1f1-1111-4111-8111-000000000002'
+        st, rep = tour({'x-goship-assistant': 'visiteur', 'x-goship-visiteur': VA, 'x-goship-adresse': ADR2})
+        verifier('avant le secret : un appel direct non signé passe (le risque, constaté)', [st, rep.get('ok')], [200, True])
+        db.sql("insert into vault.decrypted_secrets (name, decrypted_secret) values ('assistant_canal_secret', %s);"
+               % q(SECRET_CANAL))
+        avant = un(db, "select count(*) from assistant_messages where contexte = 'visiteur';")
+        verifier('avec le secret : l\'appel direct non signé est refusé (ASSISTANT_CHANNEL_REFUSED)',
+                 refuse(tour({'x-goship-assistant': 'visiteur', 'x-goship-visiteur': VA, 'x-goship-adresse': ADR2})), 'refusé')
+        refus = [refuse(tour({'x-goship-assistant': 'visiteur', 'x-goship-visiteur': 'f2f2f2f2-2222-4222-8222-%012d' % i,
+                              'x-goship-adresse': '%016x' % i})) for i in range(5)]
+        verifier('… cinq installations et adresses inventées : toutes refusées, aucun message écrit',
+                 [refus, un(db, "select count(*) from assistant_messages where contexte = 'visiteur';")], [['refusé'] * 5, avant])
+        st, rep = tour(signe(VA, ADR2))
+        verifier('signé par le secret partagé : le tour s\'ouvre', [st, rep.get('ok')], [200, True])
+        e = signe(VA, ADR2)
+        e['x-goship-visiteur'] = VB
+        verifier('signature d\'une autre installation : refusée', refuse(tour(e)), 'refusé')
+        e = signe(VA, ADR2)
+        e['x-goship-adresse'] = ADR1
+        verifier('empreinte d\'adresse changée après la signature : refusée', refuse(tour(e)), 'refusé')
+        e = signe(VA, ADR2)
+        del e['x-goship-adresse']
+        verifier('empreinte d\'adresse retirée après la signature : refusée', refuse(tour(e)), 'refusé')
+        verifier('signature de plus de 5 minutes : refusée', refuse(tour(signe(VA, ADR2, -400))), 'refusé')
+        verifier('heure de plus de 5 minutes dans l\'avenir : refusée', refuse(tour(signe(VA, ADR2, 400))), 'refusé')
+        e = signe(VA, ADR2)
+        e['x-goship-signature'] = e['x-goship-signature'].upper()
+        verifier('signature mal formée (majuscules) : refusée', refuse(tour(e)), 'refusé')
+        verifier('signée avec un autre secret : refusée', refuse(tour(signe(VA, ADR2, secret='autre-secret-' + 'z' * 40))), 'refusé')
+        verifier('sans empreinte d\'adresse mais signée telle quelle : acceptée',
+                 tour(signe(VB, ''))[1].get('ok'), True)
+        # L'Edge et la base d'accord : le vrai transport des fonctions Edge, avec ce secret
+        script = ("const { creerTransport } = await import(process.argv[1]);"
+                  "const t = creerTransport({ url: process.env.PGRST, cleApi: 'cle-publique', contexte: 'visiteur',"
+                  " visiteur: 'F3F3F3F3-3333-4333-8333-000000000003', adresse: 'abcdefabcdef0123',"
+                  " secretCanal: process.env.SECRET, prefixe: '' });"
+                  "const r = await t.appeler('assistant_ouvrir_tour', { p_contexte: 'visiteur', p_conversation: null,"
+                  " p_message: 'Bonjour depuis le transport signé' });"
+                  "process.stdout.write(JSON.stringify(r));")
+        n = subprocess.run(['node', '--input-type=module', '-e', script,
+                            os.path.join(RACINE, 'outils', 'goship-ai', 'supabase', 'functions', '_shared', 'transport.mjs')],
+                           capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, PGRST=adresse, SECRET=SECRET_CANAL))
+        verifier('le transport des fonctions Edge signe comme la base l\'attend (Edge → PostgREST → base)',
+                 [n.returncode, (json.loads(n.stdout or '{}')).get('ok')], [0, True])
+        db.sql("update vault.decrypted_secrets set decrypted_secret = 'trop-court' where name = 'assistant_canal_secret';")
+        verifier('un secret trop court (moins de 32 signes) ferme le canal, même signé avec lui',
+                 refuse(tour(signe(VA, ADR2, secret='trop-court'))), 'refusé')
+        db.sql("delete from vault.decrypted_secrets where name = 'assistant_canal_secret';")
+        verifier('secret retiré : retour au canal non signé', tour({'x-goship-assistant': 'visiteur',
+                                                                    'x-goship-visiteur': VB, 'x-goship-adresse': ADR2})[0], 200)
+        verifier('le compte connecté n\'est pas concerné par la signature', 
+                 http(adresse, '/rpc/assistant_mes_colis', {'p_contexte': 'client', 'p_etat': 'tous'}, jeton=G.jeton(MARIE),
+                      entetes={'x-goship-assistant': 'client'})[0], 200)
+    finally:
+        db.sql("delete from vault.decrypted_secrets where name = 'assistant_canal_secret';")
+        proc.terminate()
+        proc.wait(timeout=10)
+
+    # -------------------------------------------------------------------------
     print('\nH. Suppression du compte')
     t = G.ouvrir(db, SOPHIE, 'client', 'Bonjour, je veux supprimer mon compte.')
     client(db, SOPHIE, dossier(db, SOPHIE, motif='compte', conversation=t['conversation']))
@@ -615,7 +785,7 @@ def main():
     verifier('journal_audit : réglages, dossiers et suppression du compte (rien d\'autre)',
              un(db, "select string_agg(distinct action, ',' order by action) from journal_audit where id > %s;"
                     % audit_depart),
-             'assistant.reglages,client.modification,client.suppression_demandee,connaissance.approbation,'
+             'assistant.purge_visiteurs,assistant.reglages,client.modification,client.suppression_demandee,connaissance.approbation,'
              'connaissance.redaction,connaissance.soumission,support.dossier.creation')
 
     db._psql(db.su, 'postgres', 'drop database %s with (force);' % S.BASE)

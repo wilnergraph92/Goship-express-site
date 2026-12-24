@@ -6,6 +6,49 @@
 > approbation des trois modules de formation relus (23/12/2026). Section 41 : redéploiement des deux fonctions
 > Edge en version 3 (24/12/2026).
 
+> **État actuel au 24/12/2026 : lire d'abord la section 0.** Les sections 1 à 43 sont l'historique, dans
+> l'ordre où les choses ont été faites ; elles ne sont pas réécrites. Section 42 : version 4 des fonctions,
+> fiches approuvées, canal des visiteurs allumé. Section 43 : permissions de la file (P7-D1).
+
+## 0. État actuel (24/12/2026) — ce qui est vrai maintenant
+
+**Ce qui tourne sur E** (`goship-repetition-essai`, `omrtsyfmnswdpvlmvkmr`) : les sept fichiers SQL de GoShip AI
+(noyau, connaissances, données, formation, client, synchro, support) ; `db-pre-request` déclaré ; les deux
+fonctions Edge en **version 4** (code de `main` `5a9c486`, PR 121 ; 20/20 fichiers identiques au dépôt) ; la
+matrice des permissions avec `support.view` / `support.manage` et les deux fonctions de la file changées par
+P7-D1 (`main` `2b2ce72`, PR 122 ; section 43, documentée par la PR 123, `main` `53de1b9`). **Modèle : « aucun »**
+— aucune variable `GOSHIP_AI_*` sur E ; toute question à un assistant y finit en 503 `MODEL_UNAVAILABLE`.
+Connaissance : **4 fiches non sensibles approuvées** (24/12, section 42) ; la fiche du tarif du transport
+**attend** l'approbation du propriétaire. Formation : les 3 modules relus **approuvés** (23/12, section 36).
+Canal des visiteurs : **allumé sur E seulement** (24/12, section 42) ; éteint partout ailleurs. Drapeaux du
+site `assistantEquipe` / `assistantClient` : **non posés**. `SYNCHRO_CONNAISSANCES` : **non posé** sur un projet
+hébergé. Ni la préproduction ni la production n'ont reçu quoi que ce soit de GoShip AI.
+
+**La section 40 reste vraie pour ce qu'elle interdit encore** (notifications de la Phase 7, `SYNCHRO_CONNAISSANCES`,
+drapeaux du site, fournisseur d'IA en ligne, préproduction, production, `migrations.txt`). Deux de ses
+interdictions ont été **levées ensuite par décision du propriétaire du 24/12/2026** (section 42) :
+l'approbation des fiches (4 approuvées, la fiche tarif exceptée) et l'allumage du canal des visiteurs (E seulement).
+
+| Partie | Dans `main` | Installé sur E | Éprouvé sur base jetable | Éprouvé par la vraie API de E | Avec un vrai modèle |
+|---|---|---|---|---|---|
+| Noyau, canal client et visiteurs (Phases 1, 5) | oui | oui | oui (bancs `essai-goship-ai*.py`, PostgREST réel) | oui (sections 3, 29, 41, 42 : droits, refus, 503 faute de modèle) | **Ollama local seulement**, sur le Mac, pile jetable (23/12 : 59 réussis, 3 échecs ; `GOSHIP-AI-OLLAMA-LOCAL.md`) ; **jamais sur E** |
+| Connaissances (Phase 2) | oui | oui | oui | session simulée et API (sections 12–13) | non (aucune fiche importée dans la pile du Mac) |
+| Lectures des données (Phase 3) | oui | oui | oui | session simulée et API (sections 19–20) | outils choisis par `qwen3:8b` sur le Mac (23/12) |
+| Formation (Phase 4) | oui | oui | oui ; navigateur en mode démo | session simulée (sections 27–28) ; modules approuvés (section 36) | non |
+| Synchronisation (Phase 6) | oui | SQL oui ; envoi depuis la CI **non** | oui | session simulée (section 35) | — |
+| File de support (Phase 7, incrément 1 + P7-D1) | oui | oui | oui ; **par HTTP depuis le 24/12** (branche en cours) | **session simulée seulement** (sections 35, 43) — pas par l'API REST de E | — |
+| Notifications de la file (P7-D2) | **non** | non | non | non | — |
+
+**Décisions P7-D2 à P7-D5** (`GOSHIP-AI-SUPPORT-WORKFLOW.md` §5) : P7-D2 accordée mais **non implémentée** ;
+P7-D3, P7-D4, P7-D5 accordées et conformes au code en place, éprouvées sur base jetable (P7-D3 et P7-D5 par
+des vérifications explicites ajoutées le 24/12/2026), non rejouées une à une sur E.
+
+**Travail local du 24/12/2026, pas sur E** (branche `claude/focused-turing-e70980`, PR à venir, rien de
+fusionné ni d'installé) : signature du canal des visiteurs et purge des visiteurs (`GOSHIP-AI-CUSTOMER-SECURITY.md`
+§7), file de support éprouvée par HTTP, brouillon de la première fiche publique (non importée, non approuvée),
+brouillons de traduction des 3 modules (`docs/goship-ai/formation/brouillons/`, jamais importés), banc du
+Mac étendu (pas encore relancé). Installer l'un d'eux sur E demande une autorisation écrite nommée.
+
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
 > réglage `db-pre-request` de PostgREST, déployer les deux fonctions Edge, **sans fournisseur d'IA**.
@@ -650,6 +693,10 @@ Aucune table opérationnelle n'en dépend.
    `support.manage` (section 43).
 
 ## 40. Ce que ces essais n'autorisent pas
+
+> Note du 24/12/2026 : section écrite le 23/12/2026 et gardée telle quelle. L'approbation des fiches et
+> l'allumage du canal des visiteurs y figurent encore comme non autorisés : le propriétaire les a accordés
+> ensuite, le 24/12/2026, pour E seulement (section 42). Le reste de la liste tient toujours (section 0).
 
 Ni l'approbation des fiches de connaissance (elles attendent toujours votre validation), ni les notifications
 de la Phase 7, ni l'envoi des changements depuis la CI (`SYNCHRO_CONNAISSANCES`), ni l'allumage du canal des

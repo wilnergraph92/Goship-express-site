@@ -1,0 +1,123 @@
+{
+  "code": "colis.enregistrer",
+  "langue": "es",
+  "onglet": "colis",
+  "permission": "shipments.create",
+  "titre": "Registrar un paquete en la recepción",
+  "resume": "Lo que decide la base de datos (precio, estado, factura), lo que usted ingresa y por qué cada campo importa para el cliente.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (es), non relu, de docs/goship-ai/formation/colis.enregistrer.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Lo que la base de datos decide por usted",
+        "texte": "Cuando usted registra un paquete, la base de datos calcula ella misma su precio (peso × tarifa vigente), fija su estado inicial y crea su factura. El campo « Precio del paquete » del formulario es solo una vista previa: un precio enviado por la página se ignora. La tarifa propuesta es la vigente (la administración puede activar una promoción); cualquier otra tarifa es una « tarifa especial », reservada a quien puede modificar las facturas."
+      },
+      {
+        "titre": "El cargo por servicio no nace con el paquete",
+        "texte": "La factura creada al registrar no tiene cargo por servicio. Se aplica más tarde, una sola vez por factura: al agrupar facturas (casilla « Aplicar el cargo por servicio ») o al cobrar (pregunta Sí / No). Si el cargo ya está en la factura, nunca se agrega una segunda vez."
+      },
+      {
+        "titre": "Destino y lugar de recepción",
+        "texte": "El país de destino y la ciudad de entrega son dos campos distintos y obligatorios; para Haití y la República Dominicana, la ciudad se elige de la lista. El lugar de recepción (donde se recibe el paquete: Miami, Santo Domingo…) es obligatorio: sin él, la base rechaza el paquete. El cliente lo lee en su correo, por ejemplo « Paquete recibido en Miami »."
+      },
+      {
+        "titre": "Peso, precio fijado a mano, etiqueta",
+        "texte": "Con precio calculado, el peso es obligatorio, mayor que 0 y como máximo 10 000 lb; nunca se escribe 0 por un peso desconocido. « Fijar el precio a mano » (tarifa fija, acuerdo especial) requiere el permiso de modificar facturas, y entonces el peso pasa a ser opcional. La etiqueta imprime la dirección de entrega del paquete si se ingresó, nunca la dirección personal del perfil del cliente, y la fecha de registro del paquete."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Haga clic en « Registrar un paquete » en la barra superior.",
+        "pourquoi": "Es el único camino que pasa por las reglas de la base: precio, estado inicial, duplicados y registro."
+      },
+      {
+        "texte": "Elija al cliente (su código GSE o su nombre).",
+        "pourquoi": "El paquete, su factura y los mensajes al cliente quedan vinculados a esta cuenta."
+      },
+      {
+        "texte": "Describa el contenido; agregue el remitente (tienda) y el número de rastreo del vendedor si se conocen.",
+        "pourquoi": "El número de rastreo vincula el paquete con una prealerta del cliente y permite encontrarlo en el escáner."
+      },
+      {
+        "texte": "Ingrese el peso en libras y verifique la vista previa del precio.",
+        "pourquoi": "La base calcula el precio a partir del peso: un error de pesaje se convierte en un error de factura."
+      },
+      {
+        "texte": "Elija el servicio, el país de destino y la ciudad de entrega; la dirección de entrega solo si el paquete se entrega en una dirección.",
+        "pourquoi": "Son los filtros de las tablas y lo que imprime la etiqueta; la dirección del perfil nunca aparece allí."
+      },
+      {
+        "texte": "Indique el lugar de recepción.",
+        "pourquoi": "Obligatorio: la base rechaza el paquete sin él, y el cliente lo lee en el correo « Paquete recibido en … »."
+      },
+      {
+        "texte": "Agregue si hace falta un mensaje para el cliente y luego haga clic en « Guardar el paquete ».",
+        "pourquoi": "El mensaje es visible para el cliente en su cuenta; la base le avisa ella misma según sus reglas."
+      },
+      {
+        "texte": "Abra la ficha del paquete e imprima la etiqueta.",
+        "pourquoi": "La etiqueta lleva el código de barras y el QR que el puesto de escaneo leerá en cada etapa."
+      }
+    ],
+    "scenario": {
+      "titre": "En el mostrador de Miami",
+      "texte": "Una clienta deja un paquete de 3 lb para Cap-Haïtien. Pregunta si el cargo por servicio ya está contado y si su dirección personal se imprimirá en la etiqueta. El paquete llega de la tienda, con un número de rastreo del vendedor. Responda a las preguntas como le respondería a ella."
+    },
+    "questions": [
+      {
+        "id": "frais",
+        "question": "¿Se agrega el cargo por servicio en el momento de registrar el paquete?",
+        "choix": [
+          "Sí, siempre",
+          "No: se aplica al agrupar o al cobrar, una sola vez",
+          "Solo para el servicio marítimo"
+        ],
+        "bonne": 1,
+        "explication": "La factura creada al registrar no tiene cargo por servicio; se agrega al agrupar o al cobrar, nunca dos veces."
+      },
+      {
+        "id": "prix",
+        "question": "¿Quién calcula el precio de un paquete al precio normal?",
+        "choix": [
+          "La página del panel",
+          "La base de datos: peso × tarifa vigente",
+          "El empleado, a mano"
+        ],
+        "bonne": 1,
+        "explication": "El precio enviado por una página se ignora: la base lo calcula y lo guarda en el paquete."
+      },
+      {
+        "id": "lieu",
+        "question": "¿Se puede registrar un paquete sin lugar de recepción?",
+        "choix": [
+          "Sí, Miami se pone por defecto",
+          "No: la base rechaza el paquete sin lugar de recepción"
+        ],
+        "bonne": 1,
+        "explication": "Ya no hay lugar por defecto; el lugar también sirve para el correo « Paquete recibido en … »."
+      },
+      {
+        "id": "adresse",
+        "question": "¿Qué dirección imprime la etiqueta?",
+        "choix": [
+          "La dirección del perfil del cliente",
+          "La dirección de entrega del paquete, si se ingresó",
+          "La dirección del almacén de Miami"
+        ],
+        "bonne": 1,
+        "explication": "La etiqueta solo lee los campos del paquete: nunca la dirección personal del perfil."
+      },
+      {
+        "id": "poids",
+        "question": "El peso es desconocido al registrar, con precio calculado. ¿Qué hacer?",
+        "choix": [
+          "Escribir 0 lb",
+          "Pesar el paquete: con precio calculado, el peso es obligatorio y mayor que 0"
+        ],
+        "bonne": 1,
+        "explication": "La base nunca registra 0 en lugar de un peso ausente; sin pesaje, no hay precio justo."
+      }
+    ]
+  }
+}
