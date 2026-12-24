@@ -115,6 +115,17 @@ export function roleDuJeton(jeton) {
 }
 
 /**
+ * Vrai si le jeton présenté n'est que la clé publique du projet : l'ancienne (un JWT de rôle « anon ») ou
+ * la nouvelle (`sb_publishable_…`, qui n'est pas un JWT). Le site l'envoie comme jeton quand personne n'est
+ * connecté (api.js, assistantClientBase) : ce n'est pas un compte, c'est un visiteur. Une clé secrète
+ * (`sb_secret_…`) n'est jamais prise pour un visiteur : elle reste un « jeton » illisible, refusé.
+ */
+export function estClePublique(jeton) {
+  return typeof jeton === 'string'
+    && (/^sb_publishable_[A-Za-z0-9_-]{1,200}$/.test(jeton) || roleDuJeton(jeton) === 'anon');
+}
+
+/**
  * Phase 5 : l'empreinte d'adresse d'un visiteur, pour son quota : 16 signes de
  * SHA-256(adresse | jour UTC). L'adresse elle-même n'est ni gardée ni transmise.
  */
@@ -179,9 +190,9 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
 
     // 2. Le jeton du compte connecté : sans lui, rien ne part vers la base — sauf, pour
     // l'assistant des clients (Phase 5), le canal des VISITEURS : pas de jeton de compte
-    // (ou la clé publique, rôle anon), une installation, et la base qui revérifie tout.
+    // (ou la clé publique, ancienne ou nouvelle), une installation, et la base qui revérifie tout.
     let jeton = /^Bearer\s+(\S+)$/i.exec(String(entetes.authorization || ''))?.[1] ?? null;
-    if (jeton && roleDuJeton(jeton) === 'anon') jeton = null;
+    if (estClePublique(jeton)) jeton = null;
     let effectif = contexte;
     let adresse = null;
     if (!jeton) {

@@ -26,7 +26,7 @@ journaliser, chercher les fiches publiques, suivi public). Le canal naît **éte
 
 | En-tête | Obligatoire | Valeur |
 |---|---|---|
-| `Authorization` | oui | `Bearer <jeton de session Supabase de l'utilisateur>` ; un visiteur : `Bearer <clé publique>` |
+| `Authorization` | oui | `Bearer <jeton de session Supabase de l'utilisateur>` ; un visiteur : `Bearer <clé publique>`, l'ancienne (JWT de rôle `anon`) ou la nouvelle (`sb_publishable_…`) ; une clé secrète n'est jamais prise pour un visiteur |
 | `apikey` | selon la passerelle | clé **publique** du projet |
 | `Content-Type` | oui | `application/json` |
 

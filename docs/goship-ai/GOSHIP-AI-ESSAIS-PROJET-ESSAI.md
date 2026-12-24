@@ -715,7 +715,8 @@ n'est jamais branché.
    « anon » (ce n'est pas un JWT) et répond 401 `NOT_AUTHENTICATED` au lieu de passer au canal des visiteurs.
    Avec l'ancien jeton anon (JWT), comme en section 29, les deux cas visiteurs rendent bien 503
    `ASSISTANT_DISABLED` et 401 `ESCALATION_REQUIRES_ACCOUNT`. Le refus est du côté sûr et le canal est éteint ;
-   le code n'a pas changé ici depuis la version 2. À corriger avant d'allumer le canal des visiteurs.
+   le code n'a pas changé ici depuis la version 2. **Corrigé dans le dépôt** le 24/12/2026 (`estClePublique`,
+   `_shared/noyau.mjs`, essai 4 du banc du noyau) ; pas encore redéployé sur E.
 3. Trois échecs du premier passage venaient du script d'essai : les deux cas visiteurs ci-dessus, et une
    demande d'aide au résumé de 4 caractères (« Aide »), refusée à bon droit (400 `INVALID_SUMMARY`, 5 au moins)
    avant le contrôle de la référence. Rejoués avec un jeton anon et un résumé valable : conformes.
