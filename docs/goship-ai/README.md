@@ -22,7 +22,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
 | `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md` | lecture des données en temps réel : chemin d'une question, trois couches de la lecture seule, enveloppe des réponses, données personnelles | Phase 3, à revoir |
 | `GOSHIP-AI-DATA-PERMISSIONS.md` | qui lit quoi, refus par cas, parties masquées, décisions D3-1 à D3-5 | Phase 3, à revoir |
-| `GOSHIP-AI-OLLAMA-LOCAL.md` | un modèle Ollama local sur l'ordinateur du propriétaire : garanties, essai sur le Mac, non éprouvé | 23/12/2026, à essayer |
+| `GOSHIP-AI-OLLAMA-LOCAL.md` | un modèle Ollama local sur l'ordinateur du propriétaire : garanties, essais réels sur le Mac (59 réussis, 3 échecs : 2 du modèle, 1 de lenteur) | 23/12/2026, éprouvé sur le Mac |
 | `GOSHIP-AI-QUERY-CATALOG.md` | les questions du cahier, les huit outils, paramètres, définitions, codes d'erreur | Phase 3, à revoir |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
@@ -33,7 +33,7 @@ fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA 
 
 **Ollama local** (23/12/2026, « l'adaptateur Ollama en local ») : `_shared/ollama.mjs`, branché par l'environnement
 seulement avec une pile Supabase locale et une adresse locale ; jamais avec le projet d'essai, la préproduction ou la
-production ; banc `essai-goship-ai-ollama.mjs` 6/6 ; aucun vrai modèle éprouvé ici (`GOSHIP-AI-OLLAMA-LOCAL.md`).
+production ; banc `essai-goship-ai-ollama.mjs` 7/7 ; essais réels sur le Mac avec `qwen3:8b` le 23/12/2026 : 59 réussis, 3 échecs (2 du modèle, 1 de lenteur), section 5 de `GOSHIP-AI-OLLAMA-LOCAL.md`.
 Le choix d'un fournisseur pour le service (A3) reste ouvert.
 
 **Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
