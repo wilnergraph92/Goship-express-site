@@ -26,7 +26,7 @@ const PARTAGE = join(EDGE, '_shared');
 const { detecterLangue, choisirLangue, message, CODES_MESSAGES, LANGUES } = await import(join(PARTAGE, 'langue.mjs'));
 const { OUTILS, RPC_PERMISES, outilsDuContexte, validerEntree } = await import(join(PARTAGE, 'catalogue.mjs'));
 const { creerTransport, adresseRpc } = await import(join(PARTAGE, 'transport.mjs'));
-const { creerAssistant, lireDemande, adresseVisiteur, MOTIFS } = await import(join(PARTAGE, 'noyau.mjs'));
+const { creerAssistant, lireDemande, adresseVisiteur, estClePublique, MOTIFS } = await import(join(PARTAGE, 'noyau.mjs'));
 const { modeleAbsent, modeleSimule } = await import(join(PARTAGE, 'modele.mjs'));
 const { creerGestionnaire, clePublique } = await import(join(PARTAGE, 'serveur.mjs'));
 const { ErreurAssistant, STATUTS } = await import(join(PARTAGE, 'erreurs.mjs'));
@@ -477,6 +477,39 @@ test('4. Phase 5 : un visiteur sans jeton passe par son canal, avec son installa
   r = await v.traiter(sansJeton({ message: 'Bonjour', visiteur: VISITEUR }, { authorization: `Bearer ${anon}` }));
   assert.equal(r.statut, 200);
   assert.ok(v.base.appels.every((a) => a.entetes['x-goship-assistant'] === 'visiteur' && !a.entetes.Authorization));
+  // La nouvelle clé publique (sb_publishable_…, pas un JWT), telle que le site l'envoie : encore un visiteur
+  // (essai réel sur E du 24/12/2026 : elle était refusée par NOT_AUTHENTICATED)
+  const p = assistant('client', { modele: modeleSimule([{ texte: 'ok' }]) });
+  r = await p.traiter(sansJeton({ message: 'Bonjour', visiteur: VISITEUR },
+                                { authorization: 'Bearer sb_publishable_Ab12-cd_34', apikey: 'sb_publishable_Ab12-cd_34' }));
+  assert.equal(r.statut, 200);
+  assert.equal(r.corps.visiteur, true);
+  assert.ok(p.base.appels.length > 0);
+  assert.ok(p.base.appels.every((a) => a.entetes['x-goship-assistant'] === 'visiteur' && !a.entetes.Authorization));
+  // … et sans installation, ou pour une demande d'aide, les mêmes refus qu'un visiteur sans jeton
+  const p2 = assistant('client');
+  r = await p2.traiter(sansJeton({ message: 'Bonjour' }, { authorization: 'Bearer sb_publishable_Ab12' }));
+  assert.equal(r.corps.erreur.code, 'NOT_AUTHENTICATED');
+  r = await p2.traiter(sansJeton({ message: 'Aidez-moi svp', action: 'dossier', motif: 'colis', visiteur: VISITEUR },
+                                 { authorization: 'Bearer sb_publishable_Ab12' }));
+  assert.equal(r.corps.erreur.code, 'ESCALATION_REQUIRES_ACCOUNT');
+  assert.equal(p2.base.appels.length, 0);
+  // L'assistant de l'équipe la refuse comme l'ancienne clé : il faut un compte
+  const pe = assistant('equipe');
+  r = await pe.traiter(sansJeton({ message: 'Bonjour' }, { authorization: 'Bearer sb_publishable_Ab12' }));
+  assert.equal(r.corps.erreur.code, 'NOT_AUTHENTICATED');
+  assert.equal(pe.base.appels.length, 0);
+  // Une clé secrète, ou une forme voisine, n'est jamais prise pour un visiteur : refusée, rien ne part vers la base
+  for (const faux of ['sb_secret_Ab12', 'sb_publishable_', 'sb_publishable_a.b', 'SB_PUBLISHABLE_Ab12x']) {
+    const s = assistant('client');
+    r = await s.traiter(sansJeton({ message: 'Bonjour', visiteur: VISITEUR }, { authorization: `Bearer ${faux}` }));
+    assert.equal(r.corps.erreur.code, 'NOT_AUTHENTICATED', faux);
+    assert.equal(s.base.appels.length, 0, faux);
+  }
+  assert.equal(estClePublique('sb_publishable_Ab12'), true);
+  assert.equal(estClePublique(anon), true);
+  assert.equal(estClePublique('sb_secret_Ab12'), false);
+  assert.equal(estClePublique(null), false);
   // Un client connecté reste « client », même s'il envoie aussi une installation
   const c = assistant('client', { modele: modeleSimule([{ texte: 'ok' }]) });
   r = await c.traiter(demande({ message: 'Où est mon colis ?', visiteur: VISITEUR }));
