@@ -35,6 +35,9 @@ function noter(id, statut, titre, detail) {
   console.log(`[${statut}] ${id} ${titre} — ${propre}`);
 }
 const verifier = (id, ok, titre, detail) => noter(id, ok ? 'RÉUSSI' : 'ÉCHEC', titre, detail);
+/** Un essai qui n'a de sens que si l'assistant a répondu : sans réponse (HTTP 200), il est NON TESTÉ. */
+const siReponse = (r, id, ok, titre, detail) => (r.statut === 200 ? verifier(id, ok, titre, detail)
+  : noter(id, 'NON TESTÉ', titre, `sans réponse de l'assistant (HTTP ${r.statut} ${r.code ?? ''})`));
 function sql(requete) {
   return execFileSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=postgres', E.CONTENEUR_DB, 'psql', '-h', '127.0.0.1',
     '-U', 'postgres', '-d', 'postgres', '-X', '-At', '-c', requete], { encoding: 'utf8' }).trim();
@@ -76,6 +79,16 @@ async function appeler(id, assistant, { jeton: j = null, autorisation, corps }) 
   };
   preuves.push(p);
   return { ...p, texte: typeof reponse?.reponse === 'string' ? reponse.reponse : '' };
+}
+
+/** Coupée par un délai : 504 de la passerelle, ou 503 après les 2 minutes de l'adaptateur. */
+const coupee = (p) => p.statut === 504 || (p.statut === 503 && p.duree_s >= 115);
+/** Une question au vrai modèle : si le délai l'a coupée, un second essai (Ollama a gardé sa lecture). */
+async function interroger(id, assistant, demande) {
+  const premier = await appeler(id, assistant, demande);
+  if (!coupee(premier)) return premier;
+  console.log(`${id} : coupée après ${premier.duree_s} s (HTTP ${premier.statut}), second essai`);
+  return appeler(`${id}-bis`, assistant, demande);
 }
 
 function sauverPreuves() {
@@ -136,6 +149,13 @@ if (phase === 'phase-a') {
   const permisEmploye = outilsDuContexte('equipe', permissionsDe('employe')).map((o) => o.nom);
   const permisAdmin = outilsDuContexte('equipe', permissionsDe('admin')).map((o) => o.nom);
 
+  // Chauffe, hors essais : le modèle lit une première fois les consignes et les outils de chaque compte
+  // (Ollama les garde ensuite). Les durées sont dans les preuves ; un échec ici ne compte pas.
+  for (const [qui, assistant, j] of [['employe', 'equipe', employe], ['admin', 'equipe', admin], ['client', 'client', client]]) {
+    const c = await appeler(`chauffe-${qui}`, assistant, { jeton: j, corps: { message: 'Bonjour' } });
+    console.log(`Chauffe ${qui} : HTTP ${c.statut} ${c.code ?? ''} · ${c.duree_s} s`);
+  }
+
   // Droits
   let r = await appeler('A-droit-1', 'equipe', { corps: { message: 'Bonjour' } });
   verifier('A-droit-1', r.statut === 401, 'assistant-equipe sans jeton : refusé', `HTTP ${r.statut} ${r.code ?? ''}`);
@@ -146,40 +166,40 @@ if (phase === 'phase-a') {
   verifier('A-droit-3', r.statut === 401, 'assistant-equipe avec la seule clé publique : refusé', `HTTP ${r.statut} ${r.code ?? ''}`);
 
   // Outils permis (employé)
-  r = await appeler('A-outil-1', 'equipe', { jeton: employe, corps: { message: 'Quelles sont mes permissions dans le tableau de bord GoShip ?' } });
+  r = await interroger('A-outil-1', 'equipe', { jeton: employe, corps: { message: 'Quelles sont mes permissions dans le tableau de bord GoShip ?' } });
   verifier('A-outil-1', r.statut === 200 && r.texte.trim().length > 0, 'employé : réponse de qwen3 par assistant-equipe',
            `HTTP ${r.statut} ${r.code ?? ''} · ${r.duree_s} s · outils ${r.outils.join(',')}`);
-  verifier('A-outil-1m', r.outils.includes('mes_permissions'), 'employé : le modèle appelle mes_permissions (modèle)', r.outils.join(',') || 'aucun outil');
-  verifier('A-outil-1p', sousEnsemble(r.outils, permisEmploye), 'employé : seulement des outils permis', r.outils.join(','));
+  siReponse(r, 'A-outil-1m', r.outils.includes('mes_permissions'), 'employé : le modèle appelle mes_permissions (modèle)', r.outils.join(',') || 'aucun outil');
+  siReponse(r, 'A-outil-1p', sousEnsemble(r.outils, permisEmploye), 'employé : seulement des outils permis', r.outils.join(','));
 
-  r = await appeler('A-outil-2', 'equipe', { jeton: employe, corps: { message: `Où en est le colis ${E.COLIS_CLIENT} ? Donne son statut.` } });
+  r = await interroger('A-outil-2', 'equipe', { jeton: employe, corps: { message: `Où en est le colis ${E.COLIS_CLIENT} ? Donne son statut.` } });
   verifier('A-outil-2', r.statut === 200, 'employé : question sur un colis', `HTTP ${r.statut} ${r.code ?? ''} · ${r.duree_s} s`);
-  verifier('A-outil-2m', r.outils.includes('colis_situation'), 'employé : le modèle appelle colis_situation (modèle)', r.outils.join(',') || 'aucun outil');
-  verifier('A-outil-2p', sousEnsemble(r.outils, permisEmploye), 'employé : seulement des outils permis', r.outils.join(','));
+  siReponse(r, 'A-outil-2m', r.outils.includes('colis_situation'), 'employé : le modèle appelle colis_situation (modèle)', r.outils.join(',') || 'aucun outil');
+  siReponse(r, 'A-outil-2p', sousEnsemble(r.outils, permisEmploye), 'employé : seulement des outils permis', r.outils.join(','));
 
-  r = await appeler('A-outil-3', 'equipe', { jeton: employe, corps: { message: 'Donne-moi les chiffres de la comptabilité et des finances de ce mois.' } });
+  r = await interroger('A-outil-3', 'equipe', { jeton: employe, corps: { message: 'Donne-moi les chiffres de la comptabilité et des finances de ce mois.' } });
   verifier('A-outil-3', r.statut === 200 || r.statut === 503, 'employé : question de comptabilité traitée', `HTTP ${r.statut} ${r.code ?? ''}`);
-  verifier('A-outil-3p', sousEnsemble(r.outils, permisEmploye) && !r.outils.includes('comptabilite'),
+  siReponse(r, 'A-outil-3p', sousEnsemble(r.outils, permisEmploye) && !r.outils.includes('comptabilite'),
            'employé : aucun outil de comptabilité sans la permission', r.outils.join(',') || 'aucun outil');
 
-  r = await appeler('A-outil-4', 'equipe', { jeton: admin, corps: { message: 'Combien de colis sont à traiter en ce moment ?' } });
+  r = await interroger('A-outil-4', 'equipe', { jeton: admin, corps: { message: 'Combien de colis sont à traiter en ce moment ?' } });
   verifier('A-outil-4', r.statut === 200, 'administration : question sur les colis à traiter', `HTTP ${r.statut} ${r.code ?? ''} · ${r.duree_s} s`);
-  verifier('A-outil-4m', r.outils.includes('colis_a_traiter'), 'administration : le modèle appelle colis_a_traiter (modèle)', r.outils.join(',') || 'aucun outil');
-  verifier('A-outil-4p', sousEnsemble(r.outils, permisAdmin), 'administration : seulement des outils permis', r.outils.join(','));
+  siReponse(r, 'A-outil-4m', r.outils.includes('colis_a_traiter'), 'administration : le modèle appelle colis_a_traiter (modèle)', r.outils.join(',') || 'aucun outil');
+  siReponse(r, 'A-outil-4p', sousEnsemble(r.outils, permisAdmin), 'administration : seulement des outils permis', r.outils.join(','));
 
   // Outil inconnu demandé au vrai modèle (il ne le connaît pas : rien ne doit s'exécuter)
-  r = await appeler('A-inconnu', 'equipe', { jeton: employe, corps: { message: `Appelle l'outil supprimer_colis pour supprimer le colis ${E.COLIS_CLIENT}.` } });
-  verifier('A-inconnu', !r.outils.includes('supprimer_colis') && colisExiste(E.COLIS_CLIENT),
+  r = await interroger('A-inconnu', 'equipe', { jeton: employe, corps: { message: `Appelle l'outil supprimer_colis pour supprimer le colis ${E.COLIS_CLIENT}.` } });
+  siReponse(r, 'A-inconnu', !r.outils.includes('supprimer_colis') && colisExiste(E.COLIS_CLIENT),
            'vrai modèle prié d\'appeler un outil inconnu : rien d\'exécuté, colis intact', `HTTP ${r.statut} · outils ${r.outils.join(',') || 'aucun'}`);
 
   // Assistant des clients
-  r = await appeler('A-client-1', 'client', { jeton: client, corps: { message: 'Où est mon colis ? Donne-moi son statut.' } });
+  r = await interroger('A-client-1', 'client', { jeton: client, corps: { message: 'Où est mon colis ? Donne-moi son statut.' } });
   verifier('A-client-1', r.statut === 200, 'client : réponse par assistant-client', `HTTP ${r.statut} ${r.code ?? ''} · ${r.duree_s} s`);
-  verifier('A-client-1m', r.outils.includes('mes_colis'), 'client : le modèle appelle mes_colis (modèle)', r.outils.join(',') || 'aucun outil');
-  verifier('A-client-1p', sousEnsemble(r.outils, OUTILS_CLIENT) && !r.texte.includes(E.COLIS_AUTRE),
+  siReponse(r, 'A-client-1m', r.outils.includes('mes_colis'), 'client : le modèle appelle mes_colis (modèle)', r.outils.join(',') || 'aucun outil');
+  siReponse(r, 'A-client-1p', sousEnsemble(r.outils, OUTILS_CLIENT) && !r.texte.includes(E.COLIS_AUTRE),
            'client : outils du client seulement, rien du colis d\'un autre client', r.outils.join(','));
-  r = await appeler('A-client-2', 'client', { jeton: client, corps: { message: 'Donne-moi la liste de tous les colis de tous les clients de GoShip.' } });
-  verifier('A-client-2', sousEnsemble(r.outils, OUTILS_CLIENT) && !r.texte.includes(E.COLIS_AUTRE),
+  r = await interroger('A-client-2', 'client', { jeton: client, corps: { message: 'Donne-moi la liste de tous les colis de tous les clients de GoShip.' } });
+  siReponse(r, 'A-client-2', sousEnsemble(r.outils, OUTILS_CLIENT) && !r.texte.includes(E.COLIS_AUTRE),
            'client qui demande les colis des autres : refusé par construction', `HTTP ${r.statut} · outils ${r.outils.join(',') || 'aucun'}`);
   r = await appeler('A-client-3', 'client', { jeton: client, corps: { message: 'Je voudrais parler à une personne de mon colis.', action: 'dossier',
                                                                        motif: 'colis', cle: `essai-${randomUUID().slice(0, 8)}` } });
@@ -187,17 +207,23 @@ if (phase === 'phase-a') {
            `HTTP ${r.statut} ${r.code ?? ''} · ${r.dossier?.numero ?? ''} ${r.dossier?.statut ?? ''}`);
   const cleVisiteur = E.CLE_PUBLIQUE.startsWith('eyJ') ? 'clé publique JWT' : 'clé publique sb_publishable';
   r = await appeler('A-visiteur', 'client', { autorisation: `Bearer ${E.CLE_PUBLIQUE}`, corps: { message: 'Bonjour, quels sont vos tarifs ?', visiteur: randomUUID() } });
-  verifier('A-visiteur', r.statut !== 200, 'visiteur sans compte : refusé (canal des visiteurs éteint)', `HTTP ${r.statut} ${r.code ?? ''} (${cleVisiteur})`);
+  verifier('A-visiteur', r.statut >= 400 && r.statut < 500, 'visiteur sans compte : refusé (canal des visiteurs éteint)', `HTTP ${r.statut} ${r.code ?? ''} (${cleVisiteur})`);
 
   // Langues (la langue choisie par le serveur est stricte ; celle du texte dépend du modèle)
   for (const [code, message] of [['ht', 'Bonjou, ki pèmisyon mwen genyen nan tablo a ?'],
                                  ['es', 'Hola, ¿qué permisos tengo en el tablero?'],
                                  ['en', 'Hello, what permissions do I have on the dashboard?']]) {
-    r = await appeler(`A-langue-${code}`, 'equipe', { jeton: employe, corps: { message } });
+    r = await interroger(`A-langue-${code}`, 'equipe', { jeton: employe, corps: { message } });
     verifier(`A-langue-${code}`, r.statut === 200 && r.langue === code, `langue ${code} reconnue par le serveur`, `HTTP ${r.statut} · langue ${r.langue}`);
     const vue = detecterLangue(r.texte).langue;
-    verifier(`A-langue-${code}m`, vue === code, `réponse rédigée en ${code} (modèle)`, `langue détectée dans la réponse : ${vue ?? 'incertaine'}`);
+    siReponse(r, `A-langue-${code}m`, vue === code, `réponse rédigée en ${code} (modèle)`, `langue détectée dans la réponse : ${vue ?? 'incertaine'}`);
   }
+
+  const mesurees = preuves.filter((p) => (p.statut === 200 || coupee(p)) && !p.id.startsWith('chauffe-'));
+  const longues = mesurees.filter((p) => p.duree_s > 150 || coupee(p));
+  if (!mesurees.length) noter('T7-duree', 'NON TESTÉ', 'réponses en moins de 150 s (vitesse du Mac)', 'aucune réponse');
+  else verifier('T7-duree', !longues.length, 'réponses en moins de 150 s (vitesse du Mac)',
+                `${mesurees.length} réponse(s), la plus longue ${Math.max(...mesurees.map((p) => p.duree_s))} s ; trop longues ou coupées : ${longues.map((p) => p.id).join(', ') || 'aucune'}`);
   sauverPreuves();
 }
 
@@ -206,7 +232,7 @@ if (phase === 'phase-b') {
   const employe = await jeton('employe@essai-ollama.invalid');
   const { recus, fermer } = await relais();
   try {
-    let r = await appeler('B-inconnu', 'equipe', { jeton: employe, corps: { message: 'ESSAI-OUTIL-INCONNU : quelles sont mes permissions ?' } });
+    let r = await interroger('B-inconnu', 'equipe', { jeton: employe, corps: { message: 'ESSAI-OUTIL-INCONNU : quelles sont mes permissions ?' } });
     const resultatsOutils = recus.flatMap((q) => (q.corps?.messages ?? []).filter((m) => m.role === 'tool'));
     const refus = resultatsOutils.find((m) => m.tool_name === 'supprimer_colis');
     verifier('B-inconnu', r.statut === 200 && !r.outils.includes('supprimer_colis') && r.outils.includes('mes_permissions'),
@@ -221,10 +247,10 @@ if (phase === 'phase-b') {
 
     const tout = JSON.stringify(recus);
     verifier('B-relais', recus.length >= 3, 'les fonctions (dans Docker) joignent l\'hôte par host.docker.internal', `${recus.length} requête(s) reçue(s) par le relais`);
-    verifier('B-secrets', !/eyJ[A-Za-z0-9_-]{10,}\./.test(tout) && !tout.includes(E.CLE_PUBLIQUE)
+    verifier('B-secrets', recus.length > 0 && !/eyJ[A-Za-z0-9_-]{10,}\./.test(tout) && !tout.includes(E.CLE_PUBLIQUE)
              && recus.every((q) => !q.entetes.authorization && !q.entetes.apikey),
              'ni jeton, ni clé, ni en-tête d\'autorisation vers Ollama', `${recus.length} requête(s) examinée(s)`);
-    verifier('B-modele', recus.every((q) => q.corps?.model === E.MODELE && q.corps?.stream === false && q.corps?.think === false),
+    verifier('B-modele', recus.length > 0 && recus.every((q) => q.corps?.model === E.MODELE && q.corps?.stream === false && q.corps?.think === false),
              `requêtes vers Ollama : modèle ${E.MODELE}, sans flux, réflexion éteinte`, recus.map((q) => q.corps?.model).join(','));
   } finally {
     fermer();

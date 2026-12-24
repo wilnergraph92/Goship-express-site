@@ -23,7 +23,7 @@
 #    - Aucune sauvegarde chargée, aucune donnée réelle : comptes *@essai-ollama.invalid,
 #      mot de passe tiré au hasard à chaque lancement, jamais écrit sur le disque.
 #    - Les tâches pg_cron de la chaîne (envois d'e-mails, de push…) sont toutes
-#      désactivées dès l'installation, et le coffre (Vault) de la pile est vide.
+#      désactivées dès l'installation, et le coffre (Vault) de la pile ne contient aucune clé.
 #    - Le dépôt n'est jamais modifié (comparé avant / après) ; config.js n'est jamais lu.
 #    - Aucun fournisseur d'IA en ligne : la seule adresse d'IA est celle d'Ollama sur le Mac.
 #    - La clé de service de la pile locale n'est ni lue ni utilisée.
@@ -72,7 +72,7 @@ finir() {
 
 # Tous les essais prévus : ceux qu'un arrêt a empêchés figurent au rapport comme « NON TESTÉ »
 PREVUS="T1-api T1-modele T1-chat C-choix C-appel T2-docker T2-pile T2-adresse T3-docker-ollama T4-chaine T4-goship-ai
-T4-garde T4-pre-request T4-comptes T4-synthetique T5-env T5-serve A-droit-1 A-droit-2 A-droit-3 A-outil-1 A-outil-1m
+T4-garde T4-pre-request T4-comptes T4-synthetique T5-env T5-passerelle T5-serve T7-duree A-droit-1 A-droit-2 A-droit-3 A-outil-1 A-outil-1m
 A-outil-1p A-outil-2 A-outil-2m A-outil-2p A-outil-3 A-outil-3p A-outil-4 A-outil-4m A-outil-4p A-inconnu A-client-1
 A-client-1m A-client-1p A-client-2 A-client-3 A-visiteur A-langue-ht A-langue-htm A-langue-es A-langue-esm A-langue-en
 A-langue-enm T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-relais B-secrets B-modele
@@ -241,21 +241,25 @@ for f in noyau connaissances donnees formation client synchro support; do
   fi
 done
 noter "T4-goship-ai" "RÉUSSI" "GoShip AI installé" "noyau, connaissances, données, formation, client, synchro, support"
-# Garde-fou : aucune tâche planifiée ne tourne dans la pile d'essai (aucun envoi possible)
+# Garde-fou : aucune tâche planifiée ne tourne dans la pile d'essai (aucun envoi possible).
+# La chaîne pose elle-même deux liens publics dans le coffre (pied des courriels) : ils sont
+# attendus ; tout autre réglage (une clé de fournisseur, par exemple) fait échouer l'essai.
 dval "select count(cron.unschedule(jobid)) from cron.job;" >/dev/null 2>&1
 TACHES="$(dval "select count(*) from cron.job;" 2>/dev/null || echo '?')"
-COFFRE="$(dval "select count(*) from vault.secrets;" 2>/dev/null || echo '?')"
-[ "$TACHES" = "0" ] && noter "T4-garde" "RÉUSSI" "aucune tâche planifiée, coffre vide" "pg_cron : $TACHES · Vault : $COFFRE" \
-  || noter "T4-garde" "ÉCHEC" "aucune tâche planifiée, coffre vide" "pg_cron : $TACHES · Vault : $COFFRE"
+COFFRE="$(dval "select count(*) from vault.secrets where name is null or name not in ('store_android_url', 'courriel_icones_url');" 2>/dev/null || echo '?')"
+[ "$TACHES" = "0" ] && [ "$COFFRE" = "0" ] \
+  && noter "T4-garde" "RÉUSSI" "aucune tâche planifiée, aucune clé dans le coffre" "pg_cron : $TACHES · Vault hors liens publics : $COFFRE" \
+  || noter "T4-garde" "ÉCHEC" "aucune tâche planifiée, aucune clé dans le coffre" "pg_cron : $TACHES · Vault hors liens publics : $COFFRE"
 dpsql -c "alter role authenticator set pgrst.db_pre_request = 'public.assistant_avant_requete'; notify pgrst, 'reload config';" >/dev/null
 noter "T4-pre-request" "RÉUSSI" "db-pre-request déclaré (comme sur E)" "$(dval "select array_to_string(rolconfig, ',') from pg_roles where rolname = 'authenticator';" | grep -o 'pgrst.db_pre_request=[^,]*')"
 
 # Comptes synthétiques : mot de passe tiré au hasard, gardé en mémoire seulement
 MDP="Essai-$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24)"
 export MDP
+# L'inscription exige une date de naissance valide (supabase-naissance.sql) : une date fictive suffit
 inscrire() {
   curl -sf --max-time 20 "$API_URL/auth/v1/signup" -H "apikey: $CLE_PUBLIQUE" -H 'Content-Type: application/json' \
-    -d "{\"email\":\"$1\",\"password\":\"$MDP\",\"data\":{\"nom_complet\":\"$2\",\"langue\":\"fr\"}}" > /dev/null
+    -d "{\"email\":\"$1\",\"password\":\"$MDP\",\"data\":{\"nom_complet\":\"$2\",\"langue\":\"fr\",\"date_naissance\":\"1990-01-01\"}}" > /dev/null
 }
 for compte in "employe@essai-ollama.invalid|Employé synthétique" "admin@essai-ollama.invalid|Administration synthétique" \
               "client@essai-ollama.invalid|Client synthétique" "client2@essai-ollama.invalid|Autre client synthétique"; do
@@ -271,7 +275,7 @@ creer_colis() {
         select coalesce(r ->> 'numero', r -> 'colis' ->> 'numero') from (select public.creer_colis(
           jsonb_build_object('client_id', '$1', 'description', '$2', 'poids_lb', 3, 'service', 'aerien',
                              'expediteur', 'AMAZON', 'pays_destination', 'HT', 'destination', 'Jacmel',
-                             'lieu', 'Miami (Medley), FL'), null, true) r) s; commit;" | grep -v -E '^(BEGIN|COMMIT|)$' | tail -1
+                             'lieu', 'Miami (Medley), FL'), null, true) r) s; commit;" | grep -v -E '^(BEGIN|COMMIT)?$' | tail -1
 }
 COLIS_CLIENT="$(creer_colis "$CLIENT_ID" 'Tablette synthétique')"
 COLIS_AUTRE="$(creer_colis "$CLIENT2_ID" 'Casque synthétique')"
@@ -302,12 +306,26 @@ servir() {
   (cd "$TRAVAIL" && exec supabase functions serve --env-file "$1") > "$TRAVAIL/serve-$2-$HORODATE.log" 2>&1 &
   SERVE_PID=$!
   for i in $(seq 1 60); do
+    # Le moteur démarré par « supabase start » répond aussi : on attend que le NOUVEAU soit annoncé
+    grep -q "Serving functions on" "$TRAVAIL/serve-$2-$HORODATE.log" 2>/dev/null || { sleep 1; continue; }
     CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -X OPTIONS "$API_URL/functions/v1/assistant-equipe")"
     case "$CODE" in 200|204) return 0 ;; esac
     sleep 2
   done
   return 1
 }
+
+# La passerelle locale coupe à 150 s, comme un projet hébergé. Sur un Mac sans carte graphique utilisable,
+# qwen3:8b peut dépasser : on laisse 290 s à CETTE pile jetable pour juger le code, et T7-duree dit
+# honnêtement quelles réponses auraient été coupées à 150 s.
+PASSERELLE="supabase_kong_$PROJET"
+if docker exec -u root "$PASSERELLE" sh -c 'sed -i "s/read_timeout: 150000/read_timeout: 290000/" /home/kong/kong.yml && grep -q "read_timeout: 290000" /home/kong/kong.yml' >/dev/null 2>&1 \
+   && docker restart "$PASSERELLE" >/dev/null 2>&1 \
+   && curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$API_URL/auth/v1/health"; then
+  noter "T5-passerelle" "RÉUSSI" "délai de la passerelle locale porté à 290 s (pile jetable seulement)" "150 s par défaut"
+else
+  noter "T5-passerelle" "ÉCHEC" "délai de la passerelle locale porté à 290 s (pile jetable seulement)" "réglage impossible : coupure à 150 s"
+fi
 
 export API_URL CLE_PUBLIQUE COLIS_CLIENT COLIS_AUTRE RESULTATS PREUVES MODELE CONTENEUR_DB DEPOT
 if servir "$TRAVAIL/ollama.env" ollama; then
@@ -326,8 +344,9 @@ fi
 # ---------------------------------------------------------------------------
 # 5. Traces dans la base jetable, et le dépôt inchangé
 TEXTE="$(dval "select count(*) from public.assistant_journal j where to_jsonb(j)::text like '%ESSAI-OUTIL-INCONNU%' or to_jsonb(j)::text like '%Tablette%';")"
-[ "$TEXTE" = "0" ] && noter "T9-journal" "RÉUSSI" "le journal de l'assistant ne garde aucun texte" "0 ligne avec le texte des questions" \
-  || noter "T9-journal" "ÉCHEC" "le journal de l'assistant ne garde aucun texte" "$TEXTE ligne(s)"
+LIGNES="$(dval "select count(*) from public.assistant_journal;")"
+[ "$TEXTE" = "0" ] && [ "${LIGNES:-0}" -ge 1 ] && noter "T9-journal" "RÉUSSI" "le journal de l'assistant ne garde aucun texte" "0 ligne avec le texte des questions, sur $LIGNES" \
+  || noter "T9-journal" "ÉCHEC" "le journal de l'assistant ne garde aucun texte" "$TEXTE ligne(s) avec le texte, sur $LIGNES"
 REFUS="$(dval "select count(*) from public.assistant_journal where evenement = 'refus' and outil = 'supprimer_colis';")"
 [ "${REFUS:-0}" -ge 1 ] 2>/dev/null && noter "T8-refus-journal" "RÉUSSI" "l'outil inconnu est journalisé comme refusé" "$REFUS refus de supprimer_colis" \
   || noter "T8-refus-journal" "ÉCHEC" "l'outil inconnu est journalisé comme refusé" "aucun refus journalisé"
