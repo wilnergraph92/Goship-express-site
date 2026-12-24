@@ -10,7 +10,8 @@
 //   4. pannes : Ollama arrêté, lent, en erreur, illisible → MODEL_UNAVAILABLE, rien de sa réponse dans l'erreur ;
 //   5. branchement : serveur.mjs ne prend Ollama qu'avec GOSHIP_AI_FOURNISSEUR=ollama ET une pile Supabase
 //      locale ; avec un projet hébergé (projet d'essai, production), modeleAbsent, même variables posées ;
-//   6. code : aucune adresse extérieure, aucune clé, la fonction Edge déployée n'importe rien de nouveau.
+//   6. code : aucune adresse extérieure, aucune clé, la fonction Edge déployée n'importe rien de nouveau ;
+//   7. pile Docker : http://kong:8000 n'est accepté comme base qu'avec Ollama local, et l'appel part bien vers kong.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -22,11 +23,12 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const EDGE = join(ICI, '..', 'goship-ai', 'supabase', 'functions');
 const PARTAGE = join(EDGE, '_shared');
 const O = await import(join(PARTAGE, 'ollama.mjs'));
-const { creerGestionnaire, modeleDepuisEnv } = await import(join(PARTAGE, 'serveur.mjs'));
+const { baseLocale, creerGestionnaire, modeleDepuisEnv } = await import(join(PARTAGE, 'serveur.mjs'));
 
 const JETON = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtYXJpZSJ9.SIGNATURE-SECRETE_marie';
 const CLE_PUBLIQUE = 'cle-publique-du-projet';
 const SUPABASE_LOCAL = 'http://127.0.0.1:54321';
+const SUPABASE_DOCKER = 'http://kong:8000';
 const PROJET_HEBERGE = 'https://omrtsyfmnswdpvlmvkmr.supabase.co';
 
 // ---------------------------------------------------------------------------
@@ -287,4 +289,48 @@ test('6. code : local seulement, aucune clé, les fonctions Edge inchangées', (
     assert.deepEqual([...deno.matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ['../_shared/serveur.mjs']);
     assert.ok(!/ollama/i.test(deno), `${f} ne nomme pas Ollama : le choix passe par l'environnement`);
   }
+});
+
+// ---------------------------------------------------------------------------
+test('7. pile Docker : kong accepté avec Ollama local seulement', async () => {
+  // Une fonction de `supabase start` : la base est à http://kong:8000
+  const poser = async (env, modele) => {
+    const base = doublureBase();
+    const adresses = [];
+    const mixte = fetchMixte(base);
+    const gerer = creerGestionnaire({
+      contexte: 'equipe', consigner: () => {}, ...(modele ? { modele } : {}),
+      env: { SUPABASE_ANON_KEY: CLE_PUBLIQUE, ...env },
+      fetch: (url, options) => {
+        if (!String(url).startsWith(ADRESSE)) adresses.push(String(url));
+        return mixte(url, options);
+      }
+    });
+    const r = await gerer(requete({ message: 'Que puis-je faire ?' }));
+    return { statut: r.status, corps: await r.json(), adresses };
+  };
+  const OLLAMA = { GOSHIP_AI_FOURNISSEUR: 'ollama', GOSHIP_AI_OLLAMA_URL: ADRESSE, GOSHIP_AI_OLLAMA_MODELE: 'qwen3' };
+
+  ollama.suite = [message({ content: 'Bonjour.' })];
+  const avec = await poser({ SUPABASE_URL: SUPABASE_DOCKER, ...OLLAMA });
+  assert.equal(avec.statut, 200, JSON.stringify(avec.corps));
+  assert.equal(avec.corps.reponse, 'Bonjour.');
+  assert.ok(avec.adresses.length >= 2, 'la base a été appelée');
+  for (const a of avec.adresses) assert.ok(a.startsWith(`${SUPABASE_DOCKER}/rest/v1/rpc/`), `l'appel part vers kong : ${a}`);
+
+  // Un autre modèle, même pile : kong reste refusé par le transport, rien ne part
+  const autre = await poser({ SUPABASE_URL: SUPABASE_DOCKER }, { nom: 'autre', repondre: async () => ({ texte: 'non' }) });
+  assert.equal(autre.statut, 500);
+  assert.equal(autre.corps.erreur.code, 'INTERNAL_ERROR');
+  assert.deepEqual(autre.adresses, []);
+
+  // Toute autre adresse passe telle quelle, avec le même fetch, même avec Ollama
+  const chercher = () => {};
+  for (const url of [SUPABASE_LOCAL, PROJET_HEBERGE, 'https://kong:8000', 'http://kong.example.com:8000',
+                     'http://10.0.0.5:8000', '', 'illisible']) {
+    const b = baseLocale(url, { nom: 'ollama:qwen3' }, chercher);
+    assert.equal(b.url, url);
+    assert.equal(b.fetch, chercher, url);
+  }
+  assert.equal(baseLocale(SUPABASE_DOCKER, undefined, chercher).url, SUPABASE_DOCKER, 'sans modèle : inchangé');
 });

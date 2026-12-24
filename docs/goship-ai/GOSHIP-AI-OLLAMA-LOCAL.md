@@ -30,13 +30,20 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Raisonnement retiré | Qwen 3 « réfléchit » par défaut : la réflexion est demandée éteinte (`think: false`, plus rapide), et un texte entre `<think>` et `</think>` est retiré s'il arrive quand même |
 | Fonctions Edge inchangées | `assistant-client` et `assistant-equipe` n'importent toujours que `serveur.mjs` et ne nomment pas Ollama ; sans variable posée, rien ne change (« aucun modèle ») |
 
-Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (6 essais, un faux serveur Ollama
+Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (7 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
 noyau (`essai-goship-ai-noyau.mjs`, 34 essais) passe sans changement.
 
 ## 3. L'essayer sur le Mac
 
-Prérequis : Ollama installé et lancé, Docker Desktop, la CLI Supabase.
+**Le plus simple (23/12/2026)** : `bash outils/goship-ai/essais-mac/lancer.sh` fait toutes les étapes
+ci-dessous avec `qwen3:8b`, puis interroge les deux assistants et écrit un rapport (réussi / échec / non testé) :
+API d'Ollama, Docker, pile locale jetable dans `~/goship-ollama-essai` (hors du dépôt), chaîne et GoShip AI,
+comptes et colis synthétiques, tâches planifiées désactivées, `functions serve --env-file`, outils permis,
+outil inconnu forcé par un relais d'essai (127.0.0.1:11435), droits, panne, langues, refus d'un projet hébergé.
+Mode d'emploi : `outils/goship-ai/essais-mac/LISEZ-MOI.md`.
+
+À la main — prérequis : Ollama installé et lancé, Docker Desktop, la CLI Supabase.
 
 1. **Le nom exact du modèle.** Le nom « Qwen 3.5b » n'existe pas tel quel chez Ollama ; lisez celui que
    vous avez :
@@ -91,7 +98,11 @@ Si les fonctions n'atteignent pas Ollama (`MODEL_UNAVAILABLE`), **n'ouvrez pas O
 des consignes, de l'historique, des outils et des résultats ; un tour complet (outil permis servi, outil
 inconnu refusé par le noyau, réponse) ; pannes ; aucun secret vers Ollama.
 
-**Non éprouvé** : un vrai Ollama et un vrai modèle (aucun ne tourne dans l'environnement de travail) ;
+Vérifié aussi le 23/12/2026, en lecture seule : les deux fonctions Edge déployées sur le projet d'essai E
+(version 2) ne contiennent ni Ollama ni `GOSHIP_AI_FOURNISSEUR` ; leur modèle est toujours « aucun ».
+
+**Non éprouvé** (le script `essais-mac/lancer.sh` le fait sur le Mac) : un vrai Ollama et un vrai modèle
+(aucun ne tourne dans l'environnement de travail) ;
 `supabase functions serve` avec ce fichier de variables ; la joignabilité de `host.docker.internal`
 depuis les fonctions sur votre Mac ; la qualité des réponses de Qwen sur les questions de référence
 (`docs/goship-ai/connaissances/questions-reference.json`).

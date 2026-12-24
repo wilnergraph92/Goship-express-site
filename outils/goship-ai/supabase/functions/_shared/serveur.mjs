@@ -61,6 +61,24 @@ export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consi
 }
 
 /**
+ * La base vue depuis la pile locale. Dans Docker, `supabase start` donne http://kong:8000 comme
+ * SUPABASE_URL ; le transport n'accepte http que pour localhost. Quand (et seulement quand) le modèle
+ * est Ollama local, on lui présente donc localhost et l'appel repart vers kong, la même passerelle sur
+ * la même machine. Sans Ollama local, rien ne change : http://kong reste refusé par le transport.
+ */
+export function baseLocale(url, modele, chercher) {
+  let adresse;
+  try { adresse = new URL(url); } catch { return { url, fetch: chercher }; }
+  const pileDocker = adresse.protocol === 'http:' && adresse.hostname === 'kong';
+  if (!pileDocker || !String(modele?.nom ?? '').startsWith('ollama:')) return { url, fetch: chercher };
+  const origineKong = adresse.origin;
+  adresse.hostname = 'localhost';
+  const origineVue = adresse.origin;
+  return { url: adresse.toString(),
+           fetch: (cible, options) => chercher(String(cible).replace(origineVue, origineKong), options) };
+}
+
+/**
  * Le gestionnaire d'une fonction Edge.
  * @param {{ contexte: 'client'|'equipe', env: object|function, modele?: object, fetch?: function,
  *           prefixe?: string, consigner?: function }} o
@@ -69,14 +87,15 @@ export function creerGestionnaire({ contexte, env, modele, fetch: chercher = glo
                                     prefixe = '/rest/v1', consigner }) {
   if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, ...(consigner ? { consigner } : {}) });
   const origines = lire(env, 'GOSHIP_AI_ORIGINES').split(',').map((o) => o.trim()).filter(Boolean);
+  const base = baseLocale(lire(env, 'SUPABASE_URL'), modele, chercher);
   const traiter = creerAssistant({
     contexte,
     modele,
     origines,
     ...(consigner ? { consigner } : {}),
     transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
-      url: lire(env, 'SUPABASE_URL'), cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
-      fetch: chercher, prefixe
+      url: base.url, cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
+      fetch: base.fetch, prefixe
     })
   });
 
