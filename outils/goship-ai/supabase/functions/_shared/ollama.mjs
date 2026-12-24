@@ -201,6 +201,13 @@ export function modeleOllama({ adresse = ADRESSE_PAR_DEFAUT, modele, fetch: cher
       try { donnees = JSON.parse(texte); } catch {
         throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse d\'Ollama illisible');
       }
+      // Une demande plus longue que la mémoire de contexte est COUPÉE par Ollama, sans erreur : les consignes de
+      // prudence ont pu disparaître. Ollama dit combien de jetons il a lus (prompt_eval_count) ; s'il a rempli toute
+      // la mémoire, la réponse n'est pas servie (24/12/2026). Un nombre absent (ancienne version) ne bloque pas.
+      const lus = Number(donnees?.prompt_eval_count);
+      if (Number.isFinite(lus) && lus >= CONTEXTE_JETONS) {
+        throw new ErreurAssistant('MODEL_UNAVAILABLE', 'demande coupée par Ollama (mémoire de contexte pleine)');
+      }
       return reponseDepuisOllama(donnees);
     }
   });

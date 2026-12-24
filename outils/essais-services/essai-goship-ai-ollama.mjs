@@ -215,6 +215,22 @@ test('4. pannes : MODEL_UNAVAILABLE, sans recopier la réponse d\'Ollama', async
       return true;
     });
   }
+  // demande coupée par Ollama (24/12/2026) : mémoire de contexte pleine → la réponse n'est pas servie ;
+  // juste en dessous, ou sans le nombre (ancienne version d'Ollama), elle l'est
+  const coupee = (lus) => ({ json: { ...message({ content: 'réponse sans ses consignes' }).json,
+                                    ...(lus === undefined ? {} : { prompt_eval_count: lus }) } });
+  ollama.suite = [coupee(O.CONTEXTE_JETONS)];
+  await assert.rejects(O.modeleOllama({ adresse: ADRESSE, modele: 'qwen3' })
+    .repondre({ systeme: 's', messages: [], outils: [] }), (e) => {
+    assert.equal(e.code, 'MODEL_UNAVAILABLE');
+    assert.ok(!`${e.message} ${e.detail}`.includes('sans ses consignes'), 'le texte coupé n\'est pas recopié');
+    return true;
+  });
+  for (const lus of [O.CONTEXTE_JETONS - 1, undefined]) {
+    ollama.suite = [coupee(lus)];
+    const r = await O.modeleOllama({ adresse: ADRESSE, modele: 'qwen3' }).repondre({ systeme: 's', messages: [], outils: [] });
+    assert.equal(r.texte, 'réponse sans ses consignes', `servie avec prompt_eval_count = ${lus}`);
+  }
   // lent : délai dépassé
   ollama.suite = [{ attente: 300, ...message({ content: 'trop tard' }) }];
   await assert.rejects(O.modeleOllama({ adresse: ADRESSE, modele: 'qwen3', delaiMs: 50 })
