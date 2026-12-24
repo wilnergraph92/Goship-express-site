@@ -30,7 +30,7 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Raisonnement retiré | Qwen 3 « réfléchit » par défaut : la réflexion est demandée éteinte (`think: false`, plus rapide), et un texte entre `<think>` et `</think>` est retiré s'il arrive quand même |
 | Fonctions Edge inchangées | `assistant-client` et `assistant-equipe` n'importent toujours que `serveur.mjs` et ne nomment pas Ollama ; sans variable posée, rien ne change (« aucun modèle ») |
 
-Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (6 essais, un faux serveur Ollama
+Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (7 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
 noyau (`essai-goship-ai-noyau.mjs`, 34 essais) passe sans changement.
 
