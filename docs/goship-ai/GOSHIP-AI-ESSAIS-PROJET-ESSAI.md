@@ -716,7 +716,7 @@ n'est jamais branché.
    Avec l'ancien jeton anon (JWT), comme en section 29, les deux cas visiteurs rendent bien 503
    `ASSISTANT_DISABLED` et 401 `ESCALATION_REQUIRES_ACCOUNT`. Le refus est du côté sûr et le canal est éteint ;
    le code n'a pas changé ici depuis la version 2. **Corrigé dans le dépôt** le 24/12/2026 (`estClePublique`,
-   `_shared/noyau.mjs`, essai 4 du banc du noyau) ; pas encore redéployé sur E.
+   `_shared/noyau.mjs`, essai 4 du banc du noyau, PR 121) et **redéployé sur E en version 4** : section 42.
 3. Trois échecs du premier passage venaient du script d'essai : les deux cas visiteurs ci-dessus, et une
    demande d'aide au résumé de 4 caractères (« Aide »), refusée à bon droit (400 `INVALID_SUMMARY`, 5 au moins)
    avant le contrôle de la référence. Rejoués avec un jeton anon et un résumé valable : conformes.
@@ -726,3 +726,103 @@ n'est jamais branché.
 Les deux fonctions Edge en **version 3** (code de `main` au `8e9db34`), à la place de la version 2. Retour
 arrière : redéployer la version précédente du code depuis l'historique Git ; aucune donnée n'en dépend.
 Ces essais n'autorisent rien de plus que ceux de la section 40.
+
+## 42. Version 4, fiches approuvées et canal des visiteurs allumé (24/12/2026)
+
+Demandes et décisions du propriétaire du 24/12/2026 : « Fusionner et redéployer » (PR 121), puis « décision
+accordé » pour la validation des fiches, les décisions P7-D1 à P7-D5 et l'allumage du canal des visiteurs,
+précisées par ses réponses : **projet d'essai E seulement** ; **les 4 fiches non sensibles** (la fiche tarif
+attend son approbation à lui) ; Ollama `qwen3:8b` **en local seulement** (E garde le modèle « aucun »).
+Ni la préproduction, ni la production, ni le site public (`config.js`) n'ont été touchés ; aucune variable
+`GOSHIP_AI_*` n'est posée sur E.
+
+### Redéploiement en version 4
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule (04:16 UTC) | identique à la fin de la section 41 |
+| 2 | Déploiement de `assistant-client` puis `assistant-equipe` depuis `main` (`5a9c486`, PR 121) | version **4**, `verify_jwt` vrai |
+| 3 | Code déployé relu par l'API de Supabase, empreintes comparées | **20/20 fichiers identiques** (10 par fonction ; seul `_shared/noyau.mjs` change : `cc1a5fd1…`) |
+| 4 | Essais HTTP par la vraie API (mot de passe temporaire, section 29) | **21/21 conformes** |
+| 5 | Nettoyage et comptages | ci-dessous |
+
+Les essais reprennent ceux de la section 41, plus la nouvelle clé : visiteur avec `sb_publishable_…` **et**
+avec l'ancien jeton anon, canal éteint → 503 `ASSISTANT_DISABLED` ; demande d'aide d'un visiteur → 401
+`ESCALATION_REQUIRES_ACCOUNT` (les deux clés) ; assistant de l'équipe avec l'ancien jeton anon → 401
+`NOT_AUTHENTICATED`. Le constat 2 de la section 41 est donc corrigé sur E. Demande d'aide d'essai : `AS-000008`.
+
+Nettoyage (une première tentative a expiré sur une question de confirmation de Supabase restée sans réponse ;
+le fichier local du mot de passe avait été détruit entre-temps, personne ne le connaissait) : mot de passe
+retiré des comptes `ia-*`, sessions et jetons effacés, `AS-000008` supprimée. Comptages : clients 5, comptes 5,
+colis 1, factures 0, paiements 0, pré-alertes 0, notifications 1, envois 1, file `pg_net` 0, demandes d'aide 0,
+**inchangés** ; journal d'audit 35 → 36 (`support.dossier.creation` seulement) ; conversations 20 → 23 et
+journal de l'assistant 69 → 80 (tours arrêtés faute de modèle, sans contenu).
+
+### Approbation des 4 fiches non sensibles
+
+Le texte de chaque fiche sur E (`connaissances_versions.contenu`) a d'abord été comparé à celui du fichier du
+dépôt relu (empreinte du fichier dans `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, inchangée ; empreinte du corps
+calculée par `connaissances.py`) : **5/5 identiques**. La requête refusait d'elle-même d'approuver si une
+empreinte ou un statut différait.
+
+| Fiche | Classe | Version | Statut |
+|---|---|---|---|
+| `client.achats.annoncer` (fr) | client | 1 | **VERIFIED** |
+| `client.achats.statuts` (fr) | client | 2 | **VERIFIED** |
+| `interne.prealertes.traiter` (fr) | guide | 4 | **VERIFIED** |
+| `interne.scanner.poste` (fr) | guide | 5 | **VERIFIED** |
+| `client.tarifs.transport` (fr) | **sensible** | 3 | PENDING_VALIDATION (inchangée) |
+
+- Approuvées par `connaissance_approuver` dans une session simulée du compte d'administration synthétique
+  `ia-admin` (comme les modules, section 36), motif : « Validation écrite du propriétaire du 24/12/2026 après
+  relecture (GOSHIP-AI-RELECTURE-PROPRIETAIRE.md), projet d'essai E ». Quatre lignes
+  `connaissance.approbation` au journal d'audit.
+- La fiche sensible a été présentée à la même session : **refusée** (`PERMISSION_DENIED`). Elle ne s'approuve
+  que par le propriétaire titulaire, avec son code (`aal2`) et la référence de sa décision ; App Intelligence
+  (qui désigne le titulaire) n'est pas installé sur E.
+- Recherche, en lecture seule (tout annulé ensuite) : le **client** reçoit les deux fiches « achats », jamais
+  une fiche interne ni la fiche tarif ; l'**employé** reçoit les deux fiches internes ; le **visiteur** n'en
+  reçoit **aucune** (aucune fiche publique n'existe encore).
+- **Valable sur E seulement** : la préproduction et la production demanderont leur propre approbation, avec les
+  mêmes empreintes.
+
+### Canal des visiteurs allumé sur E
+
+`assistant_regler({"visiteurs_actif": true}, motif)`, dans la même session `ia-admin` (`settings.manage`) ;
+ligne `assistant.reglages` au journal d'audit (avant / après). Quotas inchangés (valeurs de départ). Le site
+public ne change pas : `assistantClient` n'est pas posé dans `config.js`.
+
+| Appel (vraie API) | Attendu | Obtenu |
+|---|---|---|
+| visiteur, `sb_publishable_…` puis ancien jeton anon, une question | 503 `MODEL_UNAVAILABLE`, conversation ouverte | idem (×2) |
+| visiteur, demande d'aide (les deux clés) | 401 `ESCALATION_REQUIRES_ACCOUNT` | idem (×2) |
+| visiteur sans installation ; installation illisible ; `mode` de l'équipe | 401 ; 400 ; 400 | idem |
+| `assistant-equipe` avec un champ `visiteur` | refusé avant la base | 400 `INVALID_REQUEST` (le champ est refusé à la lecture, avant la clé) |
+| même installation, sans en-tête, puis `X-Forwarded-For` inventé | même empreinte d'adresse | **`31597d8f…` les deux fois** |
+| même installation, `CF-Connecting-IP` inventé | — | **bloqué par Cloudflare** (403, « error code: 1000 »), la fonction n'est pas appelée |
+
+Au journal de l'assistant, chaque tour de visiteur montre la recherche de fiches (`rechercher_connaissances`,
+0 ligne) puis `MODEL_UNAVAILABLE`. Les conversations d'essai restent (sans contenu au journal ; conservation des
+visiteurs : purge prévue).
+
+### Constats
+
+1. **L'adresse d'un visiteur est celle de la plateforme.** Un appelant ne peut pas poser `cf-connecting-ip`
+   (Cloudflare refuse la requête) et un `X-Forwarded-For` inventé est sans effet, car `adresseVisiteur` lit
+   `cf-connecting-ip` en premier. C'est la vérification demandée par `GOSHIP-AI-SECURITY-MODEL.md` (revue de
+   `serveur.mjs`) avant d'allumer `visiteurs_actif`. Reste vrai : un appel **direct** à la base (PostgREST,
+   sans l'Edge) choisit son en-tête `x-goship-adresse` (`GOSHIP-AI-CUSTOMER-SECURITY.md`, risque 2).
+2. **Le canal allumé ne sert encore rien.** Sans modèle (A3) et sans fiche publique vérifiée, un visiteur reçoit
+   « assistant indisponible ». Une première fiche d'audience `public` et un fournisseur restent à décider.
+3. **L'anti-robot n'est pas posé** (C2, fournisseur externe : décision écrite). Allumer le canal sur E est sans
+   risque (projet d'essai, aucun modèle, aucun client réel) ; ailleurs, la proposition C1 tient : pas avant
+   l'anti-robot et un fournisseur.
+4. Une écriture SQL peut attendre une confirmation de Supabase ; sans réponse, l'appel expire et rien n'est
+   écrit. Le relevé suivant le confirme.
+
+### Ce qui reste en place sur E
+
+Fonctions en **version 4** ; 4 fiches **VERIFIED** ; `visiteurs_actif` **vrai**. Retour arrière :
+`assistant_regler({"visiteurs_actif": false}, motif)` ; une fiche se retire par `connaissance_deprecier` (motif)
+ou revient à sa version précédente par `connaissance_revenir` (`GOSHIP-AI-ROLLBACK-PROCEDURE.md`) ; le code précédent se redéploie depuis l'historique
+Git. Ces essais n'autorisent rien de plus que ceux de la section 40.

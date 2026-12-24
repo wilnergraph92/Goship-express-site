@@ -141,6 +141,9 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
 - L'adresse d'un visiteur sans compte (`adresseVisiteur`, `noyau.mjs`) vient d'en-têtes que l'appelant pourrait
   écrire lui-même. Avant d'allumer `visiteurs_actif` : vérifier sur le projet d'essai quel en-tête la plateforme
   écrase, ne lire que celui-là, et poser l'anti-robot prévu.
+  **Vérifié le 24/12/2026 sur E** (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, section 42) : un appelant ne peut pas
+  poser `cf-connecting-ip` (Cloudflare refuse la requête), lu en premier ; un `X-Forwarded-For` inventé est sans
+  effet. L'anti-robot reste à poser.
 - Les corrections de cette revue (taille lue en octets, redirections refusées, délai complet, clé secrète refusée,
   refus journalisés) sont éprouvées sous Node, pas sous Deno ni sur un projet hébergé.
 

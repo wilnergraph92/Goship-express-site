@@ -4,6 +4,11 @@
 > qui a été écrit, ce qui est garanti, comment l'essayer sur le Mac et ce qui n'a **pas** été éprouvé.
 > Il n'autorise rien de plus : ni fournisseur d'IA en ligne, ni projet d'essai, ni préproduction, ni
 > production (préalable A3 de la feuille de route toujours ouvert).
+>
+> **Choix du propriétaire du 24/12/2026** : « je choisi ollama qwen3:8b pour commencer », précisé par sa réponse
+> « Local seulement » : `qwen3:8b` est le modèle des essais **sur le Mac**, avec une pile Supabase locale. Le
+> projet d'essai E, la préproduction et la production gardent « aucun modèle » ; aucune variable `GOSHIP_AI_*`
+> n'est posée sur E. Le fournisseur pour le service (A3) reste à choisir.
 
 ## 1. Ce que c'est
 

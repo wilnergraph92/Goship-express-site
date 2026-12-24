@@ -8,9 +8,10 @@ fichiers de GoShip AI (noyau, connaissances, données, formation, client, suppor
 
   A. installation : refus sans la Phase 5, contrôle du fichier, rejouable, rien d'ouvert aux visiteurs
      ni à l'assistant, relance de goship-ai-client.sql sans perte ;
-  B. les portes (provisoires, P7-D1) : un client, un visiteur, l'assistant ne lisent ni ne changent
-     rien ; un employé voit, prend, note, résout ; seuls gérant et administration ferment, rouvrent,
-     changent la priorité, affectent ; personne ne traite un dossier à son propre nom ;
+  B. les portes (P7-D1, 24/12/2026 : support.view, support.manage) : la matrice les donne aux bons
+     rôles ; un client, un visiteur, l'assistant ne lisent ni ne changent rien ; un employé voit, prend,
+     note, résout ; seuls gérant et administration ferment, rouvrent, changent la priorité, affectent ;
+     personne ne traite un dossier à son propre nom ;
   C. le parcours : un dossier ouvert par un client (Phase 5) → file → pris par une personne (le client
      lit alors « pris en charge », l'assistant aussi) → résolu → fermé → rouvert ; affecter ne prend
      pas ; reprise idempotente ; transitions refusées ; notes internes jamais montrées au client ;
@@ -86,13 +87,35 @@ def main():
     print('A. Installation')
     verifier('le fichier n\'est PAS dans outils/migrations.txt (candidat de développement)',
              any('goship-ai' in f for f in G.CHAINE), False)
+    # P7-D1 : la recopie de permissions_du_role qui porte support.* ferme la chaîne, après les candidates
+    def definition(fichier):
+        t = open(M.chemin(fichier), encoding='utf-8').read()
+        i = t.index('create or replace function public.permissions_du_role(p_role text)')
+        return t[i:t.index('$$;', i) + 3]
+    verifier('P7-D1 : supabase-permissions-support.sql ferme la chaîne, après les candidates du Centre de communication',
+             (G.CHAINE[-1], G.CHAINE[-2].startswith('migrations-candidates/')),
+             ('supabase-permissions-support.sql', True))
+    verifier('… sa recopie de permissions_du_role est celle de supabase.sql, mot pour mot ; naissance, suivi-externe '
+             'et compta aussi',
+             [definition(f) == definition('supabase.sql') for f in ('supabase-permissions-support.sql',
+              'supabase-naissance.sql', 'supabase-suivi-externe.sql', 'supabase-compta.sql')], [True] * 4)
     for f in G.CHAINE:
-        db.fichier(M.chemin(f))
+        sortie = db.fichier(M.chemin(f))
+    verifier('… son contrôle de fin : t | t | t | f | f',
+             [l for l in sortie.splitlines() if '|' in l][-1].replace(' ', ''), 't|t|t|f|f')
     for nom in AVANT:
         db.fichier(os.path.join(SQL, 'goship-ai-%s.sql' % nom))
     verifier('sans la Phase 5 (goship-ai-client.sql) : il refuse de s\'installer',
              'Base incomplète' in db.erreur('sql', texte), True)
     db.fichier(CLIENT)
+    # P7-D1 : une matrice sans support.* (une base pas encore à jour) ; tout est annulé avec l'erreur
+    sans_support = ("begin;\ncreate or replace function public.permissions_du_role(p_role text) returns text[] "
+                    "language sql immutable set search_path = '' as $f$ select array['clients.view', 'clients.edit']"
+                    "::text[] $f$;\n")
+    verifier('P7-D1 : sans support.view / support.manage dans la matrice, il refuse de s\'installer',
+             'Matrice des permissions sans support.view' in db.erreur('sql', sans_support + texte), True)
+    verifier('… et la matrice de la chaîne reste entière (l\'essai est annulé)',
+             un(db, "select ('support.manage' = any (public.permissions_du_role('admin')))::text;"), 'true')
     db.fichier(FICHIER)
     verifier('contrôle : table fermée, aucun droit d\'API, trois fonctions d\'équipe, rien aux visiteurs ni à l\'assistant',
              db.sql(controle).splitlines()[-1].strip(), '1|1|0|0|3|0|0')
@@ -126,7 +149,16 @@ def main():
     verifier('trois demandes ouvertes par la Phase 5, statut « ouvert »',
              [d['statut'] for d in (d1, d2, d3)], ['ouvert'] * 3)
 
-    print('\nB. Les portes (provisoires : P7-D1)')
+    print('\nB. Les portes (P7-D1 : support.view, support.manage)')
+    verifier('la matrice : support.view à l\'employé, au gérant, à l\'administration ; support.manage aux deux '
+             'derniers ; rien au client',
+             un(db, "select string_agg(r || ':' || ('support.view' = any (public.permissions_du_role(r)))::text || ':' "
+                    "|| ('support.manage' = any (public.permissions_du_role(r)))::text, ',' order by r) "
+                    "from unnest(array['admin', 'client', 'employe', 'gerant']) r;"),
+             'admin:true:true,client:false:false,employe:true:false,gerant:true:true')
+    verifier('support_droit ne lit plus clients.view / clients.edit',
+             un(db, "select (prosrc like '%support.view%' and prosrc like '%support.manage%' "
+                    "and prosrc not like '%clients.%')::text from pg_proc where proname = 'support_droit';"), 'true')
     verifier('un client ne lit pas la file, ne lit pas une fiche, ne change rien',
              [refus(db, MARIE, x) for x in ('select public.support_file();', "select public.support_fiche(%s);" % q(n1),
                                             changer(n1, 'prendre'))], ['PERMISSION_DENIED'] * 3)

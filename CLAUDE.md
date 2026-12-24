@@ -169,7 +169,7 @@ Un rôle par compte (`clients.role`) : `client`, `employe`, `gerant`,
 `exiger_permission`) : **aucune règle ne teste un nom de rôle**. Toute
 nouvelle fonction ou règle RLS demande une permission (`clients.*`,
 `shipments.*`, `invoices.*`, `payments.*`, `reports.*`, `users.view`,
-`roles.manage`, `settings.manage`, `audit_logs.view`, `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`) ; une fonction qui
+`roles.manage`, `settings.manage`, `audit_logs.view`, `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`, `support.*`) ; une fonction qui
 n'existe pas n'a pas de permission. `est_admin()` n'est gardée que pour
 l'application mobile et les anciennes pages. Le rôle ne change que par
 `changer_role` (`roles.manage`, journalisé) ; le déclencheur `verrou_role`

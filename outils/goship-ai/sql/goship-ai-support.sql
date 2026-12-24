@@ -29,16 +29,18 @@
 -- ni lire la file ni changer un dossier ; il lit le statut par ses outils de la
 -- Phase 5 et le rend tel quel.
 --
--- PORTES PROVISOIRES (décision P7-D1 du propriétaire, en attente) : les
--- permissions support.view / support.manage du cahier demandent de toucher
--- permissions_du_role et ses recopies — non fait sans son accord. En attendant,
--- support_droit() lit des permissions qui existent :
---   voir la file, prendre, noter, résoudre → clients.view (équipe : employé,
---                                            gérant, administration) ;
---   fermer, rouvrir, priorité, affecter    → clients.edit (gérant, administration).
--- Les deux passent par peut() : double authentification comprise. Aucune règle
--- ne teste un nom de rôle. Une personne de l'équipe ne traite jamais un dossier
--- ouvert à son propre nom.
+-- LES PORTES (décision P7-D1 du propriétaire du 24/12/2026) : support_droit() lit
+-- les permissions de la file, ajoutées à permissions_du_role (supabase.sql et ses
+-- recopies, assets/js/api.js pour la démonstration) :
+--   voir la file, prendre, noter, résoudre → support.view (employé, gérant,
+--                                            administration) ;
+--   fermer, rouvrir, priorité, affecter    → support.manage (gérant, administration).
+-- Les mêmes rôles qu'avant (portes provisoires sur clients.view / clients.edit,
+-- jusqu'au 24/12/2026). Les deux passent par peut() : double authentification
+-- comprise. Aucune règle ne teste un nom de rôle. Une personne de l'équipe ne
+-- traite jamais un dossier ouvert à son propre nom. Le fichier refuse de
+-- s'installer sur une base dont la matrice ne connaît pas encore ces permissions :
+-- sinon la file serait fermée à toute l'équipe sans le dire.
 --
 -- Ce que ce fichier ne fait PAS (incréments suivants, décisions) : prévenir
 -- l'équipe ou le client (notifications : audit du Centre de communication
@@ -72,6 +74,11 @@ begin
      or to_regprocedure('public.erreur_metier(text, text)') is null
      or to_regprocedure('public.auditer(text, text, text, jsonb, jsonb)') is null then
     raise exception 'Base incomplète : la chaîne de migrations et goship-ai-client.sql (Phase 5) d''abord.';
+  end if;
+  -- P7-D1 : les permissions de la file doivent exister dans la matrice
+  if not ('support.view' = any (public.permissions_du_role('admin'))
+          and 'support.manage' = any (public.permissions_du_role('admin'))) then
+    raise exception 'Matrice des permissions sans support.view / support.manage : installez d''abord la version de permissions_du_role qui les porte (supabase.sql et ses recopies).';
   end if;
 end
 $garde$;
@@ -133,7 +140,7 @@ create trigger support_intervention_immuable
 
 
 -- -----------------------------------------------------------------------------
--- 3. Les portes (provisoires : décision P7-D1)
+-- 3. Les portes (décision P7-D1 du 24/12/2026 : support.view, support.manage)
 -- -----------------------------------------------------------------------------
 create or replace function public.support_droit(p_action text)
 returns boolean
@@ -143,8 +150,8 @@ security definer
 set search_path = ''
 as $$
   select case
-    when p_action in ('voir', 'prendre', 'noter', 'resoudre') then public.peut('clients.view')
-    when p_action in ('fermer', 'rouvrir', 'priorite', 'affecter') then public.peut('clients.edit')
+    when p_action in ('voir', 'prendre', 'noter', 'resoudre') then public.peut('support.view')
+    when p_action in ('fermer', 'rouvrir', 'priorite', 'affecter') then public.peut('support.manage')
     else false end
 $$;
 
@@ -409,7 +416,7 @@ begin
     -- et jamais le demandeur lui-même.
     if v_cible is null or v_cible = d.demandeur_id or not exists (
          select 1 from public.clients c
-          where c.id = v_cible and 'clients.view' = any(public.permissions_du_role(c.role))) then
+          where c.id = v_cible and 'support.view' = any(public.permissions_du_role(c.role))) then
       perform public.erreur_metier('INVALID_ASSIGNEE', 'Collègue inconnu ou qui ne voit pas la file.');
     end if;
     insert into public.support_interventions (dossier_id, action, de, vers, note, auteur_id)

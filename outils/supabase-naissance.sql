@@ -98,6 +98,7 @@ as $$
       'tracking.view', 'tracking.manage',
       'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
       'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+      'support.view', 'support.manage',
       'communications.view',
       'communications.templates.manage', 'communications.consents.view',
       'communications.queue.retry', 'communications.campaigns.view',
@@ -114,6 +115,7 @@ as $$
       'birthdays.view', 'programs.view',
       'tracking.view',
       'accounting.view', 'expenses.create',
+      'support.view', 'support.manage',
       'communications.view',
       'communications.campaigns.view', 'communications.campaigns.manage']
     when 'employe' then array[
@@ -121,7 +123,7 @@ as $$
       'shipments.view', 'shipments.create', 'shipments.edit',
       'shipments.scan', 'shipments.change_status', 'shipments.view_history',
       'invoices.view', 'payments.view',
-      'tracking.view']
+      'tracking.view', 'support.view']
     when 'client' then array[
       'clients.view:own', 'clients.edit:own',
       'shipments.view:own', 'shipments.view_history:own',

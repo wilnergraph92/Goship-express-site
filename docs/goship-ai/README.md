@@ -88,8 +88,9 @@ rien ailleurs.
 **Phase 7** : commencée le 16/12/2026 (« Finir la Phase 6, puis la Phase 7 si tout est bon »), sur les bases
 jetables et la CI seulement. Incrément 1 (la file de l'équipe pour les demandes d'aide) fait :
 `outils/goship-ai/sql/goship-ai-support.sql` (`support_file`, `support_fiche`, `support_changer`, table immuable
-`support_interventions`), banc `essai-goship-ai-support.py` 35/35. Portes provisoires (décision P7-D1 en attente :
-`permissions_du_role` ne change pas sans accord), aucune notification, aucune page. Document :
+`support_interventions`), banc `essai-goship-ai-support.py` 42/42. Permissions `support.view` et `support.manage`
+(décision P7-D1 du 24/12/2026, `outils/supabase-permissions-support.sql` en fin de chaîne), aucune notification,
+aucune page. Document :
 `GOSHIP-AI-SUPPORT-WORKFLOW.md`. **Installé sur le projet d'essai E** le 23/12/2026 (« toute installation sur
 E ») : parcours complet en sessions simulées, corps et droits identiques à une base jetable
 (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40) ; ni préproduction, ni production.
