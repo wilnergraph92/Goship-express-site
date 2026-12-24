@@ -31,6 +31,9 @@ const MODELE_VALIDE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/;
 const MODELE_EN_LIGNE = /[:-]cloud$/i;
 const TAILLE_MAX_REPONSE = 1024 * 1024;
 const DELAI_PAR_DEFAUT_MS = 120000;
+// La mémoire de contexte demandée à Ollama, en jetons. Sans elle, Ollama prend 4096 sur un Mac modeste et COUPE en
+// silence une demande plus longue : les consignes ou la question peuvent disparaître (constaté le 24/12/2026).
+export const CONTEXTE_JETONS = 8192;
 // Bornes du délai d'une réponse d'Ollama, en secondes : un Mac sans carte graphique utilisable peut
 // dépasser 120 s (essais réels du 23/12/2026) ; au-delà de 10 minutes, mieux vaut un modèle plus petit.
 export const DELAI_MIN_S = 10;
@@ -170,7 +173,7 @@ export function modeleOllama({ adresse = ADRESSE_PAR_DEFAUT, modele, fetch: cher
         stream: false,
         // Qwen 3 « réfléchit » par défaut : éteint, la réponse arrive plus vite et sans raisonnement
         think: penser === true,
-        options: { temperature },
+        options: { temperature, num_ctx: CONTEXTE_JETONS },
         messages: messagesVersOllama(systeme, messages),
         ...(outils?.length ? { tools: outilsVersOllama(outils) } : {})
       };

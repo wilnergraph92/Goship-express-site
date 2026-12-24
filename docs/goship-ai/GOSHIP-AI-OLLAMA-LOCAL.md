@@ -34,11 +34,12 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Rien de secret vers Ollama | ni jeton du compte, ni clé du projet, ni en-tête d'autorisation |
 | Pannes honnêtes | Ollama arrêté, lent (au-delà du délai : 120 s par défaut, `GOSHIP_AI_OLLAMA_DELAI` de 10 à 600 s), en erreur, réponse illisible ou de plus d'1 Mo : `MODEL_UNAVAILABLE`, l'assistant le dit, le tour est clos avec l'erreur ; la réponse d'Ollama n'est jamais recopiée |
 | Raisonnement retiré | Qwen 3 « réfléchit » par défaut : la réflexion est demandée éteinte (`think: false`, plus rapide), et un texte entre `<think>` et `</think>` est retiré s'il arrive quand même |
+| Consignes jamais coupées en silence (dans la limite de 8192 jetons) | l'adaptateur demande à Ollama une mémoire de 8192 jetons (`num_ctx`) ; sans ce réglage, Ollama en prenait 4096 sur le Mac d'essai et coupait le début d'une demande plus longue (24/12/2026). Le noyau ne renvoie plus en entier une fiche que le modèle a déjà reçue dans le même tour. **Limite** : une très longue conversation peut encore dépasser 8192 ; le journal d'Ollama le dit (`truncating input prompt`) |
 | Fonctions Edge inchangées | `assistant-client` et `assistant-equipe` n'importent toujours que `serveur.mjs` et ne nomment pas Ollama ; sans variable posée, rien ne change (« aucun modèle ») |
 
 Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (8 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
-noyau (`essai-goship-ai-noyau.mjs`, 39 essais) passe aussi.
+noyau (`essai-goship-ai-noyau.mjs`, 41 essais) passe aussi.
 
 ## 3. L'essayer sur le Mac
 

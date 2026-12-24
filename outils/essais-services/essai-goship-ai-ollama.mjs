@@ -173,6 +173,8 @@ test('3. bout en bout : question, outil revérifié par le noyau, réponse', asy
 
   assert.equal(ollama.recus.length, 2);
   const premier = ollama.recus[0];
+  // La mémoire de contexte est demandée à chaque appel : sans elle, Ollama coupe une longue demande en silence
+  assert.deepEqual(ollama.recus.map((x) => x.corps.options.num_ctx), [8192, 8192]);
   assert.equal(premier.methode, 'POST');
   assert.equal(premier.chemin, '/api/chat');
   assert.equal(premier.corps.model, 'qwen3:4b');

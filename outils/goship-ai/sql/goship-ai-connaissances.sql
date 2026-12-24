@@ -55,6 +55,7 @@
 --    8. écritures de l'équipe (portes provisoires)
 --    9. l'import du rôle technique
 --   10. lectures de l'équipe
+--   10 bis. le lexique de recherche (anglais et espagnol ; ouvert à personne)
 --   11. la recherche de l'assistant (même signature que la Phase 1)
 --   12. les droits
 --   13. contrôle
@@ -1353,6 +1354,73 @@ $$;
 
 
 -- -----------------------------------------------------------------------------
+-- 10 bis. Le lexique de recherche. Tant qu'une fiche n'a pas de traduction relue (décision K7),
+--     une question en anglais ou en espagnol ne partage presque aucun mot avec elle. Ce lexique
+--     sert SEULEMENT À TROUVER la fiche : il ne sort jamais, ne traduit aucune fiche et n'ouvre
+--     aucun droit ; le texte servi reste la version VERIFIED, son repli signalé.
+--     « annonc* » = tout mot qui commence ainsi ; sans étoile, le mot exact. Mots normalisés
+--     (minuscules, sans accents). Les mots trop généraux (« avant », « comment ») n'y sont pas.
+--     Équivalents LITTÉRAUX seulement : « cost » cherche « cout », pas « tarif » — sinon une question
+--     sur le prix d'une assurance ramène la fiche qui cite la page des tarifs.
+-- -----------------------------------------------------------------------------
+create or replace function public.connaissance_mots_francais(p_langue text, p_mot text)
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$
+  -- L'entrée la plus précise d'abord ; null : aucun équivalent, le mot est cherché tel quel
+  select string_to_array(l.francais, ' ')
+    from (values
+      ('en', 'announc*', 'annonc'), ('en', 'declar*', 'annonc'), ('en', 'notif*', 'annonc'),
+      ('en', 'purchas*', 'achat achet'), ('en', 'buy', 'achat achet'), ('en', 'buying', 'achat achet'),
+      ('en', 'bought', 'achat achet'), ('en', 'order*', 'commande achat'), ('en', 'arriv*', 'arriv'),
+      ('en', 'package*', 'colis'), ('en', 'parcel*', 'colis'), ('en', 'shipment*', 'colis envoi'),
+      ('en', 'carrier*', 'transporteur'), ('en', 'courier*', 'transporteur'),
+      ('en', 'shipping', 'transport'), ('en', 'deliver*', 'livr'), ('en', 'track*', 'suivi'),
+      ('en', 'number*', 'numero'), ('en', 'profile*', 'profil'), ('en', 'complet*', 'complet'),
+      ('en', 'address*', 'adresse'), ('en', 'warehouse*', 'entrepot'), ('en', 'account*', 'compte'),
+      ('en', 'store', 'magasin boutique'), ('en', 'stores', 'magasin boutique'),
+      ('en', 'shop', 'magasin boutique'), ('en', 'shops', 'magasin boutique'), ('en', 'seller*', 'vendeur'),
+      ('en', 'vendor*', 'vendeur'), ('en', 'price*', 'prix'), ('en', 'cost', 'cout'),
+      ('en', 'costs', 'cout'), ('en', 'rate', 'tarif'),
+      ('en', 'rates', 'tarif'), ('en', 'fee', 'frais'), ('en', 'fees', 'frais'),
+      ('en', 'invoice*', 'facture'), ('en', 'pound', 'livre'), ('en', 'pounds', 'livre'),
+      ('en', 'weigh*', 'poids'), ('en', 'status*', 'statut etape'), ('en', 'step', 'etape'),
+      ('en', 'steps', 'etape'), ('en', 'waiting', 'attente'), ('en', 'pending', 'attente'),
+      ('en', 'delet*', 'supprim'), ('en', 'remov*', 'supprim'), ('en', 'edit*', 'modif'),
+      ('en', 'chang*', 'modif chang'), ('en', 'receiv*', 'recu recep'), ('en', 'label*', 'etiquette'),
+      ('en', 'barcode*', 'code'), ('en', 'pictur*', 'photo'), ('en', 'free', 'gratuit'),
+      ('en', 'plane', 'avion'), ('en', 'boat', 'bateau'), ('en', 'fail*', 'echou'),
+      ('en', 'return*', 'retourn'), ('en', 'lost', 'perdu'), ('en', 'insur*', 'assur'),
+      ('es', 'anunci*', 'annonc'), ('es', 'declar*', 'annonc'), ('es', 'avis*', 'annonc'),
+      ('es', 'prealert*', 'alerte'), ('es', 'compra*', 'achat achet'), ('es', 'compre', 'achat achet'), ('es', 'pedido*', 'commande achat'),
+      ('es', 'orden', 'commande achat'), ('es', 'lleg*', 'arriv'), ('es', 'paquete*', 'colis'),
+      ('es', 'envio*', 'colis envoi'), ('es', 'transportista*', 'transporteur'),
+      ('es', 'transporte', 'transport'), ('es', 'entreg*', 'livr'), ('es', 'rastre*', 'suivi'),
+      ('es', 'seguimiento*', 'suivi'), ('es', 'numero*', 'numero'), ('es', 'perfil*', 'profil'),
+      ('es', 'complet*', 'complet'), ('es', 'direccion*', 'adresse'), ('es', 'almacen*', 'entrepot'),
+      ('es', 'deposito*', 'entrepot'), ('es', 'cuenta*', 'compte'), ('es', 'tienda*', 'magasin boutique'),
+      ('es', 'vendedor*', 'vendeur'), ('es', 'precio*', 'prix'),
+      ('es', 'cuesta*', 'cout'), ('es', 'costo*', 'cout'),
+      ('es', 'tarifa*', 'tarif'), ('es', 'cargo', 'frais'), ('es', 'cargos', 'frais'),
+      ('es', 'factura*', 'facture'), ('es', 'libra', 'livre'), ('es', 'libras', 'livre'),
+      ('es', 'peso', 'poids'), ('es', 'estado', 'statut etape'), ('es', 'etapa*', 'etape'),
+      ('es', 'espera*', 'attente'), ('es', 'pendiente*', 'attente'), ('es', 'elimin*', 'supprim'),
+      ('es', 'borrar', 'supprim'), ('es', 'modific*', 'modif'), ('es', 'cambi*', 'modif chang'),
+      ('es', 'recib*', 'recu recep'), ('es', 'etiqueta*', 'etiquette'), ('es', 'codigo*', 'code'),
+      ('es', 'escane*', 'scan'), ('es', 'foto*', 'photo'), ('es', 'gratis', 'gratuit'),
+      ('es', 'barco*', 'bateau'), ('es', 'fallid*', 'echou'), ('es', 'devuel*', 'retourn'),
+      ('es', 'perdid*', 'perdu'), ('es', 'seguro*', 'assur')
+    ) l(langue, mot, francais)
+   where l.langue = p_langue
+     and case when right(l.mot, 1) = '*' then starts_with(p_mot, left(l.mot, -1)) else p_mot = l.mot end
+   order by length(l.mot) desc, l.mot
+   limit 1
+$$;
+
+
+-- -----------------------------------------------------------------------------
 -- 11. La recherche de l'assistant — MÊME SIGNATURE que la Phase 1 (goship-ai-noyau.sql
 --     §5.4), même rôle, aucun droit de plus. Dans la base et dans cet ordre :
 --     lecture seule, contexte vérifié, audiences du contexte, permission d'une fiche
@@ -1404,8 +1472,11 @@ begin
 
   -- Les mots de la question (lettres et chiffres seulement : la requête ne peut rien
   -- injecter), sans les mots vides des quatre langues, en préfixe.
-  select string_agg(distinct m || ':*', ' | '), array_agg(distinct m) into v_mots, v_termes
-    from (select m from regexp_split_to_table(public.connaissance_normaliser(left(p_question, 2000)), '[^a-z0-9]+') m
+  -- Un terme = un mot de la question et, en anglais ou en espagnol, ses équivalents français
+  -- (§10 bis). Deux mots de même sens (« package », « parcel ») ne font qu'un terme : ils ne
+  -- comptent pas pour deux mots couverts. En français et en créole : un mot, un terme.
+  with mots as (
+    select m from regexp_split_to_table(public.connaissance_normaliser(left(p_question, 2000)), '[^a-z0-9]+') m
            where length(m) >= 3
              and m not in ('les', 'des', 'une', 'est', 'que', 'qui', 'quoi', 'pour', 'dans', 'avec', 'sur', 'par',
                            'pas', 'plus', 'mon', 'mes', 'vos', 'votre', 'notre', 'nos', 'comment', 'quand', 'quel',
@@ -1414,7 +1485,15 @@ begin
                            'are', 'los', 'las', 'una', 'uno', 'como', 'para', 'con', 'que', 'por', 'del', 'cual',
                            'donde', 'cuando', 'kijan', 'mwen', 'yon', 'pou', 'nan', 'sou', 'kote', 'kisa', 'eske',
                            'ki', 'ak', 'gen', 'konn', 'kapab', 'fe')
-           limit 30) w(m);
+           limit 30
+  ), termes as (
+    select string_agg(distinct x.mot || ':*', ' | ') as terme
+      from mots
+      cross join lateral (select public.connaissance_mots_francais(v_langue, mots.m) as fr) e
+      cross join lateral unnest(array[mots.m] || coalesce(e.fr, '{}')) x(mot)
+     group by coalesce(array_to_string(e.fr, ' '), '=' || mots.m)
+  )
+  select string_agg(terme, ' | '), array_agg(terme) into v_mots, v_termes from termes;
 
   -- Ce qui peut être servi ICI, à CETTE session, dans la langue (ou en français).
   -- Une seule requête : la transaction est en lecture seule (pas de table temporaire).
@@ -1453,7 +1532,7 @@ begin
         -- en a trois (mesure du jeu de questions de référence : un seul mot commun, « transport »,
         -- ramenait des fiches sans rapport ; la moitié écartait les questions qui mêlent deux sujets)
         cross join lateral (select count(*) as mots from unnest(v_termes) t
-                             where ch.recherche @@ to_tsquery('simple', t || ':*')) couverture
+                             where ch.recherche @@ to_tsquery('simple', t)) couverture
        where ch.recherche @@ v_requete
          and couverture.mots >= case when cardinality(v_termes) <= 2 then 1 else 2 end
        order by score desc, ch.fiche
@@ -1493,7 +1572,8 @@ begin
   -- Tout à personne d'abord (les privilèges par défaut de Supabase ouvrent toute
   -- fonction créée par « postgres » aux rôles d'API, service_role compris)
   foreach f in array array[
-    'connaissance_normaliser(text)', 'connaissance_immuable()', 'connaissance_version_nouvelle()',
+    'connaissance_normaliser(text)', 'connaissance_mots_francais(text, text)',
+    'connaissance_immuable()', 'connaissance_version_nouvelle()',
     'connaissance_version_transition()', 'connaissance_proprietaire()', 'connaissance_droit(text)', 'connaissance_exiger(text)',
     'connaissance_motif(text, boolean)', 'connaissance_source(jsonb)', 'connaissance_identite(jsonb, uuid)',
     'connaissance_version_creer(text, jsonb, text, uuid, text)', 'connaissance_poser(bigint, jsonb)',
