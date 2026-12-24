@@ -29,7 +29,8 @@
 #    - La clé de service de la pile locale n'est ni lue ni utilisée.
 #
 #  Variables facultatives : GOSHIP_ESSAI_DIR (dossier de travail, hors du dépôt),
-#  GARDER=1 (laisser la pile démarrée à la fin), MODELE (qwen3:8b par défaut).
+#  GARDER=1 (laisser la pile démarrée à la fin), MODELE (qwen3:8b par défaut),
+#  DELAI (secondes d'attente d'une réponse d'Ollama, 10 à 600 ; 240 par défaut, sous les 290 s de la passerelle).
 #  Exige : docker (Docker Desktop), supabase (CLI), node 18 ou plus, curl.
 #  Compatible avec le bash 3.2 de macOS.
 # =============================================================================
@@ -39,6 +40,7 @@ ICI="$(cd "$(dirname "$0")" && pwd)"
 DEPOT="$(cd "$ICI/../../.." && pwd)"
 OUTILS="$DEPOT/outils"
 MODELE="${MODELE:-qwen3:8b}"
+DELAI="${DELAI:-240}"
 TRAVAIL="${GOSHIP_ESSAI_DIR:-$HOME/goship-ollama-essai}"
 PROJET="goship-ollama-essai"
 CONTENEUR_DB="supabase_db_$PROJET"
@@ -295,11 +297,12 @@ cat > "$TRAVAIL/ollama.env" <<EOF
 GOSHIP_AI_FOURNISSEUR=ollama
 GOSHIP_AI_OLLAMA_MODELE=$MODELE
 GOSHIP_AI_OLLAMA_URL=http://host.docker.internal:11434
+GOSHIP_AI_OLLAMA_DELAI=$DELAI
 EOF
 # Le même, par le relais d'essai (127.0.0.1:11435) qui force un outil inconnu ou une panne
 sed 's/11434/11435/' "$TRAVAIL/ollama.env" > "$TRAVAIL/ollama-relais.env"
 chmod 600 "$TRAVAIL/ollama.env" "$TRAVAIL/ollama-relais.env"
-noter "T5-env" "RÉUSSI" "fichier de variables local hors du dépôt" "$TRAVAIL/ollama.env (host.docker.internal:11434), aucune clé"
+noter "T5-env" "RÉUSSI" "fichier de variables local hors du dépôt" "$TRAVAIL/ollama.env (host.docker.internal:11434, délai $DELAI s), aucune clé"
 
 servir() {
   [ -n "$SERVE_PID" ] && kill "$SERVE_PID" >/dev/null 2>&1 && sleep 2
