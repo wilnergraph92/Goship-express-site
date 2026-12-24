@@ -9,7 +9,8 @@
 // Aucun fournisseur d'IA en ligne n'est branché : le modèle est modeleAbsent. Une seule exception,
 // pour l'ordinateur du propriétaire (autorisation du 23/12/2026) : un modèle Ollama LOCAL, posé par
 //   GOSHIP_AI_FOURNISSEUR=ollama, GOSHIP_AI_OLLAMA_MODELE (obligatoire), GOSHIP_AI_OLLAMA_URL
-//   (facultative, http://localhost:11434 par défaut, machine locale seulement),
+//   (facultative, http://localhost:11434 par défaut, machine locale seulement), GOSHIP_AI_OLLAMA_DELAI
+//   (facultative : secondes d'attente d'une réponse, 10 à 600, 120 par défaut),
 // et seulement si SUPABASE_URL est elle aussi locale (pile `supabase start`). Avec un projet hébergé
 // (projet d'essai, préproduction, production), ces variables sont ignorées et le journal le dit.
 
@@ -17,7 +18,7 @@ import { creerAssistant, entetesCors, TAILLE_MAX_CORPS } from './noyau.mjs';
 import { message } from './langue.mjs';
 import { creerTransport } from './transport.mjs';
 import { modeleAbsent } from './modele.mjs';
-import { modeleOllama, estAdresseLocale } from './ollama.mjs';
+import { modeleOllama, estAdresseLocale, delaiDepuisTexte } from './ollama.mjs';
 
 function lire(env, nom) {
   return (typeof env === 'function' ? env(nom) : env?.[nom]) ?? '';
@@ -53,7 +54,8 @@ export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consi
   }
   try {
     return modeleOllama({ adresse: lire(env, 'GOSHIP_AI_OLLAMA_URL') || undefined,
-                          modele: lire(env, 'GOSHIP_AI_OLLAMA_MODELE'), fetch: chercher });
+                          modele: lire(env, 'GOSHIP_AI_OLLAMA_MODELE'), fetch: chercher,
+                          delaiMs: delaiDepuisTexte(lire(env, 'GOSHIP_AI_OLLAMA_DELAI')) });
   } catch (e) {
     consigner({ evenement: 'configuration', resultat: typeof e?.code === 'string' ? e.code : 'INTERNAL_ERROR' });
     return modeleAbsent();

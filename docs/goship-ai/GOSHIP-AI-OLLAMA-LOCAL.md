@@ -26,11 +26,11 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Jamais avec un projet hébergé | `serveur.mjs` ne branche Ollama que si `SUPABASE_URL` est elle aussi locale (`localhost`, `127.0.0.1`, `kong` : la pile `supabase start`). Une fonction Edge du projet d'essai, de la préproduction ou de la production garde « aucun modèle », **même si quelqu'un pose les variables** : le journal dit `OLLAMA_HOSTED_PROJECT_REFUSED` et Ollama n'est jamais appelé |
 | Aucun autre fournisseur par ce chemin | `GOSHIP_AI_FOURNISSEUR` n'accepte que `ollama` ; toute autre valeur donne « aucun modèle » (`PROVIDER_REFUSED`) |
 | Rien de secret vers Ollama | ni jeton du compte, ni clé du projet, ni en-tête d'autorisation |
-| Pannes honnêtes | Ollama arrêté, lent (2 minutes), en erreur, réponse illisible ou de plus d'1 Mo : `MODEL_UNAVAILABLE`, l'assistant le dit, le tour est clos avec l'erreur ; la réponse d'Ollama n'est jamais recopiée |
+| Pannes honnêtes | Ollama arrêté, lent (au-delà du délai : 120 s par défaut, `GOSHIP_AI_OLLAMA_DELAI` de 10 à 600 s), en erreur, réponse illisible ou de plus d'1 Mo : `MODEL_UNAVAILABLE`, l'assistant le dit, le tour est clos avec l'erreur ; la réponse d'Ollama n'est jamais recopiée |
 | Raisonnement retiré | Qwen 3 « réfléchit » par défaut : la réflexion est demandée éteinte (`think: false`, plus rapide), et un texte entre `<think>` et `</think>` est retiré s'il arrive quand même |
 | Fonctions Edge inchangées | `assistant-client` et `assistant-equipe` n'importent toujours que `serveur.mjs` et ne nomment pas Ollama ; sans variable posée, rien ne change (« aucun modèle ») |
 
-Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (7 essais, un faux serveur Ollama
+Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (8 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
 noyau (`essai-goship-ai-noyau.mjs`, 34 essais) passe sans changement.
 
@@ -65,7 +65,13 @@ Mode d'emploi : `outils/goship-ai/essais-mac/LISEZ-MOI.md`.
    GOSHIP_AI_FOURNISSEUR=ollama
    GOSHIP_AI_OLLAMA_MODELE=qwen3:4b
    GOSHIP_AI_OLLAMA_URL=http://host.docker.internal:11434
+   GOSHIP_AI_OLLAMA_DELAI=240
    ```
+
+   `GOSHIP_AI_OLLAMA_DELAI` est facultative : les secondes d'attente d'une réponse d'Ollama, de 10 à
+   600, 120 par défaut. Une valeur illisible ou hors bornes : aucun modèle n'est pris et le journal dit
+   `OLLAMA_TIMEOUT_INVALID`. La passerelle de la pile locale coupe une requête à 150 s : au-delà, portez
+   aussi son délai, comme le fait `essais-mac/lancer.sh` (290 s, pile jetable seulement).
 
    Pas de clé : Ollama n'en demande pas. Ne mettez jamais ces variables dans les secrets d'un projet
    Supabase en ligne (elles y seraient ignorées, mais elles n'ont rien à y faire).
@@ -96,7 +102,8 @@ Si les fonctions n'atteignent pas Ollama (`MODEL_UNAVAILABLE`), **n'ouvrez pas O
 
 Éprouvé (CI, sans réseau) : refus de toute adresse non locale ; refus avec un projet hébergé ; traduction
 des consignes, de l'historique, des outils et des résultats ; un tour complet (outil permis servi, outil
-inconnu refusé par le noyau, réponse) ; pannes ; aucun secret vers Ollama.
+inconnu refusé par le noyau, réponse) ; pannes ; aucun secret vers Ollama ; le délai réglable (lecture,
+bornes, coupure au délai choisi et pas avant).
 
 Vérifié aussi le 23/12/2026, en lecture seule : les deux fonctions Edge déployées sur le projet d'essai E
 (version 2) ne contiennent ni Ollama ni `GOSHIP_AI_FOURNISSEUR` ; leur modèle est toujours « aucun ».
@@ -140,7 +147,9 @@ CLI Supabase 3.8.0, Docker 29.9.3. Pile Supabase locale jetable (`http://127.0.0
   B-inconnu-colis), puis la réponse finale de `qwen3:8b` a dépassé le délai de 120 s de l'adaptateur
   (`ollama.mjs`) : 503 `MODEL_UNAVAILABLE` à 120,3 s. La session du Mac l'a vu réussir à la relance. Sur
   ce Mac, la réponse la plus longue a pris 149,1 s (T7 : 11 réponses, aucune coupée à 150 s) ; la passerelle
-  de la pile jetable avait été portée à 290 s pour juger le code.
+  de la pile jetable avait été portée à 290 s pour juger le code. **Suite (24/12/2026)** : le délai est
+  réglable par `GOSHIP_AI_OLLAMA_DELAI` (10 à 600 s, 120 par défaut ; essai 8 du banc), et le script
+  attend 240 s par réponse. Pas encore relancé sur le Mac avec ce réglage.
 
 **Corrections faites pendant ces essais** (PR 116) : `serveur.mjs` accepte `http://kong:8000`, l'adresse de
 la base vue depuis les fonctions dans Docker, seulement avec Ollama local (essai 7 du banc) ; le script a

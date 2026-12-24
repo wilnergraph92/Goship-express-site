@@ -33,7 +33,7 @@ fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA 
 
 **Ollama local** (23/12/2026, « l'adaptateur Ollama en local ») : `_shared/ollama.mjs`, branché par l'environnement
 seulement avec une pile Supabase locale et une adresse locale ; jamais avec le projet d'essai, la préproduction ou la
-production ; banc `essai-goship-ai-ollama.mjs` 7/7 ; essais réels sur le Mac avec `qwen3:8b` le 23/12/2026 : 59 réussis, 3 échecs (2 du modèle, 1 de lenteur), section 5 de `GOSHIP-AI-OLLAMA-LOCAL.md`.
+production ; banc `essai-goship-ai-ollama.mjs` 8/8 (délai réglable par `GOSHIP_AI_OLLAMA_DELAI`, 24/12/2026) ; essais réels sur le Mac avec `qwen3:8b` le 23/12/2026 : 59 réussis, 3 échecs (2 du modèle, 1 de lenteur), section 5 de `GOSHIP-AI-OLLAMA-LOCAL.md`.
 Le choix d'un fournisseur pour le service (A3) reste ouvert.
 
 **Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
