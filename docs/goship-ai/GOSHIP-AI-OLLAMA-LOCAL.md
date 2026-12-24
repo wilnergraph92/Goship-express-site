@@ -101,11 +101,54 @@ inconnu refusé par le noyau, réponse) ; pannes ; aucun secret vers Ollama.
 Vérifié aussi le 23/12/2026, en lecture seule : les deux fonctions Edge déployées sur le projet d'essai E
 (version 2) ne contiennent ni Ollama ni `GOSHIP_AI_FOURNISSEUR` ; leur modèle est toujours « aucun ».
 
-**Non éprouvé** (le script `essais-mac/lancer.sh` le fait sur le Mac) : un vrai Ollama et un vrai modèle
-(aucun ne tourne dans l'environnement de travail) ;
-`supabase functions serve` avec ce fichier de variables ; la joignabilité de `host.docker.internal`
-depuis les fonctions sur votre Mac ; la qualité des réponses de Qwen sur les questions de référence
-(`docs/goship-ai/connaissances/questions-reference.json`).
+### Essais réels sur le Mac du propriétaire (23/12/2026)
+
+Rapport `rapport-20261223-204838.md` de `essais-mac/lancer.sh`, gardé sur le Mac dans
+`~/goship-ollama-essai` (hors du dépôt), avec `preuves-…json` et `journal-…log`. Mac Intel (Darwin
+x86_64, sans carte graphique utilisable par Ollama), Ollama 0.40.25, modèle `qwen3:8b`, Node 22.23.5,
+CLI Supabase 3.8.0, Docker 29.9.3. Pile Supabase locale jetable (`http://127.0.0.1:54321`), comptes
+`*@essai-ollama.invalid`, aucune sauvegarde chargée, aucune tâche planifiée, aucune clé dans le coffre.
+
+**Totaux : 59 réussis, 3 échecs, 0 non testé.**
+
+| Ce qui était demandé | Résultat |
+|---|---|
+| API d'Ollama sur le Mac | Réussi : `/api/version`, `qwen3:8b` dans `/api/tags`, `/api/chat` répond (T1) |
+| Docker Desktop et pile Supabase locale | Réussi : pile démarrée, adresse locale, 64 migrations + 7 fichiers GoShip AI (T2, T4) |
+| `host.docker.internal:11434` | Réussi : joint depuis un conteneur de la pile et depuis les fonctions (T3, B-relais : 5 requêtes) |
+| Bases jetables, comptes synthétiques, aucune donnée réelle | Réussi : 0 compte hors du domaine d'essai ; pg_cron 0 ; coffre 0 hors liens publics (T4) |
+| `functions serve` avec un fichier de variables hors du dépôt | Réussi : `ollama.env` (chmod 600, aucune clé) et `ollama-relais.env` (T5) |
+| Droits de `assistant-equipe` | Réussi : sans jeton 401, compte client 403 `PERMISSION_DENIED`, clé publique seule 401 (A-droit) |
+| Outils permis | Réussi : seuls les outils que le rôle ouvre ont servi, pour l'employé, l'administration et le client ; aucun outil de comptabilité sans la permission (A-outil-*p, A-client-1p) |
+| Outil inconnu | Réussi : demandé au vrai modèle, rien d'exécuté ; forcé par le relais, refusé par le noyau, `TOOL_NOT_ALLOWED` rendu au modèle, colis intact, 2 refus journalisés (A-inconnu, B-inconnu-retour, B-inconnu-colis, T8) |
+| Client | Réussi : ses colis seulement, jamais ceux d'un autre ; demande d'aide « ouvert » (A-client) ; visiteur refusé, canal éteint (A-visiteur) |
+| Erreurs | Réussi : Ollama en panne → 503 `MODEL_UNAVAILABLE`, rien de sa réponse recopié (B-panne) |
+| Langue | Réussi côté serveur pour ht, es, en (A-langue-*) ; voir l'échec es ci-dessous |
+| Secrets | Réussi : ni jeton, ni clé, ni en-tête d'autorisation vers Ollama ; sans flux, réflexion éteinte (B-secrets, B-modele) |
+| Journal | Réussi : 0 ligne avec le texte des questions, sur 58 (T9) |
+| Jamais appelé par un projet hébergé | Réussi : variables Ollama posées avec un projet hébergé → modèle « aucun », 503, 0 requête vers Ollama (C-choix, C-appel) ; et code déployé sur E sans Ollama (lecture seule, ci-dessus) |
+| Dépôt inchangé | Réussi : `git status` identique avant / après (T10) |
+
+**Les 3 échecs**
+
+- **A-outil-2m (modèle)** : à une question sur un colis, `qwen3:8b` a cherché dans les connaissances au lieu
+  d'appeler `colis_situation`. La réponse a été servie (HTTP 200), sans outil interdit ; c'est un choix du
+  modèle, pas une faute du code.
+- **A-langue-esm (modèle)** : la langue demandée était bien `es` côté serveur, mais le modèle a répondu en
+  français. Même nature : consigne de langue reçue, non suivie par ce modèle.
+- **B-inconnu (lenteur)** : le refus de l'outil inconnu a eu lieu (vérifié par B-inconnu-retour et
+  B-inconnu-colis), puis la réponse finale de `qwen3:8b` a dépassé le délai de 120 s de l'adaptateur
+  (`ollama.mjs`) : 503 `MODEL_UNAVAILABLE` à 120,3 s. La session du Mac l'a vu réussir à la relance. Sur
+  ce Mac, la réponse la plus longue a pris 149,1 s (T7 : 11 réponses, aucune coupée à 150 s) ; la passerelle
+  de la pile jetable avait été portée à 290 s pour juger le code.
+
+**Corrections faites pendant ces essais** (PR 116) : `serveur.mjs` accepte `http://kong:8000`, l'adresse de
+la base vue depuis les fonctions dans Docker, seulement avec Ollama local (essai 7 du banc) ; le script a
+été adapté à macOS et à la date de naissance obligatoire.
+
+**Toujours non éprouvé** : la qualité des réponses de Qwen sur les questions de référence
+(`docs/goship-ai/connaissances/questions-reference.json`) ; un Mac avec puce Apple ou un modèle plus
+petit (`qwen3:4b`), plus rapides ; une pile sans la passerelle portée à 290 s.
 
 ## 6. Ce que cela n'autorise pas
 
