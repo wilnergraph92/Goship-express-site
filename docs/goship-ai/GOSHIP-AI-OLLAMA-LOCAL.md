@@ -23,6 +23,7 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Garantie | Comment |
 |---|---|
 | Machine locale seulement | l'adresse d'Ollama doit être `localhost`, `127.0.0.1`, `::1` ou `host.docker.internal` (la pile Supabase locale dans Docker), sans identifiants, sans chemin ; sinon `OLLAMA_NOT_LOCAL` **à la création**, avant tout appel |
+| Aucun modèle « en ligne » d'Ollama | un nom de modèle finissant par `cloud` (`gpt-oss:120b-cloud`) est refusé à la création (`OLLAMA_CLOUD_REFUSED`) : Ollama le ferait tourner sur ses serveurs. **Limite** : un tel modèle recopié sous un autre nom ne se voit pas ; pour l'exclure, mettre `"disable_ollama_cloud": true` dans `~/.ollama/server.json` |
 | Jamais avec un projet hébergé | `serveur.mjs` ne branche Ollama que si `SUPABASE_URL` est elle aussi locale (`localhost`, `127.0.0.1`, `kong` : la pile `supabase start`). Une fonction Edge du projet d'essai, de la préproduction ou de la production garde « aucun modèle », **même si quelqu'un pose les variables** : le journal dit `OLLAMA_HOSTED_PROJECT_REFUSED` et Ollama n'est jamais appelé |
 | Aucun autre fournisseur par ce chemin | `GOSHIP_AI_FOURNISSEUR` n'accepte que `ollama` ; toute autre valeur donne « aucun modèle » (`PROVIDER_REFUSED`) |
 | Rien de secret vers Ollama | ni jeton du compte, ni clé du projet, ni en-tête d'autorisation |
@@ -32,7 +33,7 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 
 Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (8 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
-noyau (`essai-goship-ai-noyau.mjs`, 34 essais) passe sans changement.
+noyau (`essai-goship-ai-noyau.mjs`, 39 essais) passe aussi.
 
 ## 3. L'essayer sur le Mac
 
