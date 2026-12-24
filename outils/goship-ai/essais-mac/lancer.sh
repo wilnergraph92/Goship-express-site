@@ -31,7 +31,7 @@
 #  Variables facultatives : GOSHIP_ESSAI_DIR (dossier de travail, hors du dépôt),
 #  GARDER=1 (laisser la pile démarrée à la fin), MODELE (qwen3:8b par défaut),
 #  DELAI (secondes d'attente d'une réponse d'Ollama, 10 à 600 ; 240 par défaut, sous les 290 s de la passerelle).
-#  Exige : docker (Docker Desktop), supabase (CLI), node 18 ou plus, curl.
+#  Exige : docker (Docker Desktop), supabase (CLI ; à défaut « npx supabase »), node 18 ou plus, curl.
 #  Compatible avec le bash 3.2 de macOS.
 # =============================================================================
 set -uo pipefail
@@ -77,8 +77,10 @@ PREVUS="T1-api T1-modele T1-chat C-choix C-appel T2-docker T2-pile T2-adresse T3
 T4-garde T4-pre-request T4-comptes T4-synthetique T5-env T5-passerelle T5-serve T7-duree A-droit-1 A-droit-2 A-droit-3 A-outil-1 A-outil-1m
 A-outil-1p A-outil-2 A-outil-2m A-outil-2p A-outil-3 A-outil-3p A-outil-4 A-outil-4m A-outil-4p A-inconnu A-client-1
 A-client-1m A-client-1p A-client-2 A-client-3 A-visiteur A-langue-ht A-langue-htm A-langue-es A-langue-esm A-langue-en
-A-langue-enm T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-relais B-secrets B-modele
-T8-refus-journal T9-journal T10-depot"
+A-langue-enm A-langue-fr A-langue-frm A-clangue-fr A-clangue-frm A-clangue-ht A-clangue-htm A-clangue-es A-clangue-esm
+A-clangue-en A-clangue-enm A-ecriture A-think A-support-1 A-support-2 A-support-3 A-support-4 A-support-5
+T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-invalide B-vide B-think B-lent B-arret B-relais B-secrets
+B-modele T8-refus-journal T9-journal T10-depot"
 
 ecrire_rapport() {
   [ -f "$RAPPORT" ] && return
@@ -123,6 +125,17 @@ ETAT_DEPOT_AVANT="$(cd "$DEPOT" && git status --porcelain 2>/dev/null | shasum |
 
 # ---------------------------------------------------------------------------
 # 0. Outils nécessaires
+# Sans CLI Supabase installée (ni Homebrew), on passe par « npx supabase » (paquet npm officiel,
+# téléchargé une fois dans le cache de npm, rien d'installé ailleurs). Une petite commande
+# « supabase » dans le dossier de travail l'appelle, pour que « exec supabase … » marche aussi.
+if ! command -v supabase >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
+  mkdir -p "$TRAVAIL/bin"
+  printf '#!/bin/sh\nexec npx --yes supabase "$@"\n' > "$TRAVAIL/bin/supabase"
+  chmod +x "$TRAVAIL/bin/supabase"
+  PATH="$TRAVAIL/bin:$PATH"; export PATH
+  echo "CLI Supabase absente : passage par npx supabase (premier appel : téléchargement)."
+  npx --yes supabase --version >/dev/null 2>&1 || { rm -f "$TRAVAIL/bin/supabase"; echo "npx supabase n'a pas pu être téléchargé."; }
+fi
 for c in docker supabase node curl; do
   if command -v "$c" >/dev/null 2>&1; then noter "P0-$c" "RÉUSSI" "outil présent : $c" "$(command -v "$c")"
   else noter "P0-$c" "ÉCHEC" "outil présent : $c" "introuvable"; arret "$c est nécessaire."; fi
@@ -330,7 +343,7 @@ else
   noter "T5-passerelle" "ÉCHEC" "délai de la passerelle locale porté à 290 s (pile jetable seulement)" "réglage impossible : coupure à 150 s"
 fi
 
-export API_URL CLE_PUBLIQUE COLIS_CLIENT COLIS_AUTRE RESULTATS PREUVES MODELE CONTENEUR_DB DEPOT
+export API_URL CLE_PUBLIQUE COLIS_CLIENT COLIS_AUTRE RESULTATS PREUVES MODELE CONTENEUR_DB DEPOT DELAI
 if servir "$TRAVAIL/ollama.env" ollama; then
   noter "T5-serve" "RÉUSSI" "supabase functions serve --env-file (Ollama 11434)" "fonctions prêtes"
   node "$ICI/essais.mjs" phase-a || true

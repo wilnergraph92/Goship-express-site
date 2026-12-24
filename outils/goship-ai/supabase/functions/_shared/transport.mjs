@@ -14,6 +14,21 @@ const CONTEXTES = new Set(['client', 'equipe', 'visiteur']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
+/**
+ * La signature du canal des visiteurs (24/12/2026) : HMAC-SHA256 de
+ * « installation|adresse|heure » avec le secret partagé avec la base (coffre,
+ * assistant_canal_secret). La base refuse alors un appel direct à PostgREST qui
+ * inventerait son installation ou son adresse. Hexadécimal, 64 signes.
+ */
+export async function signerCanal(secret, visiteur, adresse, horodatage) {
+  const encodeur = new TextEncoder();
+  const cle = await globalThis.crypto.subtle.importKey('raw', encodeur.encode(secret),
+                                                       { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await globalThis.crypto.subtle.sign('HMAC', cle,
+                                                        encodeur.encode(`${visiteur}|${adresse}|${horodatage}`));
+  return [...new Uint8Array(signature)].map((o) => o.toString(16).padStart(2, '0')).join('');
+}
+
 /** L'adresse de base des fonctions : https, ou http sur la machine elle-même (essais). */
 export function adresseRpc(url, prefixe = '/rest/v1') {
   let adresse;
@@ -33,6 +48,7 @@ export function adresseRpc(url, prefixe = '/rest/v1') {
  * @returns {{ appeler(fonction: string, args: object): Promise<any>, contexte: string }}
  */
 export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, adresse = null,
+                                 secretCanal = null, maintenant = () => Date.now(),
                                  fetch: chercher = globalThis.fetch, prefixe = '/rest/v1', delaiMs = 10000 }) {
   const base = adresseRpc(url, prefixe);
   if (!base) throw new ErreurAssistant('INTERNAL_ERROR', 'adresse de la base absente ou refusée');
@@ -47,6 +63,10 @@ export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, 
     }
     entetesCanal['x-goship-visiteur'] = visiteur.toLowerCase();
     if (typeof adresse === 'string' && /^[0-9a-f]{16}$/.test(adresse)) entetesCanal['x-goship-adresse'] = adresse;
+    // Un secret posé mais trop court ne protège rien : le canal se ferme plutôt que de partir sans signature
+    if (secretCanal != null && secretCanal !== '' && (typeof secretCanal !== 'string' || secretCanal.length < 32)) {
+      throw new ErreurAssistant('INTERNAL_ERROR', 'secret du canal des visiteurs trop court (32 signes au moins)');
+    }
   } else if (typeof jeton !== 'string' || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jeton)) {
     throw new ErreurAssistant('NOT_AUTHENTICATED', 'jeton absent ou illisible');
   }
@@ -54,6 +74,13 @@ export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, 
   async function appeler(fonction, args) {
     if (!RPC_PERMISES.has(fonction)) {
       throw new ErreurAssistant('RPC_NOT_ALLOWED', `fonction hors du catalogue : ${String(fonction).slice(0, 60)}`);
+    }
+    const signes = {};
+    if (contexte === 'visiteur' && secretCanal) {
+      const horodatage = String(Math.floor(maintenant() / 1000));
+      signes['x-goship-horodatage'] = horodatage;
+      signes['x-goship-signature'] = await signerCanal(secretCanal, entetesCanal['x-goship-visiteur'],
+                                                       entetesCanal['x-goship-adresse'] ?? '', horodatage);
     }
     const arret = new AbortController();
     const minuteur = setTimeout(() => arret.abort(), delaiMs);
@@ -66,6 +93,7 @@ export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, 
           apikey: cleApi,
           ...(contexte === 'visiteur' ? {} : { Authorization: `Bearer ${jeton}` }),
           ...entetesCanal,
+          ...signes,
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },

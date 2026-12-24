@@ -48,8 +48,11 @@ fonctions as (
 -- enregistrer_evenements_app (supabase-app-intelligence.sql) : l'application envoie ses
 -- événements d'usage avant la connexion (ouverture, inscription commencée) ; trois noms
 -- seulement sans compte, lots bornés, propriétés filtrées, plafond par installation.
+-- GoShip AI (24/12/2026, goship-ai-noyau.sql §6 bis, candidat) : assistant_canal_verifier, appelée par
+-- la fonction avant requête sous anon ; elle ne rend qu'un booléen (la signature du canal des
+-- visiteurs est-elle bonne ?) et ne lit que le secret du canal dans le coffre.
 ouvertes_attendues(nom) as (values ('suivre_colis'), ('sante'), ('communication_desabonner_courriel'),
-  ('enregistrer_evenements_app')),
+  ('enregistrer_evenements_app'), ('assistant_canal_verifier')),
 -- Audit du 26/11/2026 (F-09) : les fonctions privilégiées qu'un compte connecté peut appeler
 -- SANS que leur corps vérifie le droit ou l'identité de l'appelant. Le défaut N-9 (trois
 -- fonctions internes de la 008 ouvertes à authenticated) venait de là. Toute autre est une fuite.
@@ -301,7 +304,7 @@ lignes(ordre, controle, verdict, objet, detail) as (
   union all
   -- 6. Ce qu'un visiteur sans compte peut appeler
   select 6, 'Ouvert aux visiteurs', 'ALERTE', proname || '(' || args || ')',
-         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante, communication_desabonner_courriel, enregistrer_evenements_app)'
+         'fonction privilégiée appelable sans compte (attendues : suivre_colis, sante, communication_desabonner_courriel, enregistrer_evenements_app, assistant_canal_verifier)'
     from fonctions where prosecdef and anon and not declencheur and proname not in (select nom from ouvertes_attendues)
   union all
   select 6, 'Ouvert aux visiteurs', 'INFO', string_agg(proname || '()', ', ' order by proname),

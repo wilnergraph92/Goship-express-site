@@ -1,0 +1,109 @@
+{
+  "code": "factures.encaisser",
+  "langue": "es",
+  "onglet": "factures",
+  "permission": "payments.create",
+  "titre": "Cobrar un pago",
+  "resume": "Registrar un pago en una factura: el cargo por servicio, el abono, lo que ya no se modifica y cómo corregir un error.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (es), non relu, de docs/goship-ai/formation/factures.encaisser.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Un pago, una línea",
+        "texte": "Cada cobro es una línea de pago, escrita solo por la base de datos. Un abono basta: la factura queda « por pagar » por el resto. Un pago de más se rechaza. El estado de la factura, el monto pagado y la fecha de pago siguen a los pagos: ninguna página los escribe."
+      },
+      {
+        "titre": "El cargo por servicio al cobrar",
+        "texte": "La ventana « Cobrar » pregunta « ¿Agregar el cargo por servicio? » (Sí / No) antes de confirmar. Con Sí, el cargo y luego el pago se registran en la misma operación. Si el cargo ya está en la factura, la ventana lo indica: nunca se agrega una segunda vez."
+      },
+      {
+        "titre": "Corregir un error",
+        "texte": "Un pago registrado no se modifica ni se elimina. En caso de error, se anula con un motivo y luego se ingresa el correcto: ambos quedan visibles. Una factura que ha recibido dinero no se anula."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Abra la factura (pestaña Facturas, clic en la línea) y haga clic en « Cobrar ».",
+        "pourquoi": "Las acciones de una factura están en su ficha; la ventana muestra su resumen actualizado."
+      },
+      {
+        "texte": "Responda Sí o No a « ¿Agregar el cargo por servicio? ».",
+        "pourquoi": "El cargo se aplica una sola vez por factura; el resumen muestra el total resultante."
+      },
+      {
+        "texte": "Verifique el resumen: total, ya pagado, saldo pendiente.",
+        "pourquoi": "Estos montos vienen de la base; el saldo pendiente es el límite del pago (sin pago de más)."
+      },
+      {
+        "texte": "Ingrese el monto recibido, el medio de pago y la fecha de recepción.",
+        "pourquoi": "El medio y la fecha sirven para los informes y la contabilidad; se acepta un abono."
+      },
+      {
+        "texte": "Agregue la referencia (n.º de recibo o de transacción) si la tiene.",
+        "pourquoi": "Permite encontrar el pago en el banco o en el servicio de transferencia."
+      },
+      {
+        "texte": "Haga clic en « Guardar el pago ».",
+        "pourquoi": "A partir de ese momento, el pago ya no se modifica: solo podrá anularse con un motivo."
+      }
+    ],
+    "scenario": {
+      "titre": "Un pago por MonCash",
+      "texte": "Un cliente paga una parte de su factura por MonCash y le muestra la referencia de la transacción. Su factura todavía no tiene cargo por servicio. Ayer un compañero ingresó un monto equivocado en otra factura. Responda a las preguntas."
+    },
+    "questions": [
+      {
+        "id": "acompte",
+        "question": "El cliente paga solo una parte de su factura. ¿Qué pasa?",
+        "choix": [
+          "La base rechaza el pago",
+          "El pago se registra; la factura queda por pagar por el resto"
+        ],
+        "bonne": 1,
+        "explication": "Un abono basta: la factura queda parcialmente pagada."
+      },
+      {
+        "id": "trop",
+        "question": "¿Se puede registrar más que el saldo pendiente?",
+        "choix": [
+          "Sí, la diferencia se convierte en un saldo a favor",
+          "No: el pago de más se rechaza"
+        ],
+        "bonne": 1,
+        "explication": "La base rechaza todo pago que supere el saldo pendiente."
+      },
+      {
+        "id": "erreur",
+        "question": "Se ingresó un pago con un monto equivocado. ¿Cómo corregirlo?",
+        "choix": [
+          "Modificar el monto del pago",
+          "Eliminar el pago",
+          "Anularlo con un motivo y luego ingresar el monto correcto"
+        ],
+        "bonne": 2,
+        "explication": "Un pago no se modifica ni se elimina; la anulación y el nuevo pago quedan visibles."
+      },
+      {
+        "id": "frais",
+        "question": "El cargo por servicio ya está en la factura. ¿Responder « Sí » lo agrega una segunda vez?",
+        "choix": [
+          "Sí",
+          "No: nunca se aplica dos veces"
+        ],
+        "bonne": 1,
+        "explication": "La base no hace nada si el cargo ya está; la ventana muestra « ya incluido »."
+      },
+      {
+        "id": "annuler",
+        "question": "¿Se puede anular una factura que ya recibió dinero?",
+        "choix": [
+          "Sí, con un motivo",
+          "No"
+        ],
+        "bonne": 1,
+        "explication": "La anulación de una factura se rechaza en cuanto ha recibido dinero."
+      }
+    ]
+  }
+}

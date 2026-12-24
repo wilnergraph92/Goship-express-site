@@ -1,0 +1,94 @@
+{
+  "code": "prealertes.traiter",
+  "langue": "es",
+  "onglet": "prealertes",
+  "permission": "shipments.view",
+  "titre": "Recibir un paquete anunciado por una prealerta",
+  "resume": "Qué es una prealerta, cómo se convierte en paquete en la recepción y qué puede modificar o eliminar el equipo.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (es), non relu, de docs/goship-ai/formation/prealertes.traiter.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Un aviso del cliente",
+        "texte": "Una prealerta es el aviso de una compra hecho por el cliente: la tienda, el contenido y el número de rastreo del vendedor. No es un paquete: mientras el paquete no se haya recibido, queda « pendiente ». La pestaña Prealertas las muestra en modo lectura."
+      },
+      {
+        "titre": "De la prealerta al paquete",
+        "texte": "En la recepción, escanee el número de rastreo del vendedor. Si todavía no existe un paquete, el puesto de escaneo muestra las prealertas pendientes con ese número; usted elige la correcta, y el formulario del paquete se abre ya lleno. Es el registro del paquete lo que crea el paquete y pasa la prealerta a « recibida »."
+      },
+      {
+        "titre": "« Entregado » no es « recibido »",
+        "texte": "Cuando el transportista dice « entregado », quiere decir entregado en nuestro almacén según él: nunca es un estado de GoShip. Solo la recepción registrada por el equipo convierte una compra en un paquete recibido."
+      },
+      {
+        "titre": "Modificar o eliminar",
+        "texte": "Solo una prealerta pendiente se modifica (permiso de modificar paquetes). Eliminarla requiere el permiso de eliminar y un motivo obligatorio; una prealerta recibida nunca se elimina. El registro guarda la huella."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Escanee o escriba el número de rastreo del vendedor en el puesto de escaneo.",
+        "pourquoi": "El número vincula el paquete físico con el aviso del cliente."
+      },
+      {
+        "texte": "Si varias prealertas pendientes tienen ese número, elija la del cliente correcto.",
+        "pourquoi": "El paquete y su factura irán a ese cliente; una mala elección envía la factura a otra persona."
+      },
+      {
+        "texte": "Verifique el formulario del paquete ya lleno: peso, destino, lugar de recepción.",
+        "pourquoi": "La prealerta no conoce ni el peso ni el lugar de recepción: usted los ingresa."
+      },
+      {
+        "texte": "Guarde el paquete.",
+        "pourquoi": "El registro crea el paquete y pasa la prealerta a « recibida » en la misma operación."
+      }
+    ],
+    "scenario": {
+      "titre": "Dos avisos para un número",
+      "texte": "Usted escanea un paquete de Amazon. El puesto muestra dos prealertas pendientes con ese número de rastreo, de dos clientes distintos. El transportista indicaba « entregado » desde hacía dos días. Responda a las preguntas."
+    },
+    "questions": [
+      {
+        "id": "nature",
+        "question": "Una prealerta pendiente, ¿es un paquete?",
+        "choix": [
+          "Sí",
+          "No: es el aviso de una compra; el paquete nace en la recepción"
+        ],
+        "bonne": 1,
+        "explication": "El paquete solo existe una vez registrado por el equipo en la recepción."
+      },
+      {
+        "id": "livre",
+        "question": "El transportista dice « entregado ». ¿El paquete está « recibido » para GoShip?",
+        "choix": [
+          "Sí, automáticamente",
+          "No: solo cuenta la recepción registrada por el equipo"
+        ],
+        "bonne": 1,
+        "explication": "Un « entregado » del transportista nunca es un estado de GoShip."
+      },
+      {
+        "id": "deux",
+        "question": "Dos prealertas pendientes tienen el mismo número. ¿Qué hacer?",
+        "choix": [
+          "Tomar la primera de la lista",
+          "Elegir la del cliente correcto antes de guardar"
+        ],
+        "bonne": 1,
+        "explication": "El puesto muestra las prealertas; el empleado elige, y el paquete irá a ese cliente."
+      },
+      {
+        "id": "supprimer",
+        "question": "¿Se puede eliminar una prealerta ya recibida?",
+        "choix": [
+          "Sí, con un motivo",
+          "No, nunca"
+        ],
+        "bonne": 1,
+        "explication": "Solo una prealerta no recibida se elimina, con un motivo obligatorio."
+      }
+    ]
+  }
+}

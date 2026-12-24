@@ -20,6 +20,9 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `connaissances/` | les fiches Markdown et le jeu de questions de référence | Phase 2, propositions |
 | `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
 | `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
+| `GOSHIP-AI-VALIDATION-2026-12-24.md` | validation d'ensemble du 24/12/2026 : résumé, preuves (simulé, HTTP local, E, vrai modèle), travail restant, état réel des Phases 1 à 7, décisions du propriétaire | 24/12/2026, local seulement |
+| `GOSHIP-AI-RAPPORT-PHASE-7.md` | rapport complet de la Phase 7 (file de l'équipe, P7-D1, preuves, projet d'essai, tâches et critères, décisions attendues) ; la Phase 7 n'est pas finie (notifications) | Phase 7, 24/12/2026 |
+| `formation/brouillons/` | brouillons de traduction (en, es, ht) des 3 modules : jamais importés, contrôlés par `formation.py verifier` (mêmes questions, mêmes bonnes réponses que le français) | 24/12/2026, à relire par des locuteurs |
 | `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md` | lecture des données en temps réel : chemin d'une question, trois couches de la lecture seule, enveloppe des réponses, données personnelles | Phase 3, à revoir |
 | `GOSHIP-AI-DATA-PERMISSIONS.md` | qui lit quoi, refus par cas, parties masquées, décisions D3-1 à D3-5 | Phase 3, à revoir |
 | `GOSHIP-AI-OLLAMA-LOCAL.md` | un modèle Ollama local sur l'ordinateur du propriétaire : garanties, essais réels sur le Mac (59 réussis, 3 échecs : 2 du modèle, 1 de lenteur) | 23/12/2026, éprouvé sur le Mac |

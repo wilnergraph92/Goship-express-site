@@ -9,7 +9,7 @@
 3. Nommez la base où la validation s'enregistre. Une validation ne vaut que pour la base où elle est faite (projet d'essai E, puis production quand elle sera autorisée). Sur le projet d'essai E, App Intelligence n'est pas installée : une fiche **sensible** n'y peut pas être approuvée.
 4. Une fiche sensible avec « décision du propriétaire requise » demande en plus la référence d'une décision écrite (par exemple la décision du 01/12/2026 sur la promotion du transport).
 
-## 1. Les fiches de connaissance (5)
+## 1. Les fiches de connaissance (6)
 
 Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles accolades (`{{tarif_par_livre}}`) ne sont pas des valeurs écrites : l'assistant les lit dans la base au moment de répondre (le tarif en vigueur, promotion comprise). Le texte ne contient donc aucun prix ; c'est la phrase autour que vous validez.
 
@@ -131,6 +131,41 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >
 > Un numéro de suivi de vendeur qui ne correspond à aucun colis : le poste montre les pré-alertes en
 > attente qui portent ce numéro. En choisir une ouvre le formulaire de colis déjà rempli.
+
+### 1.6 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
+
+| | |
+|---|---|
+| Identifiant | `public.adresse_miami.fonctionnement` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/public/adresse-miami/public.adresse_miami.fonctionnement.fr.md` |
+| Empreinte SHA-256 | `0bd9b7a1ecf8b00b71ab2fb69c83402fc15fd1462272499606aee2338bffc5a0` |
+
+> Beaucoup de boutiques en ligne américaines ne livrent ni en Haïti ni en République dominicaine, mais
+> elles livrent en Floride. En ouvrant un compte GoShip, vous recevez une adresse à votre nom, à notre
+> entrepôt de Medley, dans l'agglomération de Miami. En République dominicaine, on appelle aussi cela un
+> « casillero ». L'ouverture du compte et de l'adresse est sans frais.
+>
+> Comment ça marche :
+>
+> 1. Créez votre compte sur le site ou dans l'application. Votre adresse et votre code client GSE
+>    s'affichent aussitôt dans « Mon compte ».
+> 2. Au moment de payer sur la boutique en ligne, copiez cette adresse comme adresse de livraison, avec
+>    votre code client juste après votre nom. C'est ainsi que nous reconnaissons vos colis dès leur
+>    arrivée.
+> 3. Annoncez votre achat dans « Mon compte » avec le numéro de suivi du vendeur.
+> 4. Dès que le colis arrive, nous l'enregistrons et le photographions. Il apparaît dans « Mon compte »
+>    et dans l'application.
+> 5. Nous l'envoyons par avion ou par bateau vers Haïti ou la République dominicaine.
+>
+> L'adresse exacte, prête à copier, se trouve dans votre compte une fois qu'il est ouvert.
+>
+> Ce qui est compris : la réception de vos colis avec une photo de chacun, une garde gratuite pour
+> regrouper plusieurs achats en un seul envoi, le suivi de chaque étape sur le site et dans
+> l'application, et un emballage renforcé sur demande. Vous payez le transport de vos colis : les tarifs
+> sont sur la page « Tarifs » du site. Les marchandises dangereuses et interdites ne peuvent pas voyager.
 
 ## 2. Les modules de formation de l'équipe (3)
 

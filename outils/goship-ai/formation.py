@@ -6,6 +6,9 @@ pull request comme le code :
 
     docs/goship-ai/formation/<code>.json            (français)
     docs/goship-ai/formation/<code>.<langue>.json   (traduction : en, es, ht)
+    docs/goship-ai/formation/brouillons/<code>.<langue>.json
+                                                    (brouillon de traduction, 24/12/2026 : jamais
+                                                     importé ni copié en démo ; contrôlé seulement)
 
 Un module porte : code, langue, onglet (l'onglet du tableau de bord), permission (celle qu'il faut
 pour le suivre), titre, resume, seuil (note de réussite, %), source, et contenu = { lecons:
@@ -32,6 +35,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOSSIER = os.path.join(RACINE, 'docs', 'goship-ai', 'formation')
 DEMO = os.path.join(RACINE, 'outils', 'goship-ai', 'formation-demo.js')
+BROUILLONS = os.path.join(DOSSIER, 'brouillons')
 PERMISSIONS_SQL = os.path.join(RACINE, 'outils', 'supabase-compta.sql')
 
 LANGUES = {'fr', 'en', 'es', 'ht'}
@@ -131,6 +135,30 @@ def charger():
     return modules
 
 
+def erreurs_brouillon(b, fr):
+    """Un brouillon de traduction garde les règles du module français : même code, onglet, permission,
+    seuil ; autant de leçons, d'étapes et de questions ; mêmes identifiants, même nombre de choix et
+    MÊME bonne réponse. Seul le texte change."""
+    e = []
+    for cle in ('code', 'onglet', 'permission', 'seuil'):
+        if b.get(cle) != fr.get(cle):
+            e.append('%s différent du module français' % cle)
+    cb, cf = b.get('contenu') or {}, fr.get('contenu') or {}
+    for cle in ('lecons', 'etapes', 'questions'):
+        if len(cb.get(cle) or []) != len(cf.get(cle) or []):
+            e.append('nombre de %s différent du module français' % cle)
+    if bool(cb.get('scenario')) != bool(cf.get('scenario')):
+        e.append('scénario présent d\'un côté seulement')
+    for qb, qf in zip(cb.get('questions') or [], cf.get('questions') or []):
+        if (qb.get('id'), qb.get('bonne'), len(qb.get('choix') or [])) != (qf.get('id'), qf.get('bonne'), len(qf.get('choix') or [])):
+            e.append('question %s : identifiant, bonne réponse ou nombre de choix différents du français' % qf.get('id'))
+    if b.get('langue') == 'fr':
+        e.append('un brouillon de traduction n\'est pas en français')
+    if not str(b.get('source', '')).startswith('Brouillon de traduction'):
+        e.append('source : « Brouillon de traduction (…), non relu, de … »')
+    return e
+
+
 def lot():
     return {'modules': [m for _, _, _, m in charger()]}
 
@@ -166,11 +194,32 @@ def verifier():
         if langue != 'fr' and (code, 'fr') not in codes:
             mauvais += 1
             print('ÉCHEC %s.%s : traduction sans module français' % (code, langue))
+    francais = {m.get('code'): m for _, _, _, m in charger() if m.get('langue', 'fr') == 'fr'}
+    brouillons = sorted(glob.glob(os.path.join(BROUILLONS, '*.json')))
+    for chemin in brouillons:
+        with open(chemin, encoding='utf-8') as f:
+            b = json.load(f)
+        e = erreurs_module(b, permissions)
+        if os.path.basename(chemin) != '%s.%s.json' % (b.get('code'), b.get('langue')):
+            e.append('le fichier doit s\'appeler %s.%s.json' % (b.get('code'), b.get('langue')))
+        if b.get('code') not in francais:
+            e.append('brouillon sans module français')
+        else:
+            e += erreurs_brouillon(b, francais[b['code']])
+        if e:
+            mauvais += 1
+            print('ÉCHEC %s' % os.path.relpath(chemin, RACINE))
+            for x in e:
+                print('   - ' + x)
+    if any(m.get('source', '').startswith('Brouillon de traduction') for _, _, _, m in charger()):
+        mauvais += 1
+        print('ÉCHEC un brouillon de traduction est dans docs/goship-ai/formation/ : il serait importé')
     actuel = open(DEMO, encoding='utf-8').read() if os.path.exists(DEMO) else ''
     if actuel != texte_demo():
         mauvais += 1
         print('ÉCHEC la copie démo n\'est pas à jour : python3 outils/goship-ai/formation.py demo')
-    print('%d module(s), %d problème(s)' % (total, mauvais))
+    print('%d module(s), %d brouillon(s) de traduction (non importés), %d problème(s)'
+          % (total, len(brouillons), mauvais))
     return 1 if mauvais or not total else 0
 
 
