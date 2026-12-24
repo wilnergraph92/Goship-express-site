@@ -108,6 +108,9 @@ bornes, coupure au délai choisi et pas avant).
 
 Vérifié aussi le 23/12/2026, en lecture seule : les deux fonctions Edge déployées sur le projet d'essai E
 (version 2) ne contiennent ni Ollama ni `GOSHIP_AI_FOURNISSEUR` ; leur modèle est toujours « aucun ».
+Redéployées le 24/12/2026 en version 3 (code de `main`, adaptateur compris) : aucune variable
+`GOSHIP_AI_*` sur E, le projet est hébergé, le modèle reste « aucun » (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
+section 41).
 
 ### Essais réels sur le Mac du propriétaire (23/12/2026)
 

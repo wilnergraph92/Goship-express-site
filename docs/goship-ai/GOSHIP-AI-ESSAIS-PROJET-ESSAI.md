@@ -3,7 +3,8 @@
 > Sections 1 à 8 : Phase 1 (noyau). Sections 9 à 16 : Phase 2 (base de connaissances). Sections 17
 > à 24 : Phase 3 (lecture des données). Sections 25 à 32 : Phases 4 (formation de l'équipe) et 5
 > (assistant des clients). Sections 33 à 40 : Phases 6 (synchronisation) et 7 (file de l'équipe), et
-> approbation des trois modules de formation relus (23/12/2026).
+> approbation des trois modules de formation relus (23/12/2026). Section 41 : redéploiement des deux fonctions
+> Edge en version 3 (24/12/2026).
 
 > Autorisation du propriétaire du 15/12/2026 : « j'autorise les essais de la phase 1 sur le projet
 > d'essai ». Périmètre convenu : installer `outils/goship-ai/sql/goship-ai-noyau.sql`, déclarer le
@@ -653,3 +654,74 @@ Ni l'approbation des fiches de connaissance (elles attendent toujours votre vali
 de la Phase 7, ni l'envoi des changements depuis la CI (`SYNCHRO_CONNAISSANCES`), ni l'allumage du canal des
 visiteurs ou des drapeaux `assistantEquipe` / `assistantClient`, ni fournisseur d'IA en ligne, ni
 préproduction, ni production, ni entrée du SQL dans `migrations.txt`.
+
+## 41. Redéploiement des fonctions Edge en version 3 (24/12/2026)
+
+Demande du propriétaire du 24/12/2026 : « Redéployer les assistants sur E », puis « ok vas-y ». Périmètre :
+les deux fonctions Edge seulement, depuis `main` (`8e9db34`, après les PR 118 et 119), **sans fournisseur
+d'IA** et sans aucune variable `GOSHIP_AI_*` sur E. Aucun SQL n'a été exécuté hors des comptes d'essai et de
+la demande d'aide d'essai ; ni la préproduction ni la production n'ont été touchées.
+
+### Ce qui a été fait, dans l'ordre
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule (03:26 UTC) | clients 5, comptes 5, journal d'audit 34 (dernier id 45), colis 1, factures, paiements, pré-alertes 0, notifications 1, envois 1, file `pg_net` 0, 17 conversations, 59 lignes de journal de l'assistant, 0 demande d'aide ; canal des visiteurs éteint ; fonctions en version 2 |
+| 2 | Empreintes SHA-256 des 11 fichiers du dépôt (2 `index.ts`, 9 `_shared/*.mjs`) | relevées avant l'envoi |
+| 3 | Déploiement de `assistant-client` puis `assistant-equipe` (`verify_jwt` vrai) | version **3**, actives |
+| 4 | Relecture du code déployé et comparaison des empreintes | **20/20 fichiers identiques** au dépôt (10 par fonction) |
+| 5 | Essais HTTP par la vraie API, mot de passe temporaire comme en section 29 | 18 comportements, tous conformes (ci-dessous) |
+| 6 | Nettoyage et comptages | section suivante |
+
+### Les essais HTTP
+
+| Appel | Attendu | Obtenu |
+|---|---|---|
+| `assistant-equipe` sans jeton ni clé | 401 de la passerelle | idem |
+| `assistant-equipe`, clé publique seule ; compte client | 401 `NOT_AUTHENTICATED` ; 403 `PERMISSION_DENIED` | idem |
+| `assistant-equipe`, `ia-employe`, question puis mode `guider` | 503 `MODEL_UNAVAILABLE` (×2) | idem |
+| `assistant-equipe` : demande d'aide ; champ inconnu ; **JSON tronqué** | 400 `INVALID_REQUEST` (×3) | idem |
+| **corps de 20 Ko** (équipe, puis client) | 413 `PAYLOAD_TOO_LARGE` (×2), lecture arrêtée à 16 Ko (PR 119) | idem |
+| `assistant-client`, clé publique sans installation | 401 `NOT_AUTHENTICATED` | idem |
+| visiteur, question, canal éteint | 503 `ASSISTANT_DISABLED` | idem (voir le constat 2) |
+| visiteur, demande d'aide | 401 `ESCALATION_REQUIRES_ACCOUNT` | idem (voir le constat 2) |
+| `ia-client`, question ; `mode` chez les clients | 503 `MODEL_UNAVAILABLE` ; 400 `INVALID_REQUEST` | idem |
+| `ia-client`, demande d'aide, puis la même clé | 200, « ouvert », `deja` faux ; puis `deja` vrai, même numéro (`AS-000007`) | idem |
+| demande d'aide sur `GSE-1001-DO` (colis d'un autre client) | 404 `REFERENCE_NOT_FOUND` | idem (voir le constat 3) |
+
+Le modèle reste « aucun » : sans variable posée, et de toute façon avec un projet hébergé, l'adaptateur Ollama
+n'est jamais branché.
+
+### Nettoyage et contrôles finaux
+
+- Demande d'essai `AS-000007` supprimée (historique parti avec elle). Sa ligne du journal d'audit
+  (`support.dossier.creation`, **sans le texte**) reste : le journal ne s'efface pas.
+- Mot de passe temporaire : seule son empreinte bcrypt est allée à E ; retiré des trois comptes `ia-*`,
+  3 sessions et 3 jetons de rafraîchissement effacés, fichier local détruit. Aucun compte d'essai n'a de mot
+  de passe.
+- Comptages contre le relevé : clients 5, comptes 5, colis 1, factures 0, paiements 0, pré-alertes 0,
+  notifications 1, envois 1, file `pg_net` 0, demandes d'aide 0 : **inchangés**.
+- Journal d'audit 34 → 35 lignes (dernier id 46) : `support.dossier.creation` seulement.
+- Conversations 17 → 20 et journal de l'assistant 59 → 69 lignes : les trois tours ouverts par les fonctions
+  et arrêtés faute de modèle (ce journal ne garde aucun contenu).
+- Canal des visiteurs : **éteint**.
+
+### Constats
+
+1. Le contrôle des empreintes du code **déployé** (relu par l'API de Supabase) remplace la confiance dans la
+   copie : aucun écart cette fois.
+2. **La nouvelle clé publique (`sb_publishable_…`) n'ouvre pas le canal des visiteurs.** Envoyée comme jeton
+   (`Authorization: Bearer sb_publishable_…`), elle passe la passerelle, mais le noyau ne la reconnaît pas comme
+   « anon » (ce n'est pas un JWT) et répond 401 `NOT_AUTHENTICATED` au lieu de passer au canal des visiteurs.
+   Avec l'ancien jeton anon (JWT), comme en section 29, les deux cas visiteurs rendent bien 503
+   `ASSISTANT_DISABLED` et 401 `ESCALATION_REQUIRES_ACCOUNT`. Le refus est du côté sûr et le canal est éteint ;
+   le code n'a pas changé ici depuis la version 2. À corriger avant d'allumer le canal des visiteurs.
+3. Trois échecs du premier passage venaient du script d'essai : les deux cas visiteurs ci-dessus, et une
+   demande d'aide au résumé de 4 caractères (« Aide »), refusée à bon droit (400 `INVALID_SUMMARY`, 5 au moins)
+   avant le contrôle de la référence. Rejoués avec un jeton anon et un résumé valable : conformes.
+
+### Ce qui reste en place sur E
+
+Les deux fonctions Edge en **version 3** (code de `main` au `8e9db34`), à la place de la version 2. Retour
+arrière : redéployer la version précédente du code depuis l'historique Git ; aucune donnée n'en dépend.
+Ces essais n'autorisent rien de plus que ceux de la section 40.
