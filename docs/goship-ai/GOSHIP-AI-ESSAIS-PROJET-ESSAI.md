@@ -645,8 +645,9 @@ Aucune table opérationnelle n'en dépend.
    installation sur E.
 2. **Un outil de lecture de l'assistant rend la transaction en lecture seule** jusqu'à sa fin : un script
    d'essai qui mélange une lecture de l'assistant et une écriture de l'équipe doit les séparer.
-3. Les portes de la file sont **provisoires** (P7-D1) : sur E comme ailleurs, `clients.view` pour voir et
-   prendre, `clients.edit` pour fermer, rouvrir, prioriser, affecter.
+3. Les portes de la file étaient **provisoires** (P7-D1) : `clients.view` pour voir et prendre, `clients.edit`
+   pour fermer, rouvrir, prioriser, affecter. Remplacées sur E le 24/12/2026 par `support.view` /
+   `support.manage` (section 43).
 
 ## 40. Ce que ces essais n'autorisent pas
 
@@ -826,3 +827,46 @@ Fonctions en **version 4** ; 4 fiches **VERIFIED** ; `visiteurs_actif` **vrai**.
 `assistant_regler({"visiteurs_actif": false}, motif)` ; une fiche se retire par `connaissance_deprecier` (motif)
 ou revient à sa version précédente par `connaissance_revenir` (`GOSHIP-AI-ROLLBACK-PROCEDURE.md`) ; le code précédent se redéploie depuis l'historique
 Git. Ces essais n'autorisent rien de plus que ceux de la section 40.
+
+## 43. Permissions de la file des demandes d'aide (P7-D1) appliquées sur E (24/12/2026)
+
+Demande du propriétaire du 24/12/2026 : « Fusionner la PR 122 et appliquer sur E ». PR 122 fusionnée dans
+`main` (`2b2ce72`). **Projet d'essai E seulement** ; ni la préproduction, ni la production n'ont été touchées.
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule | aucun rôle n'a `support.*` ; matrice = celle de la candidate 010 (définition `962b73c7…`, la même que la base « avant » de la CI) ; `communications.*` déjà présentes (Centre de communication installé sur E) ; `support_droit` et `support_changer` = version d'avant P7-D1 (`32ac2f93…`, `53e40f05…`) |
+| 2 | `outils/supabase-permissions-support.sql`, tel quel | contrôle **`t \| t \| t \| f \| f`** |
+| 3 | Comparaison avec la liste relevée en 1 | ajoutées : `support.view`, `support.manage` (administration, gérance), `support.view` (employé) ; **rien d'autre ajouté, rien retiré** ; client inchangé ; définition `30e1f648…` (celle de la CI après la chaîne complète) ; `anon` sans droit, `authenticated` avec |
+| 4 | Les deux fonctions de `goship-ai-support.sql` que P7-D1 change | ci-dessous ; empreintes **identiques au dépôt** : `support_droit` `fe160afb…`, `support_changer` `e86117b3…` ; `support_file`, `support_fiche` inchangées ; droits inchangés |
+| 5 | Essais par session simulée, sur une demande fictive, tout annulé | ci-dessous |
+
+**Étape 4.** Le reste du fichier étant déjà sur E à l'identique (empreintes relevées), seules les deux fonctions
+changées ont été reposées, dans un seul bloc qui refusait d'agir si E ne portait pas exactement l'ancienne
+version, et qui annulait tout si les empreintes d'après n'étaient pas celles de `main` : `support_droit`
+recopiée du fichier ; dans `support_changer`, la seule expression changée (`'clients.view'` → `'support.view'`
+dans le contrôle du collègue affecté) remplacée dans la définition en place. La garde de P7-D1 (matrice sans
+`support.*` → refus) y a été vérifiée d'abord.
+
+**Étape 5.** Sessions simulées des comptes synthétiques (`aal2`), demande fictive `AS-P7D1ESSAI` du client
+`ia-client` créée dans le bloc, puis tout annulé par une exception finale :
+
+| Compte | Geste | Attendu | Obtenu |
+|---|---|---|---|
+| `ia-employe` | portes « voir » / « gérer » | vrai / faux | **t / f** |
+| `ia-admin` | portes « voir » / « gérer » | vrai / vrai | **t / t** |
+| `ia-client` | portes « voir » / « gérer » | faux / faux | **f / f** |
+| `ia-client` | lire la file | refusé | **`PERMISSION_DENIED`** |
+| `ia-admin` | affecter au client (le demandeur, sans `support.view`) | refusé | **`INVALID_ASSIGNEE`** |
+| `ia-admin` | affecter à l'employé ; priorité haute | accepté | **ok** (reste « ouvert ») ; **ok** (haute) |
+| `ia-employe` | lire la file ; prendre | accepté | **ok** (la demande y est) ; **ok** (pris en charge) |
+| `ia-employe` | priorité ; fermer | refusé | **`PERMISSION_DENIED`** ×2 |
+| `ia-employe` | résoudre la sienne | accepté | **ok** (résolue) |
+
+Relevé après : demandes d'aide 0, interventions 0, journal d'audit **41** (inchangé : 36 + les 5 lignes de la
+section 42), aucune ligne `support.dossier.*`. Aucun numéro de séquence consommé (numéro fixé à la main).
+
+Ce qui reste en place sur E : la matrice avec `support.*` et les deux fonctions de `main`. Retour arrière, si
+besoin : reposer la définition de `permissions_du_role` de la candidate 010 et la version précédente des deux
+fonctions (historique Git, `goship-ai-support.sql` au commit `7d54b04~1`). Rien de plus n'est autorisé que dans
+la section 40.

@@ -89,7 +89,8 @@ rien ailleurs.
 jetables et la CI seulement. Incrément 1 (la file de l'équipe pour les demandes d'aide) fait :
 `outils/goship-ai/sql/goship-ai-support.sql` (`support_file`, `support_fiche`, `support_changer`, table immuable
 `support_interventions`), banc `essai-goship-ai-support.py` 42/42. Permissions `support.view` et `support.manage`
-(décision P7-D1 du 24/12/2026, `outils/supabase-permissions-support.sql` en fin de chaîne), aucune notification,
+(décision P7-D1 du 24/12/2026, `outils/supabase-permissions-support.sql` en fin de chaîne ; appliquées sur E le
+24/12/2026, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` section 43), aucune notification,
 aucune page. Document :
 `GOSHIP-AI-SUPPORT-WORKFLOW.md`. **Installé sur le projet d'essai E** le 23/12/2026 (« toute installation sur
 E ») : parcours complet en sessions simulées, corps et droits identiques à une base jetable
