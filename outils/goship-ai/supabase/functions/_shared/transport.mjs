@@ -58,6 +58,7 @@ export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, 
     const arret = new AbortController();
     const minuteur = setTimeout(() => arret.abort(), delaiMs);
     let reponse;
+    let texte;
     try {
       reponse = await chercher(base + fonction, {
         method: 'POST',
@@ -69,14 +70,17 @@ export function creerTransport({ url, cleApi, jeton, contexte, visiteur = null, 
           Accept: 'application/json'
         },
         body: JSON.stringify(args ?? {}),
-        signal: arret.signal
+        signal: arret.signal,
+        // Jamais ailleurs : une redirection emporterait la clé publique et le message
+        redirect: 'error'
       });
+      // Dans le délai aussi : une réponse qui n'arrive jamais retiendrait la fonction
+      texte = await reponse.text();
     } catch (e) {
       throw new ErreurAssistant(e?.name === 'AbortError' ? 'DATABASE_TIMEOUT' : 'DATABASE_UNREACHABLE', fonction);
     } finally {
       clearTimeout(minuteur);
     }
-    const texte = await reponse.text();
     let corps = null;
     try { corps = texte ? JSON.parse(texte) : null; } catch { corps = null; }
     if (!reponse.ok) {

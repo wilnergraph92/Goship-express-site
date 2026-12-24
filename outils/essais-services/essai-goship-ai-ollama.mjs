@@ -103,6 +103,10 @@ test('1. adresse : la machine locale seulement, refusée avant tout appel', () =
   for (const modele of ['', 'qwen3 ; rm -rf', '../x', 'a'.repeat(101), undefined]) {
     assert.throws(() => O.modeleOllama({ adresse: ADRESSE, modele }), (e) => e.code === 'OLLAMA_MODEL_INVALID', String(modele));
   }
+  // Un modèle « cloud » : Ollama l'accepterait sur localhost, puis enverrait la conversation en ligne
+  for (const modele of ['gpt-oss:120b-cloud', 'glm-4.6:cloud', 'QWEN3:Cloud']) {
+    assert.throws(() => O.modeleOllama({ adresse: ADRESSE, modele }), (e) => e.code === 'OLLAMA_CLOUD_REFUSED', modele);
+  }
   for (const modele of ['qwen3', 'qwen3:4b', 'qwen2.5:3b-instruct', 'library/qwen3:latest']) {
     assert.equal(O.modeleOllama({ adresse: ADRESSE, modele }).nom, `ollama:${modele}`);
   }
@@ -324,10 +328,16 @@ test('7. pile Docker : kong accepté avec Ollama local seulement', async () => {
   assert.equal(autre.corps.erreur.code, 'INTERNAL_ERROR');
   assert.deepEqual(autre.adresses, []);
 
+  // kong avec des identifiants : refusé, rien ne part (ni vers kong, ni vers localhost)
+  const identifiants = await poser({ SUPABASE_URL: 'http://u:p@kong:8000', ...OLLAMA });
+  assert.equal(identifiants.statut, 500);
+  assert.deepEqual(identifiants.adresses, []);
+
   // Toute autre adresse passe telle quelle, avec le même fetch, même avec Ollama
   const chercher = () => {};
   for (const url of [SUPABASE_LOCAL, PROJET_HEBERGE, 'https://kong:8000', 'http://kong.example.com:8000',
-                     'http://10.0.0.5:8000', '', 'illisible']) {
+                     'http://10.0.0.5:8000', 'http://u:p@kong:8000', 'http://u@kong:8000', 'http://kong@evil.com',
+                     'http://kong.:8000', '', 'illisible']) {
     const b = baseLocale(url, { nom: 'ollama:qwen3' }, chercher);
     assert.equal(b.url, url);
     assert.equal(b.fetch, chercher, url);

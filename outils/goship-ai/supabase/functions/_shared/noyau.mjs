@@ -61,6 +61,11 @@ function codeJournal(code) {
   return typeof code === 'string' && /^[A-Za-z_]{2,40}$/.test(code) ? code : 'ERREUR';
 }
 
+/** Le même code pour la console du serveur, chiffres admis (HTTP_500) : la base, elle, les refuse. */
+function codeConsole(code) {
+  return typeof code === 'string' && /^[A-Za-z][A-Za-z0-9_]{1,39}$/.test(code) ? code : 'ERREUR';
+}
+
 /** La demande du navigateur, vérifiée champ par champ ; lève INVALID_REQUEST. */
 export function lireDemande(corps) {
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurAssistant('INVALID_REQUEST', 'objet attendu');
@@ -98,7 +103,7 @@ export function lireDemande(corps) {
 }
 
 /** Le rôle porté par un jeton (lecture seule, sans vérification : la base vérifie). */
-function roleDuJeton(jeton) {
+export function roleDuJeton(jeton) {
   try {
     const partie = jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const brut = atob(partie);
@@ -149,7 +154,12 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     };
 
     if (methode === 'OPTIONS') return { statut: 204, entetes: cors, corps: null };
-    if (methode !== 'POST') return echec('METHOD_NOT_ALLOWED', 'fr');
+    // Un refus d'avant la base : consigné (code seul), pour qu'un abus se voie au journal
+    const refuser = (code, langue) => {
+      consigner({ evenement: 'refus', contexte, resultat: codeConsole(code) });
+      return echec(code, langue);
+    };
+    if (methode !== 'POST') return refuser('METHOD_NOT_ALLOWED', 'fr');
 
     // 1. La demande
     let demande;
@@ -162,7 +172,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         throw new ErreurAssistant('INVALID_REQUEST', 'champ réservé à l\'assistant des clients');
       }
     } catch (e) {
-      return echec(codePublic(e), LANGUES.includes(corps?.langue) ? corps.langue : 'fr');
+      return refuser(codePublic(e), LANGUES.includes(corps?.langue) ? corps.langue : 'fr');
     }
     const detectee = detecterLangue(demande.message).langue;
     const langueAvant = choisirLangue({ explicite: demande.langue, detectee });
@@ -175,9 +185,9 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     let effectif = contexte;
     let adresse = null;
     if (!jeton) {
-      if (contexte !== 'client') return echec('NOT_AUTHENTICATED', langueAvant);
-      if (demande.action === 'dossier') return echec('ESCALATION_REQUIRES_ACCOUNT', langueAvant);
-      if (demande.visiteur === null) return echec('NOT_AUTHENTICATED', langueAvant);
+      if (contexte !== 'client') return refuser('NOT_AUTHENTICATED', langueAvant);
+      if (demande.action === 'dossier') return refuser('ESCALATION_REQUIRES_ACCOUNT', langueAvant);
+      if (demande.visiteur === null) return refuser('NOT_AUTHENTICATED', langueAvant);
       effectif = 'visiteur';
       adresse = await adresseVisiteur(entetes, maintenant());
     }
@@ -187,7 +197,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         ? { jeton: null, contexte: effectif, visiteur: demande.visiteur, adresse }
         : { jeton, contexte: effectif });
     } catch (e) {
-      consigner({ evenement: 'transport', contexte: effectif, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'transport', contexte: effectif, resultat: codeConsole(e?.code) });
       return echec(codePublic(e), langueAvant);
     }
 
@@ -207,7 +217,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         return repondre(200, { dossier: r?.dossier ?? null, deja: r?.deja === true, langue: langueAvant,
                                conversation: demande.conversation });
       } catch (e) {
-        consigner({ evenement: 'dossier', contexte: effectif, resultat: codeJournal(e?.code), duree_ms: maintenant() - debut });
+        consigner({ evenement: 'dossier', contexte: effectif, resultat: codeConsole(e?.code), duree_ms: maintenant() - debut });
         return echec(codePublic(e), langueAvant);
       }
     }
@@ -224,12 +234,12 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         p_cle: demande.cle
       });
     } catch (e) {
-      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeJournal(e?.code), duree_ms: maintenant() - debut });
+      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeConsole(e?.code), duree_ms: maintenant() - debut });
       return echec(codePublic(e), langueAvant);
     }
     if (!tour?.ok) {
       const extra = tour?.reessayer_dans_s ? { reessayer_dans_s: tour.reessayer_dans_s } : {};
-      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeJournal(tour?.code) });
+      consigner({ evenement: 'ouverture', contexte: effectif, resultat: codeConsole(tour?.code) });
       return echec(tour?.code || 'INTERNAL_ERROR', langueAvant, extra);
     }
     if (tour.deja) return echec('DUPLICATE_REQUEST', langueAvant, { conversation: tour.conversation });
@@ -330,7 +340,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         });
       }
     } catch (e) {
-      consigner({ evenement: 'journal', contexte: effectif, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'journal', contexte: effectif, resultat: codeConsole(e?.code) });
     }
     try {
       await transport.appeler('assistant_clore_tour', {
@@ -338,7 +348,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         p_langue: langue, p_outils: outilsUtilises, p_erreur: erreurTour
       });
     } catch (e) {
-      consigner({ evenement: 'cloture', contexte: effectif, resultat: codeJournal(e?.code) });
+      consigner({ evenement: 'cloture', contexte: effectif, resultat: codeConsole(e?.code) });
     }
     consigner({ evenement: 'tour', contexte: effectif, resultat: erreurTour ?? 'REPONDU', duree_ms: maintenant() - debut,
                 outils: outilsUtilises.length, refus: evenements.filter((e) => e.evenement === 'refus').length });

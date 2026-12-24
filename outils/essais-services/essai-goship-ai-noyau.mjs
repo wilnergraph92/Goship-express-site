@@ -11,9 +11,11 @@
 //   4. noyau : demande, jeton, tour, outils, refus, limites, erreurs, langues ;
 //      Phase 5 : le canal des visiteurs (sans jeton), la demande d'aide humaine, les outils du client ;
 //   5. secrets : ni jeton, ni clé, ni contenu dans les réponses et le journal ;
-//   6. adaptateur HTTP et fichiers Deno.
+//   6. adaptateur HTTP et fichiers Deno ;
+//   7. revue de sécurité du 23/12/2026 : taille lue, coupures, redirections, délais, clés, journal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -701,4 +703,129 @@ test('6. fichiers Deno : un contexte chacun, rien que le noyau, aucune clé de s
             'ni clé de service ni clé de fournisseur dans le code');
   assert.ok(!/https?:\/\/(?!127\.0\.0\.1|localhost)[a-z0-9.-]+\.(com|net|co|io|ai)\b/i.test(tout.replace(/\/\/.*$/gm, '')),
             'aucune adresse extérieure écrite dans le code');
+});
+
+// ---------------------------------------------------------------------------
+const requeteFlux = (source) => new Request('http://edge/x', {
+  method: 'POST', duplex: 'half', headers: { Authorization: `Bearer ${JETON}` }, body: new ReadableStream(source)
+});
+function gestionnaire(base = doublureBase(), env = {}) {
+  const journal = [];
+  const gerer = creerGestionnaire({
+    contexte: 'client', fetch: base.fetch, consigner: (e) => journal.push(e),
+    env: { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_ANON_KEY: CLE_PUBLIQUE, ...env }
+  });
+  return { gerer, journal, base };
+}
+async function serveurLocal(t, repondre) {
+  const s = createServer(repondre);
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  t.after(() => { s.closeAllConnections(); s.close(); });
+  return `http://127.0.0.1:${s.address().port}`;
+}
+
+test('7. sécurité : un corps trop gros n\'est pas lu jusqu\'au bout, et la limite compte des octets', async () => {
+  const { gerer, journal, base } = gestionnaire();
+  let blocs = 0;
+  let coupe = false;
+  const r = await gerer(requeteFlux({
+    pull(c) { blocs += 1; if (blocs > 100) c.close(); else c.enqueue(new Uint8Array(8192).fill(97)); },
+    cancel() { coupe = true; }
+  }));
+  assert.equal(r.status, 413);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.ok(blocs <= 5, `lecture arrêtée à la limite (${blocs} blocs)`);
+  assert.ok(coupe, 'le reste de l\'envoi est abandonné');
+  assert.deepEqual(journal, [{ evenement: 'refus', contexte: 'client', resultat: 'PAYLOAD_TOO_LARGE' }]);
+
+  const envoyer = (message) => gerer(new Request('http://edge/x', {
+    method: 'POST', headers: { Authorization: `Bearer ${JETON}` }, body: JSON.stringify({ message }) }));
+  assert.equal((await envoyer('漢'.repeat(6000))).status, 413, '6 000 caractères, 18 000 octets');
+  assert.equal(base.appels.length, 0, 'rien n\'est parti vers la base');
+  // Un caractère coupé entre deux blocs reste entier
+  const octets = new TextEncoder().encode(JSON.stringify({ message: 'Où est mon colis é ?' }));
+  let i = 0;
+  await gerer(requeteFlux({ pull(c) { if (i >= octets.length) c.close(); else { c.enqueue(octets.slice(i, i + 1)); i += 1; } } }));
+  assert.equal(base.de('assistant_ouvrir_tour')[0].args.p_message, 'Où est mon colis é ?');
+});
+
+test('7. sécurité : un envoi coupé ou une panne inattendue donne une réponse propre', async () => {
+  const { gerer, journal } = gestionnaire();
+  const r = await gerer(requeteFlux({ pull(c) { c.error(new Error('détail interne')); } }));
+  assert.equal(r.status, 400);
+  assert.ok(!(await r.text()).includes('détail interne'));
+  assert.deepEqual(journal, [{ evenement: 'refus', contexte: 'client', resultat: 'BODY_UNREADABLE' }]);
+
+  const consignes = [];
+  const casse = creerGestionnaire({
+    contexte: 'client', env: { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_ANON_KEY: CLE_PUBLIQUE },
+    fetch: doublureBase().fetch,
+    consigner: (e) => { if (e.evenement === 'tour') throw new Error('détail interne'); consignes.push(e); }
+  });
+  const panne = await casse(new Request('http://edge/x', {
+    method: 'POST', headers: { Authorization: `Bearer ${JETON}` }, body: JSON.stringify({ message: 'Bonjour' }) }));
+  assert.equal(panne.status, 500);
+  const corps = await panne.text();
+  assert.match(corps, /INTERNAL_ERROR/);
+  assert.ok(!corps.includes('détail interne'));
+  assert.equal(consignes.at(-1).resultat, 'INTERNAL_ERROR');
+});
+
+test('7. sécurité : la base ne peut ni rediriger l\'appel, ni retenir la fonction', async (t) => {
+  let recus = 0;
+  const ailleurs = await serveurLocal(t, (q, r) => { recus += 1; r.end('{}'); });
+  const redirige = await serveurLocal(t, (q, r) => { q.resume(); r.writeHead(307, { Location: `${ailleurs}/vol` }); r.end(); });
+  const lent = await serveurLocal(t, (q, r) => { q.resume(); r.writeHead(200); r.flushHeaders(); });
+  const appeler = (url) => creerTransport({ url, cleApi: CLE_PUBLIQUE, jeton: JETON, contexte: 'client', delaiMs: 200 })
+    .appeler('assistant_ouvrir_tour', { p_message: 'privé' });
+  await assert.rejects(appeler(redirige), (e) => e.code === 'DATABASE_UNREACHABLE');
+  assert.equal(recus, 0, 'rien n\'est envoyé à l\'adresse de redirection');
+  await assert.rejects(appeler(lent), (e) => e.code === 'DATABASE_TIMEOUT', 'le délai couvre la lecture de la réponse');
+});
+
+test('7. sécurité : une clé secrète sous un nom public n\'est jamais utilisée', async () => {
+  const jwt = (role) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.signature`;
+  for (const secrete of ['sb_secret_abc', jwt('service_role'), jwt('postgres'), 'aaa.bbb.ccc']) {
+    for (const nom of ['SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) assert.equal(clePublique({ [nom]: secrete }), '', nom);
+    assert.equal(clePublique({ SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: secrete }), SUPABASE_ANON_KEY: 'sb_publishable_x' }),
+                 'sb_publishable_x', 'la clé publique suivante est prise');
+    const { gerer, base } = gestionnaire(doublureBase(), { SUPABASE_ANON_KEY: secrete });
+    const r = await gerer(new Request('http://edge/x', {
+      method: 'POST', headers: { Authorization: `Bearer ${JETON}` }, body: JSON.stringify({ message: 'Bonjour' }) }));
+    assert.equal(r.status, 500);
+    assert.equal(base.appels.length, 0);
+  }
+  assert.equal(clePublique({ SUPABASE_ANON_KEY: jwt('anon') }), jwt('anon'));
+  assert.equal(clePublique({ SUPABASE_PUBLISHABLE_KEYS: '{"default":""}', SUPABASE_ANON_KEY: 'anon' }), 'anon');
+});
+
+test('7. sécurité : les refus d\'avant la base sont au journal, en codes seulement', async () => {
+  const cas = [
+    [{ methode: 'GET' }, 'METHOD_NOT_ALLOWED'],
+    [demande({ message: 'hunter2', intrus: 1 }), 'INVALID_REQUEST'],
+    [{ methode: 'POST', corps: { message: 'hunter2' } }, 'NOT_AUTHENTICATED']
+  ];
+  for (const [d, code] of cas) {
+    const { traiter, journal, base } = assistant('equipe');
+    await traiter(d);
+    assert.deepEqual(journal, [{ evenement: 'refus', contexte: 'equipe', resultat: code }]);
+    assert.equal(base.appels.length, 0);
+  }
+  // La console garde le statut d'une panne de la base
+  const panne = assistant('client', { base: doublureBase({ erreurs: { assistant_ouvrir_tour: { statut: 502, corps: {} } } }) });
+  await panne.traiter(demande({ message: 'Bonjour' }));
+  assert.equal(panne.journal.at(-1).resultat, 'HTTP_502');
+  // Le journal de la base refuse les chiffres (goship-ai-noyau.sql, resultat ~ '^[A-Za-z_]{2,40}$') : il reçoit ERREUR
+  const outil = assistant('client', { base: doublureBase({ erreurs: { assistant_rechercher_connaissances: { statut: 502, corps: {} } } }) });
+  await outil.traiter(demande({ message: 'Bonjour' }));
+  for (const e of outil.base.de('assistant_journaliser').flatMap((a) => a.args.p_evenements)) assert.match(e.resultat, /^[A-Za-z_]{2,40}$/);
+  // Sans « consigner », une configuration refusée se voit quand même dans les journaux de la fonction
+  const lignes = [];
+  const log = console.log;
+  console.log = (l) => lignes.push(l);
+  try {
+    creerGestionnaire({ contexte: 'client', fetch: doublureBase().fetch, env: {
+      SUPABASE_URL: 'https://projet.supabase.co', SUPABASE_ANON_KEY: CLE_PUBLIQUE, GOSHIP_AI_FOURNISSEUR: 'ollama' } });
+  } finally { console.log = log; }
+  assert.match(lignes.join(), /OLLAMA_HOSTED_PROJECT_REFUSED/);
 });

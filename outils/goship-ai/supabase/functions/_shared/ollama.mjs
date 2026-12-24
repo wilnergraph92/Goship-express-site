@@ -8,7 +8,9 @@
 // Garde-fous, tous vérifiés par le banc (essai-goship-ai-ollama.mjs) :
 //   - LOCAL SEULEMENT : l'adresse d'Ollama doit désigner la machine elle-même (localhost, 127.0.0.1,
 //     ::1, ou host.docker.internal pour la pile locale de Supabase dans Docker). Toute autre adresse est
-//     refusée à la création, avant le moindre appel : jamais un service d'IA en ligne par ce chemin ;
+//     refusée à la création, avant le moindre appel. Un modèle nommé « …cloud » est refusé aussi : Ollama le
+//     ferait tourner en ligne. Un tel modèle recopié sous un autre nom ne se voit pas ici : couper aussi les
+//     fonctions en ligne dans Ollama (GOSHIP-AI-OLLAMA-LOCAL.md) ;
 //   - JAMAIS AVEC UN PROJET HÉBERGÉ : serveur.mjs ne le branche que si SUPABASE_URL est elle aussi
 //     locale (pile `supabase start`) ; une fonction Edge du projet d'essai, de la préproduction ou de la
 //     production garde modeleAbsent, même si quelqu'un pose les variables ;
@@ -25,6 +27,8 @@ import { ErreurAssistant } from './erreurs.mjs';
 export const HOTES_LOCAUX = Object.freeze(['localhost', '127.0.0.1', '::1', 'host.docker.internal']);
 export const ADRESSE_PAR_DEFAUT = 'http://localhost:11434';
 const MODELE_VALIDE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/;
+// Un modèle « cloud » (gpt-oss:120b-cloud, glm-4.6:cloud) : Ollama l'accepte sur localhost mais envoie tout en ligne
+const MODELE_EN_LIGNE = /[:-]cloud$/i;
 const TAILLE_MAX_REPONSE = 1024 * 1024;
 const DELAI_PAR_DEFAUT_MS = 120000;
 
@@ -130,6 +134,7 @@ export function modeleOllama({ adresse = ADRESSE_PAR_DEFAUT, modele, fetch: cher
   if (typeof modele !== 'string' || !MODELE_VALIDE.test(modele)) {
     throw new ErreurAssistant('OLLAMA_MODEL_INVALID', 'nom de modèle Ollama manquant ou illisible');
   }
+  if (MODELE_EN_LIGNE.test(modele)) throw new ErreurAssistant('OLLAMA_CLOUD_REFUSED', 'modèle en ligne refusé');
   if (typeof chercher !== 'function') throw new Error('fetch indisponible');
 
   return Object.freeze({

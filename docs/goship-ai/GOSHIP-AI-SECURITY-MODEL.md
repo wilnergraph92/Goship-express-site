@@ -35,14 +35,14 @@ Chacune suffirait à empêcher une écriture opérationnelle ; elles ne dépende
   aucun outil « requête » ni aucun outil d'écriture.
 - Un nom d'outil inconnu ou d'un autre contexte → refusé (`TOOL_NOT_ALLOWED`), journalisé, le tour
   continue. Une entrée qui ne suit pas le schéma → `INVALID_TOOL_INPUT`, journalisé.
-- Le transport (`transport.mjs`) refuse **toute** fonction hors de la liste blanche des 5 RPC du
-  catalogue (`RPC_NOT_ALLOWED`) et n'appelle que `/rest/v1/rpc/<nom>` : aucun accès aux tables.
+- Le transport (`transport.mjs`) refuse **toute** fonction hors de la liste blanche des RPC du
+  catalogue (`RPC_NOT_ALLOWED` ; 5 en Phase 1, 18 au 23/12/2026 : `RPC_PERMISES`) et n'appelle que `/rest/v1/rpc/<nom>` : aucun accès aux tables.
 - Au plus 4 appels par réponse du modèle et 4 allers-retours par tour.
 
 ### Couche 2 — un rôle de base sans droit opérationnel (prouvé avec PostgREST 12.2.3)
 
 - Rôle `goship_assistant` : **sans connexion**, `noinherit`, aucun droit sur aucune table, `EXECUTE`
-  sur les 5 fonctions du catalogue seulement. Il reçoit `usage` sur le schéma `public`, rien d'autre.
+  sur les fonctions du catalogue seulement (5 en Phase 1, puis celles des Phases 3 et 5). Il reçoit `usage` sur le schéma `public`, rien d'autre.
 - Accordé à `authenticated` avec `inherit false, set true` (PostgreSQL 16) : le compte connecté
   **n'hérite pas** de ses droits (il ne peut pas appeler le catalogue sans descendre), mais peut
   devenir ce rôle.
@@ -136,6 +136,14 @@ le code (`aal2`) il entre, le client n'a rien à changer (prouvé, section D).
    canal à part, né éteint (rôle `goship_assistant_visiteur`, cinq fonctions, quotas par installation,
    par empreinte d'adresse et global) ; l'anti-robot reste à choisir : `GOSHIP-AI-CUSTOMER-SECURITY.md`.
 
+**Revue de `serveur.mjs` (23/12/2026), ce qui reste ouvert :**
+
+- L'adresse d'un visiteur sans compte (`adresseVisiteur`, `noyau.mjs`) vient d'en-têtes que l'appelant pourrait
+  écrire lui-même. Avant d'allumer `visiteurs_actif` : vérifier sur le projet d'essai quel en-tête la plateforme
+  écrase, ne lire que celui-là, et poser l'anti-robot prévu.
+- Les corrections de cette revue (taille lue en octets, redirections refusées, délai complet, clé secrète refusée,
+  refus journalisés) sont éprouvées sous Node, pas sous Deno ni sur un projet hébergé.
+
 ## 6 bis. Ce que la Phase 2 garde (base de connaissances vivante)
 
 Construit sur base jetable le 15/12/2026 (`goship-ai-connaissances.sql`, banc
@@ -169,6 +177,6 @@ fonctions de l'équipe dans la liste du contrôle, le jour où le fichier entre 
 | I | 5 | suppression du compte |
 | J | 2 | aucune table opérationnelle changée, `journal_audit` exact |
 
-Le banc `node:test` (23 essais) éprouve en plus la couche 1 : demande mal formée refusée sans appel à
+Le banc `node:test` (39 essais au 23/12/2026) éprouve en plus la couche 1 : demande mal formée refusée sans appel à
 la base, jeton absent, outils hors contexte ou mal formés refusés et journalisés, limite d'outils,
-erreurs localisées, aucune fuite de détail interne, transport limité aux 5 RPC.
+erreurs localisées, aucune fuite de détail interne, transport limité aux RPC du catalogue.

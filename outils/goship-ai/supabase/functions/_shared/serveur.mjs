@@ -13,7 +13,8 @@
 // et seulement si SUPABASE_URL est elle aussi locale (pile `supabase start`). Avec un projet hébergé
 // (projet d'essai, préproduction, production), ces variables sont ignorées et le journal le dit.
 
-import { creerAssistant, entetesCors, TAILLE_MAX_CORPS } from './noyau.mjs';
+import { consignerConsole, creerAssistant, entetesCors, roleDuJeton, TAILLE_MAX_CORPS } from './noyau.mjs';
+import { STATUTS } from './erreurs.mjs';
 import { message } from './langue.mjs';
 import { creerTransport } from './transport.mjs';
 import { modeleAbsent } from './modele.mjs';
@@ -23,16 +24,40 @@ function lire(env, nom) {
   return (typeof env === 'function' ? env(nom) : env?.[nom]) ?? '';
 }
 
-/** La clé publique du projet (jamais la clé de service). */
+/** Une clé secrète rangée par erreur sous un nom public : sb_secret_…, ou un jeton d'un autre rôle que anon. */
+function estSecrete(cle) {
+  return /^sb_secret_/i.test(cle) || (/^[^.]+\.[^.]+\.[^.]+$/.test(cle) && roleDuJeton(cle) !== 'anon');
+}
+
+/** La clé publique du projet (jamais la clé de service) ; vide si aucune clé posée n'est publique. */
 export function clePublique(env) {
+  const candidates = [];
   const cles = lire(env, 'SUPABASE_PUBLISHABLE_KEYS');
   if (cles) {
-    try {
-      const objet = JSON.parse(cles);
-      if (objet && typeof objet.default === 'string') return objet.default;
-    } catch { /* forme inattendue : on essaie les autres noms */ }
+    try { candidates.push(JSON.parse(cles)?.default); } catch { /* forme inattendue : on essaie les autres noms */ }
   }
-  return lire(env, 'SUPABASE_PUBLISHABLE_KEY') || lire(env, 'SUPABASE_ANON_KEY');
+  candidates.push(lire(env, 'SUPABASE_PUBLISHABLE_KEY'), lire(env, 'SUPABASE_ANON_KEY'));
+  return candidates.find((c) => typeof c === 'string' && c && !estSecrete(c)) ?? '';
+}
+
+/** Le corps de la requête, lu au plus jusqu'à « max » octets ; null s'il est plus gros (le reste n'est pas lu). */
+async function lireCorps(requete, max) {
+  if (Number(requete.headers.get('content-length')) > max) return null;
+  if (!requete.body) return '';
+  const lecteur = requete.body.getReader();
+  const decodeur = new TextDecoder();
+  let total = 0;
+  let texte = '';
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) return texte + decodeur.decode();
+    total += value.byteLength;
+    if (total > max) {
+      lecteur.cancel().catch(() => {});
+      return null;
+    }
+    texte += decodeur.decode(value, { stream: true });
+  }
 }
 
 /**
@@ -64,12 +89,14 @@ export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consi
  * La base vue depuis la pile locale. Dans Docker, `supabase start` donne http://kong:8000 comme
  * SUPABASE_URL ; le transport n'accepte http que pour localhost. Quand (et seulement quand) le modèle
  * est Ollama local, on lui présente donc localhost et l'appel repart vers kong, la même passerelle sur
- * la même machine. Sans Ollama local, rien ne change : http://kong reste refusé par le transport.
+ * la même machine. Sans Ollama local, ou avec des identifiants dans l'adresse, rien ne change :
+ * http://kong reste refusé par le transport.
  */
 export function baseLocale(url, modele, chercher) {
   let adresse;
   try { adresse = new URL(url); } catch { return { url, fetch: chercher }; }
-  const pileDocker = adresse.protocol === 'http:' && adresse.hostname === 'kong';
+  const pileDocker = adresse.protocol === 'http:' && adresse.hostname === 'kong'
+    && !adresse.username && !adresse.password;
   if (!pileDocker || !String(modele?.nom ?? '').startsWith('ollama:')) return { url, fetch: chercher };
   const origineKong = adresse.origin;
   adresse.hostname = 'localhost';
@@ -84,15 +111,15 @@ export function baseLocale(url, modele, chercher) {
  *           prefixe?: string, consigner?: function }} o
  */
 export function creerGestionnaire({ contexte, env, modele, fetch: chercher = globalThis.fetch,
-                                    prefixe = '/rest/v1', consigner }) {
-  if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, ...(consigner ? { consigner } : {}) });
+                                    prefixe = '/rest/v1', consigner = consignerConsole }) {
+  if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, consigner });
   const origines = lire(env, 'GOSHIP_AI_ORIGINES').split(',').map((o) => o.trim()).filter(Boolean);
   const base = baseLocale(lire(env, 'SUPABASE_URL'), modele, chercher);
   const traiter = creerAssistant({
     contexte,
     modele,
     origines,
-    ...(consigner ? { consigner } : {}),
+    consigner,
     transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
       url: base.url, cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
       fetch: base.fetch, prefixe
@@ -102,17 +129,27 @@ export function creerGestionnaire({ contexte, env, modele, fetch: chercher = glo
   return async function gerer(requete) {
     const entetes = {};
     requete.headers.forEach((valeur, nom) => { entetes[nom.toLowerCase()] = valeur; });
+    // Un refus d'avant le noyau : le code seul au journal, jamais le détail
+    const refuser = (code, resultat = code) => {
+      consigner({ evenement: 'refus', contexte, resultat });
+      const texte = code === 'PAYLOAD_TOO_LARGE' ? 'INVALID_REQUEST' : code;
+      return new Response(JSON.stringify({ erreur: { code, message: message(texte, 'fr') } }),
+                          { status: STATUTS[code], headers: { ...entetesCors(entetes.origin, origines),
+                                                              'Content-Type': 'application/json; charset=utf-8',
+                                                              'Cache-Control': 'no-store' } });
+    };
     let corps = null;
     if (requete.method === 'POST') {
-      const texte = await requete.text();
-      if (texte.length > TAILLE_MAX_CORPS) {
-        return new Response(JSON.stringify({ erreur: { code: 'PAYLOAD_TOO_LARGE', message: message('INVALID_REQUEST', 'fr') } }),
-                            { status: 413, headers: { ...entetesCors(entetes.origin, origines),
-                                                      'Content-Type': 'application/json; charset=utf-8' } });
-      }
+      let texte;
+      try { texte = await lireCorps(requete, TAILLE_MAX_CORPS); } catch { return refuser('INVALID_REQUEST', 'BODY_UNREADABLE'); }
+      if (texte === null) return refuser('PAYLOAD_TOO_LARGE');
       try { corps = JSON.parse(texte); } catch { corps = undefined; }
     }
-    const r = await traiter({ methode: requete.method, entetes, corps });
-    return new Response(r.corps === null ? null : JSON.stringify(r.corps), { status: r.statut, headers: r.entetes });
+    try {
+      const r = await traiter({ methode: requete.method, entetes, corps });
+      return new Response(r.corps === null ? null : JSON.stringify(r.corps), { status: r.statut, headers: r.entetes });
+    } catch {
+      return refuser('INTERNAL_ERROR');
+    }
   };
 }

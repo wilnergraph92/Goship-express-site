@@ -6,7 +6,7 @@ export class ErreurAssistant extends Error {
     super(code);
     this.name = 'ErreurAssistant';
     this.code = code;
-    // Le détail ne sort jamais vers le navigateur : il sert au journal du serveur.
+    // Le détail ne sort jamais : ni vers le navigateur, ni au journal (codes seulement). Il sert aux essais.
     this.detail = detail;
   }
 }
