@@ -75,7 +75,12 @@ def verifier(titre, obtenu, attendu):
 def chaine(avec_candidates):
     lignes = [l.strip() for l in open(os.path.join(OUTILS, 'migrations.txt'), encoding='utf-8')
               if l.strip() and not l.startswith('#')]
-    return [l for l in lignes if avec_candidates or not l.startswith('migrations-candidates/')]
+    if avec_candidates:
+        return lignes
+    # Comme appliquer-chaine.sh par défaut : arrêt à la première candidate. Les fichiers officiels
+    # qui les suivent (supabase-permissions-support.sql, 24/12/2026) passent avec elles.
+    premiere = next((i for i, l in enumerate(lignes) if l.startswith('migrations-candidates/')), len(lignes))
+    return lignes[:premiere]
 
 
 class Conteneur:
@@ -574,8 +579,8 @@ def main():
                  (avant['schemas'], avant['roles'],
                   [f for f in avant['fonctions'] if f.startswith('public.communication_')]), ([], [], []))
 
-        n = a.appliquer([f for f in chaine(True) if f.startswith('migrations-candidates/')])
-        print('  A : %d candidates appliquées par postgres (non superutilisateur)' % n)
+        n = a.appliquer(chaine(True)[len(chaine(False)):])
+        print('  A : %d fichiers de fin de chaîne (candidates comprises) appliqués par postgres (non superutilisateur)' % n)
         preparer_donnees_centre(a)
         installe = empreinte(a)
         verifier('A : l’empreinte voit l’installation (fonctions, tables, rôles, schéma, tâches pg_cron)',
