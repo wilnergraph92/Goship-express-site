@@ -344,3 +344,47 @@ test('7. pile Docker : kong accepté avec Ollama local seulement', async () => {
   }
   assert.equal(baseLocale(SUPABASE_DOCKER, undefined, chercher).url, SUPABASE_DOCKER, 'sans modèle : inchangé');
 });
+
+// ---------------------------------------------------------------------------
+test('8. délai réglable : GOSHIP_AI_OLLAMA_DELAI, de 10 à 600 s, 120 s par défaut', async (t) => {
+  // La lecture : des secondes entières, sinon une erreur de configuration (jamais un délai deviné)
+  for (const [texte, ms] of [['', 120000], [undefined, 120000], ['  ', 120000], ['300', 300000], [' 240 ', 240000],
+                             ['10', 10000], ['600', 600000]]) {
+    assert.equal(O.delaiDepuisTexte(texte), ms, String(texte));
+  }
+  for (const texte of ['9', '601', '0', '-30', '12.5', '1e3', 'abc', '120s', '99999']) {
+    assert.throws(() => O.delaiDepuisTexte(texte), (e) => e.code === 'OLLAMA_TIMEOUT_INVALID', texte);
+  }
+  for (const delaiMs of [0, -1, 600001, 12500.5, '30000', null]) {
+    assert.throws(() => O.modeleOllama({ adresse: ADRESSE, modele: 'qwen3', delaiMs }),
+                  (e) => e.code === 'OLLAMA_TIMEOUT_INVALID', String(delaiMs));
+  }
+
+  // Le choix par l'environnement : le délai suit la variable ; illisible, aucun modèle et le journal le dit
+  const journal = [];
+  const avec = (env) => modeleDepuisEnv({ SUPABASE_URL: SUPABASE_LOCAL, GOSHIP_AI_FOURNISSEUR: 'ollama',
+                                          GOSHIP_AI_OLLAMA_MODELE: 'qwen3', ...env }, { consigner: (e) => journal.push(e) });
+  assert.equal(avec({}).delai_s, 120);
+  assert.equal(avec({ GOSHIP_AI_OLLAMA_DELAI: '300' }).delai_s, 300);
+  assert.equal(avec({ GOSHIP_AI_OLLAMA_DELAI: 'beaucoup' }).nom, 'aucun');
+  assert.deepEqual(journal, [{ evenement: 'configuration', resultat: 'OLLAMA_TIMEOUT_INVALID' }]);
+  journal.length = 0;
+  assert.equal(avec({ SUPABASE_URL: PROJET_HEBERGE, GOSHIP_AI_OLLAMA_DELAI: '300' }).nom, 'aucun',
+               'un délai posé ne rouvre jamais la porte d\'un projet hébergé');
+  assert.deepEqual(journal, [{ evenement: 'configuration', resultat: 'OLLAMA_HOSTED_PROJECT_REFUSED' }]);
+
+  // La coupure arrive au délai choisi, pas avant (minuterie simulée)
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const attendre = (url, { signal }) => new Promise((_, rejeter) => {
+    signal.addEventListener('abort', () => rejeter(new Error('coupé')));
+  });
+  const modele = O.modeleOllama({ adresse: ADRESSE, modele: 'qwen3', fetch: attendre, delaiMs: 240000 });
+  let fini = false;
+  const reponse = modele.repondre({ systeme: 's', messages: [{ role: 'utilisateur', texte: 'Bonjour' }], outils: [] })
+    .finally(() => { fini = true; });
+  t.mock.timers.tick(239999);
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(fini, false, 'à 239,999 s, la réponse est encore attendue');
+  t.mock.timers.tick(1);
+  await assert.rejects(reponse, (e) => e.code === 'MODEL_UNAVAILABLE');
+});

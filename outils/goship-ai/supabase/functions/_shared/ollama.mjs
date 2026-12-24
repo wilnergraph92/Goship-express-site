@@ -31,6 +31,10 @@ const MODELE_VALIDE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/;
 const MODELE_EN_LIGNE = /[:-]cloud$/i;
 const TAILLE_MAX_REPONSE = 1024 * 1024;
 const DELAI_PAR_DEFAUT_MS = 120000;
+// Bornes du délai d'une réponse d'Ollama, en secondes : un Mac sans carte graphique utilisable peut
+// dépasser 120 s (essais réels du 23/12/2026) ; au-delà de 10 minutes, mieux vaut un modèle plus petit.
+export const DELAI_MIN_S = 10;
+export const DELAI_MAX_S = 600;
 
 function hoteDe(url) {
   return url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
@@ -124,6 +128,21 @@ export function reponseDepuisOllama(donnees) {
 }
 
 /**
+ * Le délai lu dans GOSHIP_AI_OLLAMA_DELAI : des secondes entières, de DELAI_MIN_S à DELAI_MAX_S ; vide,
+ * 120 s. Rendu en millisecondes. Une valeur illisible ou hors bornes lève OLLAMA_TIMEOUT_INVALID (une
+ * erreur de configuration : le modèle n'est pas pris, plutôt qu'un délai deviné).
+ */
+export function delaiDepuisTexte(valeur) {
+  const texte = String(valeur ?? '').trim();
+  if (!texte) return DELAI_PAR_DEFAUT_MS;
+  const secondes = /^\d{1,4}$/.test(texte) ? Number(texte) : NaN;
+  if (!(secondes >= DELAI_MIN_S && secondes <= DELAI_MAX_S)) {
+    throw new ErreurAssistant('OLLAMA_TIMEOUT_INVALID', `délai d'Ollama attendu en secondes, de ${DELAI_MIN_S} à ${DELAI_MAX_S}`);
+  }
+  return secondes * 1000;
+}
+
+/**
  * Un modèle servi par Ollama sur la machine locale.
  * @param {{ adresse?: string, modele: string, fetch?: function, delaiMs?: number, penser?: boolean,
  *           temperature?: number }} o
@@ -136,9 +155,15 @@ export function modeleOllama({ adresse = ADRESSE_PAR_DEFAUT, modele, fetch: cher
   }
   if (MODELE_EN_LIGNE.test(modele)) throw new ErreurAssistant('OLLAMA_CLOUD_REFUSED', 'modèle en ligne refusé');
   if (typeof chercher !== 'function') throw new Error('fetch indisponible');
+  // Les bornes de la variable (10 à 600 s) sont dans delaiDepuisTexte ; le code (le banc) peut viser plus court
+  if (!Number.isInteger(delaiMs) || delaiMs <= 0 || delaiMs > DELAI_MAX_S * 1000) {
+    throw new ErreurAssistant('OLLAMA_TIMEOUT_INVALID', 'délai d\'Ollama hors bornes');
+  }
 
   return Object.freeze({
     nom: `ollama:${modele}`,
+    // Le délai d'une réponse, en secondes : lu par le banc, sans rien de secret
+    delai_s: delaiMs / 1000,
     async repondre({ systeme, messages, outils }) {
       const corps = {
         model: modele,

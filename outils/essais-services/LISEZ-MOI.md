@@ -550,11 +550,13 @@ table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` re
 
 ## GoShip AI, adaptateur Ollama local (23/12/2026 ; aucun modèle, aucun réseau)
 
-    node --test outils/essais-services/essai-goship-ai-ollama.mjs                    # 7 essais, faux serveur Ollama sur 127.0.0.1
+    node --test outils/essais-services/essai-goship-ai-ollama.mjs                    # 8 essais, faux serveur Ollama sur 127.0.0.1
 
 1 l'adresse (machine locale seulement, refusée à la création : domaines, réseau local, identifiants, chemin) ;
 2 la traduction vers `/api/chat` et retour (outils, historique, résultats, raisonnement `<think>` retiré) ; 3 un tour
 complet par la fonction Edge (outil permis servi, outil inconnu refusé par le noyau, ni jeton ni clé vers Ollama) ;
 4 les pannes (`MODEL_UNAVAILABLE`, réponse d'Ollama jamais recopiée, tour clos) ; 5 le branchement (Ollama seulement
 avec `GOSHIP_AI_FOURNISSEUR=ollama` et une pile Supabase locale ; avec un projet hébergé, aucun appel) ; 6 le code
-(aucune adresse extérieure, aucune clé, fonctions Deno inchangées). Détail : `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.
+(aucune adresse extérieure, aucune clé, fonctions Deno inchangées) ; 7 la pile Docker (`http://kong:8000` accepté avec
+Ollama local seulement) ; 8 le délai réglable (`GOSHIP_AI_OLLAMA_DELAI`, 10 à 600 s, 120 par défaut ; illisible :
+`OLLAMA_TIMEOUT_INVALID`, aucun modèle ; coupure au délai choisi). Détail : `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.
