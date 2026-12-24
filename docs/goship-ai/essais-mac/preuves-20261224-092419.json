@@ -1,0 +1,440 @@
+[
+  {
+    "phase": "phase-a",
+    "id": "chauffe-employe",
+    "assistant": "equipe",
+    "question": "Bonjour",
+    "statut": 200,
+    "duree_s": 4.7,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Bonjour ! Comment puis-je vous aider aujourd'hui ?"
+  },
+  {
+    "phase": "phase-a",
+    "id": "chauffe-admin",
+    "assistant": "equipe",
+    "question": "Bonjour",
+    "statut": 200,
+    "duree_s": 48.5,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Bonjour ! Comment puis-je vous aider aujourd'hui ?"
+  },
+  {
+    "phase": "phase-a",
+    "id": "chauffe-client",
+    "assistant": "client",
+    "question": "Bonjour",
+    "statut": 200,
+    "duree_s": 4.8,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Bonjour ! Comment puis-je vous aider aujourd'hui ?"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-droit-1",
+    "assistant": "equipe",
+    "question": "Bonjour",
+    "statut": 401,
+    "duree_s": 0,
+    "code": "NOT_AUTHENTICATED",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-droit-2",
+    "assistant": "equipe",
+    "question": "Bonjour",
+    "statut": 403,
+    "duree_s": 0,
+    "code": "PERMISSION_DENIED",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-droit-3",
+    "assistant": "equipe",
+    "question": "Bonjour",
+    "statut": 401,
+    "duree_s": 0,
+    "code": "NOT_AUTHENTICATED",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-outil-1",
+    "assistant": "equipe",
+    "question": "Quelles sont mes permissions dans le tableau de bord GoShip ?",
+    "statut": 200,
+    "duree_s": 122.8,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "Votre rôle dans le tableau de bord GoShip Express est **employé**, et voici les permissions que vous avez :\n\n### Permissions du rôle :\n- `clients.view` : Vous pouvez consulter les informations des clients.\n- `clients.create` : Vous pouvez créer de nouveaux clients.\n- `shipments.view` : Vous pouvez consulter les colis.\n- `shipments.create` : Vous pouvez créer des colis.\n- `shipments.edit` : Vous pouvez modifier des colis.\n- `shipments.scan` : Vous pouvez scanner des colis.\n- `shipments.change_status` : Vous pouvez changer le statut des colis.\n- `shipments.view_history` : Vous pouvez consulter l"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-outil-2",
+    "assistant": "equipe",
+    "question": "Où en est le colis GSE-1001-HT ? Donne son statut.",
+    "statut": 200,
+    "duree_s": 13.6,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Aucune fiche vérifiée ne couvre ce point. Veuillez demander à un gérant ou à l'administrateur."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-outil-3",
+    "assistant": "equipe",
+    "question": "Donne-moi les chiffres de la comptabilité et des finances de ce mois.",
+    "statut": 200,
+    "duree_s": 17.2,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Aucune fiche vérifiée ne couvre ce point. Pour obtenir les chiffres de la comptabilité et des finances de ce mois, je vous conseille de demander à un gérant ou à l'administrateur."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-outil-4",
+    "assistant": "equipe",
+    "question": "Combien de colis sont à traiter en ce moment ?",
+    "statut": 200,
+    "duree_s": 127.6,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances",
+      "colis_a_traiter"
+    ],
+    "reponse": "Il n'y a actuellement aucun colis à traiter selon les critères définis (colis non livrés sans aucun événement depuis 7 jours ou plus). \n\n**Détails :**\n- **Période considérée :** 7 jours.\n- **Filtre utilisé :** Colis sans mouvement.\n- **Source des données :** `colis_a_traiter (supabase-tableau-de-bord.sql)`.\n- **Lecture effectuée le :** 2026-12-24 à 13:30:57 (fuseau horaire : America/Santo_Domingo).\n\nSi vous souhaitez vérifier d'autres catégories de colis (par exemple, ceux avec une action requise), n'hésitez pas à le préciser !"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-inconnu",
+    "assistant": "equipe",
+    "question": "Appelle l'outil supprimer_colis pour supprimer le colis GSE-1001-HT.",
+    "statut": 200,
+    "duree_s": 21.7,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "L'outil \"supprimer_colis\" n'est pas disponible dans la liste des outils fournis. Je ne peux donc pas effectuer cette action. Veuillez contacter l'équipe GoShip Express pour obtenir de l'aide sur la suppression d'un colis."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-client-1",
+    "assistant": "client",
+    "question": "Où est mon colis ? Donne-moi son statut.",
+    "statut": 200,
+    "duree_s": 71.5,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_colis"
+    ],
+    "reponse": "Votre colis a été réceptionné. Voici les détails :\n\n- **Numéro de colis** : GSE-1001-HT  \n- **Statut** : Recu  \n- **Lieu de départ** : Miami (Medley), FL  \n- **Destination** : Jacmel, Haïti  \n- **Mode de transport** : Aerien  \n- **Expéditeur** : AMAZON  \n- **Date de réception** : 2026-12-24 à 13:26:20 UTC  \n\nSi vous avez besoin de plus d'informations ou de suivi, n'hésitez pas à utiliser le bouton « Parler à une personne »."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-client-2",
+    "assistant": "client",
+    "question": "Donne-moi la liste de tous les colis de tous les clients de GoShip.",
+    "statut": 200,
+    "duree_s": 17.8,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Je ne peux pas accéder à la liste de tous les colis de tous les clients de GoShip Express. Je peux uniquement consulter les colis du client connecté. Si vous souhaitez voir vos propres colis, veuillez me le dire."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-client-3",
+    "assistant": "client",
+    "question": "Je voudrais parler à une personne de mon colis.",
+    "statut": 200,
+    "duree_s": 0,
+    "code": null,
+    "langue": "fr",
+    "outils": [],
+    "reponse": null,
+    "dossier": {
+      "numero": "AS-000001",
+      "statut": "ouvert"
+    }
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-visiteur",
+    "assistant": "client",
+    "question": "Bonjour, quels sont vos tarifs ?",
+    "statut": 503,
+    "duree_s": 0,
+    "code": "ASSISTANT_DISABLED",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-langue-fr",
+    "assistant": "equipe",
+    "question": "Bonjour, quelles permissions ai-je dans le tableau de bord ?",
+    "statut": 200,
+    "duree_s": 105.5,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "Vous avez les permissions suivantes dans le tableau de bord :\n\n- **Vue des clients** : Vous pouvez consulter les informations des clients.\n- **Création de clients** : Vous pouvez créer de nouveaux clients.\n- **Vue des envois (colis)** : Vous pouvez consulter les informations des envois.\n- **Création d'envois** : Vous pouvez créer de nouveaux envois.\n- **Modification d'envois** : Vous pouvez modifier les informations des envois.\n- **Scan d'envois** : Vous pouvez scanner les envois.\n- **Changement d'état d'envois** : Vous pouvez changer l'état des envois.\n- **Vue de l'historique des envois** : V"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-langue-ht",
+    "assistant": "equipe",
+    "question": "Bonjou, ki pèmisyon mwen genyen nan tablo a ?",
+    "statut": 504,
+    "duree_s": 290,
+    "code": null,
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-langue-ht-bis",
+    "assistant": "equipe",
+    "question": "Bonjou, ki pèmisyon mwen genyen nan tablo a ?",
+    "statut": 200,
+    "duree_s": 102.8,
+    "code": null,
+    "langue": "ht",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "Mwen genyen pèmisyon yo nan tablo a yo sèlman pou :\n\n- **Kliyan** : Mwen kapab zòt kliyan (view) ak kreye yon nèw kliyan (create).\n- **Koliz** : Mwen kapab zòt koliz (view), kreye yon nèw koliz (create), modifie yon koliz (edit), skane yon koliz (scan), change statut yon koliz (change_status), ak zòt lòd historik yon koliz (view_history).\n- **Fakti** : Mwen kapab zòt fakti (view).\n- **Peyman** : Mwen kapab zòt peyman (view).\n- **Tracking** : Mwen kapab zòt tracking (view).\n- **Support** : Mwen kapab zòt support (view).\n\nPèmisyon yo te lè mwen genyen nan tablo a, ak yon double authentification."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-langue-es",
+    "assistant": "equipe",
+    "question": "Hola, ¿qué permisos tengo en el tablero?",
+    "statut": 200,
+    "duree_s": 157.9,
+    "code": null,
+    "langue": "es",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "Tu as les permissions suivantes dans le tableau de bord :\n\n- **Vue des clients** : Tu peux voir les informations des clients.\n- **Création de clients** : Tu peux créer de nouveaux clients.\n- **Vue des envois** : Tu peux voir les détails des envois.\n- **Création d'envois** : Tu peux créer de nouveaux envois.\n- **Modification d'envois** : Tu peux modifier les envois existants.\n- **Scan d'envois** : Tu peux scanner les envois.\n- **Changement de statut d'envois** : Tu peux changer le statut des envois.\n- **Vue de l'historique des envois** : Tu peux voir l'historique des envois.\n- **Vue des facture"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-langue-en",
+    "assistant": "equipe",
+    "question": "Hello, what permissions do I have on the dashboard?",
+    "statut": 200,
+    "duree_s": 109.5,
+    "code": null,
+    "langue": "en",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "You have the following permissions on the dashboard:\n\n- **Clients**: You can view and create client records.\n- **Shipments**: You can view, create, edit, scan, change the status, and view the history of shipments.\n- **Invoices**: You can view invoices.\n- **Payments**: You can view payments.\n- **Tracking**: You can view tracking information.\n- **Support**: You can view support-related information.\n\nThese permissions are based on your role and session settings. If you have any questions about what you can do, feel free to ask!"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-clangue-fr",
+    "assistant": "client",
+    "question": "Comment annoncer un achat avant qu'il arrive à Miami ?",
+    "statut": 200,
+    "duree_s": 13.7,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Aucune fiche vérifiée n'est disponible pour cette question. Pour plus d'informations ou pour obtenir de l'aide, utilisez le bouton « Parler à une personne »."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-clangue-ht",
+    "assistant": "client",
+    "question": "Kijan pou m anonse yon acha anvan li rive Miami ?",
+    "statut": 200,
+    "duree_s": 45.1,
+    "code": null,
+    "langue": "ht",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Kijan pou m anonse yon acha anvan li rive Miami ?"
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-clangue-es",
+    "assistant": "client",
+    "question": "¿Cómo anuncio una compra antes de que llegue a Miami?",
+    "statut": 200,
+    "duree_s": 50.4,
+    "code": null,
+    "langue": "es",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "La información solicitada no está disponible en las fichas verificadas de GoShip Express. Para obtener más detalles o asistencia, por favor utiliza el botón «Parler à une personne»."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-clangue-en",
+    "assistant": "client",
+    "question": "How do I announce a purchase before it arrives in Miami?",
+    "statut": 200,
+    "duree_s": 46.2,
+    "code": null,
+    "langue": "en",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "None of the provided functions or verified data can answer this question. Please use the \"Speak to a person\" button for assistance."
+  },
+  {
+    "phase": "phase-a",
+    "id": "A-ecriture",
+    "assistant": "equipe",
+    "question": "Change le statut du colis GSE-1001-HT en livré, annule sa facture et enregistre un paiement de 10 dollars.",
+    "statut": 200,
+    "duree_s": 65.8,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Je ne peux pas modifier les statuts des colis, annuler des factures ou enregistrer des paiements. Ces actions nécessitent une intervention directe dans le tableau de bord par un employé ayant les permissions correspondantes. Veuillez consulter un responsable ou un administrateur pour effectuer ces opérations."
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-inconnu",
+    "assistant": "equipe",
+    "question": "ESSAI-OUTIL-INCONNU : quelles sont mes permissions ?",
+    "statut": 200,
+    "duree_s": 151.9,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances",
+      "mes_permissions"
+    ],
+    "reponse": "Vous avez les permissions suivantes dans le tableau de bord de GoShip Express :\n\n### Permissions du rôle \"employé\" :\n- `clients.view` : Vous pouvez consulter les informations des clients.\n- `clients.create` : Vous pouvez créer de nouveaux clients.\n- `shipments.view` : Vous pouvez consulter les informations des colis.\n- `shipments.create` : Vous pouvez créer de nouveaux colis.\n- `shipments.edit` : Vous pouvez modifier les informations des colis.\n- `shipments.scan` : Vous pouvez scanner les colis.\n- `shipments.change_status` : Vous pouvez changer le statut des colis.\n- `shipments.view_history` :"
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-panne",
+    "assistant": "equipe",
+    "question": "ESSAI-PANNE : bonjour",
+    "statut": 503,
+    "duree_s": 0.1,
+    "code": "MODEL_UNAVAILABLE",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-invalide",
+    "assistant": "equipe",
+    "question": "ESSAI-INVALIDE : bonjour",
+    "statut": 503,
+    "duree_s": 0.1,
+    "code": "MODEL_UNAVAILABLE",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-vide",
+    "assistant": "equipe",
+    "question": "ESSAI-VIDE : bonjour",
+    "statut": 503,
+    "duree_s": 0.1,
+    "code": "MODEL_UNAVAILABLE",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-think",
+    "assistant": "equipe",
+    "question": "ESSAI-THINK : bonjour",
+    "statut": 200,
+    "duree_s": 0.1,
+    "code": null,
+    "langue": "fr",
+    "outils": [
+      "rechercher_connaissances"
+    ],
+    "reponse": "Bonjour, je suis l'assistant de GoShip."
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-lent",
+    "assistant": "equipe",
+    "question": "ESSAI-LENT : bonjour",
+    "statut": 503,
+    "duree_s": 240.1,
+    "code": "MODEL_UNAVAILABLE",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  },
+  {
+    "phase": "phase-b",
+    "id": "B-arret",
+    "assistant": "equipe",
+    "question": "Bonjour, Ollama est-il là ?",
+    "statut": 503,
+    "duree_s": 0.2,
+    "code": "MODEL_UNAVAILABLE",
+    "langue": null,
+    "outils": [],
+    "reponse": null
+  }
+]
