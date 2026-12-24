@@ -31,7 +31,7 @@
 #  Variables facultatives : GOSHIP_ESSAI_DIR (dossier de travail, hors du dépôt),
 #  GARDER=1 (laisser la pile démarrée à la fin), MODELE (qwen3:8b par défaut),
 #  DELAI (secondes d'attente d'une réponse d'Ollama, 10 à 600 ; 240 par défaut, sous les 290 s de la passerelle).
-#  Exige : docker (Docker Desktop), supabase (CLI), node 18 ou plus, curl.
+#  Exige : docker (Docker Desktop), supabase (CLI ; à défaut « npx supabase »), node 18 ou plus, curl.
 #  Compatible avec le bash 3.2 de macOS.
 # =============================================================================
 set -uo pipefail
@@ -125,6 +125,17 @@ ETAT_DEPOT_AVANT="$(cd "$DEPOT" && git status --porcelain 2>/dev/null | shasum |
 
 # ---------------------------------------------------------------------------
 # 0. Outils nécessaires
+# Sans CLI Supabase installée (ni Homebrew), on passe par « npx supabase » (paquet npm officiel,
+# téléchargé une fois dans le cache de npm, rien d'installé ailleurs). Une petite commande
+# « supabase » dans le dossier de travail l'appelle, pour que « exec supabase … » marche aussi.
+if ! command -v supabase >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
+  mkdir -p "$TRAVAIL/bin"
+  printf '#!/bin/sh\nexec npx --yes supabase "$@"\n' > "$TRAVAIL/bin/supabase"
+  chmod +x "$TRAVAIL/bin/supabase"
+  PATH="$TRAVAIL/bin:$PATH"; export PATH
+  echo "CLI Supabase absente : passage par npx supabase (premier appel : téléchargement)."
+  npx --yes supabase --version >/dev/null 2>&1 || { rm -f "$TRAVAIL/bin/supabase"; echo "npx supabase n'a pas pu être téléchargé."; }
+fi
 for c in docker supabase node curl; do
   if command -v "$c" >/dev/null 2>&1; then noter "P0-$c" "RÉUSSI" "outil présent : $c" "$(command -v "$c")"
   else noter "P0-$c" "ÉCHEC" "outil présent : $c" "introuvable"; arret "$c est nécessaire."; fi

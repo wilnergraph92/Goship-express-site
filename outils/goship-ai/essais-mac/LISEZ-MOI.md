@@ -1,7 +1,8 @@
 # Essais réels d'Ollama local, sur le Mac du propriétaire
 
 Depuis la racine du dépôt, sur le Mac, avec Ollama lancé, Docker Desktop démarré, la CLI
-Supabase et Node 18 ou plus :
+Supabase et Node 18 ou plus (sans CLI Supabase ni Homebrew, le script passe par `npx supabase`,
+téléchargé une fois dans le cache de npm) :
 
 ```bash
 bash outils/goship-ai/essais-mac/lancer.sh
