@@ -138,6 +138,30 @@ export async function adresseVisiteur(entetes = {}, maintenant = Date.now()) {
 }
 
 /**
+ * Une recherche rendue au modèle sans lui redonner en entier une fiche qu'il a déjà (24/12/2026) : un modèle
+ * local qui répétait la même recherche recevait deux fois les mêmes fiches, dépassait sa mémoire de contexte, et
+ * Ollama coupait le début de la demande. Seule une fiche STRICTEMENT identique est raccourcie (son id, son titre et
+ * une marque) ; une fiche nouvelle ou changée passe en entier. « connues » est complété au passage.
+ */
+export function sansFichesRepetees(donnees, connues) {
+  if (!Array.isArray(donnees?.fiches)) return donnees;
+  let repetees = 0;
+  const fiches = donnees.fiches.map((f) => {
+    const texte = JSON.stringify(f);
+    if (!connues.has(texte)) {
+      connues.add(texte);
+      return f;
+    }
+    repetees += 1;
+    return { id: f?.id, titre: f?.titre, deja_fournie: true };
+  });
+  if (!repetees) return donnees;
+  return { ...donnees, fiches,
+           note: 'Une fiche marquée « deja_fournie » est disponible : son contenu complet t\'a déjà été donné plus haut. '
+             + 'Réponds avec ce contenu, sans relancer la même recherche.' };
+}
+
+/**
  * Un assistant pour UN contexte (« client » ou « equipe »).
  * @param {object} o
  * @param {'client'|'equipe'} o.contexte
@@ -261,6 +285,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     const outils = outilsDuContexte(effectif, permissions);
     const evenements = [];
     const utilises = [];
+    const fichesConnues = new Set();
     let sources = [];
 
     async function executer(appel) {
@@ -285,7 +310,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         evenements.push({ evenement: 'outil', outil: nom, empreinte: marque, resultat: 'OK',
                           duree_ms: Math.max(0, maintenant() - t0), lignes: def.lignes(resultat) });
         utilises.push(nom);
-        return { id, nom, donnees: resultat };
+        return { id, nom, donnees: nom === 'rechercher_connaissances' ? sansFichesRepetees(resultat, fichesConnues) : resultat };
       } catch (e) {
         evenements.push({ evenement: 'erreur', outil: nom, empreinte: marque, resultat: codeJournal(e?.code),
                           duree_ms: Math.max(0, maintenant() - t0) });

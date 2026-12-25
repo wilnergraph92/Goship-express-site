@@ -51,6 +51,18 @@ case "$TRAVAIL/" in
   "$DEPOT"/*) echo "REFUS : le dossier de travail doit être hors du dépôt ($TRAVAIL)."; exit 2 ;;
 esac
 mkdir -p "$TRAVAIL"
+# Un seul lancement à la fois : deux lancements partagent la même pile et s'effacent l'un l'autre (24/12/2026)
+VERROU="$TRAVAIL/.lancement-en-cours"
+if ! mkdir "$VERROU" 2>/dev/null; then
+  AUTRE="$(cat "$VERROU/pid" 2>/dev/null)"
+  if [ -z "$AUTRE" ] || ps -p "$AUTRE" -o command= 2>/dev/null | grep -q 'lancer\.sh'; then
+    echo "REFUS : un autre lancement est en cours (processus ${AUTRE:-inconnu}). Attendez sa fin."
+    echo "Si aucun n'est en cours, supprimez le dossier $VERROU puis relancez."
+    exit 2
+  fi
+fi
+echo "$$" > "$VERROU/pid"
+trap 'rm -f "$VERROU/pid"; rmdir "$VERROU" 2>/dev/null' EXIT
 RESULTATS="$TRAVAIL/resultats-$HORODATE.tsv"
 PREUVES="$TRAVAIL/preuves-$HORODATE.json"
 RAPPORT="$TRAVAIL/rapport-$HORODATE.md"

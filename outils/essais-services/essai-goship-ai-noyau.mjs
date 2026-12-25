@@ -659,6 +659,37 @@ test('4. Phase 2 : une fiche servie en repli garde sa langue et sa date de véri
                                        verifie_le: '2026-12-15T10:00:00Z' }]);
 });
 
+test('4. recherche répétée : une fiche déjà donnée n\'est pas renvoyée en entier, une fiche nouvelle ou changée l\'est', async () => {
+  const fiche = (id, extrait) => ({ id, titre: `Titre ${id}`, extrait, version: 1, langue: 'fr' });
+  const a = fiche('a', 'TEXTE-A '.repeat(200)), b = fiche('b', 'TEXTE-B'), b2 = fiche('b', 'TEXTE-B-CHANGÉ'), c = fiche('c', 'TEXTE-C');
+  const fiches = [a, b];
+  const cherche = { appels: [{ id: 'r', nom: 'rechercher_connaissances', entree: { question: 'encore' } }] };
+  const simule = modeleSimule([cherche, cherche, { texte: 'Voilà.' }]);
+  // Les demandes sont figées à l'arrivée ; la base change entre les deux recherches du modèle
+  const demandes = [];
+  const modele = { repondre: async (d) => {
+    demandes.push(structuredClone({ systeme: d.systeme, messages: d.messages }));
+    if (demandes.length === 2) fiches.splice(0, 2, a, b2, c);
+    return simule.repondre(d);
+  } };
+  const { traiter, base } = assistant('client', { modele, base: doublureBase({ fiches }) });
+  const r = await traiter(demande({ message: 'Comment annoncer un achat ?' }));
+  assert.equal(r.statut, 200);
+  assert.equal(r.corps.reponse, 'Voilà.');
+  // Première demande : les fiches entières sont dans les consignes, et y restent
+  for (const d of demandes) assert.ok(d.systeme.includes(a.extrait) && d.systeme.includes('TEXTE-B'));
+  const rendu = (n) => demandes.at(-1).messages.filter((m) => m.role === 'outil')[n].resultats[0].donnees;
+  // La même recherche : deux renvois courts, jamais une liste vide (qui voudrait dire « pas d'information »)
+  assert.deepEqual(rendu(0).fiches, [{ id: 'a', titre: 'Titre a', deja_fournie: true }, { id: 'b', titre: 'Titre b', deja_fournie: true }]);
+  assert.match(rendu(0).note, /déjà été donné/);
+  assert.equal(rendu(0).etat, 'ok');
+  // Une fiche changée et une nouvelle passent en entier
+  assert.deepEqual(rendu(1).fiches, [{ id: 'a', titre: 'Titre a', deja_fournie: true }, b2, c]);
+  // Le journal compte toujours ce que la base a rendu, et la base est bien interrogée à chaque fois
+  assert.deepEqual(base.de('assistant_journaliser')[0].args.p_evenements.map((e) => e.lignes), [2, 2, 3]);
+  assert.deepEqual(r.corps.sources.map((s) => s.id), ['a', 'b']);
+});
+
 test('4. limite des outils : la réponse s\'arrête, le client le sait, le tour est noté incomplet', async () => {
   const boucle = { appels: [{ id: 'b', nom: 'rechercher_connaissances', entree: { question: 'encore' } }] };
   const modele = modeleSimule([boucle, boucle, boucle, boucle]);

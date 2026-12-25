@@ -34,11 +34,12 @@ revérifie le compte et la permission. Un modèle local n'a pas plus de droits q
 | Rien de secret vers Ollama | ni jeton du compte, ni clé du projet, ni en-tête d'autorisation |
 | Pannes honnêtes | Ollama arrêté, lent (au-delà du délai : 120 s par défaut, `GOSHIP_AI_OLLAMA_DELAI` de 10 à 600 s), en erreur, réponse illisible ou de plus d'1 Mo : `MODEL_UNAVAILABLE`, l'assistant le dit, le tour est clos avec l'erreur ; la réponse d'Ollama n'est jamais recopiée |
 | Raisonnement retiré | Qwen 3 « réfléchit » par défaut : la réflexion est demandée éteinte (`think: false`, plus rapide), et un texte entre `<think>` et `</think>` est retiré s'il arrive quand même |
+| Consignes jamais coupées en silence (dans la limite de 8192 jetons) | l'adaptateur demande à Ollama une mémoire de 8192 jetons (`num_ctx`) ; sans ce réglage, Ollama en prenait 4096 sur le Mac d'essai et coupait le début d'une demande plus longue (24/12/2026). Le noyau ne renvoie plus en entier une fiche que le modèle a déjà reçue dans le même tour. **Limite** : une très longue conversation peut encore dépasser 8192 ; dans ce cas la réponse **n'est pas servie** : si Ollama dit avoir lu toute sa mémoire (`prompt_eval_count` ≥ 8192), l'adaptateur rend `MODEL_UNAVAILABLE` (24/12/2026, `essai-goship-ai-ollama.mjs` section 4) |
 | Fonctions Edge inchangées | `assistant-client` et `assistant-equipe` n'importent toujours que `serveur.mjs` et ne nomment pas Ollama ; sans variable posée, rien ne change (« aucun modèle ») |
 
 Banc : `node --test outils/essais-services/essai-goship-ai-ollama.mjs` (8 essais, un faux serveur Ollama
 sur `127.0.0.1`, aucun modèle téléchargé, aucun appel sortant), lancé par la CI (`essais.yml`). Le banc du
-noyau (`essai-goship-ai-noyau.mjs`, 39 essais) passe aussi.
+noyau (`essai-goship-ai-noyau.mjs`, 41 essais) passe aussi.
 
 ## 3. L'essayer sur le Mac
 
@@ -117,6 +118,25 @@ Redéployées le 24/12/2026 en version 3 (code de `main`, adaptateur compris) : 
 `GOSHIP_AI_*` sur E, le projet est hébergé, le modèle reste « aucun » (`GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`,
 section 41).
 
+### Six questions en anglais et en espagnol (24/12/2026)
+
+Même Mac, même modèle, pile locale jetable, comptes synthétiques, fiches en français seulement ; passerelle
+de la pile portée à 290 s. Code : recherche avec lexique anglais / espagnol, fiche répétée raccourcie,
+`num_ctx` 8192.
+
+| Question | Fiches | Réponse | Durée |
+|---|---|---|---|
+| Annoncer un achat (en) | la bonne en premier | juste, en anglais (avant : hors sujet, en français, 157 s) | 256 s |
+| Annoncer un achat (es) | la bonne en premier | juste, en espagnol (avant : hors sujet, en français, 163 s) | 252 s |
+| « Livré par le transporteur » (en) | la bonne en premier | **en partie fausse** : dit bien que GoShip n'a pas encore reçu le colis, mais aussi qu'il est « entre les mains du transporteur » | 110 s |
+| « Livré par le transporteur » (es) | la bonne en premier | juste, en espagnol | 109 s |
+| Prix de l'assurance (en) | aucune, à raison | aucun prix inventé, mais **en français** | 52 s |
+| Prix de l'assurance (es) | aucune, à raison | aucun prix inventé, en espagnol | 58 s |
+
+Aucune coupure signalée par Ollama (`truncating input prompt`) ; la demande la plus longue fait 2 936 jetons,
+contre environ 4 250 avant. Un seul passage : le modèle peut répondre autrement une autre fois. Les deux
+réponses de plus de 250 s seraient coupées par une passerelle réglée à 150 s.
+
 ### Essais réels sur le Mac du propriétaire (23/12/2026)
 
 Rapport `rapport-20261223-204838.md` de `essais-mac/lancer.sh`, gardé sur le Mac dans
@@ -148,8 +168,11 @@ CLI Supabase 3.8.0, Docker 29.9.3. Pile Supabase locale jetable (`http://127.0.0
 **Les 3 échecs**
 
 - **A-outil-2m (modèle)** : à une question sur un colis, `qwen3:8b` a cherché dans les connaissances au lieu
-  d'appeler `colis_situation`. La réponse a été servie (HTTP 200), sans outil interdit ; c'est un choix du
-  modèle, pas une faute du code.
+  d'appeler `colis_situation`. La réponse a été servie (HTTP 200), sans outil interdit. **Corrigé le
+  24/12/2026 : c'était une erreur du banc**, pas du modèle : `colis_situation` ne rend que des totaux par
+  statut, et l'assistant de l'équipe n'a aucun outil qui lise un colis précis. L'essai vérifie désormais une
+  réponse servie sans outil hors permis, et garde le texte dans les preuves pour relecture. Donner ou non un
+  outil de lecture d'un colis précis à l'équipe est une décision du propriétaire.
 - **A-langue-esm (modèle)** : la langue demandée était bien `es` côté serveur, mais le modèle a répondu en
   français. Même nature : consigne de langue reçue, non suivie par ce modèle.
 - **B-inconnu (lenteur)** : le refus de l'outil inconnu a eu lieu (vérifié par B-inconnu-retour et

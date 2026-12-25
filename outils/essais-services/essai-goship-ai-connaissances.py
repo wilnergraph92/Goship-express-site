@@ -570,6 +570,22 @@ def main():
     taux_fr = sum(par_langue['fr']) / len(par_langue['fr'])
     verifier('jeu de questions : en français, la bonne fiche dans les trois premières (seuil 80 %%)',
              taux_fr >= 0.8, True)
+    # Le lexique de recherche (§10 bis) : les fiches n'existent qu'en français, elles se trouvent quand même
+    for langue, nom in (('en', 'anglais'), ('es', 'espagnol')):
+        verifier('jeu de questions : en %s, sans traduction, même seuil (80 %%)' % nom,
+                 sum(par_langue[langue]) / len(par_langue[langue]) >= 0.8, True)
+    r = chercher(db, MARIE, 'client', 'How do I announce a purchase before it arrives?', langue='en')
+    verifier('… la fiche trouvée est la version française VERIFIED, repli signalé, texte intact',
+             [(f['id'], f['langue'], f['langue_de_repli'], f['statut']) for f in r['fiches']][:1],
+             [('client.achats.annoncer', 'fr', True, 'VERIFIED')])
+    verifier('… deux mots de même sens ne comptent que pour un : « package », « parcel » seuls ne suffisent pas',
+             ids(chercher(db, MARIE, 'client', 'package parcel weather holiday', langue='en')), [])
+    verifier('… le lexique ne joue que dans sa langue (la même question, dite en français, ne trouve rien)',
+             ids(chercher(db, MARIE, 'client', 'purchase carrier warehouse', langue='fr')), [])
+    verifier('… et ne s\'ouvre à personne, assistant compris',
+             un(db, "select count(*) from unnest(array['anon','authenticated','service_role','goship_assistant',"
+                    "'goship_connaissances_import']) r where has_function_privilege(r, "
+                    "'public.connaissance_mots_francais(text, text)', 'execute');"), '0')
     for langue, resultats in sorted(par_langue.items()):
         print('       (mesure : %s — %d / %d)' % (langue, sum(resultats), len(resultats)))
 

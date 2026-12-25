@@ -36,7 +36,7 @@ D'après le plan (§11, incrément 5) et l'audit de la Phase 0 :
 
 ## 3. Le jeu de questions de référence
 
-`docs/goship-ai/connaissances/questions-reference.json` : 16 questions, chacune avec son contexte
+`docs/goship-ai/connaissances/questions-reference.json` : 38 questions, chacune avec son contexte
 (client, employé, administrateur), sa langue et la fiche attendue (ou `null` quand aucune fiche
 vérifiée ne doit répondre). Le banc les pose toutes et vérifie d'abord l'absence de fuite, puis
 mesure la pertinence.
