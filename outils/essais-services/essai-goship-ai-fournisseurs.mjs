@@ -80,8 +80,9 @@ const reponses = {
                      usage: { input_tokens: 1200, output_tokens: 30, output_tokens_details: { reasoning_tokens: 0 } } })
   },
   gemini: {
+    // Une demande d'outils finit en « requires_action » (référence de l'API Interactions, vérifiée le 25/12/2026)
     outils: (appels) => ({
-      id: 'int_1', status: 'completed',
+      id: 'int_1', status: 'requires_action',
       steps: [{ type: 'thought', signature: SECRET_REFLEXION },
               ...appels.map(([id, nom, input]) => ({ type: 'function_call', id, name: nom, arguments: input }))],
       usage: { total_input_tokens: 900, total_output_tokens: 40, total_thought_tokens: 12 }
@@ -241,14 +242,15 @@ test('3. retour : appels d\'outils, texte, jetons, arguments illisibles', () => 
   assert.deepEqual(A.reponseDepuisAnthropic(reponses.anthropic.outils([['t1', 'colis_situation', { numero: 'GSE-1' }]])).appels,
                    [{ id: 't1', nom: 'colis_situation', entree: { numero: 'GSE-1' } }]);
   assert.deepEqual(A.reponseDepuisAnthropic(reponses.anthropic.texte(' Bonjour. ')),
-                   { texte: 'Bonjour.', jetons: { entree: 1200, sortie: 30, reflexion: 0 } });
-  const oa = OA.reponseDepuisOpenAI({ output: [{ type: 'function_call', call_id: 'c1', name: 'x', arguments: '{pas du json' },
+                   { texte: 'Bonjour.', jetons: { entree: 1200, entree_cache_lue: 0, entree_cache_ecrite: 0, sortie: 30, reflexion: 0 } });
+  const oa = OA.reponseDepuisOpenAI({ status: 'completed', output: [{ type: 'function_call', call_id: 'c1', name: 'x', arguments: '{pas du json' },
                                                { type: 'function_call', call_id: 'c2', name: 'y', arguments: '{"a":1}' }],
                                       usage: { input_tokens: 5, output_tokens: 2, output_tokens_details: { reasoning_tokens: 1 } } });
   assert.deepEqual(oa.appels, [{ id: 'c1', nom: 'x', entree: { illisible: true } }, { id: 'c2', nom: 'y', entree: { a: 1 } }]);
-  assert.deepEqual(oa.jetons, { entree: 5, sortie: 2, reflexion: 1 });
-  assert.deepEqual(G.reponseDepuisGemini(reponses.gemini.texte('Salut')).jetons, { entree: 1200, sortie: 30, reflexion: 0 });
-  assert.deepEqual(G.reponseDepuisGemini({ steps: [{ type: 'function_call', id: 'g1', name: 'z', arguments: [1] }] }).appels,
+  assert.deepEqual(oa.jetons, { entree: 5, entree_cache_lue: 0, entree_cache_ecrite: 0, sortie: 2, reflexion: 1 });
+  assert.deepEqual(G.reponseDepuisGemini(reponses.gemini.texte('Salut')).jetons,
+                   { entree: 1200, entree_cache_lue: 0, entree_cache_ecrite: 0, sortie: 30, reflexion: 0 });
+  assert.deepEqual(G.reponseDepuisGemini({ status: 'requires_action', steps: [{ type: 'function_call', id: 'g1', name: 'z', arguments: [1] }] }).appels,
                    [{ id: 'g1', nom: 'z', entree: { illisible: true } }]);
   // Réponses inutilisables : MODEL_UNAVAILABLE, jamais une réponse devinée
   const vides = [
@@ -261,8 +263,9 @@ test('3. retour : appels d\'outils, texte, jetons, arguments illisibles', () => 
   ];
   for (const [lire, donnees] of vides) assert.throws(() => lire(donnees), (e) => e.code === 'MODEL_UNAVAILABLE', JSON.stringify(donnees));
   // Jetons absents ou absurdes : 0, jamais NaN
-  assert.deepEqual(A.reponseDepuisAnthropic({ content: [{ type: 'text', text: 'a' }], usage: { input_tokens: 'x', output_tokens: -3 } }).jetons,
-                   { entree: 0, sortie: 0, reflexion: 0 });
+  assert.deepEqual(A.reponseDepuisAnthropic({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'a' }],
+                                              usage: { input_tokens: 'x', output_tokens: -3 } }).jetons,
+                   { entree: 0, entree_cache_lue: 0, entree_cache_ecrite: 0, sortie: 0, reflexion: 0 });
 });
 
 // ---------------------------------------------------------------------------
@@ -295,8 +298,10 @@ for (const nom of Object.keys(FOURNISSEURS)) {
     assert.equal(corps.reponse, 'Vous pouvez voir les colis.');
     assert.deepEqual(corps.outils, ['rechercher_connaissances', 'mes_permissions']);
     // Le banc comparatif lit le modèle et les jetons comptés (essai local, sur demande)
+    const r12 = nom === 'anthropic' ? {} : { reflexion: 12 };
     assert.deepEqual(corps.essai, { modele: `${nom}:${f.modele}`, appels_modele: 2,
-                                    jetons: { entree: 2100, sortie: 70, reflexion: nom === 'anthropic' ? 0 : 12 } });
+                                    jetons: { entree: 2100, sortie: 70, reflexion: nom === 'anthropic' ? 0 : 12 },
+                                    par_appel: [{ entree: 900, sortie: 40, ...r12 }, { entree: 1200, sortie: 30 }] });
 
     assert.equal(faux.recus.length, 2);
     const s = second[nom](faux.recus[1].corps);
@@ -422,6 +427,175 @@ test('5. pannes : toutes deviennent MODEL_UNAVAILABLE, la clé et la réponse ne
   assert.deepEqual(journal2.filter((e) => e.evenement === 'modele'),
                    [{ evenement: 'modele', contexte: 'equipe', resultat: 'MODEL_UNAVAILABLE', cause: 'OpenAI a répondu 400' }]);
   assert.ok(!(t2 + JSON.stringify(journal2)).includes('ECHO') && !t2.includes('OpenAI'), 'la cause ne va jamais au navigateur');
+});
+
+// ---------------------------------------------------------------------------
+// Audit avant exécution du 25/12/2026 : chaque fin de réponse documentée, le cache, les jetons d'une réponse
+// payée puis rejetée, l'état démesuré, une réponse trop grande arrivée en flux sans longueur annoncée.
+test('5b. fins de réponse : seules la fin normale et la demande d\'outils passent, les jetons restent comptés', () => {
+  const t = [{ type: 'text', text: 'coupé' }];
+  const u = { input_tokens: 100, output_tokens: 4096 };
+  // Anthropic : StopReason documentés
+  for (const fin of ['max_tokens', 'pause_turn', 'refusal', 'model_context_window_exceeded', 'schema_enforcement_failed',
+                     'inconnu', undefined]) {
+    assert.throws(() => A.reponseDepuisAnthropic({ stop_reason: fin, content: t, usage: u }), (e) => {
+      assert.equal(e.code, 'MODEL_UNAVAILABLE', String(fin));
+      assert.deepEqual(e.jetons, { entree: 100, entree_cache_lue: 0, entree_cache_ecrite: 0, sortie: 4096, reflexion: 0 }, String(fin));
+      return true;
+    });
+  }
+  // Un appel d'outil dans une réponse coupée (max_tokens) n'est jamais exécuté
+  assert.throws(() => A.reponseDepuisAnthropic({ stop_reason: 'max_tokens', usage: u,
+                                                 content: [{ type: 'tool_use', id: 'c', name: 'colis_situation', input: {} }] }),
+                (e) => e.code === 'MODEL_UNAVAILABLE');
+  assert.throws(() => A.reponseDepuisAnthropic({ stop_reason: 'tool_use', content: t, usage: u }), (e) => e.code === 'MODEL_UNAVAILABLE');
+  assert.equal(A.reponseDepuisAnthropic({ stop_reason: 'stop_sequence', content: t }).texte, 'coupé');
+  // Anthropic : cache lu et écrit à part (prix différents)
+  assert.deepEqual(A.reponseDepuisAnthropic({ stop_reason: 'end_turn', content: t,
+    usage: { input_tokens: 10, cache_read_input_tokens: 800, cache_creation_input_tokens: 50, output_tokens: 5 } }).jetons,
+                   { entree: 10, entree_cache_lue: 800, entree_cache_ecrite: 50, sortie: 5, reflexion: 0 });
+
+  // OpenAI : seul « completed » ; « incomplete » (max_output_tokens) rejeté même avec un appel d'outil
+  const fc = [{ type: 'function_call', call_id: 'c', name: 'colis_situation', arguments: '{"numero":"GS' }];
+  for (const status of ['incomplete', 'failed', 'cancelled', 'in_progress', 'queued', undefined]) {
+    assert.throws(() => OA.reponseDepuisOpenAI({ status, incomplete_details: { reason: 'max_output_tokens' }, output: fc,
+                                                 usage: { input_tokens: 100, output_tokens: 4096 } }),
+                  (e) => e.code === 'MODEL_UNAVAILABLE' && e.jetons?.sortie === 4096, String(status));
+  }
+  // OpenAI : input_tokens comprend le cache, output_tokens comprend le raisonnement (jamais comptés deux fois)
+  assert.deepEqual(OA.reponseDepuisOpenAI({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }],
+    usage: { input_tokens: 1000, input_tokens_details: { cached_tokens: 600 }, output_tokens: 50,
+             output_tokens_details: { reasoning_tokens: 20 } } }).jetons,
+                   { entree: 400, entree_cache_lue: 600, entree_cache_ecrite: 0, sortie: 50, reflexion: 20 });
+  // Un refus parmi des appels : rejeté
+  assert.throws(() => OA.reponseDepuisOpenAI({ status: 'completed', output: [...fc,
+    { type: 'message', content: [{ type: 'refusal', refusal: 'non' }] }] }), (e) => e.code === 'MODEL_UNAVAILABLE');
+
+  // Gemini : appels avec « requires_action », texte avec « completed », le reste rejeté
+  const gfc = [{ type: 'function_call', id: 'g', name: 'mes_permissions', arguments: {} }];
+  const gtx = [{ type: 'model_output', content: [{ type: 'text', text: 'ok' }] }];
+  assert.equal(G.reponseDepuisGemini({ status: 'requires_action', steps: gfc }).appels.length, 1);
+  assert.equal(G.reponseDepuisGemini({ status: 'completed', steps: gtx }).texte, 'ok');
+  for (const [status, steps] of [['requires_action', gtx], ['incomplete', gtx], ['incomplete', gfc], ['failed', gtx],
+                                 ['cancelled', gtx], ['in_progress', gtx], [undefined, gtx], [undefined, gfc]]) {
+    assert.throws(() => G.reponseDepuisGemini({ status, steps, usage: { total_input_tokens: 9, total_output_tokens: 3, total_thought_tokens: 7 } }),
+                  (e) => e.code === 'MODEL_UNAVAILABLE' && e.jetons?.reflexion === 7, `${status} ${steps[0].type}`);
+  }
+  assert.deepEqual(G.reponseDepuisGemini({ status: 'completed', steps: gtx,
+    usage: { total_input_tokens: 1000, total_cached_tokens: 300, total_output_tokens: 20, total_thought_tokens: 40 } }).jetons,
+                   { entree: 700, entree_cache_lue: 300, entree_cache_ecrite: 0, sortie: 20, reflexion: 40 });
+});
+
+test('5c. coût jamais perdu : réponse payée puis rejetée, limite d\'outils — jetons appel par appel', async () => {
+  for (const nom of Object.keys(FOURNISSEURS)) {
+    const f = FOURNISSEURS[nom];
+    // Second appel payé mais refusé : 503, et la mesure (essai local) compte les deux appels
+    const refus = { anthropic: { stop_reason: 'refusal', content: [], usage: { input_tokens: 1300, output_tokens: 5 } },
+                    openai: { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [],
+                              usage: { input_tokens: 1300, output_tokens: 5 } },
+                    gemini: { status: 'incomplete', steps: [], usage: { total_input_tokens: 1300, total_output_tokens: 5 } } }[nom];
+    const faux = fauxFournisseur(f.adresse);
+    faux.suite = [{ json: reponses[nom].outils([['a1', 'mes_permissions', {}]]) }, { json: refus }];
+    const base = doublureBase();
+    const gerer = creerGestionnaire({ contexte: 'equipe', env: envEssai(nom, { GOSHIP_AI_ESSAI_JETONS: '1' }), consigner: () => {},
+      fetch: (url, options) => (String(url) === f.adresse ? faux.fetch(url, options) : base.fetch(url, options)) });
+    const r = await gerer(requete({ message: 'Mes droits ?' }));
+    const corps = JSON.parse(await r.text());
+    assert.equal(r.status, 503, nom);
+    assert.equal(corps.erreur.code, 'MODEL_UNAVAILABLE');
+    assert.equal(corps.erreur.essai.appels_modele, 2, nom);
+    assert.equal(corps.erreur.essai.jetons.entree, 2200, nom);
+    assert.equal(corps.erreur.essai.par_appel.length, 2, nom);
+    assert.ok(!JSON.stringify(corps).includes(SECRET_REFLEXION));
+
+    // Limite d'outils (5 réponses d'outils pour 4 tours) : 200 « incomplet », et les 5 appels sont comptés
+    const faux2 = fauxFournisseur(f.adresse);
+    faux2.suite = [1, 2, 3, 4, 5].map((i) => ({ json: reponses[nom].outils([[`b${i}`, 'mes_permissions', {}]]) }));
+    const gerer2 = creerGestionnaire({ contexte: 'equipe', env: envEssai(nom, { GOSHIP_AI_ESSAI_JETONS: '1' }), consigner: () => {},
+      fetch: (url, options) => (String(url) === f.adresse ? faux2.fetch(url, options) : doublureBase().fetch(url, options)) });
+    const r2 = await gerer2(requete({ message: 'Encore ?' }));
+    const c2 = JSON.parse(await r2.text());
+    assert.equal(r2.status, 200);
+    assert.equal(c2.incomplet, true);
+    assert.equal(c2.essai.appels_modele, 5, nom);
+    assert.equal(c2.essai.par_appel.length, 5, nom);
+    assert.equal(faux2.recus.length, 5, `${nom} : aucun appel au-delà de la limite`);
+
+    // Sans GOSHIP_AI_ESSAI_JETONS : aucune mesure, même après une panne
+    const faux3 = fauxFournisseur(f.adresse);
+    faux3.suite = [{ json: refus }];
+    const r3 = await creerGestionnaire({ contexte: 'equipe', env: envEssai(nom), consigner: () => {},
+      fetch: (url, options) => (String(url) === f.adresse ? faux3.fetch(url, options) : doublureBase().fetch(url, options)) })(requete({ message: 'x' }));
+    assert.ok(!('essai' in JSON.parse(await r3.text()).erreur), nom);
+
+    // Après un premier appel payé : une coupure en cours de route (même chemin qu'un délai dépassé) laisse un coût
+    // INCONNU (la requête a pu être facturée), un refus HTTP (429, 5xx) n'en laisse aucun ; jamais de nouvelle tentative
+    for (const [etape, attendu] of [[{ reseau: true }, [{ entree: 900, sortie: 40 }, { inconnu: true }]],
+                                    [{ statut: 429, texte: '{"error":"rate"}' }, [{ entree: 900, sortie: 40 }]],
+                                    [{ statut: 529, texte: 'surchargé' }, [{ entree: 900, sortie: 40 }]]]) {
+      const faux4 = fauxFournisseur(f.adresse);
+      faux4.suite = [{ json: reponses[nom].outils([['c1', 'mes_permissions', {}]]) }, etape];
+      const r4 = await creerGestionnaire({ contexte: 'equipe', env: envEssai(nom, { GOSHIP_AI_ESSAI_JETONS: '1' }), consigner: () => {},
+        fetch: (url, options) => (String(url) === f.adresse ? faux4.fetch(url, options) : doublureBase().fetch(url, options)) })(requete({ message: 'y' }));
+      const c4 = JSON.parse(await r4.text());
+      assert.equal(r4.status, 503, nom);
+      const parAppel = c4.erreur.essai.par_appel.map((j) => (j.inconnu ? j : { entree: j.entree, sortie: j.sortie }));
+      assert.deepEqual(parAppel, attendu, `${nom} ${JSON.stringify(etape)}`);
+      assert.equal(faux4.recus.length, 2, `${nom} : aucune nouvelle tentative`);
+    }
+  }
+});
+
+test('5d. bornes : état démesuré refusé avant tout renvoi, réponse en flux trop grande coupée', async () => {
+  // Un état de plus de 256 Kio (dans une réponse de moins de 1 Mio) : MODEL_UNAVAILABLE, aucun second appel
+  const enorme = reponses.anthropic.outils([['a1', 'mes_permissions', {}]]);
+  enorme.content[0].signature = 'S'.repeat(300000);
+  const faux = fauxFournisseur(A.ADRESSE_ANTHROPIC);
+  faux.suite = [{ json: enorme }, { json: reponses.anthropic.texte('jamais') }];
+  const base = doublureBase();
+  const r = await creerGestionnaire({ contexte: 'equipe', env: envEssai('anthropic'), consigner: () => {},
+    fetch: (url, options) => (String(url) === A.ADRESSE_ANTHROPIC ? faux.fetch(url, options) : base.fetch(url, options)) })(
+    requete({ message: 'Mes droits ?' }));
+  assert.equal(r.status, 503);
+  assert.equal(faux.recus.length, 1, 'l\'état démesuré n\'est jamais renvoyé');
+  assert.equal(base.de('assistant_mes_permissions').length, 0, 'aucun outil exécuté');
+  // Trop d'éléments
+  const nombreux = reponses.openai.outils([['c1', 'mes_permissions', {}]]);
+  nombreux.output.unshift(...Array.from({ length: 70 }, (_, i) => ({ type: 'reasoning', id: `rs${i}`, summary: [] })));
+  const faux2 = fauxFournisseur(OA.ADRESSE_OPENAI);
+  faux2.suite = [{ json: nombreux }];
+  const r2 = await creerGestionnaire({ contexte: 'equipe', env: envEssai('openai'), consigner: () => {},
+    fetch: (url, options) => (String(url) === OA.ADRESSE_OPENAI ? faux2.fetch(url, options) : doublureBase().fetch(url, options)) })(
+    requete({ message: 'x' }));
+  assert.equal(r2.status, 503);
+
+  // Réponse en flux sans longueur annoncée : coupée au-delà de 1 Mio, jamais lue en entier
+  let envoyes = 0;
+  const flux = () => new ReadableStream({
+    pull(c) { envoyes += 65536; c.enqueue(new Uint8Array(65536).fill(32)); if (envoyes > 8 * 1024 * 1024) c.close(); }
+  });
+  const m = G.modeleGemini({ cle: CLE, modele: 'gemini-3.5-flash-lite', fetch: async () => new Response(flux(), { status: 200 }) });
+  await assert.rejects(m.repondre({ systeme: '', messages: [{ role: 'utilisateur', contenu: 'x' }], outils: [] }),
+                       (e) => e.code === 'MODEL_UNAVAILABLE' && /trop grande/.test(e.detail));
+  assert.ok(envoyes < 2 * 1024 * 1024, `lecture arrêtée tôt (${envoyes} octets)`);
+  // Longueur annoncée trop grande : refusée sans lecture ; corps d'une erreur HTTP jamais lu
+  const espion = (status, longueur) => {
+    const e = { lu: false, abandonne: false };
+    e.reponse = { ok: status < 300, status, headers: new Headers(longueur ? { 'content-length': String(longueur) } : {}),
+                  body: { getReader() { e.lu = true; throw new Error('lu'); }, async cancel() { e.abandonne = true; } },
+                  async text() { e.lu = true; return ''; } };
+    return e;
+  };
+  const e1 = espion(200, 5 * 1024 * 1024);
+  await assert.rejects(OA.modeleOpenAI({ cle: CLE, modele: 'gpt-6-luna', fetch: async () => e1.reponse })
+    .repondre({ systeme: '', messages: [{ role: 'utilisateur', contenu: 'x' }], outils: [] }),
+                       (e) => e.code === 'MODEL_UNAVAILABLE' && /trop grande/.test(e.detail));
+  assert.deepEqual([e1.lu, e1.abandonne], [false, true]);
+  const e2 = espion(400);
+  await assert.rejects(A.modeleAnthropic({ cle: CLE, modele: 'claude-haiku-5-5', fetch: async () => e2.reponse })
+    .repondre({ systeme: '', messages: [{ role: 'utilisateur', contenu: 'x' }], outils: [] }),
+                       (e) => e.code === 'MODEL_UNAVAILABLE' && e.detail === 'Anthropic a répondu 400');
+  assert.deepEqual([e2.lu, e2.abandonne], [false, true]);
 });
 
 // ---------------------------------------------------------------------------

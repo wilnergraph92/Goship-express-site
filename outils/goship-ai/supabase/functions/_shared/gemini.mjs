@@ -15,7 +15,7 @@
 //   l'essai doit venir d'un projet Google Cloud avec facturation active (offre payante).
 
 import { ErreurAssistant } from './erreurs.mjs';
-import { appelerFournisseur, argumentsLus, nombre, parametresCommuns, resultatEnTexte,
+import { appelerFournisseur, argumentsLus, echecFacture, nombre, parametresCommuns, resultatEnTexte,
          DELAI_PAR_DEFAUT_MS, SORTIE_MAX_JETONS } from './hebergeur.mjs';
 
 export const ADRESSE_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/interactions';
@@ -61,26 +61,42 @@ export function etapesVersGemini(messages = []) {
   return sortie;
 }
 
-/** La réponse de Gemini dans la forme du noyau. */
+/**
+ * Les jetons d'une réponse de Gemini. total_output_tokens ne comprend PAS la réflexion (total_thought_tokens),
+ * facturée au prix de la sortie ; total_cached_tokens est une part de total_input_tokens.
+ */
+export function jetonsGemini(u = {}) {
+  const entree = nombre(u.total_input_tokens);
+  const cache = Math.min(nombre(u.total_cached_tokens), entree);
+  return { entree: entree - cache, entree_cache_lue: cache, entree_cache_ecrite: 0,
+           sortie: nombre(u.total_output_tokens), reflexion: nombre(u.total_thought_tokens) };
+}
+
+/**
+ * La réponse de Gemini dans la forme du noyau. Statuts documentés (référence de l'API Interactions, vérifiée le
+ * 25/12/2026) : une demande d'outils finit en « requires_action », un texte en « completed ». « incomplete »
+ * (max_output_tokens), « failed », « cancelled », « in_progress », absent ou inconnu : rejeté. Correction de l'audit
+ * du 25/12/2026 : la version précédente refusait « requires_action », donc tout appel d'outil de Gemini.
+ */
 export function reponseDepuisGemini(donnees) {
   const etapes = Array.isArray(donnees?.steps) ? donnees.steps : null;
   if (!etapes) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse de Gemini illisible');
-  if (donnees.status && donnees.status !== 'completed') {
-    throw new ErreurAssistant('MODEL_UNAVAILABLE', 'interaction de Gemini non terminée');
-  }
-  const u = donnees.usage ?? {};
-  const jetons = { entree: nombre(u.total_input_tokens), sortie: nombre(u.total_output_tokens),
-                   reflexion: nombre(u.total_thought_tokens) };
+  const jetons = jetonsGemini(donnees.usage ?? {});
+  const statut = donnees.status;
   const appels = etapes.filter((e) => e?.type === 'function_call')
     .map((e) => ({ id: String(e.id ?? ''), nom: String(e.name ?? ''), entree: argumentsLus(e.arguments) }));
-  if (appels.length) return { appels, etat: etapes, jetons };
+  if (statut === 'requires_action' || (statut === 'completed' && appels.length)) {
+    if (!appels.length) throw echecFacture('Gemini : requires_action sans appel', jetons);
+    return { appels, etat: etapes, jetons };
+  }
+  if (statut !== 'completed') throw echecFacture(`Gemini : statut ${String(statut).slice(0, 20)}`, jetons);
   const morceaux = [];
   for (const e of etapes) {
     if (e?.type !== 'model_output' || !Array.isArray(e.content)) continue;
     for (const c of e.content) if (c?.type === 'text' && typeof c.text === 'string') morceaux.push(c.text);
   }
   const t = morceaux.join('').trim();
-  if (!t) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse de Gemini sans texte');
+  if (!t) throw echecFacture('réponse de Gemini sans texte', jetons);
   return { texte: t, jetons };
 }
 

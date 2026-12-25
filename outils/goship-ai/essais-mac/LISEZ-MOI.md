@@ -38,3 +38,9 @@ Ce que le script vérifie et ses garde-fous : en-tête de `lancer.sh` et
 (sans Ollama) et la laisse démarrée ; `bash outils/goship-ai/essais-mac/comparer.sh` interroge ensuite les
 modèles d'Anthropic, d'OpenAI et de Google (et qwen3:8b en témoin), avec les clés rangées par le propriétaire
 hors du dépôt. Marche à suivre complète : `docs/goship-ai/GOSHIP-AI-A3-ESSAI.md`.
+
+Depuis l'audit du 25/12/2026 (`docs/goship-ai/GOSHIP-AI-A3-PREEXECUTION-AUDIT.md`) : `PLAN_SEUL=1` affiche le plan
+et le coût estimé sans rien lancer ; `FUMEE=1` fait l'essai de fumée (3 questions par modèle) ; le banc a des
+plafonds en dollars (`PLAFOND_TOTAL_USD`, 45 $ ; `PLAFOND_FOURNISSEUR_USD`, 20 $) vérifiés avant chaque demande ;
+les clés sont lues par `cles.mjs` seulement, jamais par le shell ; la clé de l'aveugle va dans `proprietaire/`,
+à l'écart des fichiers des relecteurs (`relecteurs/`).
