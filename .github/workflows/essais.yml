@@ -104,6 +104,8 @@ jobs:
         run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
       - name: GoShip AI — adaptateur Ollama local (node:test, faux serveur sur 127.0.0.1, aucun modèle)
         run: node --test outils/essais-services/essai-goship-ai-ollama.mjs
+      - name: GoShip AI — adaptateurs de l'essai A3 (Anthropic, OpenAI, Gemini ; fetch simulé, aucune clé, aucun appel)
+        run: node --test outils/essais-services/essai-goship-ai-fournisseurs.mjs
       - name: GoShip AI — fiches de connaissance du dépôt (forme, données personnelles, dépendances)
         run: python3 outils/goship-ai/connaissances.py verifier
       - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)

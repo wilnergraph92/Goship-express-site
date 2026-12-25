@@ -3,10 +3,14 @@
 // Le noyau ne connaît aucun fournisseur : il parle à un objet qui a une seule
 // méthode, repondre({ systeme, messages, outils, langue }), et qui rend soit
 // { texte }, soit { appels: [{ id, nom, entree }] } (le modèle demande des
-// outils). Un adaptateur de fournisseur traduit cette forme vers son API. Le seul
-// écrit est celui d'un modèle Ollama LOCAL (ollama.mjs, autorisation du 23/12/2026),
-// branché par serveur.mjs avec une pile Supabase locale seulement ; un fournisseur
-// pour le service attend le choix du propriétaire (préalable A3).
+// outils). Un adaptateur de fournisseur traduit cette forme vers son API. Ceux qui
+// sont écrits : un modèle Ollama LOCAL (ollama.mjs, autorisation du 23/12/2026) et,
+// pour l'essai comparatif A3 (autorisation du 25/12/2026), Anthropic, OpenAI et
+// Gemini (anthropic.mjs, openai.mjs, gemini.mjs, hebergeur.mjs). serveur.mjs ne les
+// branche qu'avec une pile Supabase locale ; un fournisseur pour le service attend
+// encore le choix du propriétaire (décision A3, après l'essai).
+// Deux champs facultatifs peuvent accompagner la réponse : « etat » (opaque, renvoyé
+// tel quel au fournisseur au tour suivant) et « jetons » (comptés par le fournisseur).
 //
 // Ce fichier ne contient donc que deux modèles :
 //   - modeleAbsent : ce que l'Edge utilise tant qu'aucun fournisseur n'est

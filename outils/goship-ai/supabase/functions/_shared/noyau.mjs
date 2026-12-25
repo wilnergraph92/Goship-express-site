@@ -171,7 +171,7 @@ export function sansFichesRepetees(donnees, connues) {
  * @param {(evenement: object) => void} [o.consigner]
  */
 export function creerAssistant({ contexte, modele, transportPour, origines = [], consigner = consignerConsole,
-                                 maintenant = () => Date.now() }) {
+                                 maintenant = () => Date.now(), essai = false }) {
   if (!['client', 'equipe'].includes(contexte)) throw new Error('contexte inconnu');
 
   return async function traiter({ methode, entetes = {}, corps = null }) {
@@ -321,6 +321,8 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     // 4. Les fiches, puis le modèle et ses outils
     let reponse = null;
     let erreurTour = null;
+    let appelsModele = 0;
+    const jetons = { entree: 0, sortie: 0, reflexion: 0 };
     try {
       const recherche = await executer({ id: 'recherche-initiale', nom: 'rechercher_connaissances',
                                          entree: { question: demande.message.slice(0, 500) } });
@@ -337,6 +339,12 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       const toursMax = Number.isInteger(tour.limites?.tours_outils_max) ? tour.limites.tours_outils_max : 4;
       for (let n = 0; ; n += 1) {
         const r = await modele.repondre({ systeme, messages, outils, langue });
+        appelsModele += 1;
+        // Les jetons comptés par un fournisseur hébergé (essai A3) : des nombres seulement
+        for (const k of ['entree', 'sortie', 'reflexion']) {
+          const v = Number(r?.jetons?.[k]);
+          if (Number.isFinite(v) && v > 0) jetons[k] += Math.round(v);
+        }
         const appels = Array.isArray(r?.appels) ? r.appels : [];
         if (!appels.length) {
           if (typeof r?.texte !== 'string') throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse du modèle illisible');
@@ -348,7 +356,11 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
           break;
         }
         const retenus = appels.slice(0, APPELS_PAR_REPONSE);
-        messages.push({ role: 'assistant', appels: retenus.map((a) => ({ id: a?.id, nom: a?.nom, entree: a?.entree })) });
+        // « etat » : ce que le fournisseur exige de recevoir tel quel au tour suivant (réflexion signée,
+        // raisonnement chiffré). Opaque : le noyau ne le lit pas, ne le journalise pas, ne le renvoie jamais
+        // au navigateur ; il disparaît avec le tour.
+        messages.push({ role: 'assistant', appels: retenus.map((a) => ({ id: a?.id, nom: a?.nom, entree: a?.entree })),
+                        ...(r?.etat !== undefined ? { etat: r.etat } : {}) });
         const resultats = [];
         for (const appel of retenus) resultats.push(await executer(appel));
         messages.push({ role: 'outil', resultats });
@@ -356,7 +368,11 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     } catch (e) {
       erreurTour = e?.code === 'MODEL_UNAVAILABLE' ? 'MODEL_UNAVAILABLE' : codeJournal(e?.code).toUpperCase();
       if (!/^[A-Z_]{3,40}$/.test(erreurTour)) erreurTour = 'INTERNAL_ERROR';
-      consigner({ evenement: 'modele', contexte: effectif, resultat: erreurTour });
+      // Essai A3 sur la pile locale seulement : la cause d'une panne du modèle (« Anthropic a répondu 400 »),
+      // écrite par l'adaptateur sans rien de la réponse ni de la clé, aide à lire le premier vrai appel
+      consigner({ evenement: 'modele', contexte: effectif, resultat: erreurTour,
+                  ...(essai === true && erreurTour === 'MODEL_UNAVAILABLE' && typeof e?.detail === 'string'
+                    ? { cause: e.detail.slice(0, 120) } : {}) });
     }
 
     let texte = null;
@@ -396,6 +412,9 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     if (erreurTour) return echec(erreurTour, langue, { conversation: tour.conversation });
     return repondre(200, { conversation: tour.conversation, message: tour.message, langue, reponse: texte,
                            outils: outilsUtilises, sources, lu_le: new Date(maintenant()).toISOString(),
-                           ...(effectif === 'visiteur' ? { visiteur: true } : {}) });
+                           ...(effectif === 'visiteur' ? { visiteur: true } : {}),
+                           // Essai A3 sur la pile locale seulement (serveur.mjs ne pose « essai » qu'alors) :
+                           // le modèle et les jetons comptés, pour mesurer le coût d'une réponse
+                           ...(essai === true ? { essai: { modele: String(modele?.nom ?? ''), appels_modele: appelsModele, jetons } } : {}) });
   };
 }

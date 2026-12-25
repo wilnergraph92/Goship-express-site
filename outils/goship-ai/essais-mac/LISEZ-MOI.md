@@ -31,3 +31,10 @@ Ollama arrêté.
 
 Ce que le script vérifie et ses garde-fous : en-tête de `lancer.sh` et
 `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.
+
+## Essai comparatif A3 (25/12/2026)
+
+`PREPARER=1 bash outils/goship-ai/essais-mac/lancer.sh` prépare seulement la pile et les données fictives
+(sans Ollama) et la laisse démarrée ; `bash outils/goship-ai/essais-mac/comparer.sh` interroge ensuite les
+modèles d'Anthropic, d'OpenAI et de Google (et qwen3:8b en témoin), avec les clés rangées par le propriétaire
+hors du dépôt. Marche à suivre complète : `docs/goship-ai/GOSHIP-AI-A3-ESSAI.md`.
