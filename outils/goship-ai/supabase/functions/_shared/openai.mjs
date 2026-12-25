@@ -14,7 +14,7 @@
 //   le noyau revérifie de toute façon chaque appel contre son schéma.
 
 import { ErreurAssistant } from './erreurs.mjs';
-import { appelerFournisseur, argumentsLus, nombre, parametresCommuns, resultatEnTexte,
+import { appelerFournisseur, argumentsLus, echecFacture, nombre, parametresCommuns, resultatEnTexte,
          DELAI_PAR_DEFAUT_MS, SORTIE_MAX_JETONS } from './hebergeur.mjs';
 
 export const ADRESSE_OPENAI = 'https://api.openai.com/v1/responses';
@@ -55,26 +55,45 @@ export function entreeVersOpenAI(messages = []) {
   return sortie;
 }
 
-/** La réponse d'OpenAI dans la forme du noyau. */
+/**
+ * Les jetons d'une réponse d'OpenAI. input_tokens COMPREND les jetons servis du cache (cached_tokens), et
+ * output_tokens COMPREND le raisonnement (reasoning_tokens) : on les isole pour le prix, sans les compter deux fois.
+ */
+export function jetonsOpenAI(u = {}) {
+  const entree = nombre(u.input_tokens);
+  const cache = Math.min(nombre(u.input_tokens_details?.cached_tokens), entree);
+  return { entree: entree - cache, entree_cache_lue: cache, entree_cache_ecrite: 0,
+           sortie: nombre(u.output_tokens), reflexion: nombre(u.output_tokens_details?.reasoning_tokens) };
+}
+
+/**
+ * La réponse d'OpenAI dans la forme du noyau. Seul status « completed » est accepté : « incomplete »
+ * (max_output_tokens atteint : arguments ou texte coupés), « failed », « cancelled », « in_progress » ou
+ * inconnu sont rejetés (audit avant exécution du 25/12/2026).
+ */
 export function reponseDepuisOpenAI(donnees) {
   const elements = Array.isArray(donnees?.output) ? donnees.output : null;
   if (!elements) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse d\'OpenAI illisible');
-  const u = donnees.usage ?? {};
-  const jetons = { entree: nombre(u.input_tokens), sortie: nombre(u.output_tokens),
-                   reflexion: nombre(u.output_tokens_details?.reasoning_tokens) };
+  const jetons = jetonsOpenAI(donnees.usage ?? {});
+  if (donnees.status !== 'completed') {
+    const raison = donnees.incomplete_details?.reason;
+    throw echecFacture(`OpenAI : statut ${String(donnees.status).slice(0, 20)}${raison ? ` (${String(raison).slice(0, 30)})` : ''}`, jetons);
+  }
+  for (const e of elements) {
+    if (e?.type === 'message' && Array.isArray(e.content) && e.content.some((c) => c?.type === 'refusal')) {
+      throw echecFacture('OpenAI a décliné la demande', jetons);
+    }
+  }
   const appels = elements.filter((e) => e?.type === 'function_call')
     .map((e) => ({ id: String(e.call_id ?? ''), nom: String(e.name ?? ''), entree: argumentsLus(e.arguments) }));
   if (appels.length) return { appels, etat: elements, jetons };
   const morceaux = [];
   for (const e of elements) {
     if (e?.type !== 'message' || !Array.isArray(e.content)) continue;
-    for (const c of e.content) {
-      if (c?.type === 'refusal') throw new ErreurAssistant('MODEL_UNAVAILABLE', 'OpenAI a décliné la demande');
-      if (c?.type === 'output_text' && typeof c.text === 'string') morceaux.push(c.text);
-    }
+    for (const c of e.content) if (c?.type === 'output_text' && typeof c.text === 'string') morceaux.push(c.text);
   }
   const texte = morceaux.join('').trim();
-  if (!texte) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse d\'OpenAI sans texte');
+  if (!texte) throw echecFacture('réponse d\'OpenAI sans texte', jetons);
   return { texte, jetons };
 }
 

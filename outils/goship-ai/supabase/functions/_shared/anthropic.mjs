@@ -11,7 +11,7 @@
 //   Pas de temperature (refusée par la version 2026-10-21), pas de choix d'outil forcé.
 
 import { ErreurAssistant } from './erreurs.mjs';
-import { appelerFournisseur, argumentsLus, nombre, parametresCommuns, resultatEnTexte,
+import { appelerFournisseur, argumentsLus, echecFacture, nombre, parametresCommuns, resultatEnTexte,
          DELAI_PAR_DEFAUT_MS, SORTIE_MAX_JETONS } from './hebergeur.mjs';
 
 export const ADRESSE_ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -55,19 +55,35 @@ export function messagesVersAnthropic(messages = []) {
   return sortie;
 }
 
+// Les fins de réponse documentées (StopReason, vérifié le 25/12/2026) qu'on accepte : la fin normale et la
+// demande d'outils. Toutes les autres (max_tokens, pause_turn, refusal, model_context_window_exceeded,
+// schema_enforcement_failed, ou une valeur inconnue) sont une réponse incomplète : rejetée, même si un appel
+// d'outil y figure (ses arguments peuvent être coupés). Audit avant exécution du 25/12/2026.
+const FINS_TEXTE = Object.freeze(['end_turn', 'stop_sequence']);
+
+/** Les jetons d'une réponse d'Anthropic, cache à part (lu moins cher, écrit plus cher : voir comparer.mjs). */
+export function jetonsAnthropic(u = {}) {
+  return { entree: nombre(u.input_tokens), entree_cache_lue: nombre(u.cache_read_input_tokens),
+           entree_cache_ecrite: nombre(u.cache_creation_input_tokens), sortie: nombre(u.output_tokens), reflexion: 0 };
+}
+
 /** La réponse d'Anthropic dans la forme du noyau. */
 export function reponseDepuisAnthropic(donnees) {
   const contenu = Array.isArray(donnees?.content) ? donnees.content : null;
   if (!contenu) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse d\'Anthropic illisible');
-  if (donnees.stop_reason === 'refusal') throw new ErreurAssistant('MODEL_UNAVAILABLE', 'Anthropic a décliné la demande');
-  const u = donnees.usage ?? {};
-  const jetons = { entree: nombre(u.input_tokens) + nombre(u.cache_read_input_tokens) + nombre(u.cache_creation_input_tokens),
-                   sortie: nombre(u.output_tokens), reflexion: 0 };
+  const jetons = jetonsAnthropic(donnees.usage ?? {});
+  const fin = donnees.stop_reason;
+  if (fin === 'refusal') throw echecFacture('Anthropic a décliné la demande', jetons);
   const appels = contenu.filter((b) => b?.type === 'tool_use')
     .map((b) => ({ id: String(b.id ?? ''), nom: String(b.name ?? ''), entree: argumentsLus(b.input) }));
-  if (appels.length) return { appels, etat: contenu, jetons };
+  if (fin === 'tool_use') {
+    if (!appels.length) throw echecFacture('Anthropic : tool_use sans appel', jetons);
+    return { appels, etat: contenu, jetons };
+  }
+  if (!FINS_TEXTE.includes(fin)) throw echecFacture(`Anthropic : arrêt ${String(fin).slice(0, 40)}`, jetons);
+  if (appels.length) throw echecFacture('Anthropic : appel d\'outil hors tool_use', jetons);
   const texte = contenu.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('').trim();
-  if (!texte) throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse d\'Anthropic sans texte');
+  if (!texte) throw echecFacture('réponse d\'Anthropic sans texte', jetons);
   return { texte, jetons };
 }
 

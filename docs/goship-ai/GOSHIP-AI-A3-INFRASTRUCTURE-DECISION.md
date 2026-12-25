@@ -609,6 +609,12 @@ Les seuils sont à valider par le propriétaire.
 coûtent au plus environ 28 $ au tarif intermédiaire. Les petits modèles coûtent moins de 2 $. Un
 plafond de 30 à 50 $ chez chaque fournisseur suffit.
 
+> **Correction du 25/12/2026** ([audit avant exécution](GOSHIP-AI-A3-PREEXECUTION-AUDIT.md), section 6). Cette
+> estimation est dépassée. L'essai autorisé compte 83 questions × 3 passages × 7 modèles, soit **1 743 demandes
+> payantes**. Il coûte environ **37 $** en coût typique, allers-retours d'outils et réflexion compris : Anthropic
+> 11 $, OpenAI 16 $, Gemini 10 $. Le banc s'arrête de lui-même avant 45 $ en tout et avant 20 $ par fournisseur.
+> Le plafond chez chaque fournisseur reste nécessaire, au-dessus de celui du banc : 25 $ recommandés.
+
 **Livrable.** Un rapport d'essai : notes mesurées pour remplacer les estimations de la section 10, et
 preuves anonymisées.
 

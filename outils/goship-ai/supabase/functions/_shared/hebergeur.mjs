@@ -75,6 +75,17 @@ export function effortValide(effort) {
   return effort;
 }
 
+/**
+ * Une réponse PAYÉE mais inutilisable (refus, arrêt avant la fin, texte vide) : MODEL_UNAVAILABLE, avec les
+ * jetons comptés par le fournisseur, pour que le banc les compte quand même (audit avant exécution du 25/12/2026 :
+ * une réponse rejetée coûte autant qu'une autre). Rien de la réponse n'est recopié.
+ */
+export function echecFacture(detail, jetons) {
+  const e = new ErreurAssistant('MODEL_UNAVAILABLE', detail);
+  if (jetons && typeof jetons === 'object') e.jetons = jetons;
+  return e;
+}
+
 /** Un nombre de jetons lu dans une réponse : entier positif, sinon 0. */
 export function nombre(valeur) {
   const n = Number(valeur);
@@ -99,6 +110,42 @@ export function argumentsLus(valeur) {
 }
 
 /**
+ * Le corps d'une réponse, lu morceau par morceau et abandonné dès qu'il dépasse TAILLE_MAX_REPONSE : une réponse
+ * démesurée n'est jamais gardée en mémoire en entier (audit du 25/12/2026). Une longueur annoncée trop grande est
+ * refusée avant toute lecture.
+ */
+async function lireBorne(reponse, nom) {
+  const trop = () => new ErreurAssistant('MODEL_UNAVAILABLE', `réponse de ${nom} trop grande`);
+  const annoncee = Number(reponse.headers?.get?.('content-length'));
+  if (Number.isFinite(annoncee) && annoncee > TAILLE_MAX_REPONSE) {
+    await reponse.body?.cancel?.().catch(() => {});
+    throw trop();
+  }
+  const lecteur = reponse.body?.getReader?.();
+  if (!lecteur) {
+    const texte = await reponse.text();
+    if (typeof texte !== 'string' || texte.length > TAILLE_MAX_REPONSE) throw trop();
+    return texte;
+  }
+  const morceaux = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > TAILLE_MAX_REPONSE) {
+      await lecteur.cancel().catch(() => {});
+      throw trop();
+    }
+    morceaux.push(value);
+  }
+  const tout = new Uint8Array(total);
+  let i = 0;
+  for (const m of morceaux) { tout.set(m, i); i += m.byteLength; }
+  return new TextDecoder('utf-8', { fatal: true }).decode(tout);
+}
+
+/**
  * Un appel HTTP POST au fournisseur, borné. Rend l'objet JSON lu ; toute panne lève MODEL_UNAVAILABLE.
  * « nom » ne sert qu'au message interne (« Anthropic a répondu 429 »).
  */
@@ -115,15 +162,21 @@ export async function appelerFournisseur({ nom, url, entetes, corps, fetch: cher
       signal: controle.signal,
       redirect: 'error'
     });
-    texte = await reponse.text();
-  } catch {
+    // Une erreur n'est pas lue du tout (son corps pourrait recopier la demande) : on l'abandonne
+    if (!reponse.ok) {
+      await reponse.body?.cancel?.().catch(() => {});
+      const e = new ErreurAssistant('MODEL_UNAVAILABLE', `${nom} a répondu ${reponse.status}`);
+      // Une demande refusée par le fournisseur (statut HTTP d'erreur) n'a rien généré : rien à facturer.
+      // Toute autre panne (délai, réseau, réponse illisible) laisse le coût INCONNU : le banc la compte comme telle.
+      e.sansFrais = true;
+      throw e;
+    }
+    texte = await lireBorne(reponse, nom);
+  } catch (e) {
+    if (e instanceof ErreurAssistant) throw e;
     throw new ErreurAssistant('MODEL_UNAVAILABLE', `${nom} ne répond pas (réseau, ou délai dépassé)`);
   } finally {
     clearTimeout(minuterie);
-  }
-  if (!reponse.ok) throw new ErreurAssistant('MODEL_UNAVAILABLE', `${nom} a répondu ${reponse.status}`);
-  if (typeof texte !== 'string' || texte.length > TAILLE_MAX_REPONSE) {
-    throw new ErreurAssistant('MODEL_UNAVAILABLE', `réponse de ${nom} trop grande`);
   }
   try {
     const donnees = JSON.parse(texte);

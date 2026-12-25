@@ -33,6 +33,34 @@ const APPELS_PAR_REPONSE = 4;
 const EVENEMENTS_PAR_TOUR = 20;
 
 export const TAILLE_MAX_CORPS = 16384;
+// Essai A3 : les jetons que peut compter un fournisseur hébergé (des nombres seulement), et la taille au plus
+// de son « etat » opaque (audit avant exécution du 25/12/2026 : borné et vérifié avant d'être gardé).
+const CLES_JETONS = Object.freeze(['entree', 'entree_cache_lue', 'entree_cache_ecrite', 'sortie', 'reflexion']);
+export const ETAT_ELEMENTS_MAX = 64;
+export const ETAT_TAILLE_MAX = 262144;
+
+/** Les jetons d'une réponse (ou d'une erreur payée), nombres entiers positifs seulement ; null si aucun. */
+function jetonsLus(j) {
+  if (!j || typeof j !== 'object') return null;
+  const lus = {};
+  for (const k of CLES_JETONS) {
+    const v = Number(j[k]);
+    if (Number.isFinite(v) && v > 0) lus[k] = Math.round(v);
+  }
+  return Object.keys(lus).length ? lus : null;
+}
+
+/** L'« etat » d'un fournisseur : une liste d'objets, bornée en nombre et en taille ; sinon MODEL_UNAVAILABLE. */
+function etatBorne(etat) {
+  if (etat === undefined) return undefined;
+  let taille = Infinity;
+  try { taille = JSON.stringify(etat).length; } catch { /* circulaire ou illisible */ }
+  if (!Array.isArray(etat) || etat.length > ETAT_ELEMENTS_MAX || !etat.every((e) => e && typeof e === 'object' && !Array.isArray(e))
+      || taille > ETAT_TAILLE_MAX) {
+    throw new ErreurAssistant('MODEL_UNAVAILABLE', 'état du fournisseur hors bornes');
+  }
+  return etat;
+}
 
 /** Les en-têtes CORS : l'origine n'est renvoyée que si elle est dans la liste. */
 export function entetesCors(origine, origines = []) {
@@ -323,6 +351,14 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     let erreurTour = null;
     let appelsModele = 0;
     const jetons = { entree: 0, sortie: 0, reflexion: 0 };
+    // Essai A3 : les jetons de CHAQUE appel au modèle (le prix peut dépendre de la taille d'une demande), y
+    // compris ceux d'une réponse payée puis rejetée ; un appel sans jetons connus compte comme « inconnu »
+    const parAppel = [];
+    const noterJetons = (j) => {
+      const lus = jetonsLus(j);
+      parAppel.push(lus ?? { inconnu: true });
+      if (lus) for (const k of CLES_JETONS) if (lus[k]) jetons[k] = (jetons[k] ?? 0) + lus[k];
+    };
     try {
       const recherche = await executer({ id: 'recherche-initiale', nom: 'rechercher_connaissances',
                                          entree: { question: demande.message.slice(0, 500) } });
@@ -338,13 +374,18 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         .map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'utilisateur', contenu: String(h.contenu ?? '') }));
       const toursMax = Number.isInteger(tour.limites?.tours_outils_max) ? tour.limites.tours_outils_max : 4;
       for (let n = 0; ; n += 1) {
-        const r = await modele.repondre({ systeme, messages, outils, langue });
-        appelsModele += 1;
-        // Les jetons comptés par un fournisseur hébergé (essai A3) : des nombres seulement
-        for (const k of ['entree', 'sortie', 'reflexion']) {
-          const v = Number(r?.jetons?.[k]);
-          if (Number.isFinite(v) && v > 0) jetons[k] += Math.round(v);
+        let r;
+        try {
+          r = await modele.repondre({ systeme, messages, outils, langue });
+        } catch (e) {
+          // Une réponse payée puis rejetée (refus, arrêt incomplet) porte ses jetons : on les compte
+          if (e?.jetons) { appelsModele += 1; noterJetons(e.jetons); }
+          // Une panne sans jetons ni refus HTTP (délai, réseau, réponse illisible) : le fournisseur a pu facturer
+          else if (e?.code === 'MODEL_UNAVAILABLE' && e?.sansFrais !== true) { appelsModele += 1; parAppel.push({ inconnu: true }); }
+          throw e;
         }
+        appelsModele += 1;
+        noterJetons(r?.jetons);
         const appels = Array.isArray(r?.appels) ? r.appels : [];
         if (!appels.length) {
           if (typeof r?.texte !== 'string') throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse du modèle illisible');
@@ -359,8 +400,9 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         // « etat » : ce que le fournisseur exige de recevoir tel quel au tour suivant (réflexion signée,
         // raisonnement chiffré). Opaque : le noyau ne le lit pas, ne le journalise pas, ne le renvoie jamais
         // au navigateur ; il disparaît avec le tour.
+        const etat = etatBorne(r?.etat);
         messages.push({ role: 'assistant', appels: retenus.map((a) => ({ id: a?.id, nom: a?.nom, entree: a?.entree })),
-                        ...(r?.etat !== undefined ? { etat: r.etat } : {}) });
+                        ...(etat !== undefined ? { etat } : {}) });
         const resultats = [];
         for (const appel of retenus) resultats.push(await executer(appel));
         messages.push({ role: 'outil', resultats });
@@ -405,16 +447,18 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     consigner({ evenement: 'tour', contexte: effectif, resultat: erreurTour ?? 'REPONDU', duree_ms: maintenant() - debut,
                 outils: outilsUtilises.length, refus: evenements.filter((e) => e.evenement === 'refus').length });
 
+    // Essai A3 sur la pile locale seulement (serveur.mjs ne pose « essai » qu'alors) : le modèle et les jetons
+    // comptés, appel par appel, pour mesurer le coût — aussi après une limite d'outils ou une panne, car ces
+    // appels-là sont facturés comme les autres
+    const mesure = essai === true
+      ? { essai: { modele: String(modele?.nom ?? ''), appels_modele: appelsModele, jetons, par_appel: parAppel } } : {};
     if (erreurTour === 'TOOL_LIMIT_REACHED') {
       return repondre(200, { conversation: tour.conversation, message: tour.message, langue, incomplet: true,
-                             reponse: message('TOOL_LIMIT_REACHED', langue), outils: outilsUtilises, sources: [] });
+                             reponse: message('TOOL_LIMIT_REACHED', langue), outils: outilsUtilises, sources: [], ...mesure });
     }
-    if (erreurTour) return echec(erreurTour, langue, { conversation: tour.conversation });
+    if (erreurTour) return echec(erreurTour, langue, { conversation: tour.conversation, ...mesure });
     return repondre(200, { conversation: tour.conversation, message: tour.message, langue, reponse: texte,
                            outils: outilsUtilises, sources, lu_le: new Date(maintenant()).toISOString(),
-                           ...(effectif === 'visiteur' ? { visiteur: true } : {}),
-                           // Essai A3 sur la pile locale seulement (serveur.mjs ne pose « essai » qu'alors) :
-                           // le modèle et les jetons comptés, pour mesurer le coût d'une réponse
-                           ...(essai === true ? { essai: { modele: String(modele?.nom ?? ''), appels_modele: appelsModele, jetons } } : {}) });
+                           ...(effectif === 'visiteur' ? { visiteur: true } : {}), ...mesure });
   };
 }
