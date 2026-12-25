@@ -13,6 +13,12 @@
 //   (facultative : secondes d'attente d'une réponse, 10 à 600, 120 par défaut),
 // et seulement si SUPABASE_URL est elle aussi locale (pile `supabase start`). Avec un projet hébergé
 // (projet d'essai, préproduction, production), ces variables sont ignorées et le journal le dit.
+// Essai comparatif A3 (autorisation du 25/12/2026, pile locale et données fictives seulement) :
+//   GOSHIP_AI_FOURNISSEUR=anthropic|openai|gemini, GOSHIP_AI_MODELE (de la liste de l'essai,
+//   hebergeur.mjs), GOSHIP_AI_CLE (la clé du fournisseur : jamais dans le dépôt, le chat ou un journal),
+//   GOSHIP_AI_EFFORT (low par défaut, medium, high), GOSHIP_AI_DELAI (secondes, 10 à 120, 60 par défaut),
+//   GOSHIP_AI_ESSAI_JETONS=1 (la réponse porte le modèle et les jetons comptés, pour le banc).
+// Même règle qu'Ollama : avec un projet hébergé, refus (HOSTED_PROJECT_REFUSED) et modeleAbsent.
 
 import { consignerConsole, creerAssistant, entetesCors, roleDuJeton, TAILLE_MAX_CORPS } from './noyau.mjs';
 import { STATUTS } from './erreurs.mjs';
@@ -20,6 +26,22 @@ import { message } from './langue.mjs';
 import { creerTransport } from './transport.mjs';
 import { modeleAbsent } from './modele.mjs';
 import { modeleOllama, estAdresseLocale, delaiDepuisTexte } from './ollama.mjs';
+import { modeleAnthropic } from './anthropic.mjs';
+import { modeleOpenAI } from './openai.mjs';
+import { modeleGemini } from './gemini.mjs';
+import { ErreurAssistant } from './erreurs.mjs';
+
+// Les fournisseurs hébergés de l'essai A3 : pile locale seulement (voir modeleDepuisEnv)
+const HEBERGES = Object.freeze({ anthropic: modeleAnthropic, openai: modeleOpenAI, gemini: modeleGemini });
+
+/** Le délai d'un fournisseur hébergé lu dans GOSHIP_AI_DELAI : secondes entières, 10 à 120 ; vide, 60 s. */
+export function delaiHebergeDepuisTexte(valeur) {
+  const texte = String(valeur ?? '').trim();
+  if (!texte) return 60000;
+  const secondes = /^\d{1,3}$/.test(texte) ? Number(texte) : NaN;
+  if (!(secondes >= 10 && secondes <= 120)) throw new ErreurAssistant('PROVIDER_TIMEOUT_INVALID', 'délai attendu en secondes, de 10 à 120');
+  return secondes * 1000;
+}
 
 function lire(env, nom) {
   return (typeof env === 'function' ? env(nom) : env?.[nom]) ?? '';
@@ -69,6 +91,21 @@ async function lireCorps(requete, max) {
 export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consigner = () => {} } = {}) {
   const fournisseur = lire(env, 'GOSHIP_AI_FOURNISSEUR').trim().toLowerCase();
   if (!fournisseur) return modeleAbsent();
+  if (Object.hasOwn(HEBERGES, fournisseur)) {
+    // Essai A3 : jamais avec un projet hébergé (E, préproduction, production), quoi qu'on pose
+    if (!estAdresseLocale(lire(env, 'SUPABASE_URL'))) {
+      consigner({ evenement: 'configuration', resultat: 'HOSTED_PROJECT_REFUSED' });
+      return modeleAbsent();
+    }
+    try {
+      return HEBERGES[fournisseur]({ cle: lire(env, 'GOSHIP_AI_CLE'), modele: lire(env, 'GOSHIP_AI_MODELE').trim(),
+                                     fetch: chercher, effort: lire(env, 'GOSHIP_AI_EFFORT').trim() || 'low',
+                                     delaiMs: delaiHebergeDepuisTexte(lire(env, 'GOSHIP_AI_DELAI')) });
+    } catch (e) {
+      consigner({ evenement: 'configuration', resultat: typeof e?.code === 'string' ? e.code : 'INTERNAL_ERROR' });
+      return modeleAbsent();
+    }
+  }
   if (fournisseur !== 'ollama') {
     consigner({ evenement: 'configuration', resultat: 'PROVIDER_REFUSED' });
     return modeleAbsent();
@@ -99,7 +136,10 @@ export function baseLocale(url, modele, chercher) {
   try { adresse = new URL(url); } catch { return { url, fetch: chercher }; }
   const pileDocker = adresse.protocol === 'http:' && adresse.hostname === 'kong'
     && !adresse.username && !adresse.password;
-  if (!pileDocker || !String(modele?.nom ?? '').startsWith('ollama:')) return { url, fetch: chercher };
+  // Les modèles de la pile locale seulement : Ollama, et ceux de l'essai A3 (pile_locale), que
+  // modeleDepuisEnv ne crée que si SUPABASE_URL est locale
+  const local = String(modele?.nom ?? '').startsWith('ollama:') || modele?.pile_locale === true;
+  if (!pileDocker || !local) return { url, fetch: chercher };
   const origineKong = adresse.origin;
   adresse.hostname = 'localhost';
   const origineVue = adresse.origin;
@@ -117,11 +157,14 @@ export function creerGestionnaire({ contexte, env, modele, fetch: chercher = glo
   if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, consigner });
   const origines = lire(env, 'GOSHIP_AI_ORIGINES').split(',').map((o) => o.trim()).filter(Boolean);
   const base = baseLocale(lire(env, 'SUPABASE_URL'), modele, chercher);
+  // Le modèle et les jetons dans la réponse : essai A3 sur la pile locale seulement, sur demande
+  const essai = lire(env, 'GOSHIP_AI_ESSAI_JETONS').trim() === '1' && estAdresseLocale(lire(env, 'SUPABASE_URL'));
   const traiter = creerAssistant({
     contexte,
     modele,
     origines,
     consigner,
+    essai,
     transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
       url: base.url, cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
       // Facultatif : sans lui, le canal part sans signature (la base ne l'exige que si son coffre a le secret)

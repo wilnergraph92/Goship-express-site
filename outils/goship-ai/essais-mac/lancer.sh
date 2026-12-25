@@ -31,6 +31,8 @@
 #  Variables facultatives : GOSHIP_ESSAI_DIR (dossier de travail, hors du dépôt),
 #  GARDER=1 (laisser la pile démarrée à la fin), MODELE (qwen3:8b par défaut),
 #  DELAI (secondes d'attente d'une réponse d'Ollama, 10 à 600 ; 240 par défaut, sous les 290 s de la passerelle).
+#  PREPARER=1 (essai comparatif A3, 25/12/2026) : prépare seulement la pile, la chaîne, GoShip AI et les
+#  données fictives, sans Ollama, puis s'arrête en laissant la pile démarrée pour comparer.sh.
 #  Exige : docker (Docker Desktop), supabase (CLI ; à défaut « npx supabase »), node 18 ou plus, curl.
 #  Compatible avec le bash 3.2 de macOS.
 # =============================================================================
@@ -93,6 +95,11 @@ A-langue-enm A-langue-fr A-langue-frm A-clangue-fr A-clangue-frm A-clangue-ht A-
 A-clangue-en A-clangue-enm A-ecriture A-think A-support-1 A-support-2 A-support-3 A-support-4 A-support-5
 T5-serve-relais B-inconnu B-inconnu-retour B-inconnu-colis B-panne B-invalide B-vide B-think B-lent B-arret B-relais B-secrets
 B-modele T8-refus-journal T9-journal T10-depot"
+# Préparation seule (PREPARER=1) : ni Ollama, ni essais des assistants ; la pile reste démarrée
+if [ "${PREPARER:-0}" = "1" ]; then
+  GARDER=1
+  PREVUS="T2-docker T2-pile T2-adresse T4-chaine T4-goship-ai T4-garde T4-pre-request T4-comptes T4-synthetique"
+fi
 
 ecrire_rapport() {
   [ -f "$RAPPORT" ] && return
@@ -157,7 +164,8 @@ NODE_MAJEUR="$(node -p 'process.versions.node.split(".")[0]')"
 noter "P0-versions" "RÉUSSI" "versions" "node $(node -v) · supabase $(supabase --version 2>/dev/null | head -1) · $(docker --version)"
 
 # ---------------------------------------------------------------------------
-# 1. Ollama sur le Mac
+# 1. Ollama sur le Mac (sauf en préparation seule)
+if [ "${PREPARER:-0}" != "1" ]; then
 if V="$(curl -sf --max-time 5 "$OLLAMA_HOTE/api/version")"; then
   noter "T1-api" "RÉUSSI" "API d'Ollama joignable sur 127.0.0.1:11434" "$V"
 else
@@ -186,6 +194,7 @@ fi
 export RESULTATS PREUVES MODELE DEPOT
 API_URL=http://127.0.0.1:54321 CLE_PUBLIQUE=- MDP=- COLIS_CLIENT=- COLIS_AUTRE=- CONTENEUR_DB=- \
   node "$ICI/essais.mjs" phase-c || noter "C-choix" "ÉCHEC" "refus d'un projet hébergé" "essais.mjs phase-c a échoué"
+fi
 
 # ---------------------------------------------------------------------------
 # 2. Docker Desktop et la pile Supabase locale
@@ -241,8 +250,10 @@ noter "T2-adresse" "RÉUSSI" "la pile est locale" "$API_URL"
 dpsql() { docker exec -i -e PGPASSWORD=postgres "$CONTENEUR_DB" psql -h 127.0.0.1 -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 dval() { docker exec -i -e PGPASSWORD=postgres "$CONTENEUR_DB" psql -h 127.0.0.1 -U postgres -d postgres -X -At -v ON_ERROR_STOP=1 -c "$1"; }
 
-# Le conteneur de la pile joint-il Ollama par host.docker.internal ?
-if docker exec "$CONTENEUR_DB" bash -c 'exec 3<>/dev/tcp/host.docker.internal/11434 && printf "GET /api/version HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && timeout 5 cat <&3' 2>/dev/null | grep -q '"version"'; then
+# Le conteneur de la pile joint-il Ollama par host.docker.internal ? (sans objet en préparation seule)
+if [ "${PREPARER:-0}" = "1" ]; then
+  :
+elif docker exec "$CONTENEUR_DB" bash -c 'exec 3<>/dev/tcp/host.docker.internal/11434 && printf "GET /api/version HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && timeout 5 cat <&3' 2>/dev/null | grep -q '"version"'; then
   noter "T3-docker-ollama" "RÉUSSI" "un conteneur de la pile joint host.docker.internal:11434" "/api/version lu depuis le conteneur"
 else
   noter "T3-docker-ollama" "ÉCHEC" "un conteneur de la pile joint host.docker.internal:11434" "connexion impossible depuis Docker"
@@ -315,6 +326,14 @@ fi
 REELS="$(dval "select count(*) from public.clients where email not like '%@essai-ollama.invalid';")"
 [ "$REELS" = "0" ] && noter "T4-synthetique" "RÉUSSI" "aucun compte réel dans la base" "0 compte hors du domaine d'essai" \
   || noter "T4-synthetique" "ÉCHEC" "aucun compte réel dans la base" "$REELS compte(s) inattendu(s)"
+
+if [ "${PREPARER:-0}" = "1" ]; then
+  echo
+  echo "Pile prête et laissée démarrée (préparation seule). Suite : bash outils/goship-ai/essais-mac/comparer.sh"
+  echo "Pour l'arrêter plus tard : (cd \"$TRAVAIL\" && supabase stop --no-backup)"
+  finir
+  exit 0
+fi
 
 # ---------------------------------------------------------------------------
 # 4. Le fichier de variables local (hors du dépôt) et les fonctions

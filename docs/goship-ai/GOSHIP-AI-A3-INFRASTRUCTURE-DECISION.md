@@ -537,6 +537,9 @@ changer l'ordre.** Le GPU dédié et le Mac ne sont pas retenus pour le service.
 
 ## 11. Plan d'essai comparatif
 
+> **Mise à jour du 25/12/2026** : le propriétaire a autorisé cet essai (« Autoriser l'essai »), sur la pile
+> locale et avec des données fictives seulement. Outillage et marche à suivre : [GOSHIP-AI-A3-ESSAI.md](GOSHIP-AI-A3-ESSAI.md).
+>
 > Ce plan n'est pas autorisé par ce rapport. Il demande une autorisation écrite séparée qui précise :
 > - le ou les fournisseurs ;
 > - l'ouverture des comptes par le propriétaire ;

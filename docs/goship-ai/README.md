@@ -21,6 +21,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-RAPPORT-PHASES-0-1.md` | rapport de synthèse des Phases 0 et 1 (chronologie, preuves, constats, décisions attendues) | Phase 1 |
 | `GOSHIP-AI-RAPPORT-PHASE-2.md` | rapport complet de la Phase 2 (construction, gouvernance, preuves, projet d'essai, critères, décisions attendues) | Phase 2 |
 | `GOSHIP-AI-RAPPORT-VALIDATION-ET-OLLAMA-2026-12-24.md` | rapport complet des 24-25/12/2026 : PR 124 et 125, preuves, essais réels d'Ollama `qwen3:8b` sur le Mac, défauts corrigés, travail restant, décisions | 25/12/2026 |
+| `GOSHIP-AI-A3-ESSAI.md` | essai comparatif A3 autorisé le 25/12/2026 (pile locale, données fictives) : adaptateurs Anthropic, OpenAI, Gemini, banc `comparer.sh`, comptes, plafonds et clés côté propriétaire, relecture à l'aveugle | 25/12/2026 |
 | `GOSHIP-AI-A3-INFRASTRUCTURE-DECISION.md` | décision A3 (étude seulement) : fournisseurs hébergés, GPU dédiés, créole haïtien, coûts sur trois volumes, confidentialité, matrice pondérée, plan d'essai comparatif, décisions du propriétaire | 25/12/2026 |
 | `GOSHIP-AI-VALIDATION-2026-12-24.md` | validation d'ensemble du 24/12/2026 : résumé, preuves (simulé, HTTP local, E, vrai modèle), travail restant, état réel des Phases 1 à 7, décisions du propriétaire | 24/12/2026, local seulement |
 | `GOSHIP-AI-RAPPORT-PHASE-7.md` | rapport complet de la Phase 7 (file de l'équipe, P7-D1, preuves, projet d'essai, tâches et critères, décisions attendues) ; la Phase 7 n'est pas finie (notifications) | Phase 7, 24/12/2026 |

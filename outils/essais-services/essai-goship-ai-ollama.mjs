@@ -277,7 +277,10 @@ test('5. branchement : Ollama seulement avec une pile Supabase locale', async ()
        GOSHIP_AI_OLLAMA_URL: 'https://api.ollama.com' }, 'OLLAMA_NOT_LOCAL'],
     [{ SUPABASE_URL: SUPABASE_LOCAL, GOSHIP_AI_FOURNISSEUR: 'ollama' }, 'OLLAMA_MODEL_INVALID'],
     [{ SUPABASE_URL: SUPABASE_LOCAL, GOSHIP_AI_FOURNISSEUR: 'claude' }, 'PROVIDER_REFUSED'],
-    [{ SUPABASE_URL: SUPABASE_LOCAL, GOSHIP_AI_FOURNISSEUR: 'openai' }, 'PROVIDER_REFUSED']
+    // Depuis l'essai A3 (25/12/2026), openai est un fournisseur connu : sans modèle de la liste, refusé
+    // pour ce motif ; avec un projet hébergé, refusé avant tout (essai-goship-ai-fournisseurs.mjs)
+    [{ SUPABASE_URL: SUPABASE_LOCAL, GOSHIP_AI_FOURNISSEUR: 'openai' }, 'PROVIDER_MODEL_REFUSED'],
+    [{ SUPABASE_URL: PROJET_HEBERGE, GOSHIP_AI_FOURNISSEUR: 'openai' }, 'HOSTED_PROJECT_REFUSED']
   ];
   for (const [env, code] of cas) {
     journal.length = 0;
