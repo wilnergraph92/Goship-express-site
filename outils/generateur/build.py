@@ -1676,6 +1676,39 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
 
 
 # --------------------------------------------------------------------------
+# Les fêtes de fin d'année sur l'accueil (demande du propriétaire du 25/12/2026)
+# --------------------------------------------------------------------------
+# Une neige légère et une guirlande lumineuse dans la grande image du haut, et les
+# vœux de l'équipe au-dessus du titre. Tout est écrit ici, caché (hidden) : les vœux
+# sont traduits avec la page (outils/traductions/*.json), et assets/js/noel.js ne
+# les montre que du 1er décembre au 6 janvier (calendrier de Santo Domingo). Le
+# reste de l'année, la page s'affiche comme si rien de tout cela n'existait.
+NOEL_ETOILE = ('<svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
+               'focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 '
+               '9.2l7.1-.6z" fill="currentColor"/></svg>')
+
+
+def poser_noel(body, page):
+    # La neige et la guirlande, derrière le texte de la grande image : après ses
+    # voiles de couleur, avant son contenu (qui est en position relative, donc dessus)
+    contenu = ('\n\n  <div style="position:relative;max-width:1320px;margin:0 auto;'
+               'padding:clamp(56px,7vw,104px) 28px clamp(120px')
+    body = replace_once(body, contenu,
+                        '\n  <canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>'
+                        '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>'
+                        + contenu, page)
+    ruban = '<div class="gs-hero-ruban"'
+    voeux = f'''<p class="gs-noel-voeux" data-noel hidden>
+        {NOEL_ETOILE}
+        <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+        <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
+        <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
+      </p>
+      '''
+    return replace_once(body, ruban, voeux + ruban, page)
+
+
+# --------------------------------------------------------------------------
 # Assemblage d'une page
 # --------------------------------------------------------------------------
 def convert(src, out, title=None, desc=None):
@@ -1732,6 +1765,7 @@ def convert(src, out, title=None, desc=None):
             page)
         ancre = '\n<section id="pourquoi"'
         body = replace_once(body, ancre, section_application() + ancre, page)
+        body = poser_noel(body, page)
 
     body = poser_traces(body, page)
     body = liens_du_pied(body, page)
@@ -1828,6 +1862,8 @@ def convert(src, out, title=None, desc=None):
     uses_icons = 'Material Symbols Outlined' in body
     jsonld = out in ('index.html', 'contacts.html')
     scripts = ('api',) if 'data-form="track"' in body else ()
+    if out == 'index.html':
+        scripts += ('noel',)   # les fêtes de fin d'année (voir poser_noel)
     # GoShip AI, Phase 5 : l'assistant des clients sur la page Support, ouvert aux visiteurs
     # (fiches publiques et suivi public seulement). assistant-client.js ne s'y montre qu'en
     # démonstration ou avec assistantClient: true dans config.js (décision écrite à part) ;
