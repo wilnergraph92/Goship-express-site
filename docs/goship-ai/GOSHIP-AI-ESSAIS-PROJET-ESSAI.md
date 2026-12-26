@@ -6,20 +6,23 @@
 > approbation des trois modules de formation relus (23/12/2026). Section 41 : redéploiement des deux fonctions
 > Edge en version 3 (24/12/2026).
 
-> **État actuel au 24/12/2026 : lire d'abord la section 0.** Les sections 1 à 43 sont l'historique, dans
+> **État actuel au 26/12/2026 : lire d'abord la section 0.** Les sections 1 à 44 sont l'historique, dans
 > l'ordre où les choses ont été faites ; elles ne sont pas réécrites. Section 42 : version 4 des fonctions,
-> fiches approuvées, canal des visiteurs allumé. Section 43 : permissions de la file (P7-D1).
+> fiches approuvées, canal des visiteurs allumé. Section 43 : permissions de la file (P7-D1). Section 44 : le
+> répondeur sans IA (version 5, 9 fiches approuvées).
 
-## 0. État actuel (24/12/2026) — ce qui est vrai maintenant
+## 0. État actuel (26/12/2026) — ce qui est vrai maintenant
 
 **Ce qui tourne sur E** (`goship-repetition-essai`, `omrtsyfmnswdpvlmvkmr`) : les sept fichiers SQL de GoShip AI
 (noyau, connaissances, données, formation, client, synchro, support) ; `db-pre-request` déclaré ; les deux
-fonctions Edge en **version 4** (code de `main` `5a9c486`, PR 121 ; 20/20 fichiers identiques au dépôt) ; la
+fonctions Edge en **version 5** (code de `main` `ad08736`, 26/12 ; 30/30 fichiers identiques au dépôt, section 44) ; la
 matrice des permissions avec `support.view` / `support.manage` et les deux fonctions de la file changées par
-P7-D1 (`main` `2b2ce72`, PR 122 ; section 43, documentée par la PR 123, `main` `53de1b9`). **Modèle : « aucun »**
-— aucune variable `GOSHIP_AI_*` sur E ; toute question à un assistant y finit en 503 `MODEL_UNAVAILABLE`.
-Connaissance : **4 fiches non sensibles approuvées** (24/12, section 42) ; la fiche du tarif du transport
-**attend** l'approbation du propriétaire. Formation : les 3 modules relus **approuvés** (23/12, section 36).
+P7-D1 (`main` `2b2ce72`, PR 122 ; section 43, documentée par la PR 123, `main` `53de1b9`) ; le noyau et la base de
+connaissances à jour de `main` `ad08736` (section 44). **Modèle : le répondeur sans IA** — `GOSHIP_AI_FOURNISSEUR=repondeur`
+(26/12, section 44), aucun fournisseur d'IA : une question reçoit le texte d'une fiche approuvée, des choix, « aucune
+réponse » ou un lien de suivi. Connaissance : **9 fiches approuvées** (4 le 24/12, section 42 ; 5 publiques et les
+nouvelles versions des 2 fiches « achats » le 26/12, section 44) ; **attendent** : les fiches sensibles (tarifs,
+interdits), l'approbation du propriétaire titulaire, et les fiches des délais et de l'assurance, une décision écrite. Formation : les 3 modules relus **approuvés** (23/12, section 36).
 Canal des visiteurs : **allumé sur E seulement** (24/12, section 42) ; éteint partout ailleurs. Drapeaux du
 site `assistantEquipe` / `assistantClient` : **non posés**. `SYNCHRO_CONNAISSANCES` : **non posé** sur un projet
 hébergé. Ni la préproduction ni la production n'ont reçu quoi que ce soit de GoShip AI.
@@ -28,6 +31,8 @@ hébergé. Ni la préproduction ni la production n'ont reçu quoi que ce soit de
 drapeaux du site, fournisseur d'IA en ligne, préproduction, production, `migrations.txt`). Deux de ses
 interdictions ont été **levées ensuite par décision du propriétaire du 24/12/2026** (section 42) :
 l'approbation des fiches (4 approuvées, la fiche tarif exceptée) et l'allumage du canal des visiteurs (E seulement).
+Le 26/12/2026, une nouvelle décision du propriétaire (section 44) a ajouté 5 fiches publiques et les nouvelles versions
+des 2 fiches « achats ». Elle a aussi posé le répondeur sans IA sur E : ce n'est pas un fournisseur d'IA.
 
 | Partie | Dans `main` | Installé sur E | Éprouvé sur base jetable | Éprouvé par la vraie API de E | Avec un vrai modèle |
 |---|---|---|---|---|---|
@@ -917,3 +922,95 @@ Ce qui reste en place sur E : la matrice avec `support.*` et les deux fonctions 
 besoin : reposer la définition de `permissions_du_role` de la candidate 010 et la version précédente des deux
 fonctions (historique Git, `goship-ai-support.sql` au commit `7d54b04~1`). Rien de plus n'est autorisé que dans
 la section 40.
+
+## 44. Le répondeur sans IA sur E : fiches, SQL, version 5 et essais par la vraie API (26/12/2026)
+
+Demande du propriétaire du 26/12/2026 : « commence l'étape 3 sur E », précisée par ses réponses : approuver sur E
+**les 7 fiches sans décision** ; redéployer **les deux assistants** avec le code de `main` ; **installer les deux
+fichiers SQL** de `main` (`goship-ai-noyau.sql`, `goship-ai-connaissances.sql`). Puis : « c'est fait, lance les
+essais sur E ». Étape 3 de `GOSHIP-AI-REPONDEUR-SANS-IA.md`. **Projet d'essai E seulement** ; ni la préproduction, ni
+la production, ni le site public (`config.js`) n'ont été touchés. Aucun fournisseur d'IA : le « modèle » est le
+répondeur, qui n'appelle personne.
+
+| # | Étape | Preuve |
+|---|---|---|
+| 1 | Relevé en lecture seule | clients 5, colis 1, factures 0, paiements 0, pré-alertes 0, notifications 1, journal d'audit 41, conversations 27, journal de l'assistant 92 ; réglages `actif` et `visiteurs_actif` vrais ; aucun `assistant_canal_secret` dans le coffre |
+| 2 | SQL de `main` (`ad08736`) : seules les instructions changées depuis `2b2ce72` (section 43), découpées du fichier et comparées une à une | noyau : garde des messages et son déclencheur, `assistant_ouvrir_tour`, `assistant_sante`, purge des visiteurs, `hmac_sha256`, `assistant_canal_verifier`, `assistant_avant_requete`, droits ; connaissances : `connaissance_mots_francais`, `assistant_rechercher_connaissances`, bloc des droits. Aucun autre fichier de GoShip AI ne redéfinit ces fonctions |
+| 3 | Empreintes des corps après installation (`md5(prosrc)` contre le fichier) | **105/105 fonctions comparées identiques à `main`**, plus `connaissance_mots_francais` ; droits relus (voir constat 4) |
+| 4 | Import du lot des fiches du dépôt (`connaissances.py lot`, 14 fiches, commit `ad08736`) par le rôle `goship_connaissances_import`, appartenance prise le temps d'un appel puis rendue (procédure de la section 11) | `{"creees":12,"soumises":12,"brouillons":0,"inchangees":2}` ; nouvelles versions 14 à 25, toutes `PENDING_VALIDATION`, origine `import_depot` ; titre et texte **12/12 identiques au dépôt** |
+| 5 | Approbation des 7 fiches sans décision (`connaissance_approuver`, session simulée `ia-admin`), motif « Validation écrite du propriétaire du 26/12/2026 (étape 3 du répondeur sans IA), projet d'essai E » | 7 `VERIFIED` (ci-dessous) ; les versions 1 des deux fiches « achats » passent d'elles-mêmes `DEPRECATED` ; journal d'audit 41 → 49 (1 `connaissance.import`, 7 `connaissance.approbation`) |
+| 6 | Déploiement de `assistant-client` puis `assistant-equipe` depuis `main` (`ad08736`) | version **5**, `verify_jwt` vrai ; 15 fichiers par fonction (point d'entrée et les 14 de `_shared`, tous importés par `serveur.mjs`) |
+| 7 | Code déployé relu par l'API de Supabase, empreintes SHA-256 comparées | **30/30 fichiers identiques au dépôt** (15 par fonction) |
+| 8 | `GOSHIP_AI_FOURNISSEUR=repondeur` | posée **par le propriétaire** dans le tableau de bord (Edge Functions > Secrets) : Supabase a refusé de l'enregistrer par l'outil (« Storing keys is paused… Nothing was stored »). Posée **après** le déploiement : l'ancienne version 4 ne l'a jamais lue |
+| 9 | Essais HTTP par la vraie API (visiteurs ; puis `ia-client` et `ia-employe` avec un mot de passe temporaire, section 29) | **34/34 conformes** (ci-dessous) |
+| 10 | Textes rendus comparés au texte approuvé (fiche sans son bloc « Questions types », `md5` calculé dans la base) | **20/20 réponses identiques, mot pour mot** |
+| 11 | Nettoyage et comptages | ci-dessous |
+
+**Les fiches sur E après l'étape 5.**
+
+| Fiche | Audience | Statut |
+|---|---|---|
+| `public.douane.dedouanement`, `public.livraison.zones`, `public.suivi.colis`, `public.contact.joindre`, `public.adresse_miami.fonctionnement` | public | **VERIFIED** (version 1) |
+| `client.achats.annoncer`, `client.achats.statuts` | client | **VERIFIED** (version 2) |
+| `interne.prealertes.traiter`, `interne.scanner.poste` | interne | VERIFIED (inchangées, section 42) |
+| `public.delais.envoi`, `public.assurance.couverture` | public | `PENDING_VALIDATION` : `decision_requise` (délais non écrits ; contenu de la « couverture de base ») |
+| `public.tarifs.prix`, `public.interdits.marchandises`, `client.tarifs.transport` (deux versions en attente) | public, client | `PENDING_VALIDATION` : **sensibles**, approbation du propriétaire titulaire avec son code (`aal2`) ; App Intelligence, qui le désigne, n'est pas installé sur E |
+
+**Les essais par la vraie API** (`/functions/v1/…`, 08:03 à 08:05 UTC) :
+
+| Appel | Attendu | Obtenu |
+|---|---|---|
+| visiteur : « Qui s'occupe de la douane ? », « Comment vous joindre ? », « Livrez-vous en province ? », « Comment suivre mon colis ? », « Comment avoir une adresse à Miami ? » | 200, `repondeur.genre` « reponse », la bonne fiche publique, `sources` = cette fiche seule, texte sans bloc de questions | idem (×5) |
+| visiteur : prix (×2), assurance, délai, batteries | 200, **aucune fiche en attente servie** | idem (×5) ; voir constat 1 |
+| visiteur : deux questions de fiches client, une de fiche interne | jamais une fiche client ou interne | idem (×3) |
+| visiteur : « Où en est mon colis GSE-1001-DO ? » | « suivi », numéro `GSE-1001-DO`, aucune source | idem |
+| visiteur : « zorglub quantique flamboyant » | « aucune », aucune source | idem |
+| visiteur : trois questions vagues (« colis Miami »…) ; une question en anglais | fiches publiques seulement | idem (×4) ; l'anglais reçoit le texte français (aucune traduction approuvée) |
+| `ia-client` : « Comment annoncer un achat ? », « Que veut dire le statut de mon achat ? » | « reponse », `client.achats.annoncer` / `client.achats.statuts` (version 2) | idem (×2) |
+| `ia-client` : prix de son colis, frais de service, prix d'un envoi | la fiche `client.tarifs.transport` (en attente) **jamais servie** | idem (×3) : « aucune », « aucune », fiche de la douane |
+| `ia-client` : deux questions de fiches internes ; une question publique ; un numéro de colis | aucune fiche interne ; « suivi » | idem (×4) |
+| `ia-employe` (`assistant-equipe`) : poste de scan, onglet Pré-alertes, poste de scan en mode `guider` | la fiche interne | « reponse » (×3) |
+| `ia-employe` : prix d'un colis | fiche tarif jamais servie | « aucune » |
+| `ia-client` sur l'assistant de l'équipe ; clé publique sur l'assistant de l'équipe | 403 ; 401 | 403 `PERMISSION_DENIED` ; 401 `NOT_AUTHENTICATED` |
+
+**Nettoyage.** Mot de passe temporaire : seule son empreinte bcrypt est allée à E ; retiré des trois comptes `ia-*`,
+2 sessions et 2 jetons de rafraîchissement effacés, fichiers locaux détruits. Comptages à 08:05 UTC : clients 5,
+comptes 5, colis 1, factures 0, paiements 0, pré-alertes 0, notifications 1, demandes d'aide 0, file `pg_net` 0,
+journal d'audit 49 : **inchangés depuis l'étape 5**. Conversations 27 → 59 et messages 54 → 118 : les 32 tours des
+essais (19 visiteurs, 13 comptes ; les deux refus d'avant la base n'ouvrent rien), une question et une réponse
+chacun. Journal de l'assistant 92 → 188 : trois lignes par tour (ouverture, recherche, `REPONDU`), aucun contenu.
+
+### Constats
+
+1. **Une question sans fiche approuvée peut recevoir une fiche voisine.** « Combien coûte un envoi ? » rend la fiche de
+   la douane (sa question type « Combien coûte la douane ? » partage « combien » et « coûte »). « Quels sont vos
+   tarifs ? » rend celle de l'adresse à Miami. « Quel est le délai de livraison en Haïti ? » rend celle de la
+   livraison. Rien de faux n'est dit : c'est le texte approuvé d'une autre fiche. Mais ce n'est pas la réponse
+   attendue. La cause : les fiches du prix et des délais attendent, et le répondeur répond directement dès qu'une
+   seule fiche dépasse son seuil. L'approbation de ces fiches devrait régler l'essentiel. Sinon, il faut un
+   changement du répondeur (proposer un choix quand la fiche ne couvre qu'une partie de la question), avec sa propre
+   autorisation. Rien n'a été changé.
+2. **Le répondeur ne sert que ce que la base rend à la session.** Aucune fiche en attente, client ou interne n'a été
+   servie hors de son audience (34 cas). Le texte montré est celui de la fiche, sans un mot de plus (20/20).
+3. **La variable ne s'est pas posée par l'outil.** Supabase a mis en pause l'enregistrement des clés par MCP. Le
+   propriétaire l'a posée lui-même ; elle n'a rien de secret (`repondeur`).
+4. **Les droits après le SQL.** Rejouer le bloc `$droits$` de `goship-ai-connaissances.sql` retire
+   `connaissances_importer` au rôle d'import. La ligne du fichier qui le lui redonne (`grant execute on function
+   public.connaissances_importer(jsonb) to goship_connaissances_import`) a donc été rejouée elle aussi. Les droits
+   ont ensuite été relus : conformes.
+5. **Les anciennes questions des clients restent.** Les conversations des comptes synthétiques gardent leurs messages,
+   comme tous les tours. Celles des visiteurs suivent la purge prévue.
+
+### Ce qui reste en place sur E
+
+- Les fonctions sont en **version 5**, avec `GOSHIP_AI_FOURNISSEUR=repondeur` : une question reçoit le texte d'une
+  fiche, des choix, « aucune réponse » ou un lien de suivi.
+- **9 fiches VERIFIED** ; `visiteurs_actif` reste **vrai**.
+
+Retour arrière :
+- supprimer la variable dans le tableau de bord : les assistants reviennent à « assistant indisponible » ;
+- retirer une fiche par `connaissance_deprecier` (motif) ;
+- redéployer la version précédente depuis l'historique Git.
+
+Ces essais n'autorisent ni la préproduction, ni la production, ni l'approbation des fiches sensibles ou à décision.
+Ils n'autorisent pas non plus les drapeaux du site.
