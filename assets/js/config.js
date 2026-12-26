@@ -89,6 +89,10 @@ window.GOSHIP_CONFIG = {
   // Les visiteurs ne le voient pas tant que assistantVisiteurs n'est pas posé.
   assistantClient: true,
   // Les visiteurs non connectés voient aussi le chat (décision du propriétaire du 26/12/2026,
-  // canal des visiteurs allumé dans la base ; l'anti-robot viendra ensuite).
-  assistantVisiteurs: true
+  // canal des visiteurs allumé dans la base).
+  assistantVisiteurs: true,
+  // L'anti-robot du chat des visiteurs (Cloudflare Turnstile, décision du 26/12/2026,
+  // docs/goship-ai/GOSHIP-AI-ANTI-ROBOT.md). Clé PUBLIQUE du widget : elle n'a rien de secret.
+  // La clé secrète vit dans les secrets de la fonction Edge (GOSHIP_TURNSTILE_SECRET), jamais ici.
+  turnstileSiteKey: '0x4AAAAAAHC9bL7xemfDnyL3'
 };
