@@ -101,7 +101,7 @@ Un contrôle de la recherche a été corrigé, pas affaibli. « Le lexique ne jo
 ## 6. Suite (chaque étape a son autorisation écrite)
 
 1. **Étape 2** : rédiger les fiches en brouillon (FAQ, tarifs, adresse, délais, douane, livraison) avec leurs questions types ; relecture et approbation par le propriétaire, créole par un locuteur natif.
-2. **Étape 3** : sur E, installer les fiches approuvées, poser `GOSHIP_AI_FOURNISSEUR=repondeur`, redéployer `assistant-client` et éprouver.
+2. **Étape 3** : sur E, installer les fiches approuvées, poser `GOSHIP_AI_FOURNISSEUR=repondeur`, redéployer `assistant-client` et éprouver. **Faite le 26/12/2026** (section 8).
 3. Production : décision écrite du propriétaire, après E.
 
 ## 7. Étape 2 : les fiches rédigées en brouillon (26/12/2026)
@@ -155,3 +155,30 @@ fiches du dépôt qui ne sont pas sensibles. Deux des nouvelles fiches, non sens
 bien lieu. Résultats : 187/187 et 127/127. La mesure de non-régression de la CI donne 36 questions justes sur 38, sur l'arbre de travail comme sur `HEAD`. Les
 autres bancs repassent : `essai-goship-ai-client.py` 178/178, le répondeur 18/18 et le navigateur 36/36.
 
+## 8. Étape 3 : le répondeur sur le projet d'essai E (26/12/2026)
+
+> Autorisée le 26/12/2026 : « commence l'étape 3 sur E ». Le propriétaire a précisé : les 7 fiches sans décision, les
+> deux assistants, les deux fichiers SQL. Puis : « lance les essais sur E ». **E seulement.** Le détail et les preuves
+> sont dans `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, section 44.
+
+- **SQL** : le noyau et la base de connaissances sont à jour de `main`. 105 fonctions ont été comparées, toutes
+  identiques au dépôt.
+- **Fiches** : les fiches du dépôt ont été importées. 7 ont été approuvées : douane, livraison, suivi, contact, adresse
+  à Miami, et les nouvelles versions des 2 fiches « achats ». Elles s'ajoutent aux 2 fiches internes : **9 fiches
+  vérifiées**. Le prix, les interdits et le tarif client attendent le propriétaire titulaire. Les délais et
+  l'assurance attendent une décision.
+- **Fonctions** : `assistant-client` et `assistant-equipe` sont en version 5. Leurs 30 fichiers sont identiques au
+  dépôt. `GOSHIP_AI_FOURNISSEUR=repondeur` a été posée par le propriétaire dans le tableau de bord.
+- **Essais par la vraie API : 34/34.** Chaque public reçoit sa fiche : visiteur, client et équipe. Aucune fiche en
+  attente n'a été servie, ni aucune fiche hors de son audience. Le lien de suivi, « aucune réponse » et les refus
+  fonctionnent. Les **20 textes rendus sont, mot pour mot, ceux des fiches approuvées**.
+
+**Ce qui reste à régler**
+
+- **Les réponses voisines.** Une question sans fiche approuvée peut recevoir une fiche voisine. Par exemple,
+  « Combien coûte un envoi ? » rend la fiche de la douane. Approuver les fiches du prix et des délais devrait régler
+  l'essentiel. Sinon, il faudra changer le répondeur (un choix plutôt qu'une réponse quand la fiche ne couvre qu'une
+  partie de la question), avec sa propre autorisation.
+- **Pas de traduction.** Une question en anglais reçoit le texte français. Aucune traduction n'est approuvée.
+- **La suite.** Rien n'est fait en production. Il faut la décision écrite du propriétaire, puis les drapeaux du site
+  (`assistantClient`). L'anti-robot reste à décider avant d'ouvrir le canal des visiteurs ailleurs que sur E.
