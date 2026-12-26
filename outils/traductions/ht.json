@@ -4445,7 +4445,7 @@
   "La base de connaissances de l’assistant n’est pas installée sur cette base.": "Baz konesans asistan an pa enstale sou baz sa a.",
   "Les fiches de l’assistant n’ont pas pu être lues.": "Nou pa t ka li fich asistan an.",
   "Lecture de la fiche…": "N ap li fich la…",
-  "Fiche sensible : seul le propriétaire l’approuve, connecté avec son code de double authentification. La base refusera toute autre session.": "Fich sansib : se pwopriyetè a sèl ki ka apwouve l, konekte ak kòd doub otantifikasyon l. Baz la ap refize nenpòt lòt sesyon.",
+  "Fiche sensible : seul le propriétaire l’approuve. La base refusera toute autre session.": "Fich sansib : se pwopriyetè a sèl ki ka apwouve l. Baz la ap refize nenpòt lòt sesyon.",
   "Motif (facultatif pour approuver, obligatoire pour refuser)": "Rezon (pa obligatwa pou apwouve, obligatwa pou refize)",
   "Approbation…": "N ap apwouve…",
   "Refus…": "N ap refize…",

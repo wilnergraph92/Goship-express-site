@@ -4445,7 +4445,7 @@
   "La base de connaissances de l’assistant n’est pas installée sur cette base.": "The assistant's knowledge base is not installed on this database.",
   "Les fiches de l’assistant n’ont pas pu être lues.": "The assistant's sheets could not be read.",
   "Lecture de la fiche…": "Reading the sheet…",
-  "Fiche sensible : seul le propriétaire l’approuve, connecté avec son code de double authentification. La base refusera toute autre session.": "Sensitive sheet: only the owner can approve it, signed in with their two-factor code. The database will refuse any other session.",
+  "Fiche sensible : seul le propriétaire l’approuve. La base refusera toute autre session.": "Sensitive sheet: only the owner can approve it. The database will refuse any other session.",
   "Motif (facultatif pour approuver, obligatoire pour refuser)": "Reason (optional to approve, required to reject)",
   "Approbation…": "Approving…",
   "Refus…": "Rejecting…",

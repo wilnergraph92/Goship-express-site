@@ -87,5 +87,8 @@ window.GOSHIP_CONFIG = {
   mesureUsage: true,
   // GoShip AI, Phase 5 : le chat des clients connectés (assistant-client.js).
   // Les visiteurs ne le voient pas tant que assistantVisiteurs n'est pas posé.
-  assistantClient: true
+  assistantClient: true,
+  // Les visiteurs non connectés voient aussi le chat (décision du propriétaire du 26/12/2026,
+  // canal des visiteurs allumé dans la base ; l'anti-robot viendra ensuite).
+  assistantVisiteurs: true
 };

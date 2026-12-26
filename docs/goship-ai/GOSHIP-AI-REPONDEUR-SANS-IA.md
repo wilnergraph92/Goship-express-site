@@ -304,3 +304,48 @@ configuré, session simulée, aucune requête vers Supabase (39/39 ; avec l'anci
 **Suite** (chaque étape a son autorisation écrite) : publier cette modification (PR, fusion), puis
 `assistantClient: true` dans `config.js` ; plus tard, l'anti-robot, le canal des visiteurs et `assistantVisiteurs:
 true`. `assistantEquipe` reste une décision à part.
+
+## 11. Décisions du propriétaire du 26/12/2026 : visiteurs et compte du titulaire
+
+### 11.1 Ce qui a été décidé
+
+| Question | Décision |
+|---|---|
+| Fiches sensibles (tarifs…) | Le titulaire propriétaire les approuve **sans code en plus**. La règle commune de sa session reste : le code n'est demandé que s'il a vérifié un appareil ou si la double authentification devient obligatoire (`est_proprietaire`, `session_double_auth_ok`). |
+| Auto-approbation | Le titulaire propriétaire peut approuver une version qu'il a rédigée ou soumise. Tout autre compte reste soumis à la relecture par une deuxième personne (`SELF_APPROVAL`). |
+| Chat des visiteurs | Ouvert **avant** l'anti-robot (risque accepté, voir `GOSHIP-AI-CUSTOMER-SECURITY.md` §4). |
+
+Le compte du titulaire en production (relevé en lecture seule) : rôle `admin`, titulaire d'App Intelligence,
+aucun appareil de double authentification, double authentification non obligatoire. Il avait déjà toutes les
+permissions de l'équipe sans code ; le seul blocage était l'approbation des fiches sensibles.
+
+Ce qui ne change pas : la référence d'une décision écrite pour une fiche sensible ou une règle métier, le motif,
+le journal, l'immuabilité des versions, le verrou des transitions (aucune écriture directe ne pose `VERIFIED`).
+
+### 11.2 Dans le dépôt
+
+- `goship-ai-connaissances.sql` : `connaissance_droit('approuver_sensible')` ne demande plus `aal2` ;
+  `connaissance_approuver` laisse le titulaire s'approuver ; la contrainte de table « auteur ≠ vérificateur »
+  est retirée (bloc rejouable qui la retrouve par sa définition).
+- Banc `essai-goship-ai-connaissances.py` : 188/188 (titulaire avec appareil sans code refusé ; titulaire sans
+  appareil approuve une fiche sensible ; il approuve sa propre procédure ; un autre administrateur reste refusé).
+  `essai-goship-ai-synchro.py` 127/127, `essai-goship-ai-client.py` 178/178, bancs navigateur 48/48 et 39/39.
+- Écran : la phrase de la fiche sensible ne parle plus du code (quatre langues, `traduire.py`).
+- `config.js` : `assistantVisiteurs: true`.
+
+### 11.3 En production
+
+À faire dans cet ordre, une fois autorisé : (1) les deux fonctions et le retrait de la contrainte ;
+(2) `visiteurs_actif` allumé ; (3) la purge des conversations des visiteurs planifiée (pg_cron, chaque jour) ;
+(4) la mise en ligne de `assistantVisiteurs: true`. Le résultat est noté ci-dessous.
+
+Fait le 26/12/2026, sur autorisation écrite du propriétaire (« Oui appliquer et publier ») :
+
+| Étape | Résultat |
+|---|---|
+| Avant : les deux fonctions en production | identiques à l'ancienne version du dépôt (même empreinte MD5 du corps) ; contrainte `connaissances_versions_check3` présente |
+| (1) `connaissance_droit`, `connaissance_approuver`, retrait de la contrainte | appliqués en une transaction ; corps identiques au dépôt (MD5), droits inchangés (fermées à `anon`), contrainte absente |
+| (2) `visiteurs_actif` | `true`, quotas par défaut (10 / heure et 30 / jour par installation, 30 / heure par adresse, 300 / heure en tout, conservation 30 jours) ; ligne `assistant.reglages` au journal avec le motif de la décision |
+| (3) purge | tâche pg_cron `goship-assistant-purge`, `41 8 * * *` (4 h 41 à Santo Domingo), surveillée par `battement()` comme les autres tâches `goship-…` ; un passage à vide rend 0 |
+| (4) essai comme visiteur, par l'Edge, depuis `goshipexpress.net` | « Comment suivre mon colis ? » → 200, fiche `public.suivi.colis` ; « Quel temps fait-il demain ? » → 200, `aucune`. Les deux conversations d'essai effacées ensuite (0 conversation de visiteur) ; le journal de l'assistant garde ses lignes (codes seulement, immuable) |
+| (5) `assistantVisiteurs: true` | mis en ligne par la PR qui porte cette section |

@@ -14,9 +14,10 @@
        connectée en est l'auteur), la soumet aux contrôles automatiques
        (connaissance_soumettre), puis refuse l'ancienne si elle était en attente, pour
        qu'elle ne puisse plus être approuvée par erreur. La nouvelle attend qu'une AUTRE
-       personne habilitée l'approuve : la base refuse toujours l'auto-approbation.
+       personne habilitée l'approuve : la base refuse l'auto-approbation, sauf au titulaire
+       propriétaire (décision du 26/12/2026).
        La base vérifie le droit (administration pour une fiche ordinaire ; titulaire
-       propriétaire avec son code, session aal2, pour une fiche sensible), le motif,
+       propriétaire pour une fiche sensible, sans code en plus depuis le 26/12/2026), le motif,
        la référence de décision, les contrôles automatiques, l'auto-approbation, et
        journalise. Un refus de la base est affiché tel qu'elle le dit ;
      - les champs demandés (motif, référence) suivent ce que la base exigera, pour
@@ -216,7 +217,7 @@
     var avis = $('[data-connaissance-avis]', dlg);
     avis.hidden = !ex.sensible;
     avis.textContent = ex.sensible
-      ? 'Fiche sensible : seul le propriétaire l’approuve, connecté avec son code de double authentification. La base refusera toute autre session.'
+      ? 'Fiche sensible : seul le propriétaire l’approuve. La base refusera toute autre session.'
       : '';
     $('[data-connaissance-motif-libelle]', dlg).textContent = ex.motif
       ? 'Motif (obligatoire, gardé au journal)' : 'Motif (facultatif pour approuver, obligatoire pour refuser)';
