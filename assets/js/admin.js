@@ -2760,7 +2760,7 @@
   var TITRES_VUES = { apercu: 'Vue générale', colis: 'Colis', clients: 'Clients', factures: 'Factures',
                       scanner: 'Poste de scan', equipe: 'Équipe', analytics: 'Analytics', rapports: 'Rapports', programmes: 'Programmes',
                       prealertes: 'Pré-alertes', communications: 'Centre de communication',
-                      'app-intelligence': 'App Intelligence' };
+                      connaissances: 'Fiches de l\'assistant', 'app-intelligence': 'App Intelligence' };
   function choisirVue(vue) {
     var onglet = $('[data-onglet-vue="' + vue + '"]');
     if (!onglet || onglet.hasAttribute('data-interdit')) {
@@ -7741,6 +7741,8 @@
   }
 
   function ouvrirFicheDe(tr) {
+    // Une ligne qui ouvre sa propre fenêtre (connaissances.js : data-ligne-propre) : rien de plus ici
+    if (tr.hasAttribute('data-ligne-propre')) return;
     // L'onglet « Suivi transporteurs » (supervision.js) désigne ses lignes par attribut
     if (tr.hasAttribute('data-suivi-id')) { ouvrirFicheSuivi(tr.getAttribute('data-suivi-id')); return; }
     if (tr.hasAttribute('data-colis-numero')) { ouvrirColisParNumero(tr.getAttribute('data-colis-numero')); return; }
