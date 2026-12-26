@@ -2814,3 +2814,48 @@ Juste.
 Faux.
 L'assistant réfléchit…
 Fiches utilisées :
+Fiches de l'assistant
+Ce que l'assistant a le droit de dire aux clients et à l'équipe. Une fiche n'est servie qu'une fois approuvée ici. Lisez-la en entier avant de l'approuver : elle sera répétée telle quelle.
+Fiche
+Pour qui
+Soumise le
+Fiche de l'assistant
+Texte de la fiche
+Référence de la décision écrite (obligatoire, gardée au journal)
+Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.
+Visiteurs
+Clients connectés
+Guide
+Procédure
+Données du client
+Sensible
+Refusée
+décision requise
+Contrôle en échec
+approuvée(s)
+refusée(s)
+fiche(s) en tout
+Aucune fiche n’attend votre décision.
+Motif obligatoire (5 caractères au moins).
+Cette fiche n’existe plus : actualisez la liste.
+Cette version n’est plus en attente : actualisez la liste.
+Votre rôle ne permet pas de relire les fiches de l’assistant.
+La base de connaissances de l’assistant n’est pas installée sur cette base.
+Les fiches de l’assistant n’ont pas pu être lues.
+Lecture de la fiche…
+Fiche sensible : seul le propriétaire l’approuve, connecté avec son code de double authentification. La base refusera toute autre session.
+Motif (facultatif pour approuver, obligatoire pour refuser)
+Approbation…
+Refus…
+Fiche approuvée : l’assistant peut la servir.
+Fiche refusée.
+Réservé à l'administration de la base de connaissances.
+Une fiche sensible ne s'approuve que par le propriétaire, avec son code.
+Seule une version soumise (PENDING_VALIDATION) s'approuve.
+Seule une version soumise se refuse.
+Version introuvable.
+Fiche introuvable.
+Référence d'une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).
+L'auteur d'une version ne l'approuve pas.
+Qui soumet une fiche de cette classe ne l'approuve pas.
+Les contrôles automatiques ne passent plus : renvoyez une nouvelle version.

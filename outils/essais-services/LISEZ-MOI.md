@@ -474,6 +474,17 @@ navigateur (lancez d'abord le premier) compare la copie démo d'`api.js` à ces 
 (`assets/js/assistant.js`) : visibilité, Apprendre, Guider, S'entraîner, Demander sans modèle, l'employé, l'anglais,
 l'apparence sombre, le téléphone, aucune requête vers Supabase. Détail : `docs/goship-ai/GOSHIP-AI-TRAINING-TESTS.md`.
 
+## GoShip AI : l'écran « Fiches de l'assistant » (mode démo)
+
+    python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
+    node outils/essais-services/essai-connaissances-navigateur.mjs   # 29 vérifications, mode démonstration
+
+Le banc éprouve l'onglet (`assets/js/connaissances.js`) et la copie démo de la relecture des fiches
+(`connaissancesDemo` d'`api.js`). Il vérifie A qui voit l'onglet, B la liste et la santé, C une fiche qui porte une
+règle, D une approbation et un refus, E une fiche sensible refusée sans propriétaire, F l'anglais, l'apparence sombre
+et le téléphone, et G que rien d'autre ne change. Aucune requête ne part vers Supabase. Détail :
+`docs/goship-ai/GOSHIP-AI-REPONDEUR-SANS-IA.md`, section 9.
+
 ## GoShip AI, Phase 5 (assistant des clients, base jetable et mode démo)
 
     POSTGREST=<chemin> python3 outils/essais-services/essai-goship-ai-client.py   # 144 vérifications, base jetable

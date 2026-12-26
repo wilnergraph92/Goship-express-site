@@ -905,6 +905,12 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 .gs-assistant__bulle{margin:8px 0;padding:8px 12px;border-radius:12px;background:#f1f4fa;font-size:13.5px;white-space:pre-wrap;color:var(--ink)}
 .gs-assistant__bulle--moi{margin-left:24px;background:#e8efff}
 .gs-assistant__sources{margin:4px 0;padding-left:18px}
+
+/* Les fiches de l'assistant (connaissances.js) : le texte tel qu'il sera répété, l'avis d'une fiche sensible */
+.gs-connaissance__texte{margin:0 0 10px;padding:12px 14px;max-height:46vh;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;color:#1d2640;background:#f7f9fc;border:1px solid #e3e8f2;border-radius:12px}
+.gs-connaissance__avis{margin:0 0 10px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:#7a3e00;background:#fff4e5;border:1px solid #f6d8ad;border-radius:12px}
+.gs-connaissance__id{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:#6b7690;overflow-wrap:anywhere}
+.gs-connaissance__controles{margin:0 0 10px;padding-left:18px;font-size:13px;color:#b42318}
 @media (max-width:600px){.gs-assistant{width:100vw;border-left:0}}
 
 /* ---- L'apparence sombre (réglage « Apparence ») -----------------------------------------
@@ -1822,3 +1828,7 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-assistant__erreur{background:rgba(240,68,56,.14);color:#fda29b}
 [data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle{color:#ffffff}
 [data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle--moi{background:#1c2c55}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__texte{color:#dce5f7;background:#0e1830;border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__avis{color:#fdba74;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__controles{color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__id{color:#9aaacb}
