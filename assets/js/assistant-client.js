@@ -24,7 +24,9 @@
    L'assistant n'écrit rien d'autre : ni colis, ni facture, ni compte. Aucun
    chiffre n'est calculé ici. Le bouton n'apparaît qu'en démonstration ou si
    config.js porte assistantClient: true (décision écrite à part) ; les visiteurs non connectés, en plus,
-   assistantVisiteurs: true (le canal des visiteurs, décidé avec l'anti-robot). Les textes
+   assistantVisiteurs: true (le canal des visiteurs, décidé avec l'anti-robot). L'anti-robot
+   (Cloudflare Turnstile) ne concerne que les visiteurs, et seulement si config.js porte la clé
+   publique du widget (turnstileSiteKey → A.antiRobot) : voir « L'anti-robot » plus bas. Les textes
    viennent de la page (<template data-textes>, clés « assistant-… »), traduite
    comme le reste du site.
    ========================================================================== */
@@ -42,7 +44,8 @@
   var MOTIFS = ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre'];
   var ERREURS = ['MODEL_UNAVAILABLE', 'RATE_LIMITED', 'ASSISTANT_DISABLED', 'MESSAGE_REQUIRED', 'MESSAGE_TOO_LONG',
                  'ESCALATION_REQUIRES_ACCOUNT', 'REFERENCE_NOT_FOUND', 'INVALID_SUMMARY', 'SUPPORT_LIMIT',
-                 'PERMISSION_DENIED', 'NOT_AUTHENTICATED', 'reseau'];
+                 'PERMISSION_DENIED', 'NOT_AUTHENTICATED', 'BOT_CHECK_REQUIRED', 'BOT_CHECK_FAILED',
+                 'BOT_CHECK_UNAVAILABLE', 'reseau'];
   var langue = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
   if (LANGUES.indexOf(langue) < 0) langue = 'fr';
 
@@ -97,6 +100,9 @@
   var fil = el('div', 'gs-aide__fil');
   fil.setAttribute('aria-live', 'polite');
   fil.setAttribute('data-assistant-client', 'fil');
+  // La place du défi de Cloudflare : vide et sans hauteur tant que le défi reste invisible
+  var verification = el('div', 'gs-aide__verification');
+  verification.setAttribute('data-assistant-client', 'verification');
 
   var form = el('form', 'gs-aide__form');
   form.setAttribute('data-assistant-client', 'question');
@@ -122,7 +128,7 @@
   demandes.hidden = true;
   demandes.setAttribute('data-assistant-client', 'demandes');
 
-  [entete, intro, demo, fil, form, humain, aide, demandes].forEach(function (n) { if (n) fenetre.appendChild(n); });
+  [entete, intro, demo, fil, verification, form, humain, aide, demandes].forEach(function (n) { if (n) fenetre.appendChild(n); });
   // Un visiteur non connecté ne voit le bouton que si son canal est ouvert (A.visiteurs : assistantVisiteurs
   // dans config.js, décidé avec l'anti-robot). Sinon il verrait l'assistant et ne recevrait que « assistant
   // arrêté » : le bouton n'est alors posé que pour un client connecté, et pas du tout si la session est illisible.
@@ -191,6 +197,7 @@
       etat.connecte = !!s;
       intro.textContent = t(etat.connecte ? 'assistant-intro' : 'assistant-intro-visiteur');
       if (etat.connecte) lireDemandes();
+      else preparerRobot();
     }, function () { intro.textContent = t('assistant-intro-visiteur'); });
   }
   function fermerFenetre() {
@@ -201,6 +208,92 @@
   bouton.addEventListener('click', function () { if (fenetre.hidden) ouvrir(); else fermerFenetre(); });
   fermer.addEventListener('click', fermerFenetre);
   fenetre.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerFenetre(); });
+
+  /* ---- L'anti-robot du canal des visiteurs (Cloudflare Turnstile) -----------------
+     Décision du propriétaire du 26/12/2026. Seulement pour un visiteur non connecté, et seulement
+     si config.js porte la clé PUBLIQUE du widget (A.antiRobot ; la clé secrète n'est que dans les
+     secrets de la fonction Edge). Le script de Cloudflare n'est chargé qu'à l'ouverture de la
+     fenêtre par un visiteur ; le défi est le plus souvent invisible (« interaction-only » : une case
+     n'apparaît que si Cloudflare a un doute). Son jeton accompagne la PREMIÈRE question d'une
+     conversation ; la fonction le vérifie chez Cloudflare. Un jeton ne sert qu'une fois et dure
+     5 minutes : un nouveau défi se prépare quand il en faut un. */
+  var SCRIPT_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  var robot = { widget: null, enCours: false, jeton: null, echec: false, attentes: [], script: null };
+  function robotRequis() { return !!A.antiRobot && !etat.connecte && !etat.conversation; }
+  function robotRegler(jeton) {
+    robot.enCours = false;
+    robot.jeton = jeton || null;
+    robot.echec = !jeton;
+    var a = robot.attentes;
+    robot.attentes = [];
+    a.forEach(function (f) { f(robot.jeton); });
+  }
+  function chargerTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!robot.script) {
+      robot.script = new Promise(function (ok, ko) {
+        var s = document.createElement('script');
+        s.src = SCRIPT_TURNSTILE;
+        s.async = true;
+        s.onload = function () { if (window.turnstile) ok(window.turnstile); else ko(new Error('turnstile')); };
+        s.onerror = function () { ko(new Error('turnstile')); };
+        document.head.appendChild(s);
+      });
+      // Script bloqué ou réseau coupé : on pourra réessayer à la question suivante
+      robot.script.catch(function () { robot.script = null; });
+    }
+    return robot.script;
+  }
+  function preparerRobot() {
+    if (!A.antiRobot || robot.widget !== null) return;
+    robot.widget = false;
+    robot.enCours = true;
+    chargerTurnstile().then(function (ts) {
+      robot.widget = ts.render(verification, {
+        sitekey: A.antiRobot,
+        appearance: 'interaction-only',
+        theme: 'auto',
+        size: 'flexible',
+        // Cloudflare n'a pas le créole haïtien : le défi (s'il se montre) parle alors français
+        language: langue === 'ht' ? 'fr' : langue,
+        callback: function (j) { robotRegler(j); },
+        'expired-callback': function () { robot.jeton = null; },
+        'error-callback': function () { robotRegler(null); }
+      });
+    }, function () { robot.widget = null; robotRegler(null); });
+  }
+  // Un nouveau défi : après usage du jeton, après un refus, ou si le dernier a échoué
+  function relancerRobot() {
+    robot.jeton = null;
+    if (robot.widget && window.turnstile) {
+      robot.enCours = true;
+      try { window.turnstile.reset(robot.widget); } catch (e) { robot.enCours = false; }
+    }
+  }
+  // Le jeton d'un défi réussi ; attend le défi s'il n'est pas fini (une minute au plus : il peut demander un clic)
+  function jetonRobot() {
+    if (robot.jeton) {
+      var pret = robot.jeton;
+      robot.jeton = null;
+      return Promise.resolve(pret);
+    }
+    if (robot.widget === null) preparerRobot();
+    else if (robot.widget && !robot.enCours) relancerRobot();
+    return new Promise(function (ok, ko) {
+      var fini = false;
+      var minuteur = setTimeout(function () {
+        if (fini) return;
+        fini = true;
+        ko({ code: 'BOT_CHECK_UNAVAILABLE' });
+      }, 60000);
+      robot.attentes.push(function (j) {
+        if (fini) return;
+        fini = true;
+        clearTimeout(minuteur);
+        if (j) { robot.jeton = null; ok(j); } else ko({ code: robot.widget ? 'BOT_CHECK_FAILED' : 'BOT_CHECK_UNAVAILABLE' });
+      });
+    });
+  }
 
   /* ---- Une question ------------------------------------------------------------- */
   form.addEventListener('submit', function (e) {
@@ -217,10 +310,27 @@
     zone.value = '';
     var corps = { message: message, langue: langue, cle: nouvelleCle() };
     if (etat.conversation) corps.conversation = etat.conversation;
-    A.demander(corps).then(function (r) {
+    // Un visiteur qui ouvre une conversation : d'abord le jeton de l'anti-robot (s'il est allumé)
+    var attente = null;
+    var avant = Promise.resolve(null);
+    if (robotRequis()) {
+      if (!robot.jeton) {
+        attente = ajouter(t('assistant-reponse'), t('assistant-verification'), 'gs-aide__message--attente');
+        attente.setAttribute('data-assistant-client', 'verification-attente');
+      }
+      avant = jetonRobot();
+    }
+    avant.then(function (jeton) {
+      if (attente && attente.parentNode) attente.parentNode.removeChild(attente);
+      if (jeton) corps.verification = jeton;
+      return A.demander(corps);
+    }).then(function (r) {
       if (r && r.conversation) etat.conversation = r.conversation;
       ajouterReponse(r);
     }, function (err) {
+      if (attente && attente.parentNode) attente.parentNode.removeChild(attente);
+      // Le jeton est consommé (ou refusé) : la prochaine question en demandera un neuf
+      if (corps.verification || (err && /^BOT_CHECK_/.test(String(err.code)))) relancerRobot();
       ajouter(t('assistant-reponse'), texteErreur(err), 'gs-aide__message--erreur');
     }).then(function () { etat.envoi = false; envoyer.disabled = false; });
   }

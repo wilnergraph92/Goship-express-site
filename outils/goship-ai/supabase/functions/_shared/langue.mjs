@@ -181,6 +181,25 @@ const MESSAGES = {
     es: 'Para que una persona del equipo atienda su solicitud, inicie sesión en su cuenta o escríbanos desde la página de Contacto.',
     ht: 'Pou yon moun nan ekip la ka okipe demann ou, konekte nan kont ou, oswa ekri nou nan paj Kontak la.'
   },
+  // L'anti-robot du canal des visiteurs (Cloudflare Turnstile)
+  BOT_CHECK_REQUIRED: {
+    fr: 'Une vérification rapide est nécessaire avant votre première question. Patientez un instant, puis renvoyez votre message.',
+    en: 'A quick check is needed before your first question. Please wait a moment, then send your message again.',
+    es: 'Se necesita una verificación rápida antes de su primera pregunta. Espere un momento y vuelva a enviar su mensaje.',
+    ht: 'Gen yon ti verifikasyon ki nesesè anvan premye kesyon ou. Tann yon ti moman, epi voye mesaj ou a ankò.'
+  },
+  BOT_CHECK_FAILED: {
+    fr: 'La vérification n\'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.',
+    en: 'The check did not succeed. Please try again, or write to us from the Contact page.',
+    es: 'La verificación no se completó. Inténtelo de nuevo o escríbanos desde la página de Contacto.',
+    ht: 'Verifikasyon an pa mache. Eseye ankò, oswa ekri nou nan paj Kontak la.'
+  },
+  BOT_CHECK_UNAVAILABLE: {
+    fr: 'La vérification est momentanément indisponible. Réessayez dans quelques minutes, ou écrivez-nous depuis la page Contact.',
+    en: 'The check is temporarily unavailable. Please try again in a few minutes, or write to us from the Contact page.',
+    es: 'La verificación no está disponible por el momento. Inténtelo de nuevo en unos minutos o escríbanos desde la página de Contacto.',
+    ht: 'Verifikasyon an pa disponib kounye a. Eseye ankò nan kèk minit, oswa ekri nou nan paj Kontak la.'
+  },
   REFERENCE_NOT_FOUND: {
     fr: 'Aucun colis ni aucune facture à ce numéro dans votre compte.',
     en: 'No parcel or invoice with this number in your account.',

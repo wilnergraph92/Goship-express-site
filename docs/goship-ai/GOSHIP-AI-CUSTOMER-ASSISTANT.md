@@ -91,8 +91,9 @@ attendu : `5|0|t|t|0`.
 
 1. Installation de `goship-ai-client.sql` (et des nouvelles versions de `-noyau` et `-connaissances`)
    sur le projet d'essai E, puis en préproduction.
-2. Protection anti-robot (voir `GOSHIP-AI-CUSTOMER-SECURITY.md`). Le canal des visiteurs, lui, est allumé en
-   production depuis le 26/12/2026 (décision du propriétaire), avec les quotas par défaut.
+2. Protection anti-robot : Cloudflare Turnstile, choisi le 26/12/2026 et écrit dans le dépôt ; reste à poser les
+   clés et la signature du canal, dans l'ordre de `GOSHIP-AI-ANTI-ROBOT.md` §3. Le canal des visiteurs, lui, est
+   allumé en production depuis le 26/12/2026 (décision du propriétaire), avec les quotas par défaut.
 3. `assistantClient: true` sur un site configuré (clients connectés), puis `assistantVisiteurs: true` une fois le
    canal des visiteurs ouvert.
 4. Les décisions listées dans `GOSHIP-AI-CUSTOMER-SECURITY.md` §6 et `GOSHIP-AI-HUMAN-ESCALATION.md` §5.

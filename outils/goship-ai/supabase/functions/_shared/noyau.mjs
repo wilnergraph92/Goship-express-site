@@ -14,13 +14,14 @@ import { choisirLangue, detecterLangue, LANGUES, message } from './langue.mjs';
 import { OUTILS, outilsDuContexte, validerEntree } from './catalogue.mjs';
 import { codePublic, ErreurAssistant, STATUTS } from './erreurs.mjs';
 import { construireConsignes } from './consignes.mjs';
+import { jetonLisible } from './turnstile.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLE = /^[A-Za-z0-9_-]{8,80}$/;
 const MODULE = /^[a-z][a-z0-9_-]{0,39}$/;
 const NOM_OUTIL = /^[a-z][a-z0-9_]{0,39}$/;
 const CHAMPS = new Set(['message', 'conversation', 'langue', 'module', 'cle', 'mode',
-                        'visiteur', 'action', 'motif', 'reference']);
+                        'visiteur', 'action', 'motif', 'reference', 'verification']);
 // Phase 4 : la façon d'aider qu'a choisie l'employé dans le panneau (rien = « Demander »).
 export const MODES = Object.freeze(['apprendre', 'guider', 'entrainer']);
 // Phase 5 : la demande d'aide humaine (bouton « Parler à une personne ») et ses motifs,
@@ -101,7 +102,7 @@ export function lireDemande(corps) {
     if (!CHAMPS.has(cle)) throw new ErreurAssistant('INVALID_REQUEST', `champ inconnu : ${cle.slice(0, 40)}`);
   }
   const { message: texte, conversation = null, langue = null, module = null, cle = null, mode = null,
-          visiteur = null, action = null, motif = null, reference = null } = corps;
+          visiteur = null, action = null, motif = null, reference = null, verification = null } = corps;
   if (typeof texte !== 'string') throw new ErreurAssistant('INVALID_REQUEST', 'message : texte attendu');
   if (!texte.trim()) throw new ErreurAssistant('MESSAGE_REQUIRED');
   if (conversation !== null && (typeof conversation !== 'string' || !UUID.test(conversation))) {
@@ -117,6 +118,8 @@ export function lireDemande(corps) {
     throw new ErreurAssistant('INVALID_REQUEST', 'installation illisible');
   }
   if (action !== null && action !== 'dossier') throw new ErreurAssistant('INVALID_REQUEST', 'action inconnue');
+  // L'anti-robot (Cloudflare Turnstile) : le jeton du défi, joint par la page d'un visiteur
+  if (verification !== null && !jetonLisible(verification)) throw new ErreurAssistant('INVALID_REQUEST', 'vérification illisible');
   if (action === null && (motif !== null || reference !== null)) {
     throw new ErreurAssistant('INVALID_REQUEST', 'motif et référence vont avec une demande d\'aide');
   }
@@ -127,7 +130,7 @@ export function lireDemande(corps) {
     }
     if (mode !== null || module !== null) throw new ErreurAssistant('INVALID_REQUEST', 'champ en trop');
   }
-  return { message: texte, conversation, langue, module, cle, mode, visiteur, action, motif, reference };
+  return { message: texte, conversation, langue, module, cle, mode, visiteur, action, motif, reference, verification };
 }
 
 /** Le rôle porté par un jeton (lecture seule, sans vérification : la base vérifie). */
@@ -225,9 +228,11 @@ function sourcesRepondeur(decision, sources) {
  * @param {(o: { jeton: string, contexte: string }) => { appeler(f, a): Promise<any> }} o.transportPour
  * @param {string[]} [o.origines] origines autorisées (CORS)
  * @param {(evenement: object) => void} [o.consigner]
+ * @param {null | ((o: { jeton: string, entetes: object }) => Promise<{ ok: boolean, raison: string }>)} [o.verifierRobot]
+ *   l'anti-robot du canal des visiteurs (turnstile.mjs) ; null : éteint
  */
 export function creerAssistant({ contexte, modele, transportPour, origines = [], consigner = consignerConsole,
-                                 maintenant = () => Date.now(), essai = false }) {
+                                 maintenant = () => Date.now(), essai = false, verifierRobot = null }) {
   if (!['client', 'equipe'].includes(contexte)) throw new Error('contexte inconnu');
 
   return async function traiter({ methode, entetes = {}, corps = null }) {
@@ -280,6 +285,20 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       if (demande.action === 'dossier') return refuser('ESCALATION_REQUIRES_ACCOUNT', langueAvant);
       if (demande.visiteur === null) return refuser('NOT_AUTHENTICATED', langueAvant);
       effectif = 'visiteur';
+      // L'anti-robot, s'il est allumé : la première question d'une conversation de visiteur porte le
+      // jeton d'un défi réussi, vérifié chez Cloudflare avant tout appel à la base. Les questions
+      // suivantes n'en portent pas : la conversation appartient à son installation et ses quotas
+      // tiennent (turnstile.mjs). Une panne de la vérification ferme : rien ne part vers la base.
+      if (verifierRobot && demande.conversation === null) {
+        if (demande.verification === null) return refuser('BOT_CHECK_REQUIRED', langueAvant);
+        let verdict;
+        try { verdict = await verifierRobot({ jeton: demande.verification, entetes }); } catch { verdict = { ok: false, raison: 'indisponible' }; }
+        if (!verdict?.ok) {
+          consigner({ evenement: 'anti-robot', contexte: effectif, resultat: codeConsole(String(verdict?.raison || 'refuse')) });
+          return echec(verdict?.raison === 'indisponible' || verdict?.raison === 'reglage' ? 'BOT_CHECK_UNAVAILABLE' : 'BOT_CHECK_FAILED',
+                       langueAvant);
+        }
+      }
       adresse = await adresseVisiteur(entetes, maintenant());
     }
     let transport;
