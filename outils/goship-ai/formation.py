@@ -20,11 +20,20 @@ Une valeur qui change (tarif, montant des frais) ne s'écrit pas dans un module.
     python3 outils/goship-ai/formation.py verifier     contrôle les modules et la copie démo (CI)
     python3 outils/goship-ai/formation.py lot          le lot JSON pour formation_importer
     python3 outils/goship-ai/formation.py demo         écrit la copie démo (outils/goship-ai/formation-demo.js)
+                                                       et le lot publié (assets/data/formation-lot.json)
 
 La copie démo est générée, jamais écrite à la main ; elle vit sous outils/, que la mise en ligne ne
 publie pas (deploy.yml exclut outils/) : le mode démonstration la charge depuis le disque ou un
 serveur local seulement. Aucune dépendance hors de la bibliothèque standard ; aucune requête
 réseau ; ne lit jamais assets/js/config.js (il contient des clés).
+
+Le lot publié (26/12/2026, décision du propriétaire) : assets/data/formation-lot.json, le même lot que
+la commande « lot », généré lui aussi. Il part en ligne avec le site : l'écran « Modules de formation »
+du tableau de bord (assets/js/formation-modules.js) le lit et le transmet à formation_importer, au nom
+de la personne connectée. Il ne contient que les modules français approuvables (aucun brouillon de
+traduction), aucun statut, aucune donnée de client ni aucun montant. Ses bonnes réponses sont donc
+lisibles en ligne, comme dans le dépôt public : la base corrige les questionnaires, mais n'en cache pas
+le contenu.
 """
 import glob
 import json
@@ -35,6 +44,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOSSIER = os.path.join(RACINE, 'docs', 'goship-ai', 'formation')
 DEMO = os.path.join(RACINE, 'outils', 'goship-ai', 'formation-demo.js')
+PUBLIE = os.path.join(RACINE, 'assets', 'data', 'formation-lot.json')
 BROUILLONS = os.path.join(DOSSIER, 'brouillons')
 PERMISSIONS_SQL = os.path.join(RACINE, 'outils', 'supabase-compta.sql')
 
@@ -172,6 +182,11 @@ def texte_demo():
             'window.GoshipFormationDemo = ' + corps + ';\n')
 
 
+def texte_publie():
+    """Le lot publié : les mêmes modules que la copie démo, triés, en JSON lisible."""
+    return json.dumps(lot(), ensure_ascii=False, indent=1, sort_keys=True) + '\n'
+
+
 def verifier():
     permissions = permissions_connues()
     total, mauvais = 0, 0
@@ -218,6 +233,10 @@ def verifier():
     if actuel != texte_demo():
         mauvais += 1
         print('ÉCHEC la copie démo n\'est pas à jour : python3 outils/goship-ai/formation.py demo')
+    publie = open(PUBLIE, encoding='utf-8').read() if os.path.exists(PUBLIE) else ''
+    if publie != texte_publie():
+        mauvais += 1
+        print('ÉCHEC le lot publié n\'est pas à jour : python3 outils/goship-ai/formation.py demo')
     print('%d module(s), %d brouillon(s) de traduction (non importés), %d problème(s)'
           % (total, len(brouillons), mauvais))
     return 1 if mauvais or not total else 0
@@ -234,6 +253,10 @@ def main(arguments):
         with open(DEMO, 'w', encoding='utf-8') as f:
             f.write(texte_demo())
         print('écrit : ' + os.path.relpath(DEMO, RACINE))
+        os.makedirs(os.path.dirname(PUBLIE), exist_ok=True)
+        with open(PUBLIE, 'w', encoding='utf-8') as f:
+            f.write(texte_publie())
+        print('écrit : ' + os.path.relpath(PUBLIE, RACINE))
         return 0
     print(__doc__)
     return 2

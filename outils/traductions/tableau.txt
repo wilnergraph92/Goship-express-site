@@ -2868,3 +2868,40 @@ Titre de 3 à 200 signes, texte de 20 à 20 000 signes.
 Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.
 Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.
 les contrôles automatiques n’ont pas passé.
+Modules de formation
+Les leçons, les étapes guidées et les questionnaires de l'assistant de l'équipe (Apprendre, Guider, S'entraîner). Un module importé attend votre approbation : lisez-le en entier, bonnes réponses comprises, avant de l'approuver.
+Importer les modules
+Module
+Onglet
+Importé le
+Importer les modules de formation
+Ils arrivent en brouillon : rien n'est montré à l'équipe avant votre approbation.
+Contenu du module
+Toute l’équipe
+Qui enregistre les colis
+Qui encaisse les paiements
+Ce module n’est plus en brouillon : actualisez la liste.
+Ce module n’existe plus : actualisez la liste.
+Le fichier des modules n’a pas la forme attendue : rien n’a été importé.
+Pas disponible en démonstration : les modules s’importent et s’approuvent sur la vraie base.
+Votre rôle ne permet pas de gérer les modules de formation.
+La formation de l’assistant n’est pas installée sur cette base.
+Les modules de formation n’ont pas pu être lus.
+module(s) servis à l’équipe
+en attente de votre décision
+Aucun module n’attend votre décision.
+Résumé
+Leçons
+Étapes guidées
+Cas pratique
+Questions
+Bonne réponse
+Explication :
+Seuil de réussite
+Module approuvé : l’équipe le voit dans l’assistant.
+Module refusé : il ne sera pas servi.
+Lecture…
+Import…
+Le fichier des modules n’a pas pu être lu : actualisez la page, puis réessayez.
+module(s) importé(s) en brouillon
+déjà à jour
