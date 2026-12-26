@@ -102,7 +102,7 @@ jobs:
         run: node --test outils/essais-services/essai-communication-edge.mjs outils/essais-services/essai-communication-campagnes.mjs outils/essais-services/essai-communication-interface.mjs outils/essais-services/essai-communication-ecrans.mjs
       - name: GoShip AI — noyau des fonctions Edge (node:test, modèle simulé, sans réseau)
         run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
-      - name: GoShip AI — répondeur sans IA (node:test : module, copie démo d'api.js identique, noyau, aucun réseau)
+      - name: GoShip AI — répondeur sans IA (node:test ; module, copie démo d'api.js identique, noyau, aucun réseau)
         run: node --test outils/essais-services/essai-goship-ai-repondeur.mjs
       - name: GoShip AI — adaptateur Ollama local (node:test, faux serveur sur 127.0.0.1, aucun modèle)
         run: node --test outils/essais-services/essai-goship-ai-ollama.mjs
