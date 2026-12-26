@@ -56,7 +56,8 @@ porte l'onglet ouvert.
 
 1. le site est en **mode démonstration** (`API.mode === 'demo'`), **ou** `config.js` porte
    `assistantEquipe: true` — **posé en production le 26/12/2026** (décision écrite du propriétaire ; formation
-   installée et fonctions Edge déployées sur ce projet, aucun module de formation importé à cette date) ;
+   installée et fonctions Edge déployées sur ce projet ; les trois modules importés et approuvés par le
+   propriétaire le même jour, depuis l'écran « Modules de formation », voir § 4 bis) ;
 2. **et** le compte connecté est de l'équipe (`API.permissions()` : `equipe` et `shipments.view`, la
    même condition que `formation_exiger_equipe` dans la base).
 
@@ -84,6 +85,13 @@ les bonnes réponses lisibles en ligne, comme dans le dépôt public : elles ne 
 base corrige. En démonstration, la section dit que cette gouvernance se fait sur la vraie base
 (`DEMO_FORMATION`). Bancs : `essai-goship-ai-formation.py` (il vérifie que le lot publié est le lot
 importé et écrit les vraies réponses, clé `gouvernance`), puis `essai-formation-modules-navigateur.mjs`.
+
+**Fait en production le 26/12/2026.** Le propriétaire a importé le lot depuis cet écran, puis approuvé
+les trois modules (`colis.enregistrer`, `factures.encaisser`, `prealertes.traiter`, version 1,
+VERIFIE). Le journal de la base garde l'import et les trois approbations (`formation.import`,
+`formation.approbation`), avec leur motif. Une relecture de la base de production, en lecture
+seule, a montré que les empreintes des trois versions servies sont identiques à celles du lot
+du dépôt, calculées sur la base jetable des bancs.
 
 ## 5. Les données : `API.admin.formation` et `API.assistant`
 
@@ -118,11 +126,13 @@ modules du dépôt n'existent qu'en français.
 
 | Étape | État |
 |---|---|
-| Installer `goship-ai-formation.sql` sur le projet d'essai E | non autorisé |
+| Installer `goship-ai-formation.sql` sur le projet d'essai E | fait le 16/12/2026 |
 | Poser `assistantEquipe: true` sur un site configuré | **fait en production le 26/12/2026** (décision du propriétaire) |
-| Valider le contenu des trois modules (propriétaire) | en attente |
+| Valider le contenu des trois modules (propriétaire) | validé par écrit le 23/12/2026 |
+| Importer et approuver les trois modules en production | **fait le 26/12/2026** par le propriétaire, depuis l'écran « Modules de formation » (§ 4 bis) |
+| Traduire les modules (anglais, espagnol, créole) | brouillons dans le dépôt, à relire ; le créole par une personne de langue maternelle |
 | Brancher un fournisseur d'IA (questions libres) | non autorisé |
-| Préproduction, production | non autorisé |
+| Préproduction | non autorisé |
 
 Voir aussi `GOSHIP-AI-EMPLOYEE-TRAINING.md` (les modules et leur gouvernance) et
 `GOSHIP-AI-TRAINING-TESTS.md` (les bancs).

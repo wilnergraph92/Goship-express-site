@@ -70,7 +70,9 @@ le champ `mode` de l'Edge. Bancs : formation 84/84, noyau 31/31, navigateur en d
 (`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
 `assistantEquipe: true`, posé en production le 26/12/2026). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
 `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`. **Installée sur le projet d'essai E**
-le 16/12/2026 ; les trois modules, validés par le propriétaire le 23/12/2026, y sont approuvés (E seulement).
+le 16/12/2026 ; les trois modules, validés par le propriétaire le 23/12/2026, y sont approuvés. **En production
+le 26/12/2026** : `assistantEquipe: true` posé, et les trois modules importés puis approuvés par le propriétaire
+depuis l'écran « Modules de formation » (`formation-modules.js`), avec les mêmes empreintes que le lot du dépôt.
 
 **Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
 passer à la phase suivante », même périmètre que la Phase 4) ; code dans

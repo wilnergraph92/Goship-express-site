@@ -3,10 +3,12 @@
 > **Statut : candidat de développement**, base jetable et mode démo seulement (autorisation du
 > 15/12/2026). `outils/goship-ai/sql/goship-ai-formation.sql` n'est **pas** dans
 > `outils/migrations.txt` ; il est installé sur les bases jetables des bancs et, depuis le 16/12/2026,
-> sur le projet d'essai E (autorisation de ce jour, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32), ni en préproduction ni en
-> production. Les trois modules du dépôt ont été **validés par écrit par le propriétaire le 23/12/2026**, après
-> relecture de `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, et **approuvés sur le projet d'essai E seulement** (VERIFIE,
-> empreintes contrôlées, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40). Toute autre base demandera sa propre approbation, avec les mêmes empreintes.
+> sur le projet d'essai E (autorisation de ce jour, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 25 à 32), puis, le 26/12/2026,
+> en production (aucune préproduction). Les trois modules du dépôt ont été **validés par écrit par le propriétaire le 23/12/2026**,
+> après relecture de `GOSHIP-AI-RELECTURE-PROPRIETAIRE.md`, et **approuvés sur le projet d'essai E** (VERIFIE, empreintes
+> contrôlées, `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md` sections 33 à 40), puis **en production le 26/12/2026** par le propriétaire,
+> depuis l'écran « Modules de formation » du tableau de bord (`GOSHIP-AI-INTERNAL-ASSISTANT.md` § 4 bis : mêmes empreintes que le
+> lot du dépôt). Toute autre base demandera sa propre approbation, avec les mêmes empreintes.
 
 ## 1. Les modules
 
@@ -30,7 +32,7 @@ Aucun **montant** n'est écrit dans un module : un tarif ou un frais change dans
 formation (`formation.py verifier` le refuse). Aucun champ `statut` : un module naît toujours en
 brouillon.
 
-Modules du dépôt (français ; validés le 23/12/2026, approuvés sur E seulement) :
+Modules du dépôt (français ; validés le 23/12/2026, approuvés sur E, puis en production le 26/12/2026) :
 
 | Code | Onglet | Permission | Leçons | Étapes | Questions |
 |---|---|---|---|---|---|
