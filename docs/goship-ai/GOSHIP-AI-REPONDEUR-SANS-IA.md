@@ -241,3 +241,66 @@ propriétaire, connecté avec son code, devra alors :
 3. refuser la version 1 de `public.tarifs.prix`, une faute de frappe dans la question espagnole, remplacée par la
    version 2.
 
+
+## 10. Étape 4 : le répondeur en production (26/12/2026)
+
+> Autorisation écrite du propriétaire (26/12/2026) : mise en production, installation et essais, drapeau du site pour
+> les clients connectés seulement ; les visiteurs une fois l'anti-robot en place. Le SQL de GoShip AI, les
+> permissions `support.*` et `db-pre-request` ont été installés plus tôt le même jour, et les 14 fiches importées en
+> attente.
+
+**Fonctions Edge.** Production vide au départ (aucune fonction). Le déploiement par l'outil MCP a échoué trois fois à
+l'assemblage (envoi incomplet : 15 fichiers, environ 135 Ko par fonction) ; rien n'a été mis en ligne. Le propriétaire
+a déployé depuis son ordinateur avec la CLI Supabase, dans une copie de travail séparée (`git worktree --detach`) pour
+ne toucher ni sa branche ni ses fichiers non suivis :
+
+```bash
+npx supabase functions deploy assistant-client assistant-equipe --project-ref gpfdyslysqjmojgzggib --use-api
+```
+
+Une première fois depuis une référence `origin/main` restée ancienne (PR 124, 10 fichiers par fonction, sans le
+répondeur) : inerte, aucun réglage n'était posé. Puis depuis le commit exact `385a6dd` (PR 136) : version **2** des
+deux fonctions, `verify_jwt` vrai, 15 fichiers chacune. **Code déployé relu par l'API de Supabase, empreintes SHA-256
+comparées au dépôt : 30/30 fichiers identiques.** Leçon : déployer depuis un numéro de commit vérifié
+(`git log --oneline -1`), jamais depuis `origin/main` d'une copie qu'on n'a pas mise à jour.
+
+**Réglages** (posés par le propriétaire, Edge Functions > Secrets) : `GOSHIP_AI_FOURNISSEUR=repondeur`,
+`GOSHIP_AI_ORIGINES=https://goshipexpress.net,https://www.goshipexpress.net`. Aucun autre : ni
+`GOSHIP_CANAL_VISITEUR_SECRET`, ni fournisseur d'IA.
+
+**Fiches à cette date** : 7 VERIFIED (`public.suivi.colis`, `public.contact.joindre`,
+`public.adresse_miami.fonctionnement`, `client.achats.annoncer`, `client.achats.statuts`,
+`interne.prealertes.traiter`, `interne.scanner.poste`), approuvées par le propriétaire dans l'écran « Fiches de
+l'assistant » ; 8 versions en attente, dont les deux de `public.tarifs.prix` (la version 1 est à refuser, voir §9).
+
+**Essais par la vraie API (17:00 UTC environ)**
+
+| Essai | Résultat |
+|---|---|
+| Pré-requête CORS depuis `https://goshipexpress.net` | 204, origine renvoyée (le réglage est lu) |
+| Pré-requête depuis une autre origine | 204, aucune origine renvoyée |
+| Appel sans jeton (les deux fonctions) | 401 de la passerelle (`verify_jwt`) |
+| Clé publique seule (les deux fonctions) | 401 `NOT_AUTHENTICATED` |
+| Canal des visiteurs (clé publique + installation) | 503 `ASSISTANT_DISABLED`, refusé par la base ; ni conversation ni message, une ligne de refus au journal |
+| Client connecté : « Comment suivre mon colis ? » | réponse : texte de `public.suivi.colis` |
+| Client connecté : « How can I contact GoShip Express? » | réponse : texte de `public.contact.joindre` |
+| Client connecté : « Combien coûte l’envoi d’un colis par livre ? » | trois choix, **aucun prix** (la fiche des prix n'est pas approuvée) |
+| Client connecté : question hors sujet | « aucune » : phrase honnête, renvoi vers une personne |
+| Compte client sur l'assistant de l'équipe | 403 `PERMISSION_DENIED` |
+
+Compte utilisé : un compte client d'essai du propriétaire (rôle client, sans double authentification). Son empreinte
+de mot de passe a été gardée, remplacée le temps des essais par celle d'un mot de passe tiré au hasard (seule
+l'empreinte bcrypt est allée à la base), puis **remise à l'identique** (vérifiée). Seule la session ouverte par les
+essais a été fermée (ses 20 autres sessions intactes), les 4 conversations d'essai effacées avec leurs messages,
+les fichiers locaux détruits. Le journal de l'assistant, immuable, garde 13 lignes : codes et durées, aucun texte.
+
+**Le chat réservé aux clients connectés.** Avec `assistantClient: true` seul, le bouton serait aussi apparu aux
+visiteurs de la page Support, qui n'auraient reçu que « assistant arrêté » (canal fermé). D'où un second drapeau :
+`assistantVisiteurs` (`config.js`, non posé). Sans lui, `assistant-client.js` ne pose le bouton que si
+`API.session()` rend une session, et le retire si la session a disparu à l'ouverture ; `API.assistantClient.visiteurs`
+le dit (vrai en démonstration). Banc `essai-assistant-client-navigateur.mjs`, section A : trois cas sur un site
+configuré, session simulée, aucune requête vers Supabase (39/39 ; avec l'ancien code, le cas du visiteur échoue).
+
+**Suite** (chaque étape a son autorisation écrite) : publier cette modification (PR, fusion), puis
+`assistantClient: true` dans `config.js` ; plus tard, l'anti-robot, le canal des visiteurs et `assistantVisiteurs:
+true`. `assistantEquipe` reste une décision à part.
