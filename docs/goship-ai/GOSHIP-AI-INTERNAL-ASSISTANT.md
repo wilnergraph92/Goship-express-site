@@ -62,6 +62,29 @@ porte l'onglet ouvert.
 
 Ce n'est qu'un masquage : chaque lecture est revérifiée par la base.
 
+### 4 bis. Importer et approuver les modules depuis le tableau de bord (26/12/2026)
+
+Apprendre, Guider et S'entraîner ne servent que des modules **VÉRIFIÉS**. Depuis le 26/12/2026
+(demande du propriétaire), l'onglet « Fiches de l'assistant » (`settings.manage`) a une section
+**« Modules de formation »** (`assets/js/formation-modules.js`) :
+
+1. **« Importer les modules »** lit le lot publié avec le site, `assets/data/formation-lot.json`
+   (écrit par `outils/goship-ai/formation.py demo`, contrôlé par `formation.py verifier` en CI : il
+   doit égaler les modules de `docs/goship-ai/formation/`, sans brouillon de traduction), montre la
+   liste et le transmet tel quel à `formation_importer` avec un motif ; chaque module devient une
+   version **BROUILLON** (un module identique à sa dernière version : « déjà à jour ») ;
+2. la liste vient de `formation_a_valider` ; un clic ouvre le module **entier** (résumé, leçons,
+   étapes et leur raison, cas pratique, questions avec la bonne réponse marquée et l'explication,
+   source) ;
+3. **« Approuver »** (`formation_approuver`) ou **« Refuser »** (`formation_retirer`), motif
+   obligatoire (5 caractères au moins) dans les deux cas, journalisés par la base.
+
+La page ne décide de rien (droit, motif, forme du lot, transition : la base). Le lot publié rend
+les bonnes réponses lisibles en ligne, comme dans le dépôt public : elles ne sont pas un secret, la
+base corrige. En démonstration, la section dit que cette gouvernance se fait sur la vraie base
+(`DEMO_FORMATION`). Bancs : `essai-goship-ai-formation.py` (il vérifie que le lot publié est le lot
+importé et écrit les vraies réponses, clé `gouvernance`), puis `essai-formation-modules-navigateur.mjs`.
+
 ## 5. Les données : `API.admin.formation` et `API.assistant`
 
 `assets/js/api.js` :

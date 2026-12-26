@@ -913,6 +913,23 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 .gs-connaissance__controles{margin:0 0 10px;padding-left:18px;font-size:13px;color:#b42318}
 /* Écrire une nouvelle version : assez haut pour relire la fiche entière en écrivant */
 .gs-connaissance__edition{width:100%;min-height:40vh;line-height:1.55;font-size:14px;resize:vertical}
+/* Les modules de formation (formation-modules.js) : une section sous les fiches, le contenu entier
+   d'un module (leçons, étapes, cas, questions et bonne réponse) dans la zone de lecture des fiches */
+.gs-formation-gouv{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+.gs-formation-gouv__actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gs-formation-gouv__liste{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.5}
+.gs-formation-gouv__liste li{margin-bottom:6px}
+.gs-formation-gouv__contenu{white-space:normal}
+.gs-formation-gouv__contenu h3{margin:14px 0 6px;font-size:15px;color:#0c1a3d}
+.gs-formation-gouv__contenu h3:first-child{margin-top:0}
+.gs-formation-gouv__contenu h4{margin:10px 0 4px;font-size:14px;color:#1d2640}
+.gs-formation-gouv__contenu p{margin:0 0 6px}
+.gs-formation-gouv__contenu ol{margin:0 0 8px;padding-left:20px}
+.gs-formation-gouv__contenu ol>li{margin-bottom:10px}
+.gs-formation-gouv__question{font-weight:600}
+.gs-formation-gouv__choix{margin:0 0 6px;padding-left:18px}
+.gs-formation-gouv__bonne{font-weight:600;color:#15803d}
+.gs-formation-gouv__note{font-size:13px;color:#4b5672}
 @media (max-width:600px){.gs-assistant{width:100vw;border-left:0}}
 
 /* ---- L'apparence sombre (réglage « Apparence ») -----------------------------------------
@@ -1834,3 +1851,8 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__avis{color:#fdba74;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__controles{color:#fda29b}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__id{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h3{color:#e7edf9}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h4{color:#dce5f7}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__bonne{color:#4ade80}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__note{color:#9aaacb}
