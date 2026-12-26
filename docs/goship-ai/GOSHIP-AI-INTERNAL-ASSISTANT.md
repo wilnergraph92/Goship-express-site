@@ -68,7 +68,7 @@ Apprendre, Guider et S'entraîner ne servent que des modules **VÉRIFIÉS**. Dep
 (demande du propriétaire), l'onglet « Fiches de l'assistant » (`settings.manage`) a une section
 **« Modules de formation »** (`assets/js/formation-modules.js`) :
 
-1. **« Importer les modules »** lit le lot publié avec le site, `assets/data/formation-lot.json`
+1. **« Importer les modules »** lit le lot publié avec le site, `assets/js/formation-lot.js`
    (écrit par `outils/goship-ai/formation.py demo`, contrôlé par `formation.py verifier` en CI : il
    doit égaler les modules de `docs/goship-ai/formation/`, sans brouillon de traduction), montre la
    liste et le transmet tel quel à `formation_importer` avec un motif ; chaque module devient une

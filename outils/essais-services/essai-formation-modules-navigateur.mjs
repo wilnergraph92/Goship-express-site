@@ -1,7 +1,7 @@
 // Éprouve, dans un vrai navigateur, la section « Modules de formation » de l'onglet « Fiches de
 // l'assistant » (assets/js/formation-modules.js, décision du propriétaire du 26/12/2026) : qui la voit,
 // le mode démonstration (qui ne simule pas cette gouvernance et le dit), l'import du lot publié avec le
-// site (assets/data/formation-lot.json), la liste des brouillons, la lecture d'un module entier (bonne
+// site (assets/js/formation-lot.js), la liste des brouillons, la lecture d'un module entier (bonne
 // réponse comprise), l'approbation et le refus avec motif, les refus de la base, l'anglais, l'apparence
 // sombre et le téléphone.
 //
@@ -331,7 +331,7 @@ try {
     await ecouterAnnonces(p);
     await ouvrirOnglet(p);
     const erreursAvant = erreursJs.length;
-    await p.route('**/assets/data/formation-lot.json', (r) => r.fulfill({ status: 404, body: '' }));
+    await p.route(/formation-lot\.js/, (r) => r.fulfill({ status: 404, body: '' }));
     await p.click('[data-formation-importer]');
     await p.waitForFunction(() => window.__annonces.length > 0);
     verifier('le fichier publié introuvable : annoncé, aucune fenêtre, aucun envoi', [(await annonces(p))[0],

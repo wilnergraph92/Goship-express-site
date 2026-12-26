@@ -186,10 +186,9 @@ def main():
               'Brouillon de traduction' in open(os.path.join(RACINE, 'outils', 'goship-ai', 'formation-demo.js'),
                                                 encoding='utf-8').read()), (['fr'], False))
     verifier('aucun fichier ne déclare de statut', [m['code'] for m in lot['modules'] if 'statut' in m], [])
-    # Le lot publié avec le site (assets/data/formation-lot.json, 26/12/2026) : celui que l'écran
-    # « Modules de formation » lit et transmet à formation_importer
-    with open(F.PUBLIE, encoding='utf-8') as f:
-        publie = json.load(f)
+    # Le lot publié avec le site (assets/js/formation-lot.js, 26/12/2026) : celui que l'écran
+    # « Modules de formation » charge et transmet à formation_importer
+    publie = F.lire_publie()
     verifier('le lot publié avec le site est exactement le lot du dépôt (celui qu\'on importe ici)', publie == lot, True)
     verifier('avant l\'import : le catalogue est vide', obj(db, EMPLOYE, "select public.formation_catalogue('colis');")['modules'], [])
     imp = obj(db, ADMIN, "select public.formation_importer(%s, 'Import du dépôt');" % J(lot))

@@ -5,7 +5,8 @@
    S'entraîner, que des modules VÉRIFIÉS (outils/goship-ai/sql/goship-ai-formation.sql).
    Les modules s'écrivent dans le dépôt (docs/goship-ai/formation/) ; l'atelier
    outils/goship-ai/formation.py en publie le lot avec le site, dans
-   assets/data/formation-lot.json. Cette section, décidée par le propriétaire le
+   assets/js/formation-lot.js (window.GoshipFormationLot : un script et non un
+   .json, que le .htaccess du site refuse). Cette section, décidée par le propriétaire le
    26/12/2026, sert à trois gestes, et à rien d'autre :
      - « Importer les modules » : lit ce lot et le transmet tel quel à
        formation_importer ; chaque module devient une version BROUILLON (un module
@@ -32,8 +33,9 @@
   if (!zone || !F) return;
   var O = API.outils;
   // Le lot publié avec le site (outils/goship-ai/formation.py demo l'écrit ; formation.py verifier,
-  // en CI, refuse qu'il diffère des modules du dépôt)
-  var LOT = 'assets/data/formation-lot.json';
+  // en CI, refuse qu'il diffère des modules du dépôt). Chargé à la demande seulement, et relu à
+  // chaque import (sans cache) : un site remis en ligne entre-temps donne le lot du jour.
+  var LOT = 'assets/js/formation-lot.js';
 
   function $(sel, scope) { return (scope || document).querySelector(sel); }
   function el(balise, classe, texte) {
@@ -292,12 +294,20 @@
   // Le lot est lu tel qu'il est publié : la base vérifie chaque module (clés, permission, forme
   // du contenu) ; ici, seulement de quoi montrer la liste avant l'envoi
   function lireLot() {
-    return fetch(LOT, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw { code: 'lot' };
-      return r.json();
-    }).then(function (lot) {
-      if (!lot || !Array.isArray(lot.modules) || !lot.modules.length) throw { code: 'lot' };
-      return lot;
+    return new Promise(function (ok, ko) {
+      var ancien = document.querySelector('script[data-formation-lot]');
+      if (ancien) ancien.parentNode.removeChild(ancien);
+      try { delete window.GoshipFormationLot; } catch (e) { window.GoshipFormationLot = undefined; }
+      var s = document.createElement('script');
+      s.src = LOT + '?t=' + Date.now();
+      s.setAttribute('data-formation-lot', '');
+      s.onload = function () {
+        var lot = window.GoshipFormationLot;
+        if (!lot || !Array.isArray(lot.modules) || !lot.modules.length) { ko({ code: 'lot' }); return; }
+        ok(lot);
+      };
+      s.onerror = function () { ko({ code: 'lot' }); };
+      document.head.appendChild(s);
     });
   }
 
