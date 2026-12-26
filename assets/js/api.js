@@ -679,11 +679,195 @@
     };
   }
 
+  /* ---- Le répondeur sans IA, copie démo (demande du propriétaire du 26/12/2026) ------------
+     Copie de outils/goship-ai/supabase/functions/_shared/repondeur.mjs : mêmes mots vides, mêmes
+     seuils, même décision (une réponse, des choix, aucune, le suivi d'un numéro de colis), mêmes
+     phrases. essai-goship-ai-repondeur.mjs compare les deux, cas par cas. Une règle changée là
+     se change ici. Il ne fait que choisir parmi les fiches qu'on lui donne et rendre leur texte. */
+  var REPONDEUR = (function () {
+    var ENTETES = ['questions types', 'typical questions', 'preguntas tipicas', 'kesyon tip'];
+    var SEUIL = 0.3, NET = 0.5, ECART = 0.15, CHOIX_MAX = 3, POIDS_CORPS = 0.6, POIDS_PROXIMITE = 0.25;
+    var VIDES = {};
+    ('les des une est que qui quoi pour dans avec sur par pas plus mon mes vos votre notre nos ' +
+     'comment quand quel quelle quels quelles faire peut peux puis sont ces cette the and how what where when can ' +
+     'does for with you your are los las una uno como para con por del cual donde cuando kijan mwen yon pou nan sou ' +
+     'kote kisa eske gen konn kapab ton tes son ses aux une mais elle ils nous vous leur fait avoir etre suis ' +
+     'much many cela ceci dois doit veux voudrais aimerais savoir bonjour merci svp please hello hola ' +
+     'gracias mesi bonjou have has will would could should there this that from about is my me la le du de en un ' +
+     'et ou il je tu yo li nou ki sa ak se te pa wi non').split(' ').forEach(function (m) { VIDES[m] = true; });
+    var NUMERO_COLIS = /\bGSE-?(\d{4,12})-?(HT|DO|US)\b/i;
+    var PHRASES = {
+      choix: {
+        fr: 'Votre question peut correspondre à plusieurs sujets. Lequel vous intéresse ?',
+        en: 'Your question may match several topics. Which one do you mean?',
+        es: 'Su pregunta puede corresponder a varios temas. ¿Cuál le interesa?',
+        ht: 'Kesyon ou an ka koresponn ak plizyè sijè. Kiyès ki enterese w ?'
+      },
+      aucune: {
+        fr: 'Je n\'ai pas encore de réponse à cette question. Essayez avec d\'autres mots, ou demandez à parler à une ' +
+          'personne de l\'équipe GoShip Express.',
+        en: 'I don\'t have an answer to this question yet. Try other words, or ask to talk to a person from the ' +
+          'GoShip Express team.',
+        es: 'Todavía no tengo respuesta a esta pregunta. Pruebe con otras palabras o pida hablar con una persona del ' +
+          'equipo de GoShip Express.',
+        ht: 'Mwen poko gen repons pou kesyon sa a. Eseye ak lòt mo, oswa mande pou w pale ak yon moun nan ekip ' +
+          'GoShip Express la.'
+      },
+      suivi: {
+        fr: 'Ce numéro ressemble à un numéro de colis GoShip. Vous pouvez le suivre sur la page de suivi du site :',
+        en: 'This looks like a GoShip parcel number. You can follow it on the site\'s tracking page:',
+        es: 'Este número parece un número de paquete de GoShip. Puede seguirlo en la página de seguimiento del sitio:',
+        ht: 'Nimewo sa a sanble ak yon nimewo koli GoShip. Ou ka swiv li nan paj swivi sit la :'
+      }
+    };
+    function phrase(cle, langue) {
+      return PHRASES[cle][['fr', 'en', 'es', 'ht'].indexOf(langue) >= 0 ? langue : 'fr'];
+    }
+    function normaliser(texte) {
+      return String(texte == null ? '' : texte).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function motsUtiles(texte) {
+      var vus = [];
+      normaliser(texte).split(' ').forEach(function (m) {
+        if (m.length >= 3 && !VIDES[m] && vus.indexOf(m) < 0) vus.push(m);
+      });
+      return vus;
+    }
+    function separerQuestions(texte) {
+      var brut = String(texte == null ? '' : texte);
+      var lignes = brut.replace(/\r\n/g, '\n').split('\n');
+      var debut = -1;
+      for (var i = 0; i < lignes.length; i++) {
+        if (/:\s*$/.test(lignes[i].trim()) && ENTETES.indexOf(normaliser(lignes[i])) >= 0) { debut = i; break; }
+      }
+      if (debut < 0) return { texte: brut.trim(), questions: [] };
+      var questions = lignes.slice(debut + 1).map(function (l) { return l.trim(); })
+        .filter(function (l) { return l.indexOf('- ') === 0; })
+        .map(function (l) { return l.slice(2).trim(); }).filter(Boolean);
+      return { texte: lignes.slice(0, debut).join('\n').trim(), questions: questions };
+    }
+    function semblables(a, b) {
+      if (a === b) return true;
+      var court = a.length <= b.length ? a : b, long = a.length <= b.length ? b : a;
+      return court.length >= 4 && long.indexOf(court) === 0;
+    }
+    function trouve(mot, liste) { return liste.some(function (m) { return semblables(mot, m); }); }
+    function ressemblance(mots, autres) {
+      if (!mots.length || !autres.length) return 0;
+      var communs = mots.filter(function (m) { return trouve(m, autres); }).length;
+      return communs / (mots.length + autres.length - communs);
+    }
+    function scorer(question, fiche) {
+      var mots = motsUtiles(question);
+      if (!mots.length) return 0;
+      var s = separerQuestions(fiche && (fiche.extrait != null ? fiche.extrait : fiche.contenu));
+      var forts = motsUtiles(((fiche && fiche.titre) || '') + ' ' + s.questions.join(' '));
+      var corps = motsUtiles(s.texte);
+      var total = 0;
+      mots.forEach(function (m) {
+        if (trouve(m, forts)) total += 1;
+        else if (trouve(m, corps)) total += POIDS_CORPS;
+      });
+      var proximite = [(fiche && fiche.titre) || ''].concat(s.questions).reduce(function (max, q) {
+        return Math.max(max, ressemblance(mots, motsUtiles(q)));
+      }, 0);
+      return Math.round((total / mots.length + POIDS_PROXIMITE * proximite) * 1000) / 1000;
+    }
+    function choisir(question, fiches) {
+      var n = NUMERO_COLIS.exec(String(question == null ? '' : question));
+      if (n) return { genre: 'suivi', numero: 'GSE-' + n[1] + '-' + n[2].toUpperCase() };
+      var notees = (fiches || []).filter(function (f) { return f && typeof f.id === 'string' && typeof f.titre === 'string'; })
+        .map(function (f, rang) { return { f: f, rang: rang, score: scorer(question, f) }; })
+        .filter(function (x) { return x.score >= SEUIL; })
+        .sort(function (a, b) { return b.score - a.score || a.rang - b.rang; });
+      if (!notees.length) return { genre: 'aucune' };
+      var premier = notees[0], second = notees[1];
+      if (premier.score >= NET && (!second || Math.round((premier.score - second.score) * 1000) >= ECART * 1000)) {
+        return { genre: 'reponse', fiche: premier.f, score: premier.score };
+      }
+      return { genre: 'choix', choix: notees.slice(0, CHOIX_MAX).map(function (x) { return x.f; }) };
+    }
+    function rediger(decision, langue) {
+      if (decision.genre === 'reponse') {
+        var f = decision.fiche;
+        return { texte: separerQuestions(f.extrait != null ? f.extrait : f.contenu).texte,
+                 repondeur: { genre: 'reponse', fiche: f.id, titre: f.titre } };
+      }
+      if (decision.genre === 'choix') {
+        return { texte: [phrase('choix', langue)].concat(decision.choix.map(function (x, i) { return (i + 1) + '. ' + x.titre; }))
+                   .join('\n'),
+                 repondeur: { genre: 'choix', choix: decision.choix.map(function (x) { return { id: x.id, titre: x.titre }; }) } };
+      }
+      if (decision.genre === 'suivi') {
+        return { texte: phrase('suivi', langue) + ' ' + decision.numero, repondeur: { genre: 'suivi', numero: decision.numero } };
+      }
+      return { texte: phrase('aucune', langue), repondeur: { genre: 'aucune' } };
+    }
+    return { normaliser: normaliser, motsUtiles: motsUtiles, separerQuestions: separerQuestions, scorer: scorer,
+             choisir: choisir, rediger: rediger, phrase: phrase };
+  })();
+
+  // Les fiches de la démonstration : outils/goship-ai/connaissances-demo.js (généré par
+  // outils/goship-ai/connaissances.py demo, jamais publié), à côté de assets/ quelle que soit la langue de la page
+  var CONNAISSANCES_DEMO = SUPABASE_JS.replace(/assets\/js\/vendor\/[^\/]*$/, 'outils/goship-ai/connaissances-demo.js');
+
   /* La copie démo de la demande d'aide (assistant_demander_dossier, goship-ai-client.sql) :
      mêmes refus, mêmes plafonds, même statut honnête (« ouvert » ; personne ne le prend en
-     démonstration). Aucun modèle d'IA : une question reçoit MODEL_UNAVAILABLE, comme la
-     fonction sans fournisseur. Comparée à la base par essai-assistant-client-navigateur.mjs. */
+     démonstration). Une question reçoit la réponse du répondeur sans IA (ci-dessus), sur les
+     fiches de démonstration que la personne pourrait lire : publiques pour un visiteur, publiques
+     et clients pour un compte connecté, dans sa langue ou en français. La recherche plein texte
+     de la base n'est pas simulée : le répondeur trie lui-même toutes ces fiches. Comparée par
+     essai-assistant-client-navigateur.mjs et essai-goship-ai-repondeur.mjs. */
   function assistantClientDemo(echecDemo, rejeterDemo) {
+    var promesseFiches = null;
+    function fichesDemo() {
+      if (window.GoshipConnaissancesDemo) return Promise.resolve(window.GoshipConnaissancesDemo.fiches || []);
+      if (!promesseFiches) {
+        promesseFiches = chargerScript(CONNAISSANCES_DEMO).then(function () {
+          if (!window.GoshipConnaissancesDemo) throw Erreur('MODEL_UNAVAILABLE');
+          return window.GoshipConnaissancesDemo.fiches || [];
+        });
+        promesseFiches.catch(function () { promesseFiches = null; });
+      }
+      return promesseFiches;
+    }
+    // Les repères {{…}} remplis comme connaissance_resoudre : la valeur et son unité, sinon une marque
+    function resoudre(texte, d) {
+      var faits = { tarif_par_livre: tarifEnVigueurDemo(d).par_livre, tarif_normal: TARIF_LB_DEFAUT,
+                    frais_service: FRAIS_SERVICE };
+      return String(texte).replace(/\{\{([a-z][a-z0-9_]{2,39})\}\}/g, function (tout, repere) {
+        return faits[repere] != null ? faits[repere] + ' USD' : '[information non disponible]';
+      });
+    }
+    function repondre(corps, moi) {
+      var langue = ['fr', 'en', 'es', 'ht'].indexOf(corps.langue) >= 0 ? corps.langue : LANGUE;
+      var audiences = moi ? ['public', 'client'] : ['public'];
+      return fichesDemo().then(function (toutes) {
+        var d = lireDonnees();
+        var parId = {};
+        toutes.forEach(function (f) {
+          if (audiences.indexOf(f.audience) < 0 || (f.langue !== langue && f.langue !== 'fr')) return;
+          if (!parId[f.id] || f.langue === langue) parId[f.id] = f;
+        });
+        var fiches = Object.keys(parId).sort().map(function (id) {
+          var f = parId[id];
+          return { id: f.id, titre: f.titre, extrait: resoudre(f.contenu, d), langue: f.langue,
+                   langue_de_repli: f.langue !== langue, source: { type: 'demo', reference: CONNAISSANCES_DEMO } };
+        });
+        var r = REPONDEUR.rediger(REPONDEUR.choisir(corps.message, fiches), langue);
+        var ids = r.repondeur.genre === 'reponse' ? [r.repondeur.fiche]
+          : r.repondeur.genre === 'choix' ? r.repondeur.choix.map(function (c) { return c.id; }) : [];
+        var reponse = { conversation: null, message: null, langue: langue, reponse: r.texte,
+                        outils: ['rechercher_connaissances'], repondeur: r.repondeur,
+                        sources: ids.map(function (id) { return fiches.filter(function (f) { return f.id === id; })[0]; })
+                          .map(function (f) {
+                            return { id: f.id, titre: f.titre, source: f.source, langue: f.langue, langue_de_repli: f.langue_de_repli };
+                          }), lu_le: maintenant() };
+        if (!moi) reponse.visiteur = true;
+        return reponse;
+      });
+    }
     var CLE_DOSSIERS = 'gse-assistant-dossiers-demo';
     function tous() { try { return JSON.parse(stockage('lire', CLE_DOSSIERS)) || []; } catch (e) { return []; } }
     function publicDossier(x) {
@@ -736,8 +920,11 @@
           try { return plusTard(demanderDossier(corps, moi)); } catch (e) { return rejeterDemo(e); }
         }
         if (corps.action != null) return echecDemo('INVALID_REQUEST');
-        return echecDemo('MODEL_UNAVAILABLE');
+        if (corps.message.length > 2000) return echecDemo('MESSAGE_TOO_LONG');
+        return repondre(corps, moi).then(null, function () { throw Erreur('MODEL_UNAVAILABLE'); });
       },
+      // Pour les bancs seulement : les fonctions pures du répondeur (aucune donnée)
+      repondeur: REPONDEUR,
       mesDossiers: function () {
         var moi = compteConnecte(lireDonnees());
         if (!moi) return echecDemo('PERMISSION_DENIED');

@@ -29,6 +29,7 @@ Ce dossier (exclu de la publication par `deploy.yml`) rassemble le projet GoShip
 | `GOSHIP-AI-READ-ONLY-ARCHITECTURE.md` | lecture des données en temps réel : chemin d'une question, trois couches de la lecture seule, enveloppe des réponses, données personnelles | Phase 3, à revoir |
 | `GOSHIP-AI-DATA-PERMISSIONS.md` | qui lit quoi, refus par cas, parties masquées, décisions D3-1 à D3-5 | Phase 3, à revoir |
 | `GOSHIP-AI-OLLAMA-LOCAL.md` | un modèle Ollama local sur l'ordinateur du propriétaire : garanties, essais réels sur le Mac (59 réussis, 3 échecs : 2 du modèle, 1 de lenteur) | 23/12/2026, éprouvé sur le Mac |
+| `GOSHIP-AI-REPONDEUR-SANS-IA.md` | le répondeur sans IA (sans budget de fournisseur) : le chat répond avec le texte des fiches par mots-clés et questions types, propose des choix ou renvoie vers une personne ; règle, branchement, preuves, limites | 26/12/2026, local et mode démo seulement |
 | `GOSHIP-AI-QUERY-CATALOG.md` | les questions du cahier, les huit outils, paramètres, définitions, codes d'erreur | Phase 3, à revoir |
 
 **Phase 0** : fusionnée (PR 103). **Phase 1** : autorisée le 15/12/2026 « sans fournisseur d'IA, sur
@@ -41,6 +42,11 @@ fournisseur) ; rien en préproduction ni en production ; aucun fournisseur d'IA 
 seulement avec une pile Supabase locale et une adresse locale ; jamais avec le projet d'essai, la préproduction ou la
 production ; banc `essai-goship-ai-ollama.mjs` 8/8 (délai réglable par `GOSHIP_AI_OLLAMA_DELAI`, 24/12/2026) ; essais réels sur le Mac avec `qwen3:8b` le 23/12/2026 : 59 réussis, 3 échecs (2 du modèle, 1 de lenteur), section 5 de `GOSHIP-AI-OLLAMA-LOCAL.md`.
 Le choix d'un fournisseur pour le service (A3) reste ouvert.
+
+**Répondeur sans IA** (26/12/2026, étape 1 « en local et en mode démo ») : `_shared/repondeur.mjs`
+(`GOSHIP_AI_FOURNISSEUR=repondeur`), copie démo dans `api.js`, fiches de démo générées
+(`connaissances.py demo`), questions types en fin de fiche ; banc `essai-goship-ai-repondeur.mjs` 18/18,
+banc navigateur 36/36. Rien sur E ni en production (`GOSHIP-AI-REPONDEUR-SANS-IA.md`).
 
 **Phase 2** : autorisée le 15/12/2026 « sur base jetable » (K1) ; code dans
 `outils/goship-ai/sql/goship-ai-connaissances.sql` et `outils/goship-ai/connaissances.py`, banc

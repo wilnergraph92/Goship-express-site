@@ -31,6 +31,17 @@ d'un colis, facture) ne s'écrit pas : on met un repère du registre des faits, 
 
     python3 outils/goship-ai/connaissances.py verifier        contrôle toutes les fiches (CI)
     python3 outils/goship-ai/connaissances.py lot [fichier]   le lot JSON pour connaissances_importer
+    python3 outils/goship-ai/connaissances.py demo            écrit la copie démo du répondeur sans IA
+                                                              (outils/goship-ai/connaissances-demo.js)
+
+Une fiche peut finir par un bloc de questions types, les mots-clés du répondeur sans IA
+(supabase/functions/_shared/repondeur.mjs) : une ligne qui n'est que son en-tête, puis des lignes « - ».
+
+    Questions types :
+    - Comment avoir une adresse à Miami ?
+    - casillero
+
+Le bloc fait partie du texte approuvé et indexé ; le répondeur le retire du texte montré.
 
 Aucune dépendance hors de la bibliothèque standard ; aucune requête réseau ; ne lit jamais
 assets/js/config.js (il contient des clés).
@@ -46,6 +57,11 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOSSIER = os.path.join(RACINE, 'docs', 'goship-ai', 'connaissances')
 SQL = os.path.join(RACINE, 'outils', 'goship-ai', 'sql', 'goship-ai-connaissances.sql')
+DEMO = os.path.join(RACINE, 'outils', 'goship-ai', 'connaissances-demo.js')
+
+# Le bloc de questions types (les mêmes en-têtes que repondeur.mjs, ENTETES_QUESTIONS)
+ENTETES_QUESTIONS = {'questions types', 'typical questions', 'preguntas tipicas', 'kesyon tip'}
+QUESTIONS_MAX = 25
 
 # Les mêmes listes que les contraintes de la base (goship-ai-connaissances.sql §3)
 CATEGORIES = {'services', 'prealerte', 'suivi', 'douane', 'livraison', 'compte', 'facturation', 'tableau_de_bord',
@@ -238,6 +254,7 @@ def controler(chemin, meta, corps, depot, reperes):
         e.append('une fiche pour les clients cite une permission ou un outil de l\'équipe')
     if any(r.search(texte) for r in RE_CONSIGNE):
         e.append('la fiche contient une consigne adressée au modèle')
+    e.extend(bloc_questions(corps)[2])
     for r in RE_REPERE.findall(texte):
         r = r.strip()
         contextes = reperes.get(r)
@@ -246,6 +263,40 @@ def controler(chemin, meta, corps, depot, reperes):
         elif meta['audience'] in ('public', 'client') and "'client'" not in contextes:
             e.append('repère non permis aux clients : {{%s}}' % r)
     return e
+
+
+def normaliser(texte):
+    """Comme normaliser() de repondeur.mjs : minuscules, sans accents, lettres et chiffres."""
+    import unicodedata
+    t = ''.join(c for c in unicodedata.normalize('NFD', texte) if unicodedata.category(c) != 'Mn').lower()
+    return re.sub(r'[^a-z0-9]+', ' ', t).strip()
+
+
+def bloc_questions(corps):
+    """(début du bloc en lignes ou None, questions, erreurs) : le bloc va de son en-tête à la fin du texte."""
+    lignes = corps.split('\n')
+    debut = next((i for i, l in enumerate(lignes)
+                  if l.strip().endswith(':') and normaliser(l) in ENTETES_QUESTIONS), None)
+    if debut is None:
+        return None, [], []
+    erreurs, questions = [], []
+    for l in lignes[debut + 1:]:
+        if not l.strip():
+            continue
+        if not l.startswith('- '):
+            erreurs.append('bloc de questions types : chaque ligne commence par « - », et le bloc finit la fiche')
+            break
+        q = l[2:].strip()
+        if not 3 <= len(q) <= 200:
+            erreurs.append('bloc de questions types : une question fait 3 à 200 caractères')
+        questions.append(q)
+    if not questions:
+        erreurs.append('bloc de questions types vide')
+    if len(questions) > QUESTIONS_MAX:
+        erreurs.append('bloc de questions types : %d questions au plus' % QUESTIONS_MAX)
+    if not '\n'.join(lignes[:debut]).strip():
+        erreurs.append('une fiche n\'est pas qu\'un bloc de questions types')
+    return debut, questions, erreurs
 
 
 def fiches():
@@ -320,16 +371,41 @@ def lot(lues):
     return {'fiches': list(par_fiche.values()), 'depot': {'commit': commit, 'fiches': len(lues)}}
 
 
+def texte_demo(lues):
+    """La copie démo du répondeur sans IA : les fiches des visiteurs et des clients, telles que dans le dépôt
+    (repères {{…}} compris : la démo les remplit avec ses propres tarifs). Les fiches de l'équipe n'y sont pas."""
+    donnees = [{'id': meta['id'], 'audience': meta['audience'], 'langue': meta['langue'], 'module': meta.get('module'),
+                'titre': meta['titre'], 'contenu': corps}
+               for _, meta, corps in sorted(lues, key=lambda x: (x[1]['id'], x[1]['langue']))
+               if meta['audience'] in ('public', 'client')]
+    return ('/* Généré par outils/goship-ai/connaissances.py demo depuis docs/goship-ai/connaissances/ : ne pas modifier.\n'
+            '   Copie de démonstration seulement (répondeur sans IA du mode démo, assets/js/api.js) ; jamais publiée\n'
+            '   (outils/ n\'est pas mis en ligne). Ces fiches ne sont PAS forcément validées par le propriétaire. */\n'
+            'window.GoshipConnaissancesDemo = ' + json.dumps({'fiches': donnees}, ensure_ascii=False, indent=1) + ';\n')
+
+
 def main(arguments):
-    if not arguments or arguments[0] not in ('verifier', 'lot'):
+    if not arguments or arguments[0] not in ('verifier', 'lot', 'demo'):
         print(__doc__)
         return 2
     lues, erreurs = tout_lire()
     if arguments[0] == 'verifier':
+        actuel = open(DEMO, encoding='utf-8').read() if os.path.exists(DEMO) else ''
+        if not erreurs and actuel != texte_demo(lues):
+            erreurs.append('la copie démo n\'est pas à jour : python3 outils/goship-ai/connaissances.py demo')
         for err in erreurs:
             print('ERREUR  %s' % err)
         print('%d fiche(s), %d erreur(s).' % (len(lues), len(erreurs)))
         return 1 if erreurs else 0
+    if arguments[0] == 'demo':
+        if erreurs:
+            for err in erreurs:
+                print('ERREUR  %s' % err, file=sys.stderr)
+            return 1
+        with open(DEMO, 'w', encoding='utf-8') as f:
+            f.write(texte_demo(lues))
+        print('écrit : ' + os.path.relpath(DEMO, RACINE))
+        return 0
     if erreurs:
         for err in erreurs:
             print('ERREUR  %s' % err, file=sys.stderr)

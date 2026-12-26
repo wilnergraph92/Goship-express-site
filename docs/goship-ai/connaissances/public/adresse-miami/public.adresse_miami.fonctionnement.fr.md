@@ -35,3 +35,15 @@ Ce qui est compris : la réception de vos colis avec une photo de chacun, une ga
 regrouper plusieurs achats en un seul envoi, le suivi de chaque étape sur le site et dans
 l'application, et un emballage renforcé sur demande. Vous payez le transport de vos colis : les tarifs
 sont sur la page « Tarifs » du site. Les marchandises dangereuses et interdites ne peuvent pas voyager.
+
+Questions types :
+- Comment avoir une adresse à Miami ?
+- Comment acheter sur Amazon et recevoir en Haïti ?
+- Comment acheter aux États-Unis depuis la République dominicaine ?
+- C'est quoi un casillero ?
+- Est-ce que l'adresse est gratuite ?
+- Quelle adresse mettre sur la boutique en ligne ?
+- How do I get a Miami address?
+- How can I shop in the United States and ship to Haiti?
+- ¿Cómo obtengo una dirección en Miami?
+- ¿Cómo funciona el casillero?

@@ -1505,6 +1505,13 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-aide__message--vous{background:var(--mist)}
 .gs-aide__message--erreur{background:#fef2f2;color:#7f1d1d}
 .gs-aide__qui{display:block;font-size:13px}
+.gs-aide__message p{white-space:pre-line}
+.gs-aide__fiche{font-weight:700;margin-bottom:4px}
+.gs-aide__choix{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
+.gs-aide__choix-bouton{padding:7px 12px;border:1px solid var(--accent);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.gs-aide__choix-bouton:hover,.gs-aide__choix-bouton:focus-visible{background:var(--mist)}
+.gs-aide__suivi{font-weight:700}
+.gs-aide__humain--avant{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .gs-aide__form{display:flex;flex-direction:column;gap:8px}
 .gs-aide__label{font-size:14px;font-weight:700}
 .gs-aide__zone{padding:10px 12px;border:1px solid #c7d2e8;border-radius:10px;background:#fff;color:var(--ink)}

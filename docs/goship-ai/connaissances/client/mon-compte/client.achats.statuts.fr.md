@@ -26,3 +26,13 @@ Miami. Ces nouvelles viennent du transporteur, pas de GoShip.
 - « Ceci ressemble à un numéro de commande » : entrez le numéro de suivi du transporteur, indiqué dans
   les détails d'expédition.
 - « Amazon ne partage pas ce suivi » : votre colis sera suivi dès son arrivée à Miami.
+
+Questions types :
+- Que veut dire le statut de mon achat ?
+- Le transporteur dit livré mais GoShip n'a pas reçu mon colis
+- Mon achat annoncé est en attente des premières nouvelles
+- Que veut dire « Arrivé à Miami » ?
+- What does my purchase status mean?
+- The carrier says delivered but my package is not received
+- ¿Qué significa el estado de mi compra?
+- El transportista dice entregado pero GoShip no lo recibió

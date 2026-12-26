@@ -190,6 +190,34 @@ export function sansFichesRepetees(donnees, connues) {
 }
 
 /**
+ * La décision du répondeur sans IA, revérifiée avant d'aller au navigateur : un genre connu, et seulement des
+ * fiches que la base a rendues à CETTE session (id et titre de la base, jamais ceux qu'aurait écrits le modèle).
+ */
+export function decisionRepondeur(brute, fiches) {
+  const parId = new Map((Array.isArray(fiches) ? fiches : []).filter((f) => typeof f?.id === 'string').map((f) => [f.id, f]));
+  const genre = brute?.genre;
+  if (genre === 'reponse' && parId.has(brute.fiche)) {
+    return { genre, fiche: brute.fiche, titre: String(parId.get(brute.fiche).titre ?? '') };
+  }
+  if (genre === 'choix' && Array.isArray(brute.choix)) {
+    const choix = brute.choix.filter((c) => parId.has(c?.id)).slice(0, 3)
+      .map((c) => ({ id: c.id, titre: String(parId.get(c.id).titre ?? '') }));
+    if (choix.length) return { genre, choix };
+  }
+  if (genre === 'suivi' && typeof brute.numero === 'string' && /^GSE-\d{4,12}-(HT|DO|US)$/.test(brute.numero)) {
+    return { genre, numero: brute.numero };
+  }
+  return { genre: 'aucune' };
+}
+
+// Les sources d'une réponse du répondeur : la fiche montrée, ou les fiches proposées dans leur ordre ; aucune sinon
+function sourcesRepondeur(decision, sources) {
+  const ids = decision.genre === 'reponse' ? [decision.fiche]
+    : decision.genre === 'choix' ? decision.choix.map((c) => c.id) : [];
+  return ids.map((id) => sources.find((s) => s.id === id)).filter(Boolean);
+}
+
+/**
  * Un assistant pour UN contexte (« client » ou « equipe »).
  * @param {object} o
  * @param {'client'|'equipe'} o.contexte
@@ -315,6 +343,8 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     const utilises = [];
     const fichesConnues = new Set();
     let sources = [];
+    let fichesTrouvees = [];
+    let decision = null;
 
     async function executer(appel) {
       const nom = typeof appel?.nom === 'string' && NOM_OUTIL.test(appel.nom) ? appel.nom : 'inconnu';
@@ -363,6 +393,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       const recherche = await executer({ id: 'recherche-initiale', nom: 'rechercher_connaissances',
                                          entree: { question: demande.message.slice(0, 500) } });
       const fiches = Array.isArray(recherche.donnees?.fiches) ? recherche.donnees.fiches : [];
+      fichesTrouvees = fiches;
       // Phase 2 : la langue servie (repli en français signalé) et la date de vérification suivent
       // la fiche jusqu'à la réponse, pour que l'écran puisse dire d'où vient ce qu'il affiche
       // (absentes d'une base de Phase 1 : alors rien de plus)
@@ -376,7 +407,11 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
       for (let n = 0; ; n += 1) {
         let r;
         try {
-          r = await modele.repondre({ systeme, messages, outils, langue });
+          // Le répondeur sans IA (repondeur.mjs) choisit parmi les fiches déjà trouvées : il reçoit la question
+          // et ces fiches, et aucun outil. Les modèles d'IA reçoivent exactement ce qu'ils recevaient avant.
+          r = await modele.repondre(modele?.repondeur === true
+            ? { systeme, messages, outils: [], langue, question: demande.message, fiches }
+            : { systeme, messages, outils, langue });
         } catch (e) {
           // Une réponse payée puis rejetée (refus, arrêt incomplet) porte ses jetons : on les compte
           if (e?.jetons) { appelsModele += 1; noterJetons(e.jetons); }
@@ -390,6 +425,7 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
         if (!appels.length) {
           if (typeof r?.texte !== 'string') throw new ErreurAssistant('MODEL_UNAVAILABLE', 'réponse du modèle illisible');
           reponse = r.texte;
+          if (modele?.repondeur === true) decision = decisionRepondeur(r.repondeur, fichesTrouvees);
           break;
         }
         if (n >= toursMax) {
@@ -458,7 +494,8 @@ export function creerAssistant({ contexte, modele, transportPour, origines = [],
     }
     if (erreurTour) return echec(erreurTour, langue, { conversation: tour.conversation, ...mesure });
     return repondre(200, { conversation: tour.conversation, message: tour.message, langue, reponse: texte,
-                           outils: outilsUtilises, sources, lu_le: new Date(maintenant()).toISOString(),
+                           outils: outilsUtilises, sources: decision ? sourcesRepondeur(decision, sources) : sources,
+                           ...(decision ? { repondeur: decision } : {}), lu_le: new Date(maintenant()).toISOString(),
                            ...(effectif === 'visiteur' ? { visiteur: true } : {}), ...mesure });
   };
 }

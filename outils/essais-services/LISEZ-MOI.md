@@ -552,6 +552,7 @@ table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` re
 ## GoShip AI, adaptateur Ollama local (23/12/2026 ; aucun modèle, aucun réseau)
 
     node --test outils/essais-services/essai-goship-ai-ollama.mjs                    # 8 essais, faux serveur Ollama sur 127.0.0.1
+    node --test outils/essais-services/essai-goship-ai-repondeur.mjs                 # 18 essais, répondeur sans IA (module, copie démo, noyau)
 
 1 l'adresse (machine locale seulement, refusée à la création : domaines, réseau local, identifiants, chemin) ;
 2 la traduction vers `/api/chat` et retour (outils, historique, résultats, raisonnement `<think>` retiré) ; 3 un tour

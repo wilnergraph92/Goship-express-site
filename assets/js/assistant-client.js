@@ -7,7 +7,12 @@
      (API.assistantClient.demander). Client connecté : sa session ; visiteur :
      le canal des visiteurs (fiches publiques et suivi public d'un numéro, rien
      d'autre). Sans fournisseur d'IA, elle répond MODEL_UNAVAILABLE, et la
-     fenêtre le dit : rien n'est inventé ici.
+     fenêtre le dit : rien n'est inventé ici. Avec le répondeur sans IA
+     (repondeur.mjs), la réponse porte « repondeur » : la fiche montrée (son
+     titre au-dessus du texte), ou les fiches proposées (des boutons : un clic
+     pose leur titre comme question), ou le lien vers la page de suivi d'un
+     numéro de colis ; sans réponse, le bouton « Parler à une personne » est
+     mis en avant.
    - « Parler à une personne » : le client connecté décrit sa demande (sujet,
      numéro de colis ou de facture s'il veut) ; la base enregistre un dossier
      « ouvert » et le dit tel quel. Personne ne l'a pris tant que la base ne
@@ -129,6 +134,39 @@
     return b;
   }
 
+  // La réponse du répondeur sans IA : seulement ce que la fonction a rendu (titres et numéros de la base)
+  function ajouterReponse(r) {
+    var rep = r && r.repondeur;
+    var texte = r && r.reponse ? String(r.reponse) : t('assistant-erreur-inconnu');
+    if (!rep || typeof rep.genre !== 'string') return ajouter(t('assistant-reponse'), texte);
+    // Les choix : la phrase (première ligne) et un bouton par fiche proposée, plutôt que la liste numérotée
+    var b = ajouter(t('assistant-reponse'), rep.genre === 'choix' ? texte.split('\n')[0] : texte);
+    b.setAttribute('data-repondeur', rep.genre);
+    humain.classList.toggle('gs-aide__humain--avant', rep.genre === 'aucune');
+    if (rep.genre === 'reponse' && rep.titre) {
+      b.insertBefore(el('p', 'gs-aide__fiche', String(rep.titre)), b.lastChild);
+    } else if (rep.genre === 'choix' && rep.choix && rep.choix.length) {
+      var liste = el('div', 'gs-aide__choix');
+      rep.choix.slice(0, 3).forEach(function (c) {
+        var bc = el('button', 'gs-aide__choix-bouton', String(c.titre));
+        bc.type = 'button';
+        bc.setAttribute('data-choix', String(c.id));
+        bc.addEventListener('click', function () { poser(String(c.titre)); });
+        liste.appendChild(bc);
+      });
+      b.appendChild(liste);
+    } else if (rep.genre === 'suivi' && /^GSE-\d{4,12}-(HT|DO|US)$/.test(String(rep.numero))) {
+      var a = el('a', 'gs-aide__suivi', t('assistant-voir-suivi'));
+      a.href = 'index.html?suivi=' + encodeURIComponent(rep.numero);
+      a.setAttribute('data-suivi', rep.numero);
+      var p = el('p', null);
+      p.appendChild(a);
+      b.appendChild(p);
+    }
+    fil.scrollTop = fil.scrollHeight;
+    return b;
+  }
+
   /* ---- Ouvrir, fermer -------------------------------------------------------- */
   function ouvrir() {
     fenetre.hidden = false;
@@ -152,8 +190,10 @@
   /* ---- Une question ------------------------------------------------------------- */
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    poser(zone.value.trim());
+  });
+  function poser(message) {
     if (etat.envoi) return;
-    var message = zone.value.trim();
     if (!message) { ajouter(t('assistant-reponse'), t('assistant-erreur-MESSAGE_REQUIRED'), 'gs-aide__message--erreur'); return; }
     etat.envoi = true;
     envoyer.disabled = true;
@@ -164,11 +204,11 @@
     if (etat.conversation) corps.conversation = etat.conversation;
     A.demander(corps).then(function (r) {
       if (r && r.conversation) etat.conversation = r.conversation;
-      ajouter(t('assistant-reponse'), r && r.reponse ? String(r.reponse) : t('assistant-erreur-inconnu'));
+      ajouterReponse(r);
     }, function (err) {
       ajouter(t('assistant-reponse'), texteErreur(err), 'gs-aide__message--erreur');
     }).then(function () { etat.envoi = false; envoyer.disabled = false; });
-  });
+  }
 
   /* ---- Parler à une personne ------------------------------------------------------ */
   function champ(libelle, controle, id) {
