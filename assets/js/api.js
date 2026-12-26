@@ -911,6 +911,9 @@
   var CLE_VISITEUR = 'gse-assistant-visiteur';
   var UUID_VISITEUR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var ASSISTANT_CLIENT_ACTIF = CFG.assistantClient === true || MODE === 'demo';
+  // Les visiteurs NON connectés ne voient le chat que si leur canal est ouvert : assistantVisiteurs
+  // dans config.js, décision prise avec l'anti-robot. Sans lui, seul un client connecté le voit.
+  var ASSISTANT_VISITEURS = ASSISTANT_CLIENT_ACTIF && (CFG.assistantVisiteurs === true || MODE === 'demo');
 
   // L'identifiant de l'installation : tiré au hasard une fois, jamais lié à une personne
   function identifiantVisiteur() {
@@ -929,6 +932,7 @@
   function assistantClientBase() {
     return {
       actif: ASSISTANT_CLIENT_ACTIF,
+      visiteurs: ASSISTANT_VISITEURS,
       demander: function (corps) {
         if (!ASSISTANT_CLIENT_ACTIF) return Promise.reject(Erreur('ASSISTANT_DISABLED'));
         var envoi = choisir(corps || {}, CHAMPS_ASSISTANT_CLIENT);
@@ -1189,6 +1193,7 @@
     }
     return {
       actif: true,
+      visiteurs: true,
       demander: function (corps) {
         corps = corps || {};
         if (typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
@@ -9291,7 +9296,7 @@
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
     assistant: { demander: ferme },
-    assistantClient: { actif: false, demander: ferme, mesDossiers: ferme },
+    assistantClient: { actif: false, visiteurs: false, demander: ferme, mesDossiers: ferme },
     admin: {}
   };
 
