@@ -4,6 +4,9 @@
 > plutôt qu'une preuve de travail sans fournisseur. Ce document décrit ce qui est écrit dans le dépôt, ce que le
 > propriétaire doit faire chez Cloudflare et dans Supabase, et l'ordre à suivre. **Le code est inerte tant que les
 > clés ne sont pas posées** : sans elles, rien ne change pour les visiteurs.
+>
+> **État au 26/12/2026 : en service en production.** Les étapes A à F du §3 ont été faites le 26/12/2026 ; les
+> résultats de l'essai sont au §6.
 
 ## 1. Ce que fait l'anti-robot
 
@@ -107,5 +110,29 @@ Pour la signature : supprimer d'abord le secret du coffre (`assistant_canal_secr
 
 - Les phrases en créole haïtien des trois codes et de la section de la politique de confidentialité ont été écrites
   sans relecture d'une personne de langue maternelle créole.
-- Le texte de la section « Assistant de la page Support et anti-robot » de la politique de confidentialité est à
-  approuver par le propriétaire avant l'étape C (il n'apparaît sur le site qu'avec la clé publique).
+- Le texte de la section « Assistant de la page Support et anti-robot » de la politique de confidentialité a été
+  approuvé par le propriétaire le 26/12/2026, avant l'étape C ; il est en ligne depuis.
+
+## 6. Mise en service du 26/12/2026
+
+| Étape | Fait | Par |
+|---|---|---|
+| A | Compte Cloudflare et widget « GoShip — chat Support » (mode Managed, `goshipexpress.net` et `www.goshipexpress.net`, sans pré-autorisation ; le choix de la région n'était pas proposé au compte) | le propriétaire |
+| B | Fonctions `assistant-client` et `assistant-equipe` redéployées depuis `17b67cf` (fusion de la PR 140), lancées depuis `outils/goship-ai` (depuis la racine du dépôt, le déploiement échoue : `Entrypoint path does not exist`) ; `assistant-client` en version 5, avec `_shared/turnstile.mjs` | le propriétaire |
+| C | Clé publique dans `config.js`, pages régénérées, politique de confidentialité complétée (PR 141, fusion `f23aef3`) ; en ligne : Cloudflare autorisé sur la page Support seulement | Claude, sur autorisation écrite |
+| D | `GOSHIP_TURNSTILE_SECRET` dans les secrets des fonctions Edge | le propriétaire |
+| E | `GOSHIP_CANAL_VISITEUR_SECRET` dans les secrets des fonctions Edge, puis `assistant_canal_secret` dans le coffre (créé à 20 h 24 UTC ; un second lancement de la même ligne répond « duplicate key », sans effet) | le propriétaire |
+| F | Essais en production, ci-dessous | Claude, sur autorisation écrite |
+
+**Résultats de l'essai (étape F, 26/12/2026).**
+
+| Essai | Résultat |
+|---|---|
+| Première question d'un visiteur sans jeton (fonction `assistant-client`) | refusée, 403 `BOT_CHECK_REQUIRED` |
+| Première question avec un jeton faux | refusée par Cloudflare, 403 `BOT_CHECK_FAILED` : la clé secrète posée est bien celle du widget (une clé illisible aurait donné `BOT_CHECK_UNAVAILABLE`) |
+| Appel direct de `assistant_ouvrir_tour` par PostgREST, sans signature | refusé, 401 `ASSISTANT_CHANNEL_REFUSED` : la signature du canal est exigée |
+| Parcours d'un vrai visiteur | deux conversations de visiteurs ouvertes à 20 h 26 et 20 h 43 UTC, après la pose des deux clés, ont chacune reçu leur réponse : le jeton de Cloudflare et la signature ont donc été acceptés |
+| Navigateur automatique (Chromium sans affichage) sur la page Support en ligne | Cloudflare ne délivre aucun jeton ; au bout d'une minute, la fenêtre affiche « vérification anti-robot momentanément indisponible » et la question ne part pas. C'est l'effet recherché sur un robot ; le parcours humain n'a donc pas pu être joué par Claude, il est prouvé par les conversations ci-dessus. Aucune tentative de contourner la détection de Cloudflare |
+
+Aucun essai n'a laissé de conversation, de message ni de ligne de journal (tous refusés avant la base) : rien à
+effacer. Les deux conversations de visiteurs, dont l'auteur n'est pas connu, sont laissées à la purge (30 jours).

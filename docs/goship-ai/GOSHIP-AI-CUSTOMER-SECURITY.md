@@ -52,16 +52,16 @@ Les clients connectés gardent les limites de la Phase 1 (par compte).
    propriétaire le 26/12/2026** : le canal est allumé avant l'anti-robot. Le répondeur n'appelle aucun
    fournisseur payant ; le pire cas est un robot qui épuise le plafond global de l'heure (le chat des
    visiteurs est alors refusé jusqu'à l'heure suivante ; celui des clients connectés n'est pas touché).
-   **Anti-robot choisi le 26/12/2026 : Cloudflare Turnstile** (`GOSHIP-AI-ANTI-ROBOT.md`). Écrit et éprouvé
-   (fonction Edge, fenêtre du chat, politique de sécurité de la page Support) ; inerte tant que la clé publique
-   (`turnstileSiteKey`) et la clé secrète (`GOSHIP_TURNSTILE_SECRET`) ne sont pas posées. Il n'a d'effet réel
-   qu'avec la signature du canal (risque 2).
+   **Anti-robot choisi le 26/12/2026 : Cloudflare Turnstile** (`GOSHIP-AI-ANTI-ROBOT.md`). **En service en
+   production depuis le 26/12/2026** : clé publique (`turnstileSiteKey`) et clé secrète
+   (`GOSHIP_TURNSTILE_SECRET`) posées, signature du canal posée (risque 2), essais au §6 du guide.
 2. **Appel direct de la base.** Un visiteur peut appeler les cinq fonctions par PostgREST sans passer par
    l'Edge : il n'obtient rien de plus que par l'Edge (pas de modèle dans la base), mais il choisit son
    installation et son empreinte d'adresse, donc contourne les quotas par installation et par adresse.
    **Correctif local du 24/12/2026 (§7) : la signature du canal.** Écrit et éprouvé sur base jetable ;
-   **pas installé sur E** (aucune autorisation ne couvre cette opération) ; inerte tant que le secret
-   n'est posé ni dans le coffre de la base ni dans l'Edge.
+   **pas installé sur E** (aucune autorisation ne couvre cette opération). **En production : posée le
+   26/12/2026** par le propriétaire (secret de l'Edge, puis coffre) ; un appel direct sans signature est
+   refusé (`ASSISTANT_CHANNEL_REFUSED`, `GOSHIP-AI-ANTI-ROBOT.md` §6).
 3. **Le suivi public** rend ce que rend déjà la page de suivi (`suivre_colis`, ouverte à `anon`) : rien
    de nouveau, mais le canal le rend interrogeable en langage naturel.
 4. **Coût du modèle.** Quand un fournisseur sera branché, chaque tour d'un visiteur coûtera : le plafond
