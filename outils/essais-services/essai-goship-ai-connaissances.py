@@ -580,8 +580,12 @@ def main():
              [('client.achats.annoncer', 'fr', True, 'VERIFIED')])
     verifier('… deux mots de même sens ne comptent que pour un : « package », « parcel » seuls ne suffisent pas',
              ids(chercher(db, MARIE, 'client', 'package parcel weather holiday', langue='en')), [])
+    # Des mots du lexique qu'aucune fiche n'écrit telle quelle (les questions types en anglais d'une fiche,
+    # 26/12/2026, y écrivent « purchase » et « carrier » : ces deux-là se trouvent désormais aussi en français)
     verifier('… le lexique ne joue que dans sa langue (la même question, dite en français, ne trouve rien)',
-             ids(chercher(db, MARIE, 'client', 'purchase carrier warehouse', langue='fr')), [])
+             ids(chercher(db, MARIE, 'client', 'courier warehouse seller', langue='fr')), [])
+    verifier('… alors qu\'en anglais, ces mêmes mots trouvent leur fiche par le lexique',
+             len(ids(chercher(db, MARIE, 'client', 'courier warehouse seller', langue='en'))) >= 1, True)
     verifier('… et ne s\'ouvre à personne, assistant compris',
              un(db, "select count(*) from unnest(array['anon','authenticated','service_role','goship_assistant',"
                     "'goship_connaissances_import']) r where has_function_privilege(r, "

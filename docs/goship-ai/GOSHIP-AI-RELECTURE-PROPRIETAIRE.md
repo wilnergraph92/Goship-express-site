@@ -22,7 +22,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | client (approuvée par l'administration) |
 | Décision du propriétaire requise | non |
 | Fichier | `docs/goship-ai/connaissances/client/mon-compte/client.achats.annoncer.fr.md` |
-| Empreinte SHA-256 | `011a0501b0155059fb30514c12bd9d8f8a20feadcc8373ef8bedb200c0c390bd` |
+| Empreinte SHA-256 | `33413ed934307be6dab372a8f0a6fb25e3e5a3b5d3d65f272201a6ae90599f76` |
 
 > Quand vous achetez en ligne un article livré à votre adresse de Miami, vous pouvez l'annoncer à GoShip
 > avant son arrivée. On appelle cela une pré-alerte. Vous l'annoncez depuis « Mon compte » sur le site,
@@ -38,6 +38,16 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Quand le colis arrive à l'entrepôt de Miami et qu'il est enregistré avec un de ces numéros de suivi,
 > votre achat annoncé est reconnu tout seul et apparaît comme arrivé à Miami. « Livré par le
 > transporteur » veut dire que le transporteur l'a déposé : ce n'est pas encore la réception par GoShip.
+>
+> Questions types :
+> - Comment annoncer un achat ?
+> - Comment faire une pré-alerte ?
+> - Où mettre le numéro de suivi de mon colis ?
+> - Je ne peux pas annoncer mon achat
+> - How do I pre-alert a package?
+> - Where do I enter my tracking number?
+> - ¿Cómo hago una pre-alerta?
+> - ¿Dónde pongo el número de rastreo?
 
 ### 1.2 Ce que veulent dire les étapes d'un achat en route
 
@@ -48,7 +58,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | client (approuvée par l'administration) |
 | Décision du propriétaire requise | non |
 | Fichier | `docs/goship-ai/connaissances/client/mon-compte/client.achats.statuts.fr.md` |
-| Empreinte SHA-256 | `1f3deea4af1703c0095ca29f77dbb4b5e5beaba8d5e9817ad2d012875be96628` |
+| Empreinte SHA-256 | `a54d7371f1c8836546baf334d81f6bfc7844f3aa87386004846d8276a6905968` |
 
 > Dans « Mon compte », chaque achat annoncé montre ce qu'en dit son transporteur, avant l'arrivée à
 > Miami. Ces nouvelles viennent du transporteur, pas de GoShip.
@@ -64,6 +74,16 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - « Ceci ressemble à un numéro de commande » : entrez le numéro de suivi du transporteur, indiqué dans
 >   les détails d'expédition.
 > - « Amazon ne partage pas ce suivi » : votre colis sera suivi dès son arrivée à Miami.
+>
+> Questions types :
+> - Que veut dire le statut de mon achat ?
+> - Le transporteur dit livré mais GoShip n'a pas reçu mon colis
+> - Mon achat annoncé est en attente des premières nouvelles
+> - Que veut dire « Arrivé à Miami » ?
+> - What does my purchase status mean?
+> - The carrier says delivered but my package is not received
+> - ¿Qué significa el estado de mi compra?
+> - El transportista dice entregado pero GoShip no lo recibió
 
 ### 1.3 Comment se calcule le prix du transport
 
@@ -74,7 +94,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | SENSIBLE (approuvée par le titulaire propriétaire seul, code de double authentification, motif et référence de décision) |
 | Décision du propriétaire requise | **oui** |
 | Fichier | `docs/goship-ai/connaissances/client/tarifs/client.tarifs.transport.fr.md` |
-| Empreinte SHA-256 | `e6f23a812100c858405f0d7fa00dc10a9afc136b2598659c4867c92e37a5c662` |
+| Empreinte SHA-256 | `3f61503a84b87a5df6aecd5b9cf194af224d72e5467b733caf1eeb6f05d649e9` |
 
 > Le transport est facturé au poids : {{tarif_par_livre}} par livre, au tarif en vigueur (promotion
 > comprise, s'il y en a une).
@@ -84,6 +104,18 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >
 > Le prix d'un colis est fixé quand il est enregistré : un changement de tarif ne modifie pas une
 > facture déjà remise.
+>
+> Questions types :
+> - Combien coûte le transport ?
+> - Quels sont vos tarifs ?
+> - Quel est le prix par livre ?
+> - Combien coûte l'envoi d'un colis ?
+> - Quels sont les frais de service ?
+> - Comment est calculé le prix de mon colis ?
+> - How much does shipping cost?
+> - What is the price per pound?
+> - ¿Cuánto cuesta el envío?
+> - ¿Cuál es el precio por libra?
 
 ### 1.4 L'onglet Pré-alertes du tableau de bord
 
@@ -141,7 +173,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | guide (approuvé par l'administration) |
 | Décision du propriétaire requise | non |
 | Fichier | `docs/goship-ai/connaissances/public/adresse-miami/public.adresse_miami.fonctionnement.fr.md` |
-| Empreinte SHA-256 | `0bd9b7a1ecf8b00b71ab2fb69c83402fc15fd1462272499606aee2338bffc5a0` |
+| Empreinte SHA-256 | `d2212d6d3b20eebfc22a8ff122974742bc8f3a887ce24ba9f6662d6a8d8429cd` |
 
 > Beaucoup de boutiques en ligne américaines ne livrent ni en Haïti ni en République dominicaine, mais
 > elles livrent en Floride. En ouvrant un compte GoShip, vous recevez une adresse à votre nom, à notre
@@ -166,6 +198,18 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > regrouper plusieurs achats en un seul envoi, le suivi de chaque étape sur le site et dans
 > l'application, et un emballage renforcé sur demande. Vous payez le transport de vos colis : les tarifs
 > sont sur la page « Tarifs » du site. Les marchandises dangereuses et interdites ne peuvent pas voyager.
+>
+> Questions types :
+> - Comment avoir une adresse à Miami ?
+> - Comment acheter sur Amazon et recevoir en Haïti ?
+> - Comment acheter aux États-Unis depuis la République dominicaine ?
+> - C'est quoi un casillero ?
+> - Est-ce que l'adresse est gratuite ?
+> - Quelle adresse mettre sur la boutique en ligne ?
+> - How do I get a Miami address?
+> - How can I shop in the United States and ship to Haiti?
+> - ¿Cómo obtengo una dirección en Miami?
+> - ¿Cómo funciona el casillero?
 
 ## 2. Les modules de formation de l'équipe (3)
 

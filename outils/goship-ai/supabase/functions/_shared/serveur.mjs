@@ -19,12 +19,15 @@
 //   GOSHIP_AI_EFFORT (low par défaut, medium, high), GOSHIP_AI_DELAI (secondes, 10 à 120, 60 par défaut),
 //   GOSHIP_AI_ESSAI_JETONS=1 (la réponse porte le modèle et les jetons comptés, pour le banc).
 // Même règle qu'Ollama : avec un projet hébergé, refus (HOSTED_PROJECT_REFUSED) et modeleAbsent.
+// Le répondeur sans IA (demande du propriétaire du 26/12/2026) : GOSHIP_AI_FOURNISSEUR=repondeur. Il répond
+// avec le texte des fiches trouvées par la base, sans modèle ni réseau (repondeur.mjs).
 
 import { consignerConsole, creerAssistant, entetesCors, roleDuJeton, TAILLE_MAX_CORPS } from './noyau.mjs';
 import { STATUTS } from './erreurs.mjs';
 import { message } from './langue.mjs';
 import { creerTransport } from './transport.mjs';
 import { modeleAbsent } from './modele.mjs';
+import { modeleRepondeur } from './repondeur.mjs';
 import { modeleOllama, estAdresseLocale, delaiDepuisTexte } from './ollama.mjs';
 import { modeleAnthropic } from './anthropic.mjs';
 import { modeleOpenAI } from './openai.mjs';
@@ -91,6 +94,10 @@ async function lireCorps(requete, max) {
 export function modeleDepuisEnv(env, { fetch: chercher = globalThis.fetch, consigner = () => {} } = {}) {
   const fournisseur = lire(env, 'GOSHIP_AI_FOURNISSEUR').trim().toLowerCase();
   if (!fournisseur) return modeleAbsent();
+  // Le répondeur sans IA : aucun fournisseur, aucun réseau, aucun coût (repondeur.mjs). Il ne fait que choisir
+  // parmi les fiches VERIFIED que la base rend à la session ; il n'est donc pas limité à la pile locale. Le
+  // poser sur un projet hébergé reste une décision écrite du propriétaire (variable et déploiement).
+  if (fournisseur === 'repondeur') return modeleRepondeur();
   if (Object.hasOwn(HEBERGES, fournisseur)) {
     // Essai A3 : jamais avec un projet hébergé (E, préproduction, production), quoi qu'on pose
     if (!estAdresseLocale(lire(env, 'SUPABASE_URL'))) {
