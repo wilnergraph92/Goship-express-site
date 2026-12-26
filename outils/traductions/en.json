@@ -4421,7 +4421,7 @@
   "Fiche de l'assistant": "Assistant sheet",
   "Texte de la fiche": "Sheet text",
   "Référence de la décision écrite (obligatoire, gardée au journal)": "Written decision reference (required, kept in the log)",
-  "Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.": "For example: “Owner's decision of 12/26/2026”. This sheet states a price or a company rule.",
+  "Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.": "For example: Decision proprietaire 26/12/2026. No accents or quotation marks: letters, digits, spaces and . / _ - : # only. This sheet states a price or a company rule.",
   "Visiteurs": "Visitors",
   "Clients connectés": "Signed-in customers",
   "Procédure": "Procedure",
@@ -4456,5 +4456,14 @@
   "Seule une version soumise (PENDING_VALIDATION) s'approuve.": "Only a submitted version (PENDING_VALIDATION) can be approved.",
   "Seule une version soumise se refuse.": "Only a submitted version can be rejected.",
   "Version introuvable.": "Version not found.",
-  "Fiche introuvable.": "Sheet not found."
+  "Fiche introuvable.": "Sheet not found.",
+  "Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.": "You are writing a new version of this sheet. It goes through the automatic checks, then waits to be approved by another authorized person: the database never lets the author of a version approve it.",
+  "Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.": "Sensitive sheet: only an owner account holder other than you, signed in with their code, can approve the new version.",
+  "Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.": "Keep the markers between double braces, like {{tarif_par_livre}}, exactly as they are: the assistant replaces them with the current value. No email address, phone number or customer code.",
+  "Annuler la modification": "Cancel the change",
+  "Enregistrer et soumettre": "Save and submit",
+  "Titre de 3 à 200 signes, texte de 20 à 20 000 signes.": "Title of 3 to 200 characters, text of 20 to 20,000 characters.",
+  "Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.": "Reference: 5 to 200 characters, letters without accents, digits, spaces and . / _ - : # only.",
+  "Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.": "Nothing has changed: edit the title or the text before saving.",
+  "les contrôles automatiques n’ont pas passé.": "the automatic checks did not pass."
 }

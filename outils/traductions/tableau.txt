@@ -2822,7 +2822,7 @@ Soumise le
 Fiche de l'assistant
 Texte de la fiche
 Référence de la décision écrite (obligatoire, gardée au journal)
-Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.
+Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.
 Visiteurs
 Clients connectés
 Guide
@@ -2859,3 +2859,12 @@ Référence d'une décision écrite du propriétaire obligatoire (fiche sensible
 L'auteur d'une version ne l'approuve pas.
 Qui soumet une fiche de cette classe ne l'approuve pas.
 Les contrôles automatiques ne passent plus : renvoyez une nouvelle version.
+Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.
+Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.
+Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.
+Annuler la modification
+Enregistrer et soumettre
+Titre de 3 à 200 signes, texte de 20 à 20 000 signes.
+Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.
+Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.
+les contrôles automatiques n’ont pas passé.

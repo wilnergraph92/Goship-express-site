@@ -139,7 +139,12 @@
     [/^Soit, en (HTG|DOP) \(1 USD = (\S+)\)$/, ['That is, in $1 (1 USD = $2)', 'Es decir, en $1 (1 USD = $2)', 'Sa vle di, an $1 (1 USD = $2)']],
     [/^Total en (HTG|DOP)$/, ['Total in $1', 'Total en $1', 'Total an $1']],
     [/^Reste en (HTG|DOP)$/, ['Left in $1', 'Resta en $1', 'Rès an $1']],
-    [/^Colis enregistré, mais la devise n’a pas été posée sur la facture : (.+) Ouvrez la facture pour la choisir\.$/, ['Package registered, but the currency was not set on the invoice: {1} Open the invoice to choose it.', 'Paquete registrado, pero la moneda no se puso en la factura: {1} Abra la factura para elegirla.', 'Koli a anrejistre, men lajan an pa t mete sou fakti a : {1} Louvri fakti a pou chwazi l.']]
+    [/^Colis enregistré, mais la devise n’a pas été posée sur la facture : (.+) Ouvrez la facture pour la choisir\.$/, ['Package registered, but the currency was not set on the invoice: {1} Open the invoice to choose it.', 'Paquete registrado, pero la moneda no se puso en la factura: {1} Abra la factura para elegirla.', 'Koli a anrejistre, men lajan an pa t mete sou fakti a : {1} Louvri fakti a pou chwazi l.']],
+    // Fiches de l'assistant (connaissances.js) : une nouvelle version soumise
+    [/^Version (\d+) soumise ; l’ancienne est refusée\. Une autre personne habilitée doit l’approuver\.$/, ['Version $1 submitted; the old one is rejected. Another authorized person must approve it.', 'Versión $1 enviada; la anterior queda rechazada. Otra persona autorizada debe aprobarla.', 'Vèsyon $1 soumèt ; ansyen an refize. Yon lòt moun ki gen dwa dwe apwouve l.']],
+    [/^Version (\d+) soumise\. L’ancienne reste en attente : refusez-la\. Une autre personne habilitée doit approuver la nouvelle\.$/, ['Version $1 submitted. The old one is still pending: reject it. Another authorized person must approve the new one.', 'Versión $1 enviada. La anterior sigue pendiente: rechácela. Otra persona autorizada debe aprobar la nueva.', 'Vèsyon $1 soumèt. Ansyen an toujou ap tann : refize l. Yon lòt moun ki gen dwa dwe apwouve nouvo a.']],
+    [/^Version (\d+) soumise\. Une autre personne habilitée doit l’approuver\.$/, ['Version $1 submitted. Another authorized person must approve it.', 'Versión $1 enviada. Otra persona autorizada debe aprobarla.', 'Vèsyon $1 soumèt. Yon lòt moun ki gen dwa dwe apwouve l.']],
+    [/^La version (\d+) reste en brouillon : (.+)$/, ['Version $1 stays a draft: {2}', 'La versión $1 queda como borrador: {2}', 'Vèsyon $1 rete bouyon : {2}']]
   ];
   // « 1 colis » : le singulier, là où le français ne change pas
   var SINGULIERS = { colis: ['package', 'paquete', 'koli'] };

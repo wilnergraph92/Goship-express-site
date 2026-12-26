@@ -4421,7 +4421,7 @@
   "Fiche de l'assistant": "Fich asistan an",
   "Texte de la fiche": "Tèks fich la",
   "Référence de la décision écrite (obligatoire, gardée au journal)": "Referans desizyon ekri a (obligatwa, yo kenbe l nan jounal la)",
-  "Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.": "Pa egzanp : « Desizyon pwopriyetè a 26/12/2026 ». Fich sa a gen yon pri oswa yon règ antrepriz la.",
+  "Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.": "Pa egzanp : Decision proprietaire 26/12/2026. San aksan ni gimè : lèt, chif, espas ak . / _ - : # sèlman. Fich sa a gen yon pri oswa yon règ antrepriz la.",
   "Visiteurs": "Vizitè",
   "Clients connectés": "Kliyan ki konekte",
   "Procédure": "Pwosedi",
@@ -4456,5 +4456,14 @@
   "Seule une version soumise (PENDING_VALIDATION) s'approuve.": "Se yon vèsyon ki soumèt sèlman (PENDING_VALIDATION) ki ka apwouve.",
   "Seule une version soumise se refuse.": "Se yon vèsyon ki soumèt sèlman ki ka refize.",
   "Version introuvable.": "Nou pa jwenn vèsyon an.",
-  "Fiche introuvable.": "Nou pa jwenn fich la."
+  "Fiche introuvable.": "Nou pa jwenn fich la.",
+  "Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.": "W ap ekri yon nouvo vèsyon fich sa a. Li pase kontwòl otomatik yo, epi li tann yon lòt moun ki gen dwa apwouve l : baz la pa janm kite otè yon vèsyon apwouve l li menm.",
+  "Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.": "Fich sansib : se yon lòt titilè pwopriyetè ki pa ou, ki konekte ak kòd li, ki ka apwouve nouvo vèsyon an.",
+  "Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.": "Kite mak ki ant de akolad yo jan yo ye a, tankou {{tarif_par_livre}} : asistan an ranplase yo ak valè jou a. Pa mete adrès imèl, nimewo telefòn ni kòd kliyan.",
+  "Annuler la modification": "Anile chanjman an",
+  "Enregistrer et soumettre": "Anrejistre epi soumèt",
+  "Titre de 3 à 200 signes, texte de 20 à 20 000 signes.": "Tit 3 a 200 karaktè, tèks 20 a 20 000 karaktè.",
+  "Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.": "Referans : 5 a 200 karaktè, lèt san aksan, chif, espas ak . / _ - : # sèlman.",
+  "Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.": "Anyen pa chanje : modifye tit la oswa tèks la anvan w anrejistre.",
+  "les contrôles automatiques n’ont pas passé.": "kontwòl otomatik yo pa pase."
 }

@@ -477,12 +477,13 @@ l'apparence sombre, le téléphone, aucune requête vers Supabase. Détail : `do
 ## GoShip AI : l'écran « Fiches de l'assistant » (mode démo)
 
     python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
-    node outils/essais-services/essai-connaissances-navigateur.mjs   # 29 vérifications, mode démonstration
+    node outils/essais-services/essai-connaissances-navigateur.mjs   # 48 vérifications, mode démonstration
 
 Le banc éprouve l'onglet (`assets/js/connaissances.js`) et la copie démo de la relecture des fiches
 (`connaissancesDemo` d'`api.js`). Il vérifie A qui voit l'onglet, B la liste et la santé, C une fiche qui porte une
-règle, D une approbation et un refus, E une fiche sensible refusée sans propriétaire, F l'anglais, l'apparence sombre
-et le téléphone, et G que rien d'autre ne change. Aucune requête ne part vers Supabase. Détail :
+règle (et la forme de la référence), D une approbation et un refus, E une fiche sensible refusée sans propriétaire,
+F « Modifier » (nouvelle version soumise, ancienne refusée, auto-approbation refusée, fiche sensible), G l'anglais,
+l'apparence sombre et le téléphone, et H que rien d'autre ne change. Aucune requête ne part vers Supabase. Détail :
 `docs/goship-ai/GOSHIP-AI-REPONDEUR-SANS-IA.md`, section 9.
 
 ## GoShip AI, Phase 5 (assistant des clients, base jetable et mode démo)
