@@ -94,5 +94,8 @@ window.GOSHIP_CONFIG = {
   // L'anti-robot du chat des visiteurs (Cloudflare Turnstile, décision du 26/12/2026,
   // docs/goship-ai/GOSHIP-AI-ANTI-ROBOT.md). Clé PUBLIQUE du widget : elle n'a rien de secret.
   // La clé secrète vit dans les secrets de la fonction Edge (GOSHIP_TURNSTILE_SECRET), jamais ici.
-  turnstileSiteKey: '0x4AAAAAAHC9bL7xemfDnyL3'
+  turnstileSiteKey: '0x4AAAAAAHC9bL7xemfDnyL3',
+  // GoShip AI, Phase 4 : l'assistant de l'équipe dans le tableau de bord (assistant.js), décision du
+  // propriétaire du 26/12/2026. Bouton visible pour les comptes de l'équipe seulement ; la base revérifie.
+  assistantEquipe: true
 };
