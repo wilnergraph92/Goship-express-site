@@ -41,7 +41,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 
 | Étape | État |
 |---|---|
-| Premier canal en service | **E-mail seul** (décision de la CEO du 14/12/2026) ; WhatsApp plus tard, sur décision séparée. À faire en Phase 2 : masquer l'accord WhatsApp dans « Mon compte » et l'application tant que le canal est éteint |
+| Premier canal en service | **E-mail seul** (décision de la CEO du 14/12/2026) ; WhatsApp plus tard, sur décision séparée. ✅ 26/12/2026 : accord WhatsApp masqué dans « Mon compte » (`offres.js`, rien d'effacé, un accord actif garde son retrait) ; l'application mobile n'a aucun écran d'accord WhatsApp ; sans clé Meta, une campagne WhatsApp ne transmet rien (`COMMUNICATION-CENTER-PHASE-2-STATUS-2026-12-26.md`) |
 | Envoi marketing par l'outbox unique `notification_envois`, sous la porte P-07, avec consentement, fréquence N-01, quotas et budgets | ✅ candidate 012 (24/11/2026), banc 646/646, image Supabase réelle 33/33 ; fréquence N-01 à régler par l'Admin (aucune valeur par défaut) |
 | Consentement marketing e-mail et lien de désinscription | ✅ candidate 012 ; `desabonnement.html` (4 langues), en-tête `List-Unsubscribe` |
 | Refus des offres reçu par l'équipe (téléphone, comptoir) | ✅ candidate 012 (25/11/2026, avis juridique) : fiche client, journal immuable, banc 670/670 |
@@ -68,7 +68,7 @@ en cours ou à faire, 🔒 une étape qui exige une personne ou une autorisation
 
 | Étape | État |
 |---|---|
-| QA locale complète | ⏳ |
+| QA locale complète | ⏳ 26/12/2026 : banc 772/772, concurrence 27/27, complémentaires 55/55, non-régression 36/36, 49/49 et 374/374, permissions 114/114, node 49/49 (`COMMUNICATION-CENTER-PHASE-2-STATUS-2026-12-26.md`) ; décision F-02 (`lock_timeout`) encore ouverte |
 | Pile locale relancée sur `127.0.0.1`, procédure versionnée pour les vérifications sur Supabase local | ⏳ |
 | Commit et pull request | 🔒 autorisation nommée |
 | Staging, puis production : migration, Edge, secrets, `pg_cron` | 🔒 autorisation nommée, après la revue humaine et les validations juridiques |

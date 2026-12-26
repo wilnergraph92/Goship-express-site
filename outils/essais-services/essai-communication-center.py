@@ -3367,6 +3367,25 @@ def tester_c12_envoi_campagnes(db, numero_base):
              (detail3.get('etat'), detail3.get('annulations'), envois_reseau() - reseau),
              ('cancelled', {'MARKETING_CAMPAGNE_ANNULEE': 1}, 0))
 
+    # Décision de la CEO du 14/12/2026 : e-mail seul. Sans clé Meta (le cas réel : aucune
+    # clé WhatsApp n'est posée), une campagne WhatsApp approuvée ne transmet rien ; la ligne
+    # est annulée NON_CONFIGURE, sans nouvel essai. La clé synthétique est remise après.
+    jeton_whatsapp = q("select decrypted_secret from vault.decrypted_secrets where name = 'whatsapp_jeton';")
+    db.sql("delete from vault.decrypted_secrets where name = 'whatsapp_jeton';")
+    cid_sans_cle = nouvelle_campagne_echue(cid)
+    lancer()
+    reseau = envois_reseau()
+    service_sql(db, 'select public.traiter_notifications(20);')
+    service_sql(db, 'select public.traiter_notifications(20);')
+    detail_sans_cle = suivi(cid_sans_cle)
+    verifier('E-mail seul : sans clé Meta, une campagne WhatsApp ne transmet rien (annulée NON_CONFIGURE)',
+             (detail_sans_cle.get('mis_en_file'), detail_sans_cle.get('annulations'), envois_reseau() - reseau),
+             (1, {'NON_CONFIGURE': 1}, 0))
+    db.sql("insert into vault.decrypted_secrets (name, decrypted_secret) values ('whatsapp_jeton', '%s') "
+           "on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;"
+           % jeton_whatsapp.replace("'", "''"))
+    lancer()
+
     # E-mail marketing : accord du client, envoi avec lien de désinscription, désinscription.
     db.sql("insert into public.communication_consentement_textes "
            "(version, canal, langue, texte, empreinte, statut, atteste_le, reference_attestation) "
