@@ -3509,6 +3509,12 @@ def tester_c12_envoi_campagnes(db, numero_base):
                "and n.statut = 'attente';" % cid_x)
 
     travailler = lambda: service_sql(db, 'select public.traiter_notifications(20);')
+    # Combien de temps le worker garde sa transaction ouverte après l'envoi, quand « l'envoi gagne ». Le retrait,
+    # l'annulation et l'opposition attendent son verrou au plus 3 s (lock_timeout des fonctions), puis abandonnent.
+    # Tenue de 2 s : environ 1 s de marge avant ces 3 s, et plus de 1 s d'attente mesurée (contrôles « duree > 1.0 »).
+    # Avec 3 s, l'attente égalait le délai à quelques millisecondes près, et la CI de la PR 128 (25/12/2026) a fini
+    # sur « canceling statement due to lock timeout » dans communication_consentement_courriel_retirer.
+    TENUE_ENVOI = 2
     v1_client13 = "hashtextextended('goship:consent-account:%s', 0)" % CLIENT13
 
     # E-02 (le retrait gagne) : un retrait est en cours ; le worker n'attend pas, n'envoie rien.
@@ -3534,7 +3540,7 @@ def tester_c12_envoi_campagnes(db, numero_base):
     lancer()
     avant = envois_courriel()
     worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
-                                      "select pg_sleep(3); commit;")
+                                      "select pg_sleep(%s); commit;" % TENUE_ENVOI)
     verifier('F-02 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
     debut = time.monotonic()
     etat_retrait = S.jsonq(db, CLIENT13, 'select public.communication_consentement_courriel_retirer();').get('etat')
@@ -3567,7 +3573,7 @@ def tester_c12_envoi_campagnes(db, numero_base):
     lancer()
     avant = envois_courriel()
     worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
-                                      "select pg_sleep(3); commit;")
+                                      "select pg_sleep(%s); commit;" % TENUE_ENVOI)
     verifier('F-03 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
     debut = time.monotonic()
     annulee = S.jsonq(db, ADMIN, 'select public.communication_campagne_annuler(%d);' % cid11)
@@ -3582,7 +3588,7 @@ def tester_c12_envoi_campagnes(db, numero_base):
     lancer()
     avant = envois_courriel()
     worker = session('authenticator', "set role service_role; begin; select public.traiter_notifications(20); "
-                                      "select pg_sleep(3); commit;")
+                                      "select pg_sleep(%s); commit;" % TENUE_ENVOI)
     verifier('E-03 : le worker a soumis l’envoi et garde sa transaction ouverte', en_pause(), True)
     debut = time.monotonic()
     S.jsonq(db, EMPLOYEE, opposer % (CLIENT13, "'email'", 'telephone'))
