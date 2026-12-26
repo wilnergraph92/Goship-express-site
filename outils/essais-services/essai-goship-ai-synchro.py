@@ -241,9 +241,13 @@ def _recherche(lecteur, ref):
     S.jsonq(db, G.ADMIN, "select public.changer_role('employe@goship.test', 'employe');")
     db.sql('set role %s;\nselect public.connaissances_importer(%s);' % (IMPORT, J(lot)))
     sensibles = {f['id'] for f in lot['fiches'] if f['sensibilite'] == 'sensible'}
+    # Une fiche qui demande une décision écrite du propriétaire (decision_requise) ne s'approuve pas sans
+    # elle (DECISION_REQUIRED) : comme une fiche sensible, elle reste en attente dans le relevé
+    a_decider = {f['id'] for f in lot['fiches'] if any(v.get('decision_requise') for v in f['versions'])}
     approuvees = 0
     for v in D.obj(db, G.ADMIN2, 'select public.connaissances_a_revoir();')['versions']:
-        if v['statut'] == 'PENDING_VALIDATION' and v['origine'] == 'import_depot' and v['fiche'] not in sensibles:
+        if v['statut'] == 'PENDING_VALIDATION' and v['origine'] == 'import_depot' \
+                and v['fiche'] not in sensibles | a_decider:
             D.obj(db, G.ADMIN2, "select public.connaissance_approuver(%s, 'Relue pour la non-régression', null);"
                   % v['version'])
             approuvees += 1
@@ -899,8 +903,9 @@ def section_g():
     lot = C.lot(lues)
     db.sql('set role %s;\nselect public.connaissances_importer(%s);' % (IMPORT, J(lot)))
     sensibles = {f['id'] for f in lot['fiches'] if f['sensibilite'] == 'sensible'}
+    a_decider = {f['id'] for f in lot['fiches'] if any(v.get('decision_requise') for v in f['versions'])}
     for v in D.obj(db, ADMIN2, 'select public.connaissances_a_revoir();')['versions']:
-        if v['statut'] == 'PENDING_VALIDATION' and v['fiche'] not in sensibles:
+        if v['statut'] == 'PENDING_VALIDATION' and v['fiche'] not in sensibles | a_decider:
             D.obj(db, ADMIN2, "select public.connaissance_approuver(%s, 'Relue pour le banc', null);" % v['version'])
     surv = lambda *seuils: D.obj(db, ADMIN, 'select public.connaissances_surveillance(%s);'
                                  % ', '.join(str(s) for s in seuils))

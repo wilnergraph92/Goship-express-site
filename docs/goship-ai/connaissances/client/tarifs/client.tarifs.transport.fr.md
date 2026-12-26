@@ -23,13 +23,9 @@ Le prix d'un colis est fixé quand il est enregistré : un changement de tarif n
 facture déjà remise.
 
 Questions types :
-- Combien coûte le transport ?
-- Quels sont vos tarifs ?
-- Quel est le prix par livre ?
-- Combien coûte l'envoi d'un colis ?
-- Quels sont les frais de service ?
 - Comment est calculé le prix de mon colis ?
-- How much does shipping cost?
-- What is the price per pound?
-- ¿Cuánto cuesta el envío?
-- ¿Cuál es el precio por libra?
+- Pourquoi les frais de service sont sur ma facture ?
+- Les frais de service sont-ils comptés deux fois ?
+- Le prix de mon colis peut-il changer ?
+- How is the price of my package calculated?
+- ¿Cómo se calcula el precio de mi paquete?

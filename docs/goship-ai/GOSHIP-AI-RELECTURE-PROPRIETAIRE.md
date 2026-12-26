@@ -9,7 +9,7 @@
 3. Nommez la base où la validation s'enregistre. Une validation ne vaut que pour la base où elle est faite (projet d'essai E, puis production quand elle sera autorisée). Sur le projet d'essai E, App Intelligence n'est pas installée : une fiche **sensible** n'y peut pas être approuvée.
 4. Une fiche sensible avec « décision du propriétaire requise » demande en plus la référence d'une décision écrite (par exemple la décision du 01/12/2026 sur la promotion du transport).
 
-## 1. Les fiches de connaissance (6)
+## 1. Les fiches de connaissance (14)
 
 Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles accolades (`{{tarif_par_livre}}`) ne sont pas des valeurs écrites : l'assistant les lit dans la base au moment de répondre (le tarif en vigueur, promotion comprise). Le texte ne contient donc aucun prix ; c'est la phrase autour que vous validez.
 
@@ -94,7 +94,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | SENSIBLE (approuvée par le titulaire propriétaire seul, code de double authentification, motif et référence de décision) |
 | Décision du propriétaire requise | **oui** |
 | Fichier | `docs/goship-ai/connaissances/client/tarifs/client.tarifs.transport.fr.md` |
-| Empreinte SHA-256 | `3f61503a84b87a5df6aecd5b9cf194af224d72e5467b733caf1eeb6f05d649e9` |
+| Empreinte SHA-256 | `5da23e6764ef80dddc9ca19a28ff1213fe3dca381fcdee0ea48d4acaa3575122` |
 
 > Le transport est facturé au poids : {{tarif_par_livre}} par livre, au tarif en vigueur (promotion
 > comprise, s'il y en a une).
@@ -106,16 +106,12 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > facture déjà remise.
 >
 > Questions types :
-> - Combien coûte le transport ?
-> - Quels sont vos tarifs ?
-> - Quel est le prix par livre ?
-> - Combien coûte l'envoi d'un colis ?
-> - Quels sont les frais de service ?
 > - Comment est calculé le prix de mon colis ?
-> - How much does shipping cost?
-> - What is the price per pound?
-> - ¿Cuánto cuesta el envío?
-> - ¿Cuál es el precio por libra?
+> - Pourquoi les frais de service sont sur ma facture ?
+> - Les frais de service sont-ils comptés deux fois ?
+> - Le prix de mon colis peut-il changer ?
+> - How is the price of my package calculated?
+> - ¿Cómo se calcula el precio de mi paquete?
 
 ### 1.4 L'onglet Pré-alertes du tableau de bord
 
@@ -210,6 +206,289 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - How can I shop in the United States and ship to Haiti?
 > - ¿Cómo obtengo una dirección en Miami?
 > - ¿Cómo funciona el casillero?
+
+### 1.7 Mes colis sont-ils assurés ?
+
+| | |
+|---|---|
+| Identifiant | `public.assurance.couverture` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | **oui** |
+| Fichier | `docs/goship-ai/connaissances/public/assurance/public.assurance.couverture.fr.md` |
+| Empreinte SHA-256 | `6da9d4bb181bc3dbbe8bf36685622cf4e075715b23212061358ba883b1c44a8e` |
+
+> Une couverture de base de vos colis est incluse.
+>
+> Pour les envois de valeur, ou les marchandises sensibles, nous proposons une assurance complémentaire,
+> calculée sur la valeur déclarée. Demandez-la avant l'envoi.
+>
+> Un emballage renforcé est aussi possible sur demande.
+>
+> Questions types :
+> - Mes colis sont-ils assurés ?
+> - Est-ce que vous avez une assurance ?
+> - Que se passe-t-il si mon colis est perdu ?
+> - Que se passe-t-il si mon colis est abîmé ?
+> - Is my package insured?
+> - What if my package is lost?
+> - ¿Mi paquete está asegurado?
+> - ¿Qué pasa si se pierde mi paquete?
+
+### 1.8 Comment joindre GoShip Express
+
+| | |
+|---|---|
+| Identifiant | `public.contact.joindre` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/public/contact/public.contact.joindre.fr.md` |
+| Empreinte SHA-256 | `f4c4b16ad53a2fcaf4dd1b0b6c75299ab8c42b0b7ddd379ef77146dc06162a05` |
+
+> Notre équipe vous répond du lundi au samedi, de 8 h à 18 h, par WhatsApp, par téléphone ou par e-mail.
+>
+> Le numéro, le lien WhatsApp et l'adresse e-mail sont sur la page « Contact » du site et en bas de
+> chaque page. Vous pouvez aussi demander ici à parler à une personne de l'équipe.
+>
+> Questions types :
+> - Comment vous joindre ?
+> - Quel est votre numéro de téléphone ?
+> - Avez-vous WhatsApp ?
+> - Quelles sont vos heures d'ouverture ?
+> - Je veux parler à quelqu'un
+> - How can I contact you?
+> - What are your opening hours?
+> - ¿Cómo los contacto?
+> - ¿Cuál es su horario?
+
+### 1.9 Combien de temps prend un envoi
+
+| | |
+|---|---|
+| Identifiant | `public.delais.envoi` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | **oui** |
+| Fichier | `docs/goship-ai/connaissances/public/delais/public.delais.envoi.fr.md` |
+| Empreinte SHA-256 | `f01103e3860019527eaa706cfb46032f9f88a1da172ebbadf86c700651f1dff5` |
+
+> Le délai dépend du mode de transport et de la destination :
+>
+> - par avion, c'est le plus rapide, avec des départs plusieurs fois par semaine vers Port-au-Prince ;
+> - par bateau, c'est plus long, mais adapté aux gros volumes, avec un départ chaque semaine vers
+>   Port-au-Prince ;
+> - en province, en Haïti comme en République dominicaine, les délais varient selon la zone.
+>
+> Les délais indicatifs, pour Haïti et pour la République dominicaine, sont donnés sur les pages
+> « Envoi vers Haïti » et « Envoi vers la République dominicaine » du site, et dans les questions
+> fréquentes. Ils sont indicatifs, hors formalités exceptionnelles.
+>
+> À son arrivée à notre entrepôt de Miami, chaque colis est enregistré et photographié : vous le voyez
+> alors dans « Mon compte » et dans l'application, et chaque étape suivante y est datée.
+>
+> Questions types :
+> - Combien de temps prend un envoi ?
+> - Quel est le délai de livraison en Haïti ?
+> - Quel est le délai pour la République dominicaine ?
+> - Combien de temps par avion ?
+> - Combien de temps par bateau ?
+> - Quand part le prochain avion ?
+> - How long does shipping take?
+> - How long does it take to ship to Haiti?
+> - ¿Cuánto tarda el envío?
+> - ¿Cuánto tiempo tarda a República Dominicana?
+
+### 1.10 La douane : qui s'en occupe et ce qu'elle coûte
+
+| | |
+|---|---|
+| Identifiant | `public.douane.dedouanement` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/public/douane/public.douane.dedouanement.fr.md` |
+| Empreinte SHA-256 | `1023d69449c9f9acf71f79e3880cda8a73b0c47b98e34174de5f72d62bb3791b` |
+
+> Nous nous occupons de la douane. Le dédouanement est inclus : nos équipes locales préparent les
+> documents et s'occupent des formalités à l'arrivée, en Haïti comme en République dominicaine.
+>
+> Les frais de douane eux-mêmes, quand il y en a, ne sont pas compris dans le transport : ils s'y
+> ajoutent.
+>
+> Toutes les marchandises peuvent être inspectées par les autorités douanières. Certains objets ne
+> voyagent pas du tout : consultez la liste des marchandises dangereuses et interdites avant d'acheter,
+> et demandez-nous en cas de doute.
+>
+> Questions types :
+> - Qui s'occupe de la douane ?
+> - Est-ce que le dédouanement est inclus ?
+> - Combien coûte la douane ?
+> - Est-ce que je dois payer des frais de douane ?
+> - Who handles customs?
+> - Do I have to pay customs fees?
+> - ¿Quién se encarga de la aduana?
+> - ¿Tengo que pagar impuestos de aduana?
+
+### 1.11 Les marchandises dangereuses et interdites
+
+| | |
+|---|---|
+| Identifiant | `public.interdits.marchandises` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | SENSIBLE (approuvée par le titulaire propriétaire seul, code de double authentification, motif et référence de décision) |
+| Décision du propriétaire requise | **oui** |
+| Fichier | `docs/goship-ai/connaissances/public/interdits/public.interdits.marchandises.fr.md` |
+| Empreinte SHA-256 | `1b43dd98e823848d18afc5aedd8a18d8d03efe77fb48b36edd2b1549ea74cf28` |
+
+> Nous ne transportons pas les marchandises interdites par la réglementation aérienne ou douanière.
+>
+> Sont interdits, par exemple : les drogues et substances illicites ; les armes, munitions et explosifs
+> non autorisés ; les matériaux biologiques dangereux ; les animaux vivants, sauf exceptions et
+> conditions spéciales ; les objets volés ou contrefaits ; les produits d'espèces protégées (ivoire,
+> fourrure…) ; les marchandises falsifiées ou non conformes aux lois locales.
+>
+> Sont dangereux, et soumis à des règles strictes de classement, d'emballage et de déclaration : les
+> produits chimiques toxiques et corrosifs, les matières inflammables (liquides, gaz ou solides), les
+> explosifs, les substances radioactives, les bouteilles de gaz comprimé et les batteries au lithium en
+> grand volume.
+>
+> L'expéditeur reste responsable de la conformité de ses marchandises aux lois des pays de départ, de
+> transit et de destination. Un colis interdit ou mal déclaré peut être refusé.
+>
+> En cas de doute, envoyez-nous la description de la marchandise avant de l'acheter : nous vérifions si
+> elle est acceptée. La liste complète est sur la page « Marchandises dangereuses » du site.
+>
+> Questions types :
+> - Quels colis refusez-vous de transporter ?
+> - Que ne transportez-vous pas ?
+> - Quels objets sont interdits ?
+> - Puis-je envoyer des batteries ?
+> - Puis-je envoyer du parfum ?
+> - Est-ce que je peux envoyer un téléphone ?
+> - Peut-on envoyer des produits inflammables ?
+> - What items are prohibited?
+> - Can I ship batteries?
+> - ¿Qué artículos están prohibidos?
+> - ¿Puedo enviar baterías?
+
+### 1.12 Où livrons-nous, et comment récupérer son colis
+
+| | |
+|---|---|
+| Identifiant | `public.livraison.zones` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/public/livraison/public.livraison.zones.fr.md` |
+| Empreinte SHA-256 | `6001823ac155b775ceea5e02293f99ad726056d479d2ddd450efd7276cbf4cde` |
+
+> En Haïti, nous livrons à Port-au-Prince, où se trouve notre agence, et en province grâce à nos
+> partenaires de distribution.
+>
+> En République dominicaine, nous livrons à Santo Domingo depuis notre centre dominicain. Pour une autre
+> ville, demandez-nous.
+>
+> Un transport terrestre régulier relie aussi notre centre de Santo Domingo à Haïti, formalités
+> frontalières comprises.
+>
+> À l'arrivée, vous choisissez la livraison à domicile ou le retrait en agence. Votre destinataire reçoit
+> une confirmation.
+>
+> En province, les délais et les frais varient selon la zone : demandez-nous avant d'envoyer.
+>
+> Questions types :
+> - Livrez-vous en dehors de Port-au-Prince ?
+> - Livrez-vous en province ?
+> - Livrez-vous partout en Haïti ?
+> - Puis-je retirer mon colis en agence ?
+> - Livrez-vous à domicile ?
+> - Livrez-vous à Santiago ?
+> - Où est votre agence ?
+> - Do you deliver outside Port-au-Prince?
+> - Can I pick up my package at the office?
+> - ¿Entregan a domicilio?
+> - ¿Entregan fuera de Santo Domingo?
+
+### 1.13 Comment suivre mon colis
+
+| | |
+|---|---|
+| Identifiant | `public.suivi.colis` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/public/suivi/public.suivi.colis.fr.md` |
+| Empreinte SHA-256 | `bec65e604f7a309563868ad4a4e3cfde1e928d3e10859953813a59b90dddceff` |
+
+> Entrez la référence GSE de votre colis sur la page d'accueil du site, ou ouvrez « Mon compte » ou
+> l'application : chaque étape y est datée, de la réception à Miami jusqu'à la livraison.
+>
+> Pour un achat qui n'est pas encore arrivé à notre entrepôt de Miami, annoncez-le dans « Mon compte »
+> avec le numéro de suivi du vendeur. Vous voyez alors où il en est chez le transporteur, jusqu'à son
+> arrivée chez nous.
+>
+> Si le transporteur indique « livré » mais que votre colis n'apparaît pas encore dans votre compte, il
+> n'a pas encore été enregistré à notre entrepôt : vérifiez qu'il porte bien votre code client après
+> votre nom, puis écrivez-nous.
+>
+> Questions types :
+> - Comment suivre mon colis ?
+> - Où est mon colis ?
+> - Où trouver mon numéro de suivi ?
+> - Puis-je suivre un achat qui n'est pas encore arrivé à Miami ?
+> - Mon colis est marqué livré mais je ne le vois pas
+> - Le transporteur dit livré mais mon colis n'apparaît pas
+> - How do I track my package?
+> - Where is my package?
+> - ¿Cómo rastreo mi paquete?
+> - ¿Dónde está mi paquete?
+
+### 1.14 Combien coûte un envoi vers Haïti ou la République dominicaine
+
+| | |
+|---|---|
+| Identifiant | `public.tarifs.prix` (langue : fr) |
+| Qui la lit | tout le monde |
+| Classe | SENSIBLE (approuvée par le titulaire propriétaire seul, code de double authentification, motif et référence de décision) |
+| Décision du propriétaire requise | **oui** |
+| Fichier | `docs/goship-ai/connaissances/public/tarifs/public.tarifs.prix.fr.md` |
+| Empreinte SHA-256 | `559d58b578f915ecd9750e96f70c7ca7f8479ec49fac66da279fad6b98ace36e` |
+
+> Par avion, le transport se paie au poids : {{tarif_par_livre}} par livre, au tarif en vigueur.
+>
+> Par bateau, le prix se fait sur devis, selon le volume. Les gros volumes et les envois d'entreprise
+> sont aussi sur devis : écrivez-nous pour recevoir un tarif ferme.
+>
+> Des frais de service de {{frais_service}} s'ajoutent une seule fois par facture, quel que soit le
+> nombre de colis qu'elle regroupe. Regrouper plusieurs achats sur un même envoi permet donc de ne payer
+> ces frais qu'une fois.
+>
+> Les frais de douane, quand il y en a, s'ajoutent au prix du transport. Le prix d'un colis est fixé à
+> son enregistrement à notre entrepôt : il ne change plus ensuite.
+>
+> Sans frais : l'ouverture du compte et votre adresse à Miami, la réception et la photo de chaque colis,
+> la garde de vos colis pour les regrouper, le dédouanement (documents et formalités) et le suivi de
+> chaque étape. En option ou sur devis : l'emballage renforcé, l'assurance complémentaire et la livraison
+> en province. Des exemples de calcul sont sur la page « Tarifs » du site.
+>
+> Questions types :
+> - Combien coûte un envoi ?
+> - Combien coûte le transport ?
+> - Quels sont vos tarifs ?
+> - Quel est le prix par livre ?
+> - Combien coûte l'envoi d'un colis en Haïti ?
+> - Combien coûte l'envoi en République dominicaine ?
+> - Combien coûte le fret maritime ?
+> - Les frais de service comptent-ils pour chaque colis ?
+> - Est-ce qu'il y a un abonnement ?
+> - Comment avoir un devis ?
+> - How much does it cost to ship to Haiti?
+> - What is the price per pound?
+> - Do you charge a service fee for each package?
+> - ¿Cuánto cuesta enviar un paquete?
+> - ¿Cuál es el precio por libra?
+> - ¿Cuánto cuesta el envío por barco?
 
 ## 2. Les modules de formation de l'équipe (3)
 
