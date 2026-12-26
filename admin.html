@@ -15,14 +15,14 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=cb6d9fbb4f">
-<link rel="stylesheet" href="assets/css/tableau.css?v=56af1e0a08">
+<link rel="stylesheet" href="assets/css/tableau.css?v=bc14f10a65">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
 <script src="assets/js/api.js?v=e8ee6602a7" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
-<script src="assets/js/tableau-textes.js?v=6f2e022a8b" defer></script>
+<script src="assets/js/tableau-textes.js?v=9a198afe54" defer></script>
 <script src="assets/js/tableau-langue.js?v=c87dc30073" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
@@ -42,6 +42,7 @@
 <script src="assets/js/app-intelligence.js?v=c930169939" defer></script>
 <script src="assets/js/assistant.js?v=c7ef328575" defer></script>
 <script src="assets/js/connaissances.js?v=9c82e96943" defer></script>
+<script src="assets/js/formation-modules.js?v=8cbbd6d67d" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -922,6 +923,39 @@
         </table>
       </div>
       <p class="gs-admin-vide" data-vide="connaissances" hidden></p>
+
+      <!-- GoShip AI, formation de l'équipe (assets/js/formation-modules.js, outils/goship-ai/sql/
+           goship-ai-formation.sql) : importer les modules publiés avec le site (assets/data/formation-lot.json)
+           en brouillon, les lire en entier, puis les approuver ou les refuser. La base vérifie le droit
+           (settings.manage) et le motif, et journalise ; rien n'est servi à l'équipe avant l'approbation. -->
+      <section class="gs-formation-gouv" data-formation-gouvernance aria-labelledby="formation-gouv-titre">
+        <div class="gs-rapports__tete">
+          <div>
+            <h2 class="gs-rapports__titre" id="formation-gouv-titre">Modules de formation</h2>
+            <p class="gs-rapports__intro">Les leçons, les étapes guidées et les questionnaires de l'assistant de l'équipe (Apprendre, Guider, S'entraîner). Un module importé attend votre approbation : lisez-le en entier, bonnes réponses comprises, avant de l'approuver.</p>
+          </div>
+          <div class="gs-formation-gouv__actions">
+            <button type="button" class="gs-bouton gs-bouton--contour" data-formation-relire>Actualiser</button>
+            <button type="button" class="gs-bouton gs-bouton--plein" data-formation-importer>Importer les modules</button>
+          </div>
+        </div>
+        <p class="gs-champ__aide" data-formation-etat></p>
+        <div class="gs-tableau-cadre" data-formation-zone hidden>
+          <table class="gs-tableau gs-tableau--connaissances">
+            <thead>
+              <tr>
+                <th scope="col">Module</th>
+                <th scope="col">Onglet</th>
+                <th scope="col">Pour qui</th>
+                <th scope="col">Importé le</th>
+                <th scope="col">État</th>
+              </tr>
+            </thead>
+            <tbody data-lignes="formation-brouillons"></tbody>
+          </table>
+        </div>
+        <p class="gs-admin-vide" data-vide="formation" hidden></p>
+      </section>
     </div>
 
     <!-- App Intelligence (assets/js/app-intelligence.js, docs/app-intelligence/) : la vue d'affaires
@@ -2418,6 +2452,60 @@
       <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer data-connaissance-lecture>Approuver</button>
       <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-annuler hidden>Annuler la modification</button>
       <button type="button" class="gs-bouton gs-bouton--plein" data-connaissance-enregistrer hidden>Enregistrer et soumettre</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Importer les modules de formation (assets/js/formation-modules.js) : la liste de ce qui part en
+     brouillon, puis formation_importer avec le motif. Un module identique à sa dernière version n'est
+     pas recréé (la base répond « déjà »). -->
+<dialog class="gs-dialogue" data-dialogue="formation-import" aria-labelledby="dlg-formation-import-titre">
+  <form class="gs-form" data-form="formation-import" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-formation-import-titre">Importer les modules de formation</h2>
+        <p class="gs-dialogue__sous-titre">Ils arrivent en brouillon : rien n'est montré à l'équipe avant votre approbation.</p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <ul class="gs-formation-gouv__liste" data-formation-import-liste></ul>
+      <div class="gs-champ">
+        <label for="fm-import-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="fm-import-motif" name="motif" type="text" maxlength="300" autocomplete="off" value="Import des modules publiés avec le site">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Importer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Un module de formation en brouillon (assets/js/formation-modules.js) : son contenu entier, bonnes
+     réponses comprises, puis Approuver (formation_approuver) ou Refuser (formation_retirer), motif
+     obligatoire dans les deux cas. -->
+<dialog class="gs-dialogue" data-dialogue="formation-module" aria-labelledby="dlg-formation-module-titre">
+  <form class="gs-form" data-form="formation-module" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-formation-module-titre" data-formation-titre>Module de formation</h2>
+        <p class="gs-dialogue__sous-titre" data-formation-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-connaissance__texte gs-formation-gouv__contenu" data-formation-contenu tabindex="0" aria-label="Contenu du module"></div>
+      <p class="gs-champ__aide" data-formation-source></p>
+      <div class="gs-champ">
+        <label for="fm-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="fm-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--danger" data-formation-refuser>Refuser</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Approuver</button>
     </div>
   </form>
 </dialog>
