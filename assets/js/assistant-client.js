@@ -23,7 +23,8 @@
 
    L'assistant n'écrit rien d'autre : ni colis, ni facture, ni compte. Aucun
    chiffre n'est calculé ici. Le bouton n'apparaît qu'en démonstration ou si
-   config.js porte assistantClient: true (décision écrite à part). Les textes
+   config.js porte assistantClient: true (décision écrite à part) ; les visiteurs non connectés, en plus,
+   assistantVisiteurs: true (le canal des visiteurs, décidé avec l'anti-robot). Les textes
    viennent de la page (<template data-textes>, clés « assistant-… »), traduite
    comme le reste du site.
    ========================================================================== */
@@ -122,8 +123,16 @@
   demandes.setAttribute('data-assistant-client', 'demandes');
 
   [entete, intro, demo, fil, form, humain, aide, demandes].forEach(function (n) { if (n) fenetre.appendChild(n); });
-  document.body.appendChild(bouton);
-  document.body.appendChild(fenetre);
+  // Un visiteur non connecté ne voit le bouton que si son canal est ouvert (A.visiteurs : assistantVisiteurs
+  // dans config.js, décidé avec l'anti-robot). Sinon il verrait l'assistant et ne recevrait que « assistant
+  // arrêté » : le bouton n'est alors posé que pour un client connecté, et pas du tout si la session est illisible.
+  function installer() {
+    if (bouton.parentNode) return;
+    document.body.appendChild(bouton);
+    document.body.appendChild(fenetre);
+  }
+  if (A.visiteurs) installer();
+  else API.session().then(function (s) { if (s) installer(); }, function () {});
 
   function ajouter(qui, texte, classe) {
     var b = el('div', 'gs-aide__message' + (classe ? ' ' + classe : ''));
@@ -173,6 +182,12 @@
     bouton.setAttribute('aria-expanded', 'true');
     titre.focus();
     API.session().then(function (s) {
+      // Déconnecté entre-temps (autre onglet) et canal des visiteurs fermé : le bouton s'en va
+      if (!s && !A.visiteurs) {
+        fermerFenetre();
+        bouton.hidden = true;
+        return;
+      }
       etat.connecte = !!s;
       intro.textContent = t(etat.connecte ? 'assistant-intro' : 'assistant-intro-visiteur');
       if (etat.connecte) lireDemandes();

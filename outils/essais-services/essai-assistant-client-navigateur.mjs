@@ -1,7 +1,8 @@
 // Éprouve, dans un vrai navigateur et en mode démonstration, l'assistant des clients
 // (GoShip AI, Phase 5 : assets/js/assistant-client.js) et sa copie démo (api.js, assistantClientDemo).
 //
-//   A. qui voit le bouton : rien sur un site configuré sans assistantClient ; en démonstration, sur la
+//   A. qui voit le bouton : rien sur un site configuré sans assistantClient ; avec assistantClient mais sans
+//      assistantVisiteurs, seulement pour un client connecté (canal des visiteurs fermé) ; en démonstration, sur la
 //      page Support (visiteur) et sur Mon compte (cliente connectée), jamais sur les autres pages ;
 //   B. le visiteur : la question reçoit la réponse du répondeur sans IA (une fiche PUBLIQUE de
 //      démonstration, son titre au-dessus du texte, rien d'inventé) ; « Parler à une personne »
@@ -152,6 +153,35 @@ try {
     verifier('site configuré sans assistantClient : aucun bouton, rien d\'appelé',
              [await p.evaluate(() => window.GoshipAPI.mode), await p.evaluate(() => window.GoshipAPI.assistantClient.actif),
               await visible(p, BOUTON)], ['supabase', false, false]);
+    await ctx.close();
+  }
+  // Site configuré avec assistantClient : le bouton n'apparaît qu'à un client connecté, tant que
+  // assistantVisiteurs n'est pas posé (canal des visiteurs fermé en attendant l'anti-robot). La session est
+  // simulée (API.session remplacée avant le chargement d'assistant-client.js) : aucune requête vers Supabase.
+  for (const [cas, visiteurs, session, attendu] of [
+    ['visiteur, canal des visiteurs fermé : aucun bouton', false, false, [true, false, false]],
+    ['client connecté, canal des visiteurs fermé : le bouton', false, true, [true, false, true]],
+    ['visiteur, canal des visiteurs ouvert (assistantVisiteurs) : le bouton', true, false, [true, true, true]]
+  ]) {
+    const ctx = await contexte(navigateur, {
+      config: 'window.GOSHIP_CONFIG={supabaseUrl:"https://exemple-essai.supabase.co",supabaseKey:"cle-publique-essai",'
+        + 'assistantClient:true' + (visiteurs ? ',assistantVisiteurs:true' : '') + '};'
+    });
+    await ctx.addInitScript((connecte) => {
+      let api;
+      Object.defineProperty(window, 'GoshipAPI', {
+        configurable: true,
+        get() { return api; },
+        set(v) { v.session = () => Promise.resolve(connecte ? { user: { id: 'essai' } } : null); api = v; }
+      });
+    }, session);
+    const p = await nouvellePage(ctx);
+    await p.goto(SITE + '/support.html');
+    await p.waitForFunction(() => window.GoshipAPI);
+    await p.waitForTimeout(400);
+    verifier('site configuré avec assistantClient, ' + cas,
+             [await p.evaluate(() => window.GoshipAPI.assistantClient.actif),
+              await p.evaluate(() => window.GoshipAPI.assistantClient.visiteurs), await visible(p, BOUTON)], attendu);
     await ctx.close();
   }
   appelsSupabase = 0;
