@@ -1,4 +1,8 @@
-{
+/* Généré par outils/goship-ai/formation.py demo depuis docs/goship-ai/formation/ : ne pas modifier.
+   Le lot des modules de formation, publié avec le site : l'écran « Modules de formation » du
+   tableau de bord (formation-modules.js) le charge et le transmet à formation_importer. Importés,
+   ces modules sont des BROUILLONS : rien n'est servi à l'équipe avant leur approbation. */
+window.GoshipFormationLot = {
  "modules": [
   {
    "code": "colis.enregistrer",
@@ -327,4 +331,4 @@
    "titre": "Recevoir un colis annoncé par une pré-alerte"
   }
  ]
-}
+};
