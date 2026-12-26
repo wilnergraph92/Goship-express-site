@@ -54,6 +54,26 @@ URL = 'https://api.17track.net/track/v2.4/'
 RUE = '8400 NW 25th St Suite 110'
 
 
+# Ce qui ne doit jamais être rangé : rue, coordonnées, code postal, références du client (réponse de 17TRACK)
+TRACES_CLIENT = '8400 NW|25\\.79|CLIENT-MARIE|REF-MARIE|98109|Terry Ave'
+# Une valeur entière qui n'est qu'un horodatage ou un identifiant : posée par la base (now(), gen_random_uuid()),
+# jamais venue de 17TRACK. Le contrôle la saute : « 20:57:25.791… » ou un uuid « …98109… » ne sont pas des fuites.
+HORODATAGE = r'^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}(:\d{2})?|Z)?$'
+UUID = r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+
+
+def traces_client(db, source):
+    """Le nombre de lignes de `source` (expression FROM qui rend une colonne jsonb `j`) dont une valeur, à
+    n'importe quelle profondeur, contient une trace du client. Chaque valeur est lue seule : l'ancien contrôle
+    lisait la ligne entière en texte, et un horodatage tombé sur « :25.79 » le faisait échouer au hasard
+    (CI de la PR 128, 25/12/2026)."""
+    return un(db, "select count(distinct r.n) from (select row_number() over () as n, j from %s) r, "
+                  "lateral jsonb_path_query(r.j, 'strict $.**') v "
+                  "where jsonb_typeof(v) in ('string', 'number') and not (v #>> '{}') ~ %s "
+                  "and not (v #>> '{}') ~* %s and (v #>> '{}') ~* %s;"
+                  % (source, q(HORODATAGE), q(UUID), q(TRACES_CLIENT)))
+
+
 def chemin(f):
     return os.path.join(RACINE, 'outils', f)
 
@@ -406,10 +426,17 @@ def main():
     if autre:
         verifier('estimation de 17TRACK lui-même : ignorée (GoShip n\'estime jamais)',
                  ligne(db, autre[0], "coalesce(livraison_estimee_le::text, 'aucune')"), 'aucune')
+    # Le contrôle lui-même : un horodatage en « :25.79 » et un uuid « …98109… » ne comptent pas, une coordonnée
+    # rangée au fond d'un jsonb compte (ancien contrôle : la ligne entière en texte, faux positifs au hasard)
+    piege = q(json.dumps({'cree_le': '2026-12-25T20:57:25.791234+00:00', 'id': '0a981090-1111-4222-8333-944455556666'}))
+    verifier('contrôle des traces : un horodatage « :25.79 » ou un uuid « 98109 » ne sont pas des fuites',
+             traces_client(db, "(select %s::jsonb as j) t" % piege), '0')
+    fuite = q(json.dumps({'cree_le': '2026-12-25T20:57:25.791234+00:00', 'brut': {'lieu': {'latitude': '25.79'}}}))
+    verifier('contrôle des traces : une coordonnée rangée au fond d\'un jsonb est trouvée',
+             traces_client(db, "(select %s::jsonb as j) t" % fuite), '1')
     for table in ('suivis_externes', 'suivis_externes_evenements', 'suivis_externes_journal', 'fournisseurs_suivi'):
         verifier('%s : ni rue, ni coordonnées, ni référence client' % table,
-                 un(db, "select count(*) from public.%s x where to_jsonb(x)::text ~* %s;"
-                        % (table, q('8400 NW|25\\.79|CLIENT-MARIE|REF-MARIE|98109|Terry Ave'))), '0')
+                 traces_client(db, "(select to_jsonb(x) as j from public.%s x) t" % table), '0')
     # La même réponse reçue une seconde fois : aucun doublon
     sid = un(db, "select id from suivis_externes where numero = '1Z999AA10123456784';")
     db.sql("select public.suivi17_ranger('%s', %s::jsonb);" % (sid, q(json.dumps(items[0]))))
