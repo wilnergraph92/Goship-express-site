@@ -84,5 +84,8 @@ window.GOSHIP_CONFIG = {
   googleAnalytics: 'G-KLV2HSF91C',
   deconnexionTableauMinutes: 5,
   deconnexionCompteMinutes: 5,
-  mesureUsage: true
+  mesureUsage: true,
+  // GoShip AI, Phase 5 : le chat des clients connectés (assistant-client.js).
+  // Les visiteurs ne le voient pas tant que assistantVisiteurs n'est pas posé.
+  assistantClient: true
 };
