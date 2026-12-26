@@ -52,6 +52,10 @@ Les clients connectés gardent les limites de la Phase 1 (par compte).
    propriétaire le 26/12/2026** : le canal est allumé avant l'anti-robot. Le répondeur n'appelle aucun
    fournisseur payant ; le pire cas est un robot qui épuise le plafond global de l'heure (le chat des
    visiteurs est alors refusé jusqu'à l'heure suivante ; celui des clients connectés n'est pas touché).
+   **Anti-robot choisi le 26/12/2026 : Cloudflare Turnstile** (`GOSHIP-AI-ANTI-ROBOT.md`). Écrit et éprouvé
+   (fonction Edge, fenêtre du chat, politique de sécurité de la page Support) ; inerte tant que la clé publique
+   (`turnstileSiteKey`) et la clé secrète (`GOSHIP_TURNSTILE_SECRET`) ne sont pas posées. Il n'a d'effet réel
+   qu'avec la signature du canal (risque 2).
 2. **Appel direct de la base.** Un visiteur peut appeler les cinq fonctions par PostgREST sans passer par
    l'Edge : il n'obtient rien de plus que par l'Edge (pas de modèle dans la base), mais il choisit son
    installation et son empreinte d'adresse, donc contourne les quotas par installation et par adresse.
@@ -107,7 +111,8 @@ attend d'être effacé. **Aucune tâche planifiée n'est posée** : la planifier
 d'installation à part. Ce qui reste au journal d'un visiteur : son identifiant d'installation (tiré au
 hasard par le navigateur), l'événement, le résultat, sans contenu.
 
-**L'anti-robot : proposition, rien d'activé.** Sans fournisseur externe, l'option la plus simple qui
+**L'anti-robot : proposition du 24/12/2026** (remplacée le 26/12/2026 par Cloudflare Turnstile, décision du
+propriétaire : `GOSHIP-AI-ANTI-ROBOT.md`). Sans fournisseur externe, l'option la plus simple qui
 s'éprouve en local est une **preuve de travail** délivrée par l'Edge : à l'ouverture d'une conversation
 de visiteur, l'Edge rend un défi signé (aléa, heure, difficulté) ; le navigateur trouve un nombre dont
 l'empreinte SHA-256 commence par un nombre fixé de zéros (une à quelques secondes sur un téléphone) et
@@ -124,7 +129,7 @@ téléphone, il revient au propriétaire (C2).
 | N° | Question | Proposition |
 |---|---|---|
 | C1 | Allumer le canal des visiteurs ? Avec quels quotas ? | pas avant l'anti-robot et un fournisseur ; quotas de départ ci-dessus. **24/12/2026 : allumé sur le projet d'essai E seulement**, par décision du propriétaire (aucun modèle, aucun client réel ; `GOSHIP-AI-ESSAIS-PROJET-ESSAI.md`, section 42) ; éteint partout ailleurs |
-| C2 | Anti-robot : lequel ? | à choisir. Proposition du 24/12/2026 : preuve de travail délivrée par l'Edge, sans fournisseur (§7) ; un fournisseur externe demande une décision écrite |
+| C2 | Anti-robot : lequel ? | **26/12/2026 : Cloudflare Turnstile**, décision écrite du propriétaire (`GOSHIP-AI-ANTI-ROBOT.md`) ; la preuve de travail sans fournisseur (§7) n'est pas retenue |
 | C3 | Conservation des conversations des visiteurs (A6) | 30 jours ; empreinte d'adresse retirée après un jour ; purge complète à la demande (§7). À décider : planifier la purge (pg_cron), et où |
 | C4 | Permissions `support.*` pour la file de l'équipe | **ajoutées le 24/12/2026** dans le dépôt (décision P7-D1, `GOSHIP-AI-SUPPORT-WORKFLOW.md`) et appliquées sur le projet d'essai E le même jour |
 | C5 | L'équipe dans l'assistant des clients | à garder ou à refuser |

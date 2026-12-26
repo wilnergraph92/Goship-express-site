@@ -4342,6 +4342,10 @@
   "Envoyer": "Enviar",
   "Aucun modèle d'IA n'est branché pour l'instant : l'assistant ne répond pas encore aux questions libres. Utilisez Apprendre, Guider ou S'entraîner, ou demandez à un gérant ou à l'administrateur.": "Todavía no hay ningún modelo de IA conectado: el asistente aún no responde preguntas libres. Use Aprender, Guiar o Practicar, o pregunte a un gerente o al administrador.",
   "Trop de questions d'affilée : réessayez dans un moment.": "Demasiadas preguntas seguidas: vuelva a intentarlo en un momento.",
+  "Vérification anti-robot en cours…": "Verificación antirrobot en curso…",
+  "Une vérification rapide est nécessaire : patientez un instant, puis renvoyez votre question.": "Se necesita una verificación rápida: espere un momento y vuelva a enviar su pregunta.",
+  "La vérification anti-robot n'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.": "La verificación antirrobot no se completó. Inténtelo de nuevo o escríbanos desde la página de Contacto.",
+  "La vérification anti-robot est momentanément indisponible. Réessayez dans quelques minutes, ou écrivez-nous depuis la page Contact.": "La verificación antirrobot no está disponible por el momento. Inténtelo de nuevo en unos minutos o escríbanos desde la página de Contacto.",
   "L'assistant est éteint par l'administration.": "La administración ha apagado el asistente.",
   "Écrivez votre question.": "Escriba su pregunta.",
   "La question est trop longue.": "La pregunta es demasiado larga.",
@@ -4465,5 +4469,11 @@
   "Titre de 3 à 200 signes, texte de 20 à 20 000 signes.": "Título de 3 a 200 caracteres, texto de 20 a 20 000 caracteres.",
   "Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.": "Referencia: 5 a 200 caracteres, letras sin acentos, cifras, espacios y . / _ - : # solamente.",
   "Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.": "No ha cambiado nada: modifique el título o el texto antes de guardar.",
-  "les contrôles automatiques n’ont pas passé.": "los controles automáticos no pasaron."
+  "les contrôles automatiques n’ont pas passé.": "los controles automáticos no pasaron.",
+  "Assistant de la page Support et anti-robot": "Asistente de la página de Soporte y verificación antirrobot",
+  "Cloudflare traite ces informations pour faire la vérification, selon sa propre politique de confidentialité.": "Cloudflare trata esta información para realizar la verificación, según su propia política de privacidad.",
+  "Sans être connecté, vous pouvez poser une question à l'assistant de la page Support. Pour éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas de doute.": "Sin iniciar sesión, puede hacer una pregunta al asistente de la página de Soporte. Para evitar que un robot lo ocupe en lugar de nuestros clientes, la ventana del asistente hace que su navegador pase una verificación de Cloudflare Turnstile (Cloudflare, Inc.) antes de su primera pregunta. Casi siempre es invisible; solo aparece una casilla en caso de duda.",
+  "{1}Ce que reçoit Cloudflare :{/1} pendant la vérification, des informations techniques sur votre navigateur et votre appareil, et votre adresse IP. Cloudflare ne reçoit ni votre question, ni votre nom, ni rien de ce que vous écrivez à l'assistant.": "{1}Lo que recibe Cloudflare:{/1} durante la verificación, información técnica sobre su navegador y su dispositivo, y su dirección IP. Cloudflare no recibe ni su pregunta, ni su nombre, ni nada de lo que escribe al asistente.",
+  "{1}Quand :{/1} seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Les autres pages du site, votre espace client et l'application ne chargent pas cette vérification.": "{1}Cuándo:{/1} solo si abre la ventana del asistente sin haber iniciado sesión. Las demás páginas del sitio, su área de cliente y la aplicación no cargan esta verificación.",
+  "{1}Vos questions :{/1} les conversations de l'assistant faites sans compte sont effacées après 30 jours.": "{1}Sus preguntas:{/1} las conversaciones con el asistente hechas sin cuenta se borran después de 30 días."
 }

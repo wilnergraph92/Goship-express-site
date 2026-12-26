@@ -16,6 +16,11 @@
 //   E. l'anglais, le téléphone, le clavier (Échap) ;
 //   G. le répondeur sans IA dans la fenêtre : des choix (boutons) qui posent leur titre, aucune réponse
 //      (« Parler à une personne » mis en avant), le lien vers la page de suivi d'un numéro de colis ;
+//   H. l'anti-robot des visiteurs (Cloudflare Turnstile) : rien de Cloudflare sans la clé publique ni avant
+//      l'ouverture de la fenêtre ; le jeton accompagne la première question seulement ; refus et panne du
+//      défi dits dans la fenêtre, un nouveau défi préparé. Mode « en ligne » simulé : la fonction Edge et le
+//      script de Cloudflare sont des doublures (aucun réseau) ; la politique de sécurité de la page reçoit
+//      l'adresse de Cloudflare comme build.py la pose quand turnstileSiteKey est réglé ;
 //   F. rien d'opérationnel n'a changé, aucune requête vers Supabase, aucune erreur JavaScript.
 //
 // Aucun appel à Supabase : config.js est remplacé par une configuration vide (mode démonstration),
@@ -125,7 +130,9 @@ async function poser(page, question) {
   const n = await page.$$eval('[data-assistant-client="fil"] .gs-aide__message', (l) => l.length);
   await page.fill('#assistant-client-message', question);
   await page.click('[data-assistant-client="question"] button[type="submit"]');
-  await page.waitForFunction((k) => document.querySelectorAll('[data-assistant-client="fil"] .gs-aide__message').length >= k + 2, n);
+  // La question et sa réponse ; le message « Vérification anti-robot en cours… » (section H) n'en est pas une
+  await page.waitForFunction((k) => document.querySelectorAll('[data-assistant-client="fil"] .gs-aide__message').length >= k + 2
+    && !document.querySelector('[data-assistant-client="verification-attente"]'), n);
 }
 async function demanderPersonne(page, motif, reference, resume) {
   await page.click('[data-assistant-client="humain"]');
@@ -400,6 +407,137 @@ try {
              [r.genre, /\{\{|information non disponible/.test(r.texte), / USD par livre/.test(r.texte)], ['reponse', false, true]);
   }
   await page.evaluate(() => window.GoshipAPI.deconnecter());
+
+  // -------------------------------------------------------------------------
+  console.log('\nH. L\'anti-robot des visiteurs (Cloudflare Turnstile simulé)');
+  {
+    const CLE_ESSAI = '1x00000000000000000000AA';
+    // La doublure du script de Cloudflare : render et reset rendent un jeton (ou un refus, ou une erreur)
+    const FAUX_TURNSTILE = `(function () {
+      var ts = window.__ts = { rendus: [], resets: 0, n: 0, o: null };
+      function emettre() {
+        var mode = window.__tsMode || 'ok';
+        if (mode === 'erreur') return ts.o['error-callback']();
+        ts.o.callback(mode === 'refuse' ? 'jeton-refuse' : 'jeton-' + (++ts.n));
+      }
+      window.turnstile = {
+        render: function (el, o) { ts.o = o; ts.rendus.push({ sitekey: o.sitekey, appearance: o.appearance,
+          language: o.language, dansLaFenetre: !!el.closest('[data-assistant-client="fenetre"]') });
+          setTimeout(emettre, 30); return 'w1'; },
+        reset: function () { ts.resets++; setTimeout(emettre, 30); },
+        remove: function () {}
+      };
+    })();`;
+    async function contexteEnLigne(config) {
+      const c = await contexte(navigateur, { config: 'window.GOSHIP_CONFIG=' + JSON.stringify(config) + ';' });
+      const etat = { scripts: 0, envois: [] };
+      await c.route('https://challenges.cloudflare.com/**', (r) => { etat.scripts++;
+        return r.fulfill({ contentType: 'application/javascript', body: FAUX_TURNSTILE }); });
+      // La politique de sécurité telle que build.py la pose avec turnstileSiteKey (script-src et frame-src)
+      await c.route(/\/(en\/|ht\/)?support\.html$/, async (r) => {
+        const rep = await r.fetch();
+        const corps = (await rep.text()).replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com")
+          .replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*)"/, "$1; frame-src 'self' https://challenges.cloudflare.com\"");
+        return r.fulfill({ response: rep, body: corps });
+      });
+      // La fonction Edge : la règle du noyau (turnstile.mjs) — première question d'un visiteur avec un jeton
+      await c.route('**/functions/v1/assistant-client', (r) => {
+        const b = JSON.parse(r.request().postData() || '{}');
+        etat.envois.push(b);
+        const repondre = (statut, corps) => r.fulfill({ status: statut, contentType: 'application/json', body: JSON.stringify(corps) });
+        if (config.turnstileSiteKey && !b.conversation && !b.verification) {
+          return repondre(403, { erreur: { code: 'BOT_CHECK_REQUIRED', message: 'x' } });
+        }
+        if (b.verification === 'jeton-refuse') return repondre(403, { erreur: { code: 'BOT_CHECK_FAILED', message: 'x' } });
+        return repondre(200, { reponse: 'Réponse de la doublure.', conversation: '6f1c2a7e-1111-4222-8333-944455556666', langue: 'fr' });
+      });
+      return { c, etat };
+    }
+    const enLigne = { supabaseUrl: SITE, supabaseKey: 'sb_publishable_essai', assistantClient: true, assistantVisiteurs: true };
+
+    // 1. Avec la clé publique : rien de Cloudflare avant l'ouverture ; le défi dans la fenêtre ; jeton à la 1re question
+    let { c, etat } = await contexteEnLigne({ ...enLigne, turnstileSiteKey: CLE_ESSAI });
+    let p = await nouvellePage(c);
+    await p.goto(SITE + '/support.html');
+    await p.waitForSelector(BOUTON);
+    verifier('avec la clé : aucun script de Cloudflare avant l\'ouverture de la fenêtre', etat.scripts, 0);
+    await p.click(BOUTON);
+    await p.waitForFunction(() => window.__ts && window.__ts.rendus.length === 1);
+    verifier('à l\'ouverture par un visiteur : le script chargé une fois, le défi rendu dans la fenêtre, invisible sauf doute',
+             [etat.scripts, await p.evaluate(() => window.__ts.rendus[0])],
+             [1, { sitekey: CLE_ESSAI, appearance: 'interaction-only', language: 'fr', dansLaFenetre: true }]);
+    await poser(p, 'Quels sont vos services ?');
+    await poser(p, 'Et vos horaires ?');
+    verifier('le jeton accompagne la première question seulement, la suite porte la conversation',
+             etat.envois.map((b) => [b.verification || null, b.conversation || null, b.visiteur ? 'visiteur' : null]),
+             [['jeton-1', null, 'visiteur'], [null, '6f1c2a7e-1111-4222-8333-944455556666', 'visiteur']]);
+    verifier('les deux réponses affichées, aucun message d\'attente qui reste', [await dernierMessage(p),
+             await p.$$eval('[data-assistant-client="verification-attente"]', (l) => l.length)], ['Réponse de la doublure.', 0]);
+    await capture(p, 'assistant-client-anti-robot');
+    await c.close();
+
+    // 2. Jeton refusé par la fonction : la phrase du refus, un nouveau défi préparé
+    ({ c, etat } = await contexteEnLigne({ ...enLigne, turnstileSiteKey: CLE_ESSAI }));
+    p = await nouvellePage(c);
+    await p.addInitScript(() => { window.__tsMode = 'refuse'; });
+    await p.goto(SITE + '/support.html');
+    await p.click(BOUTON);
+    await poser(p, 'Bonjour');
+    verifier('jeton refusé : la phrase du refus, un nouveau défi lancé, aucune conversation retenue',
+             [await dernierMessage(p), await p.evaluate(() => window.__ts.resets), etat.envois.length],
+             ['La vérification anti-robot n\'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.', 1, 1]);
+    // Le défi suivant réussit : la question repart avec le jeton neuf
+    await p.evaluate(() => { window.__tsMode = 'ok'; window.turnstile.reset('w1'); });
+    await p.waitForTimeout(100);
+    await poser(p, 'Bonjour');
+    verifier('après un nouveau défi réussi : la question repart avec un jeton neuf (pas le refusé)',
+             /^jeton-\d+$/.test(etat.envois.at(-1).verification), true);
+    await c.close();
+
+    // 3. Le défi échoue (erreur de Cloudflare) : rien ne part vers la fonction, la fenêtre le dit
+    ({ c, etat } = await contexteEnLigne({ ...enLigne, turnstileSiteKey: CLE_ESSAI }));
+    p = await nouvellePage(c);
+    await p.addInitScript(() => { window.__tsMode = 'erreur'; });
+    await p.goto(SITE + '/support.html');
+    await p.click(BOUTON);
+    await p.waitForFunction(() => window.__ts && window.__ts.rendus.length === 1);
+    await poser(p, 'Bonjour');
+    verifier('défi en erreur : la phrase du refus, aucune question envoyée à la fonction',
+             [await dernierMessage(p), etat.envois.length],
+             ['La vérification anti-robot n\'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.', 0]);
+    await c.close();
+
+    // 4. Sans la clé publique : rien de Cloudflare, pas de jeton (comme avant l'anti-robot)
+    ({ c, etat } = await contexteEnLigne(enLigne));
+    p = await nouvellePage(c);
+    await p.goto(SITE + '/support.html');
+    await p.click(BOUTON);
+    await poser(p, 'Bonjour');
+    verifier('sans clé publique : aucun script de Cloudflare, aucune vérification envoyée',
+             [etat.scripts, etat.envois.map((b) => b.verification || null)], [0, [null]]);
+    // Une clé de forme inconnue est ignorée (api.js) : pas de script non plus
+    await c.close();
+    ({ c, etat } = await contexteEnLigne({ ...enLigne, turnstileSiteKey: 'pas-une-cle' }));
+    p = await nouvellePage(c);
+    await p.goto(SITE + '/support.html');
+    await p.click(BOUTON);
+    await p.waitForTimeout(200);
+    verifier('clé de forme inconnue : ignorée, aucun script de Cloudflare', [etat.scripts,
+             await p.evaluate(() => window.GoshipAPI.assistantClient.antiRobot)], [0, '']);
+    await c.close();
+
+    // 5. La page en créole : le défi (s'il se montre) parle français, Cloudflare n'ayant pas le créole
+    ({ c, etat } = await contexteEnLigne({ ...enLigne, turnstileSiteKey: CLE_ESSAI }));
+    p = await nouvellePage(c);
+    await p.goto(SITE + '/ht/support.html');
+    await p.click(BOUTON);
+    await p.waitForFunction(() => window.__ts && window.__ts.rendus.length === 1);
+    verifier('page en créole : le défi en français', await p.evaluate(() => window.__ts.rendus[0].language), 'fr');
+    await c.close();
+    // Les refus voulus de la doublure (403) sont notés par le navigateur dans sa console : ce ne sont pas des
+    // erreurs de la page
+    for (let i = erreursJs.length - 1; i >= 0; i--) if (/status of 403/.test(erreursJs[i])) erreursJs.splice(i, 1);
+  }
 
   // -------------------------------------------------------------------------
   console.log('\nF. Rien d\'autre');

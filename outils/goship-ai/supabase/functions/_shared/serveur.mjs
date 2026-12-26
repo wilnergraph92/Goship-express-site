@@ -21,6 +21,9 @@
 // Même règle qu'Ollama : avec un projet hébergé, refus (HOSTED_PROJECT_REFUSED) et modeleAbsent.
 // Le répondeur sans IA (demande du propriétaire du 26/12/2026) : GOSHIP_AI_FOURNISSEUR=repondeur. Il répond
 // avec le texte des fiches trouvées par la base, sans modèle ni réseau (repondeur.mjs).
+// L'anti-robot du canal des visiteurs (décision du propriétaire du 26/12/2026) : GOSHIP_TURNSTILE_SECRET, la
+// clé secrète du widget Cloudflare Turnstile, posée par le propriétaire dans les secrets de la fonction
+// (jamais dans le dépôt, le chat ou un journal). Absente : l'anti-robot reste éteint (turnstile.mjs).
 
 import { consignerConsole, creerAssistant, entetesCors, roleDuJeton, TAILLE_MAX_CORPS } from './noyau.mjs';
 import { STATUTS } from './erreurs.mjs';
@@ -33,6 +36,7 @@ import { modeleAnthropic } from './anthropic.mjs';
 import { modeleOpenAI } from './openai.mjs';
 import { modeleGemini } from './gemini.mjs';
 import { ErreurAssistant } from './erreurs.mjs';
+import { creerVerificateurTurnstile } from './turnstile.mjs';
 
 // Les fournisseurs hébergés de l'essai A3 : pile locale seulement (voir modeleDepuisEnv)
 const HEBERGES = Object.freeze({ anthropic: modeleAnthropic, openai: modeleOpenAI, gemini: modeleGemini });
@@ -160,18 +164,25 @@ export function baseLocale(url, modele, chercher) {
  *           prefixe?: string, consigner?: function }} o
  */
 export function creerGestionnaire({ contexte, env, modele, fetch: chercher = globalThis.fetch,
-                                    prefixe = '/rest/v1', consigner = consignerConsole }) {
+                                    prefixe = '/rest/v1', consigner = consignerConsole, verifierRobot }) {
   if (!modele) modele = modeleDepuisEnv(env, { fetch: chercher, consigner });
   const origines = lire(env, 'GOSHIP_AI_ORIGINES').split(',').map((o) => o.trim()).filter(Boolean);
   const base = baseLocale(lire(env, 'SUPABASE_URL'), modele, chercher);
   // Le modèle et les jetons dans la réponse : essai A3 sur la pile locale seulement, sur demande
   const essai = lire(env, 'GOSHIP_AI_ESSAI_JETONS').trim() === '1' && estAdresseLocale(lire(env, 'SUPABASE_URL'));
+  // L'anti-robot : l'assistant des clients seulement (l'équipe n'a pas de canal sans compte)
+  if (verifierRobot === undefined) {
+    verifierRobot = contexte === 'client'
+      ? creerVerificateurTurnstile({ secret: lire(env, 'GOSHIP_TURNSTILE_SECRET'), fetch: chercher })
+      : null;
+  }
   const traiter = creerAssistant({
     contexte,
     modele,
     origines,
     consigner,
     essai,
+    verifierRobot,
     transportPour: ({ jeton, contexte: c, visiteur, adresse }) => creerTransport({
       url: base.url, cleApi: clePublique(env), jeton, contexte: c, visiteur, adresse,
       // Facultatif : sans lui, le canal part sans signature (la base ne l'exige que si son coffre a le secret)

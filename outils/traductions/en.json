@@ -4342,6 +4342,10 @@
   "Envoyer": "Send",
   "Aucun modèle d'IA n'est branché pour l'instant : l'assistant ne répond pas encore aux questions libres. Utilisez Apprendre, Guider ou S'entraîner, ou demandez à un gérant ou à l'administrateur.": "No AI model is connected yet: the assistant cannot answer open questions. Use Learn, Guide or Practice, or ask a manager or the administrator.",
   "Trop de questions d'affilée : réessayez dans un moment.": "Too many questions in a row: try again in a moment.",
+  "Vérification anti-robot en cours…": "Anti-robot check in progress…",
+  "Une vérification rapide est nécessaire : patientez un instant, puis renvoyez votre question.": "A quick check is needed: please wait a moment, then send your question again.",
+  "La vérification anti-robot n'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.": "The anti-robot check did not succeed. Please try again, or write to us from the Contact page.",
+  "La vérification anti-robot est momentanément indisponible. Réessayez dans quelques minutes, ou écrivez-nous depuis la page Contact.": "The anti-robot check is temporarily unavailable. Please try again in a few minutes, or write to us from the Contact page.",
   "L'assistant est éteint par l'administration.": "The assistant has been turned off by the administration.",
   "Écrivez votre question.": "Write your question.",
   "La question est trop longue.": "The question is too long.",
@@ -4465,5 +4469,11 @@
   "Titre de 3 à 200 signes, texte de 20 à 20 000 signes.": "Title of 3 to 200 characters, text of 20 to 20,000 characters.",
   "Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.": "Reference: 5 to 200 characters, letters without accents, digits, spaces and . / _ - : # only.",
   "Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.": "Nothing has changed: edit the title or the text before saving.",
-  "les contrôles automatiques n’ont pas passé.": "the automatic checks did not pass."
+  "les contrôles automatiques n’ont pas passé.": "the automatic checks did not pass.",
+  "Assistant de la page Support et anti-robot": "Support page assistant and anti-robot check",
+  "Cloudflare traite ces informations pour faire la vérification, selon sa propre politique de confidentialité.": "Cloudflare processes this information to perform the check, under its own privacy policy.",
+  "Sans être connecté, vous pouvez poser une question à l'assistant de la page Support. Pour éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas de doute.": "Without signing in, you can ask the assistant on the Support page a question. To keep a robot from tying it up instead of our customers, the assistant window has your browser complete a Cloudflare Turnstile check (Cloudflare, Inc.) before your first question. It is usually invisible; a checkbox only appears when in doubt.",
+  "{1}Ce que reçoit Cloudflare :{/1} pendant la vérification, des informations techniques sur votre navigateur et votre appareil, et votre adresse IP. Cloudflare ne reçoit ni votre question, ni votre nom, ni rien de ce que vous écrivez à l'assistant.": "{1}What Cloudflare receives:{/1} during the check, technical information about your browser and device, and your IP address. Cloudflare receives neither your question, nor your name, nor anything you write to the assistant.",
+  "{1}Quand :{/1} seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Les autres pages du site, votre espace client et l'application ne chargent pas cette vérification.": "{1}When:{/1} only if you open the assistant window without being signed in. The other pages of the site, your customer area and the app do not load this check.",
+  "{1}Vos questions :{/1} les conversations de l'assistant faites sans compte sont effacées après 30 jours.": "{1}Your questions:{/1} assistant conversations held without an account are deleted after 30 days."
 }

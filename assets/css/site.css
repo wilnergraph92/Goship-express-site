@@ -1504,6 +1504,10 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-aide__message{padding:10px 12px;border-radius:12px;background:var(--cream);font-size:15px}
 .gs-aide__message--vous{background:var(--mist)}
 .gs-aide__message--erreur{background:#fef2f2;color:#7f1d1d}
+/* L'anti-robot des visiteurs (Cloudflare Turnstile) : sa place ne prend de hauteur que si le défi se montre */
+.gs-aide__message--attente{font-style:italic;opacity:.8}
+.gs-aide__verification{margin:0 0 8px}
+.gs-aide__verification:empty{display:none}
 .gs-aide__qui{display:block;font-size:13px}
 .gs-aide__message p{white-space:pre-line}
 .gs-aide__fiche{font-weight:700;margin-bottom:4px}

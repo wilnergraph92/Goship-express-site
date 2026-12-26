@@ -309,6 +309,19 @@ def mesure_usage_active():
         return False
 
 
+def anti_robot_actif():
+    """L'anti-robot du chat des visiteurs (Cloudflare Turnstile) est-il réglé ? (turnstileSiteKey dans
+    config.js : la clé PUBLIQUE du widget, même forme que celle qu'accepte api.js). Il décide de l'adresse
+    de Cloudflare dans la politique de sécurité de la page Support (et de l'en-tête commun), et de la
+    section « Anti-robot » de la politique de confidentialité."""
+    return bool(re.fullmatch(r'[0-3]x[A-Za-z0-9_-]{10,80}', reglage('turnstileSiteKey')))
+
+
+# Cloudflare Turnstile, tel que Cloudflare le documente pour une CSP (« Content Security Policy » de la
+# documentation de Turnstile, consultée le 26/12/2026) : script-src et frame-src, rien d'autre.
+TURNSTILE = 'https://challenges.cloudflare.com'
+
+
 # Les adresses de Google Analytics 4, telles que Google les documente pour une CSP
 # (« Use a Content Security Policy » de la documentation de gtag.js)
 GOOGLE_SCRIPTS = ['https://www.googletagmanager.com']
@@ -317,12 +330,15 @@ GOOGLE_CONNEXIONS = ['https://*.google-analytics.com', 'https://*.analytics.goog
 GOOGLE_IMAGES = ['https://*.google-analytics.com', 'https://www.googletagmanager.com']
 
 
-def csp(entete=False, mesure=False):
+def csp(entete=False, mesure=False, anti_robot=False):
     """mesure : la page charge Google Analytics (pages publiques seulement, et
     seulement si googleAnalytics est réglé). Le tableau de bord et l'espace client
-    gardent la règle stricte : aucun script venu d'ailleurs."""
+    gardent la règle stricte : aucun script venu d'ailleurs.
+    anti_robot : la page porte le chat des visiteurs (Support) et l'anti-robot est réglé :
+    le script et le cadre du défi de Cloudflare sont permis, et seulement eux."""
     sb = origine_supabase()
     scripts = ["'self'"]
+    cadres = []
     images = ["'self'", 'data:', 'https://images.unsplash.com']
     connexions = ["'self'"]
     if sb:
@@ -332,6 +348,9 @@ def csp(entete=False, mesure=False):
         scripts += GOOGLE_SCRIPTS
         images += GOOGLE_IMAGES
         connexions += GOOGLE_CONNEXIONS
+    if anti_robot and anti_robot_actif():
+        scripts.append(TURNSTILE)
+        cadres.append(TURNSTILE)
     regles = [
         "default-src 'self'",
         "base-uri 'none'",
@@ -343,6 +362,9 @@ def csp(entete=False, mesure=False):
         'img-src ' + ' '.join(images),
         'connect-src ' + ' '.join(connexions),
     ]
+    # Sans frame-src, les cadres suivent default-src 'self' : seul le défi de Cloudflare s'y ajoute
+    if cadres:
+        regles.append("frame-src 'self' " + ' '.join(cadres))
     # Ces deux règles n'ont d'effet que dans un vrai en-tête HTTP (fichiers
     # _headers et .htaccess) : dans la page, le navigateur les ignore.
     if entete:
@@ -507,6 +529,36 @@ def confidentialite_offres():
                "après son retrait, pour pouvoir la présenter en cas de litige. Votre refus, réduit à une empreinte "
                "chiffrée, est gardé tant que nous envoyons des offres, pour ne plus jamais vous en écrire.")
         + '      </div>\n'
+        + '      </div>\n')
+
+
+def confidentialite_anti_robot():
+    """La section « Assistant de la page Support et anti-robot », posée seulement quand l'anti-robot
+    est réglé (turnstileSiteKey dans config.js). Ce qu'elle dit, le code le fait :
+    assets/js/assistant-client.js (le défi n'est chargé que pour un visiteur, à l'ouverture de la
+    fenêtre), outils/goship-ai/supabase/functions/_shared/turnstile.mjs (vérification du jeton),
+    goship-ai-noyau.sql (conversations des visiteurs effacées après 30 jours)."""
+    return (
+        '      <div id="anti-robot" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
+        'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
+        '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
+        "Assistant de la page Support et anti-robot</h3>\n"
+        + para.format("Sans être connecté, vous pouvez poser une question à l'assistant de la page Support. Pour "
+                      "éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer "
+                      "à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre "
+                      "première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas "
+                      "de doute.")
+        + '        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;'
+          'display:grid;gap:14px">\n'
+        + puce('Ce que reçoit Cloudflare :', "pendant la vérification, des informations techniques sur votre "
+               "navigateur et votre appareil, et votre adresse IP. Cloudflare ne reçoit ni votre question, ni votre "
+               "nom, ni rien de ce que vous écrivez à l'assistant.")
+        + puce('Quand :', "seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Les autres pages du "
+               "site, votre espace client et l'application ne chargent pas cette vérification.")
+        + puce('Vos questions :', "les conversations de l'assistant faites sans compte sont effacées après 30 jours.")
+        + '      </div>\n'
+        + para.format("Cloudflare traite ces informations pour faire la vérification, selon sa propre politique de "
+                      "confidentialité.")
         + '      </div>\n')
 
 
@@ -1456,6 +1508,7 @@ def page_specific(body, src, page):
         ajout = (confidentialite_application()
                  + (confidentialite_usage() if mesure_usage_active() else '')
                  + confidentialite_offres()
+                 + (confidentialite_anti_robot() if anti_robot_actif() else '')
                  + (confidentialite_mesure() if mesure_active() else ''))
         body = replace_once(body, CONF_REPERE, ajout + CONF_REPERE, page)
 
@@ -1612,7 +1665,7 @@ LOCAL_BUSINESS = {
 
 
 def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(), noindex=False, mesure=False,
-               photo=None, verifications=()):
+               photo=None, verifications=(), anti_robot=False):
     """mesure : page publique, qui charge mesure.js (Google Analytics) s'il est réglé.
     photo : (src, srcset) de la photo principale servie par le site, préchargée.
     verifications : (nom, valeur) des balises de vérification d'un service tiers."""
@@ -1623,7 +1676,7 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
         '<html lang="fr">',
         '<head>',
         '<meta charset="utf-8">',
-        f'<meta http-equiv="Content-Security-Policy" content="{csp(mesure=mesure)}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{csp(mesure=mesure, anti_robot=anti_robot)}">',
         '<meta name="referrer" content="strict-origin-when-cross-origin">',
     ]
     if noindex:
@@ -1874,7 +1927,8 @@ def convert(src, out, title=None, desc=None):
     photo = re.search(r'<img fetchpriority="high" src="(assets/img/photos/[^"]+)" srcset="([^"]+)"', body)
     doc = (build_head(title, desc, OG_IMAGE_FIXE.get(out) or og_image_for(body) or OG_IMAGE_DEFAUT, uses_icons, jsonld, scripts=scripts,
                        mesure=True, photo=photo.groups() if photo else None,
-                       verifications=VERIFICATIONS_ACCUEIL if out == 'index.html' else ())
+                       verifications=VERIFICATIONS_ACCUEIL if out == 'index.html' else (),
+                       anti_robot=out == 'support.html')
            + body.rstrip('\n') + '\n</body>\n</html>\n')
     with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
         f.write(doc)
@@ -2242,7 +2296,9 @@ def write_entetes():
     # mesure=True : l'en-tête vaut pour toutes les pages ; celles qui ne mesurent
     # rien (tableau de bord, espace client) gardent leur propre règle, plus stricte,
     # et le navigateur applique les deux à la fois.
-    valeurs = [(nom, csp(entete=True, mesure=True) if valeur is None else valeur) for nom, valeur in ENTETES]
+    # anti_robot=True : l'en-tête vaut aussi pour la page Support ; les autres pages gardent leur propre
+    # règle, sans Cloudflare, et le navigateur applique les deux.
+    valeurs = [(nom, csp(entete=True, mesure=True, anti_robot=True) if valeur is None else valeur) for nom, valeur in ENTETES]
 
     lignes = ['# En-têtes de sécurité (Netlify, Cloudflare Pages…). Voir README.md, « Sécurité ».',
               '/*']
