@@ -411,7 +411,8 @@
      (VERIFIED : l'assistant peut la servir) ou la refuse (REJECTED, gardée pour l'audit).
      Voir et approuver une fiche ordinaire : l'administration (settings.manage) ou le titulaire
      propriétaire ; une fiche SENSIBLE (tarifs, marchandises interdites…) : le titulaire
-     propriétaire seul, avec son code (session aal2). Une fiche sensible ou qui porte une règle
+     propriétaire seul (sans code en plus depuis le 26/12/2026 : celui de sa session suffit,
+     demandé seulement s'il a vérifié un appareil). Une fiche sensible ou qui porte une règle
      métier (decision_requise) demande la référence d'une décision écrite. La base vérifie tout,
      au nom de la vraie session, et journalise ; l'écran (connaissances.js) montre et transmet.
      La copie démo lit outils/goship-ai/connaissances-demo.js (jamais publié) : mêmes formes,
@@ -421,7 +422,8 @@
      Modifier une fiche = rédiger une NOUVELLE version (connaissance_rediger : la personne
      connectée en est l'auteur) puis la soumettre (connaissance_soumettre : contrôles
      automatiques, PENDING_VALIDATION s'ils passent, sinon elle reste DRAFT). L'auteur ne
-     l'approuve jamais (SELF_APPROVAL). La copie démo garde ses versions dans ce navigateur et
+     l'approuve pas (SELF_APPROVAL), sauf le titulaire propriétaire (décision du 26/12/2026) ;
+     la copie démo, sans propriétaire, garde le refus. La copie démo garde ses versions dans ce navigateur et
      ne rejoue pas les contrôles automatiques de la base (elle soumet toujours). */
   var CONNAISSANCES_FONCTIONS = {
     aRevoir: ['connaissances_a_revoir', []],

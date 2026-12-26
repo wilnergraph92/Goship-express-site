@@ -48,7 +48,10 @@ Les clients connectés gardent les limites de la Phase 1 (par compte).
 
 1. **Pas d'anti-robot.** Les quotas par installation et par adresse se contournent ; seul le plafond
    global tient. Avant d'allumer `visiteurs_actif` : un défi anti-robot côté Edge (à choisir : Cloudflare
-   Turnstile, hCaptcha…) — un fournisseur de plus, donc une décision écrite.
+   Turnstile, hCaptcha…) — un fournisseur de plus, donc une décision écrite. **Risque accepté par le
+   propriétaire le 26/12/2026** : le canal est allumé avant l'anti-robot. Le répondeur n'appelle aucun
+   fournisseur payant ; le pire cas est un robot qui épuise le plafond global de l'heure (le chat des
+   visiteurs est alors refusé jusqu'à l'heure suivante ; celui des clients connectés n'est pas touché).
 2. **Appel direct de la base.** Un visiteur peut appeler les cinq fonctions par PostgREST sans passer par
    l'Edge : il n'obtient rien de plus que par l'Edge (pas de modèle dans la base), mais il choisit son
    installation et son empreinte d'adresse, donc contourne les quotas par installation et par adresse.

@@ -22,7 +22,7 @@ d'affaires : ces catégories sont toujours `sensible` et demandent la décision 
 | `guide` | utiliser un onglet du tableau de bord | administration (`settings.manage`) ou titulaire propriétaire |
 | `procedure` | une marche à suivre de l'équipe (aucune rédigée à ce jour) | idem ; le soumetteur ne peut pas approuver |
 | `client` | annoncer un achat, lire un statut | administration ou titulaire propriétaire |
-| `sensible` | tarifs, légal, fiscal, sécurité, permissions, politique, confidentialité | **titulaire propriétaire seul**, en session `aal2` (code de double authentification), avec motif ; référence de décision si `decision_requise` ; ni l'auteur ni le soumetteur |
+| `sensible` | tarifs, légal, fiscal, sécurité, permissions, politique, confidentialité | **titulaire propriétaire seul** (depuis le 26/12/2026, sans code en plus : la règle commune de sa session s'applique), avec motif ; référence de décision si `decision_requise` ; le titulaire peut être l'auteur ou le soumetteur, personne d'autre |
 
 « Titulaire propriétaire » = `est_proprietaire()` d'App Intelligence, lue par l'aide fermée
 `connaissance_proprietaire()`. **App Intelligence est facultative** (décision du propriétaire du
@@ -38,8 +38,8 @@ candidats du Centre de communication gouvernés par le CEO.
 
 | Règle | Code d'erreur |
 |---|---|
-| L'auteur n'approuve pas sa propre version | `SELF_APPROVAL` |
-| Une fiche sensible ou une procédure : le soumetteur n'approuve pas non plus | `SELF_APPROVAL` |
+| L'auteur n'approuve pas sa propre version (sauf le titulaire propriétaire, décision du 26/12/2026) | `SELF_APPROVAL` |
+| Une fiche sensible ou une procédure : le soumetteur n'approuve pas non plus (même exception) | `SELF_APPROVAL` |
 | `decision_requise` sans référence de décision | `DECISION_REQUIRED` |
 | Une fiche sensible sans motif | `REASON_REQUIRED` |
 | Un refus ou une dépréciation sans motif | `REASON_REQUIRED` |

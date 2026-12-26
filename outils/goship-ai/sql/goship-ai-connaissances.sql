@@ -229,8 +229,10 @@ create table if not exists public.connaissances_versions (
   check (fin_le is null or fin_le > en_vigueur_le),
   check (statut = 'DRAFT' or soumis_le is not null),
   check (statut not in ('VERIFIED', 'DEPRECATED') or (verifie_par is not null and verifie_le is not null)),
-  -- l'auteur n'approuve jamais sa propre version
-  check (auteur is null or verifie_par is null or verifie_par <> auteur),
+  -- « l'auteur n'approuve jamais sa propre version » : plus une contrainte de table depuis
+  -- la décision du propriétaire du 26/12/2026 (le titulaire peut s'approuver) ; la règle
+  -- vit dans connaissance_approuver pour tous les autres comptes. Une écriture directe
+  -- reste refusée par le verrou des transitions (goship.connaissance_transition).
   -- un changement qui touche une règle métier ne s'approuve qu'avec la décision écrite
   check (not decision_requise or verifie_par is null or reference_decision is not null),
   -- une proposition de l'IA ne s'approuve qu'après une relecture humaine enregistrée
@@ -238,6 +240,21 @@ create table if not exists public.connaissances_versions (
   check (statut <> 'REJECTED' or motif is not null),
   check (statut <> 'DEPRECATED' or depreciee_le is not null)
 );
+-- Une base installée avant le 26/12/2026 porte encore la contrainte « auteur ≠ vérificateur » :
+-- on la retrouve par sa définition (son nom a été donné par PostgreSQL) et on la retire.
+do $$
+declare
+  v_nom text;
+begin
+  for v_nom in
+    select c.conname from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.connaissances_versions'::regclass and c.contype = 'c'
+       and pg_catalog.pg_get_constraintdef(c.oid) like '%verifie_par <> auteur%'
+  loop
+    execute format('alter table public.connaissances_versions drop constraint %I', v_nom);
+  end loop;
+end;
+$$;
 create index if not exists connaissances_versions_service_idx
   on public.connaissances_versions (fiche, langue, numero desc) where statut = 'VERIFIED';
 create index if not exists connaissances_versions_statut_idx on public.connaissances_versions (statut, fiche);
@@ -480,8 +497,6 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_jeton text := nullif(current_setting('request.jwt.claims', true), '');
 begin
   if auth.uid() is null then
     return false;
@@ -490,9 +505,11 @@ begin
     when 'voir' then public.peut('settings.manage') or public.connaissance_proprietaire()
     when 'rediger' then public.peut('settings.manage') or public.connaissance_proprietaire()
     when 'approuver' then public.peut('settings.manage') or public.connaissance_proprietaire()
-    -- une fiche sensible : le titulaire propriétaire, avec son code (aal2), toujours
+    -- une fiche sensible : le titulaire propriétaire seul. Décision du propriétaire du
+    -- 26/12/2026 : plus de code (aal2) exigé en plus. est_proprietaire() garde la règle
+    -- commune de session_double_auth_ok() : le code n'est demandé que si le titulaire a
+    -- vérifié un appareil ou si la double authentification est obligatoire.
     when 'approuver_sensible' then public.connaissance_proprietaire()
-                                   and v_jeton is not null and (v_jeton::jsonb ->> 'aal') = 'aal2'
     else false end;
 end;
 $$;
@@ -1031,10 +1048,14 @@ begin
     perform public.erreur_metier('DECISION_REQUIRED',
       'Référence d''une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).');
   end if;
-  if v.auteur = auth.uid() then
+  -- Décision du propriétaire du 26/12/2026 : le titulaire propriétaire peut approuver ce
+  -- qu'il a lui-même rédigé ou soumis. Tout autre compte reste soumis à la relecture par
+  -- une deuxième personne.
+  if v.auteur = auth.uid() and not public.connaissance_proprietaire() then
     perform public.erreur_metier('SELF_APPROVAL', 'L''auteur d''une version ne l''approuve pas.');
   end if;
-  if f.sensibilite in ('sensible', 'procedure') and v.soumis_par = auth.uid() then
+  if f.sensibilite in ('sensible', 'procedure') and v.soumis_par = auth.uid()
+     and not public.connaissance_proprietaire() then
     perform public.erreur_metier('SELF_APPROVAL', 'Qui soumet une fiche de cette classe ne l''approuve pas.');
   end if;
   if not public.connaissance_controler(v.id) then

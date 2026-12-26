@@ -486,12 +486,21 @@ def main():
              un(db, 'select statut || \'|\' || reference_decision from connaissances_versions where id = %s;'
                 % r['version']), 'VERIFIED|docs/essai/DECISION_ESSAI.md')
 
-    # Procédure : qui soumet n'approuve pas
-    r = rediger(db, ADMIN2, fiche('interne.essai.procedure', categorie='procedure', audience='interne',
-                                  sensibilite='procedure', permission='shipments.view'),
+    # Procédure : qui soumet n'approuve pas (un administrateur qui n'est pas le titulaire)
+    r = rediger(db, ADMIN, fiche('interne.essai.procedure', categorie='procedure', audience='interne',
+                                 sensibilite='procedure', permission='shipments.view'),
                 version('Réception', 'À la réception, pesez le colis puis scannez son étiquette au poste.'))
+    soumettre(db, ADMIN2, r['version'])
+    verifier('procédure : qui l\'a soumise ne l\'approuve pas', approuver_refus(db, ADMIN2, r['version']), 'SELF_APPROVAL')
+
+    # Décision du propriétaire du 26/12/2026 : le titulaire approuve ce qu'il a rédigé et soumis
+    r = rediger(db, ADMIN, fiche('interne.essai.auto', categorie='procedure', audience='interne',
+                                 sensibilite='procedure', permission='shipments.view'),
+                version('Emballage', 'Avant l\'envoi, emballez le colis puis collez son étiquette au poste.'))
     soumettre(db, ADMIN, r['version'])
-    verifier('procédure : qui l\'a soumise ne l\'approuve pas', approuver_refus(db, ADMIN, r['version']), 'SELF_APPROVAL')
+    approuver(db, ADMIN, r['version'], 'Relu par le titulaire')
+    verifier('… mais le titulaire propriétaire approuve sa propre version, rédigée et soumise par lui',
+             statut_de(db, r['version']), 'VERIFIED')
 
     # Refuser, déprécier
     r = rediger(db, ADMIN2, fiche('client.essai.zorglub'), version('Zorglub refusé', 'Le zorglub refusé ne sert jamais.'))
@@ -606,19 +615,24 @@ def main():
     verifier('sensible : un administrateur qui n\'est pas le titulaire n\'approuve pas',
              approuver_refus(db, ADMIN2, v_tarif, 'Décision du propriétaire', 'docs/essai/DECISION_TARIFS.md'),
              'PERMISSION_DENIED')
-    verifier('… le titulaire sans son code (aal1) non plus',
+    # Décision du propriétaire du 26/12/2026 : plus de code exigé en plus pour le titulaire.
+    # La règle commune reste : un appareil vérifié ou la double authentification obligatoire
+    # demandent le code (est_proprietaire, session_double_auth_ok).
+    D.appareil(db, ADMIN)
+    verifier('… le titulaire qui a vérifié un appareil, sans son code : refusé',
              approuver_refus(db, ADMIN, v_tarif, 'Décision du propriétaire', 'docs/essai/DECISION_TARIFS.md'),
              'PERMISSION_DENIED')
-    verifier('… avec son code mais sans référence de décision : refusé',
-             approuver_refus(db, ADMIN, v_tarif, 'Décision du propriétaire', aal='aal2'), 'DECISION_REQUIRED')
+    db.sql("delete from auth.mfa_factors where user_id = '%s';" % ADMIN)
+    verifier('… le titulaire sans appareil, sans code, sans référence de décision : refusé pour la référence seulement',
+             approuver_refus(db, ADMIN, v_tarif, 'Décision du propriétaire'), 'DECISION_REQUIRED')
     verifier('… avec la référence mais sans motif : refusé',
-             approuver_refus(db, ADMIN, v_tarif, reference='docs/essai/DECISION_TARIFS.md', aal='aal2'),
+             approuver_refus(db, ADMIN, v_tarif, reference='docs/essai/DECISION_TARIFS.md'),
              'REASON_REQUIRED')
     verifier('… avant approbation, la recherche ne la rend jamais',
              'client.tarifs.transport' in ids(chercher(db, MARIE, 'client', 'Quel est le prix du transport par livre ?')),
              False)
-    approuver(db, ADMIN, v_tarif, 'Décision fictive de la base jetable', 'docs/essai/DECISION_TARIFS.md', aal='aal2')
-    verifier('… le titulaire, avec son code, un motif et la référence : VERIFIED',
+    approuver(db, ADMIN, v_tarif, 'Décision fictive de la base jetable', 'docs/essai/DECISION_TARIFS.md')
+    verifier('… le titulaire sans appareil, sans code, avec un motif et la référence : VERIFIED',
              un(db, 'select statut || \'|\' || reference_decision from connaissances_versions where id = %s;' % v_tarif),
              'VERIFIED|docs/essai/DECISION_TARIFS.md')
     r = chercher(db, MARIE, 'client', 'Quel est le prix du transport par livre ?')

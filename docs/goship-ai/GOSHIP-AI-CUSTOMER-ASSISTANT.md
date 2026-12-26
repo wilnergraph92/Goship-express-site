@@ -27,7 +27,7 @@ pas par le modèle.
 
 Le bouton n'apparaît qu'en démonstration, ou si `config.js` porte `assistantClient: true` (décision écrite à
 part), et alors **pour un client connecté seulement** : un visiteur non connecté ne le voit que si `config.js` porte
-aussi `assistantVisiteurs: true` (canal des visiteurs ouvert, après l'anti-robot ; non posé). En production, la page Support charge `api.js` et `assistant-client.js`, qui
+aussi `assistantVisiteurs: true` (posé le 26/12/2026 avec `assistantClient`, décision du propriétaire, avant l'anti-robot). En production, la page Support charge `api.js` et `assistant-client.js`, qui
 s'arrêtent aussitôt. Les textes sont les clés `assistant-…` de
 `outils/generateur/pages/textes-compte.html`, traduits en anglais, espagnol et créole
 (`outils/traductions/*.json`) comme le reste du site ; les traductions sont à relire par une personne de
@@ -91,8 +91,8 @@ attendu : `5|0|t|t|0`.
 
 1. Installation de `goship-ai-client.sql` (et des nouvelles versions de `-noyau` et `-connaissances`)
    sur le projet d'essai E, puis en préproduction.
-2. Allumer le canal des visiteurs (`visiteurs_actif`) et choisir ses quotas ; protection anti-robot
-   (voir `GOSHIP-AI-CUSTOMER-SECURITY.md`).
+2. Protection anti-robot (voir `GOSHIP-AI-CUSTOMER-SECURITY.md`). Le canal des visiteurs, lui, est allumé en
+   production depuis le 26/12/2026 (décision du propriétaire), avec les quotas par défaut.
 3. `assistantClient: true` sur un site configuré (clients connectés), puis `assistantVisiteurs: true` une fois le
    canal des visiteurs ouvert.
 4. Les décisions listées dans `GOSHIP-AI-CUSTOMER-SECURITY.md` §6 et `GOSHIP-AI-HUMAN-ESCALATION.md` §5.

@@ -4445,7 +4445,7 @@
   "La base de connaissances de l’assistant n’est pas installée sur cette base.": "La base de conocimientos del asistente no está instalada en esta base.",
   "Les fiches de l’assistant n’ont pas pu être lues.": "No se pudieron leer las fichas del asistente.",
   "Lecture de la fiche…": "Leyendo la ficha…",
-  "Fiche sensible : seul le propriétaire l’approuve, connecté avec son code de double authentification. La base refusera toute autre session.": "Ficha sensible: solo el propietario la aprueba, conectado con su código de doble autenticación. La base rechazará cualquier otra sesión.",
+  "Fiche sensible : seul le propriétaire l’approuve. La base refusera toute autre session.": "Ficha sensible: solo el propietario la aprueba. La base rechazará cualquier otra sesión.",
   "Motif (facultatif pour approuver, obligatoire pour refuser)": "Motivo (opcional para aprobar, obligatorio para rechazar)",
   "Approbation…": "Aprobando…",
   "Refus…": "Rechazando…",
