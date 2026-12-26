@@ -544,9 +544,16 @@ def main():
     attente = {v['fiche']: v['version'] for v in equipe(db, ADMIN2, 'select public.connaissances_a_revoir();')['versions']
                if v['statut'] == 'PENDING_VALIDATION' and v['origine'] == 'import_depot'}
     sensibles = {f['id'] for f in lot['fiches'] if f['sensibilite'] == 'sensible'}
+    # Une fiche qui demande une décision écrite du propriétaire (decision_requise), même non sensible, ne
+    # s'approuve pas sans elle (DECISION_REQUIRED) : le banc la laisse en attente, comme les sensibles
+    a_decider = {f['id'] for f in lot['fiches'] if any(v.get('decision_requise') for v in f['versions'])} - sensibles
     for ident, vid in sorted(attente.items()):
-        if ident not in sensibles:
+        if ident not in sensibles | a_decider:
             approuver(db, ADMIN2, vid, 'Relue pour le banc')
+    if a_decider:
+        verifier('… une fiche qui demande une décision écrite reste en attente sans elle (DECISION_REQUIRED)',
+                 approuver_refus(db, ADMIN2, attente[sorted(a_decider)[0]], 'Relue pour le banc'), 'DECISION_REQUIRED')
+        sensibles = sensibles | a_decider
     verifier('les fiches non sensibles du dépôt sont approuvées ; la fiche sensible attend une décision écrite',
              un(db, "select string_agg(v.statut, ',' order by v.fiche) from connaissances_versions v "
                     "where v.fiche in (%s);" % ', '.join(q(f) for f in sorted(sensibles))),

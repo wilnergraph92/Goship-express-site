@@ -13,10 +13,11 @@ Dossier : `docs/goship-ai/connaissances/` (exclu de la publication : `deploy.yml
 | `client.achats.annoncer` | client | client | `textes-compte.html` | `creer_prealerte`, `mes_suivis_externes`, `compte.js` | contenu |
 | `client.achats.statuts` | client | client | `textes-compte.html` | `mes_suivis_externes`, `textes-compte.html` | contenu |
 | `client.tarifs.transport` | client | **sensible**, `decision_requise` | `tarifs()` | `tarifs`, `regrouper`, `encaisser_facture` | contenu **et** référence de décision ; aucun chiffre écrit : `{{tarif_par_livre}}`, `{{frais_service}}` |
+| `public.tarifs.prix`, `public.delais.envoi`, `public.douane.dedouanement`, `public.interdits.marchandises`, `public.livraison.zones`, `public.suivi.colis`, `public.assurance.couverture`, `public.contact.joindre` | public | voir `GOSHIP-AI-REPONDEUR-SANS-IA.md` §7 (26/12/2026) | pages du site | pages guides, `marchandises-dangereuses.html` | contenu ; `tarifs` et `interdits` sensibles ; délais non écrits (repères manquants) |
 | `interne.scanner.poste` | équipe (`shipments.scan`) | guide | `admin.html` | onglet `scanner`, `scanner_colis`, `scanner_operation`, `scanner.js` | contenu |
 | `interne.prealertes.traiter` | équipe (`shipments.view`) | guide | `admin.html` | onglet `prealertes`, `modifier_prealerte`, `supprimer_prealerte`, `prealertes.js` | contenu |
 
-Toutes en français. `connaissances.py verifier` : « 5 fiche(s), 0 erreur(s) ».
+Toutes en français. `connaissances.py verifier` : « 14 fiche(s), 0 erreur(s) » (26/12/2026).
 
 ## 2. Ce qui manque (à rédiger, puis à valider)
 

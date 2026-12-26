@@ -103,3 +103,55 @@ Un contrôle de la recherche a été corrigé, pas affaibli. « Le lexique ne jo
 1. **Étape 2** : rédiger les fiches en brouillon (FAQ, tarifs, adresse, délais, douane, livraison) avec leurs questions types ; relecture et approbation par le propriétaire, créole par un locuteur natif.
 2. **Étape 3** : sur E, installer les fiches approuvées, poser `GOSHIP_AI_FOURNISSEUR=repondeur`, redéployer `assistant-client` et éprouver.
 3. Production : décision écrite du propriétaire, après E.
+
+## 7. Étape 2 : les fiches rédigées en brouillon (26/12/2026)
+
+> Autorisée le 26/12/2026 : « commence l'étape 2 : rédige les fiches en brouillon ». Les fiches sont dans
+> le dépôt, et rien n'est importé nulle part : ni sur E, ni en préproduction, ni en production. L'envoi
+> automatique vers E reste éteint (`SYNCHRO_CONNAISSANCES` n'est pas posée). Une fiche du dépôt n'a
+> aucun statut : importée, elle serait au plus « à valider », et seule une personne habilitée peut
+> l'approuver.
+
+Huit fiches publiques (visiteurs et clients), en français, tirées **mot pour mot ou presque** des pages
+du site. Rien n'y est inventé : chaque phrase vient de la FAQ, des pages « Tarifs », « Envoi vers
+Haïti », « Envoi vers la République dominicaine » ou « Marchandises dangereuses ». Chaque fiche porte ses
+questions types en français, en anglais et en espagnol ; **aucune ligne en créole**, réservée à un
+locuteur natif.
+
+| Fiche | Classe | Source | À trancher par le propriétaire |
+|---|---|---|---|
+| `public.tarifs.prix` | **sensible** (tarifs) | page « Tarifs » | contenu ; aucun montant écrit (`{{tarif_par_livre}}`, `{{frais_service}}`) ; le devis des entreprises est dit « sur demande » (voir ci-dessous) |
+| `public.delais.envoi` | guide, `decision_requise` | FAQ, pages des destinations | **les délais ne sont pas écrits** (voir ci-dessous) : la fiche renvoie aux pages du site |
+| `public.douane.dedouanement` | guide | FAQ | contenu |
+| `public.interdits.marchandises` | **sensible** (politique) | page « Marchandises dangereuses » | contenu ; et la réponse aux questions précises que posent les clients (parfum, téléphone, batteries) : la fiche ne dit que ce que dit la page, liste et « demandez-nous » |
+| `public.livraison.zones` | guide | FAQ, pages des destinations | contenu |
+| `public.suivi.colis` | guide | FAQ | contenu ; la phrase « livré chez le transporteur mais pas dans mon compte » reprend la fiche `client.achats.statuts` |
+| `public.assurance.couverture` | guide, `decision_requise` | FAQ, page « Tarifs » | ce que couvre exactement la « couverture de base » : le site ne le dit pas, la fiche non plus |
+| `public.contact.joindre` | guide | FAQ | le numéro et l'adresse e-mail ne sont pas dans la fiche (l'atelier refuse tout numéro ou e-mail) : elle renvoie à la page « Contact » |
+
+**Ce que les fiches ne disent pas, faute de repère vivant.** Les règles de l'atelier interdisent d'écrire en dur un délai ou une durée dans une fiche de
+tarifs, de livraison, de suivi, de services ou de douane. Seuls trois repères existent dans le registre des faits : le tarif par livre, le tarif normal et
+les frais de service. Ne sont donc pas écrits : les délais par avion et par bateau, la durée de la garde gratuite des colis à Miami, le délai
+d'enregistrement à l'entrepôt, le délai du devis des entreprises et la durée de validité de leur tarif. **Décision attendue** : soit ajouter ces faits au
+registre (une valeur réglée dans la base, lue par la fiche comme les tarifs ; c'est un changement SQL, avec sa propre autorisation), soit garder le renvoi
+aux pages du site.
+
+**La fiche client des tarifs.** Ses questions types ont été recentrées sur le prix d'un colis et de sa facture (« Comment est calculé le prix de mon
+colis ? »). Les questions générales sur les prix vont à la fiche publique, que les clients voient aussi. Sans ce changement, un client recevait un choix
+entre deux fiches presque identiques. Son texte n'a pas changé.
+
+**Mesure du répondeur** (banc `essai-goship-ai-repondeur.mjs`, 32 questions de référence au lieu de 20) : chaque nouvelle fiche répond à ses questions
+types en français, anglais et espagnol. Les questions hors sujet n'ont toujours pas de réponse. Le code du répondeur n'a pas changé.
+
+Restent des choix plutôt qu'une réponse directe :
+- « Où est mon colis ? » : le seul mot utile est « colis », que portent plusieurs fiches. La fiche du suivi est proposée en premier.
+- « Quels colis ne pouvez-vous pas transporter ? » : la fiche des interdits est proposée en premier.
+- « Livrez-vous au Cap-Haïtien ? » : la fiche de la livraison est proposée en premier.
+- « frais de service » pour un client connecté : les deux fiches des tarifs sont proposées.
+
+**Deux bancs adaptés, sans rien affaiblir.** `essai-goship-ai-connaissances.py` et `essai-goship-ai-synchro.py` approuvaient, pour leur mesure, toutes les
+fiches du dépôt qui ne sont pas sensibles. Deux des nouvelles fiches, non sensibles mais `decision_requise`, sont refusées sans décision écrite
+(`DECISION_REQUIRED`), ce qui est voulu. Les deux bancs les laissent désormais en attente, comme les fiches sensibles. Le premier vérifie en plus que ce refus a
+bien lieu. Résultats : 187/187 et 127/127. La mesure de non-régression de la CI donne 36 questions justes sur 38, sur l'arbre de travail comme sur `HEAD`. Les
+autres bancs repassent : `essai-goship-ai-client.py` 178/178, le répondeur 18/18 et le navigateur 36/36.
+
