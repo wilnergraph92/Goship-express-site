@@ -10,8 +10,12 @@
 //   D. une fiche ordinaire : approuvée sans motif ; puis une autre refusée (motif obligatoire) ;
 //   E. une fiche sensible : l'avis, le motif et la référence demandés ; la copie démo n'a pas de
 //      propriétaire, donc la décision est refusée avec la phrase de la base, et rien ne change ;
-//   F. l'anglais, l'apparence sombre, le téléphone ;
-//   G. aucune donnée d'exploitation touchée, aucune requête vers Supabase, aucune erreur JavaScript.
+//   F. « Modifier » : le texte se lit et s'écrit dans la fenêtre ; une nouvelle version est rédigée
+//      et soumise (l'ancienne, en attente, est refusée) ; son auteur ne peut pas l'approuver
+//      (SELF_APPROVAL) ; une fiche sensible garde son ancienne version en attente (seul le
+//      propriétaire la refuse) ;
+//   G. l'anglais, l'apparence sombre, le téléphone ;
+//   H. aucune donnée d'exploitation touchée, aucune requête vers Supabase, aucune erreur JavaScript.
 //
 // Aucun appel à Supabase : config.js est remplacé par une configuration vide (mode démonstration),
 // et toute requête vers supabase.co est coupée (et comptée).
@@ -86,6 +90,21 @@ async function ouvrirFiche(page, fiche) {
   await page.waitForSelector(DLG + '[open]');
   await page.waitForFunction((d) => document.querySelector(d + ' [data-connaissance-texte]').textContent !== 'Lecture de la fiche…', DLG);
 }
+async function ouvrirVersion(page, fiche, numero) {
+  await page.evaluate((c) => {
+    Array.from(document.querySelectorAll('[data-lignes="connaissances"] tr'))
+      .filter((x) => x.textContent.indexOf(c) >= 0)[0].click();
+  }, fiche + ' · v' + numero);
+  await page.waitForSelector(DLG + '[open]');
+  await page.waitForFunction((d) => document.querySelector(d + ' [data-connaissance-texte]').textContent !== 'Lecture de la fiche…', DLG);
+}
+// Les messages passés au bandeau (événement goship:toast d'admin.js)
+async function ecouterAnnonces(page) {
+  await page.evaluate(() => {
+    window.__annonces = [];
+    document.addEventListener('goship:toast', (e) => window.__annonces.push(e.detail.message));
+  });
+}
 const erreurFenetre = (page) => texte(page, DLG + ' [data-form-erreur]');
 async function attendreErreur(page) {
   await page.waitForFunction((d) => !document.querySelector(d + ' [data-form-erreur]').hidden, DLG);
@@ -146,7 +165,18 @@ try {
     return window.GoshipAPI.admin.connaissances.approuver(+v, null, null).then(() => 'accepté', (e) => e.code);
   });
   verifier('copie démo, sans référence : DECISION_REQUIRED', direct, 'DECISION_REQUIRED');
+  // La colonne reference_decision n'accepte ni accents ni guillemets : la page le dit avant l'envoi
   await page.fill(DLG + ' [name="reference"]', 'Décision du propriétaire du 26/12/2026');
+  await page.click(DLG + ' [data-envoyer]');
+  verifier('référence avec accents : refusée avant l\'envoi, la forme est expliquée', await attendreErreur(page),
+           'Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.');
+  const accents = await page.evaluate(() => {
+    const v = Array.from(document.querySelectorAll('[data-lignes="connaissances"] tr'))
+      .filter((x) => x.textContent.indexOf('public.delais.envoi ·') >= 0)[0].getAttribute('data-version');
+    return window.GoshipAPI.admin.connaissances.approuver(+v, null, 'Décision du 26/12').then(() => 'accepté', (e) => e.code);
+  });
+  verifier('copie démo, référence avec accents : refusée comme par la contrainte de la base', accents, 'INVALID_TRANSITION');
+  await page.fill(DLG + ' [name="reference"]', 'Decision proprietaire 26/12/2026');
   await capture(page, 'connaissances-fiche-regle');
   await page.click(DLG + ' [data-envoyer]');
   await attendreFermeture(page);
@@ -183,7 +213,7 @@ try {
   await page.click(DLG + ' [data-envoyer]');
   verifier('sans motif : REASON_REQUIRED (avant tout appel)', await attendreErreur(page), 'Motif obligatoire (5 caractères au moins).');
   await page.fill(DLG + ' [name="motif"]', 'Prix vérifié sur la page Tarifs');
-  await page.fill(DLG + ' [name="reference"]', 'Décision du propriétaire du 26/12/2026');
+  await page.fill(DLG + ' [name="reference"]', 'Decision proprietaire 26/12/2026');
   await capture(page, 'connaissances-fiche-sensible');
   await page.click(DLG + ' [data-envoyer]');
   await page.waitForFunction((d) => /propriétaire, avec son code/.test(document.querySelector(d + ' [data-form-erreur]').textContent), DLG);
@@ -198,7 +228,80 @@ try {
   verifier('rien n\'a changé pour la fiche sensible', (await lignes(page)).length, fichesDemo - 3);
 
   // -------------------------------------------------------------------------
-  console.log('F. Anglais, apparence sombre, téléphone');
+  console.log('F. Modifier une fiche : une nouvelle version');
+  await ecouterAnnonces(page);
+  const FICHE = 'public.adresse_miami.fonctionnement';
+  await ouvrirVersion(page, FICHE, 1);
+  verifier('« Modifier » est proposé et actif', [await visible(page, DLG + ' [data-connaissance-modifier]'),
+    await page.evaluate((d) => document.querySelector(d + ' [data-connaissance-modifier]').disabled, DLG)], [true, false]);
+  await page.click(DLG + ' [data-connaissance-modifier]');
+  verifier('mode écriture : la zone d\'écriture remplace le texte et les décisions', [
+    await visible(page, DLG + ' [data-connaissance-edition]'), await visible(page, DLG + ' [data-connaissance-texte]'),
+    await visible(page, DLG + ' [data-envoyer]'), await visible(page, DLG + ' [data-connaissance-refuser]'),
+    await visible(page, DLG + ' [data-connaissance-enregistrer]')], [true, false, false, false, true]);
+  const ecrit = await page.evaluate((d) => document.querySelector(d + ' [name="contenu_edite"]').value, DLG);
+  verifier('le texte proposé est la fiche entière, sans coupures de mise en page',
+           [ecrit.length > 100, /[^\n]\n(?!\n|- )/.test(ecrit)], [true, false]);
+  verifier('la fiche n\'est pas sensible : pas d\'avis du propriétaire', await visible(page, DLG + ' [data-connaissance-edition-sensible]'), false);
+  await page.click(DLG + ' [data-connaissance-enregistrer]');
+  verifier('rien de changé : rien n\'est envoyé', await attendreErreur(page),
+           'Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.');
+  await page.click(DLG + ' [data-connaissance-annuler]');
+  verifier('« Annuler la modification » revient à la lecture',
+           [await visible(page, DLG + ' [data-connaissance-texte]'), await visible(page, DLG + ' [data-envoyer]'),
+            await visible(page, DLG + ' [data-connaissance-edition]')], [true, true, false]);
+  await page.click(DLG + ' [data-connaissance-modifier]');
+  await page.fill(DLG + ' [name="titre_edite"]', 'ab');
+  await page.click(DLG + ' [data-connaissance-enregistrer]');
+  verifier('titre trop court : refusé avant l\'envoi', await attendreErreur(page),
+           'Titre de 3 à 200 signes, texte de 20 à 20 000 signes.');
+  await page.fill(DLG + ' [name="titre_edite"]', 'Votre adresse à Miami, version revue');
+  await page.fill(DLG + ' [name="contenu_edite"]', ecrit + '\n\nTexte ajouté pour l’essai de modification.');
+  await capture(page, 'connaissances-modifier');
+  await page.click(DLG + ' [data-connaissance-enregistrer]');
+  await attendreFermeture(page);
+  liste = await lignes(page);
+  verifier('la v1 a quitté la liste, la v2 attend, avec son nouveau titre', [
+    liste.some((l) => l.texte.indexOf(FICHE + ' · v1') >= 0),
+    liste.filter((l) => l.texte.indexOf(FICHE + ' · v2') >= 0).map((l) => /Votre adresse à Miami, version revue/.test(l.texte) && /En attente/.test(l.texte))],
+    [false, [true]]);
+  verifier('le nombre de fiches en attente ne change pas', liste.length, fichesDemo - 3);
+  verifier('le message dit que l\'ancienne est refusée', await page.evaluate(() => window.__annonces.slice(-1)[0]),
+           'Version 2 soumise ; l’ancienne est refusée. Une autre personne habilitée doit l’approuver.');
+  await ouvrirVersion(page, FICHE, 2);
+  verifier('la v2 porte le texte écrit', /Texte ajouté pour l’essai de modification\./.test(await texte(page, DLG + ' [data-connaissance-texte]')), true);
+  await page.click(DLG + ' [data-envoyer]');
+  await page.waitForFunction((d) => !document.querySelector(d + ' [data-form-erreur]').hidden, DLG);
+  verifier('son auteur ne peut pas l\'approuver (SELF_APPROVAL)', await erreurFenetre(page), 'L\'auteur d\'une version ne l\'approuve pas.');
+  await page.evaluate((d) => document.querySelector(d).close(), DLG);
+
+  // Une fiche sensible : l'ancienne version reste en attente (refuser demande le propriétaire)
+  await ouvrirVersion(page, 'public.tarifs.prix', 1);
+  await page.click(DLG + ' [data-connaissance-modifier]');
+  verifier('fiche sensible : l\'avis du propriétaire en écriture', await visible(page, DLG + ' [data-connaissance-edition-sensible]'), true);
+  await page.fill(DLG + ' [name="contenu_edite"]',
+                  (await page.evaluate((d) => document.querySelector(d + ' [name="contenu_edite"]').value, DLG)) + ' Phrase ajoutée.');
+  await page.click(DLG + ' [data-connaissance-enregistrer]');
+  await attendreFermeture(page);
+  liste = await lignes(page);
+  verifier('fiche sensible : la v1 et la v2 attendent toutes les deux', [
+    liste.some((l) => l.texte.indexOf('public.tarifs.prix · v1') >= 0),
+    liste.some((l) => l.texte.indexOf('public.tarifs.prix · v2') >= 0), liste.length], [true, true, fichesDemo - 2]);
+  verifier('le message demande de refuser l\'ancienne', await page.evaluate(() => window.__annonces.slice(-1)[0]),
+           'Version 2 soumise. L’ancienne reste en attente : refusez-la. Une autre personne habilitée doit approuver la nouvelle.');
+  const ecritureEmploye = await (async () => {
+    const emp = await nouvellePage(navigateur, { email: 'employe@goship.demo' });
+    const r = await emp.evaluate(() => window.GoshipAPI.admin.connaissances.rediger(
+      { id: 'public.contact.joindre' }, { langue: 'fr', titre: 'Titre', contenu: 'Un texte assez long pour passer.',
+                                          source: { type: 'documentation', reference: 'essai' } })
+      .then(() => 'accepté', (e) => e.code));
+    await emp.context().close();
+    return r;
+  })();
+  verifier('employé : la copie démo refuse d\'écrire une version', ecritureEmploye, 'non-autorise');
+
+  // -------------------------------------------------------------------------
+  console.log('G. Anglais, apparence sombre, téléphone');
   {
     const en = await nouvellePage(navigateur, { langue: 'en' });
     await ouvrirOnglet(en);
@@ -209,6 +312,10 @@ try {
     await en.waitForTimeout(300);
     verifier('anglais : l\'avis sensible traduit', /^Sensitive sheet: only the owner/.test(await texte(en, DLG + ' [data-connaissance-avis]')), true);
     await capture(en, 'connaissances-anglais');
+    await en.click(DLG + ' [data-connaissance-modifier]');
+    await en.waitForTimeout(300);
+    verifier('anglais : les boutons d\'écriture traduits', [await texte(en, DLG + ' [data-connaissance-annuler]'),
+      await texte(en, DLG + ' [data-connaissance-enregistrer]')], ['Cancel the change', 'Save and submit']);
     await en.context().close();
 
     const sombre = await nouvellePage(navigateur, { sombre: true });
@@ -229,7 +336,7 @@ try {
   }
 
   // -------------------------------------------------------------------------
-  console.log('G. Rien d\'autre n\'a changé');
+  console.log('H. Rien d\'autre n\'a changé');
   const apres = await page.evaluate(() => localStorage.getItem('gse-demo-donnees'));
   verifier('données d\'exploitation de la démo inchangées', apres === avant, true);
   verifier('aucune requête vers Supabase', appelsSupabase, 0);

@@ -4421,7 +4421,7 @@
   "Fiche de l'assistant": "Ficha del asistente",
   "Texte de la fiche": "Texto de la ficha",
   "Référence de la décision écrite (obligatoire, gardée au journal)": "Referencia de la decisión escrita (obligatoria, se guarda en el registro)",
-  "Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.": "Por ejemplo: «Decisión del propietario del 26/12/2026». Esta ficha contiene un precio o una regla de la empresa.",
+  "Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.": "Por ejemplo: Decision proprietaire 26/12/2026. Sin acentos ni comillas: letras, cifras, espacios y . / _ - : # solamente. Esta ficha contiene un precio o una regla de la empresa.",
   "Visiteurs": "Visitantes",
   "Clients connectés": "Clientes conectados",
   "Procédure": "Procedimiento",
@@ -4456,5 +4456,14 @@
   "Seule une version soumise (PENDING_VALIDATION) s'approuve.": "Solo se puede aprobar una versión enviada (PENDING_VALIDATION).",
   "Seule une version soumise se refuse.": "Solo se puede rechazar una versión enviada.",
   "Version introuvable.": "Versión no encontrada.",
-  "Fiche introuvable.": "Ficha no encontrada."
+  "Fiche introuvable.": "Ficha no encontrada.",
+  "Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.": "Está escribiendo una nueva versión de esta ficha. Pasa los controles automáticos y luego espera la aprobación de otra persona autorizada: la base nunca deja que el autor de una versión la apruebe.",
+  "Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.": "Ficha sensible: solo un titular propietario distinto de usted, conectado con su código, podrá aprobar la nueva versión.",
+  "Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.": "Mantenga tal cual las marcas entre llaves dobles, como {{tarif_par_livre}}: el asistente las reemplaza por el valor del día. Sin correo electrónico, número de teléfono ni código de cliente.",
+  "Annuler la modification": "Cancelar la modificación",
+  "Enregistrer et soumettre": "Guardar y enviar",
+  "Titre de 3 à 200 signes, texte de 20 à 20 000 signes.": "Título de 3 a 200 caracteres, texto de 20 a 20 000 caracteres.",
+  "Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.": "Referencia: 5 a 200 caracteres, letras sin acentos, cifras, espacios y . / _ - : # solamente.",
+  "Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.": "No ha cambiado nada: modifique el título o el texto antes de guardar.",
+  "les contrôles automatiques n’ont pas passé.": "los controles automáticos no pasaron."
 }

@@ -197,18 +197,37 @@ propriétaire. Le tableau de bord a donc un onglet de plus : **Fiches de l'assis
   la source et les contrôles en échec.
 - **« Approuver »** appelle `connaissance_approuver`. Le motif est obligatoire pour une fiche sensible. La référence
   d'une décision écrite est obligatoire pour une fiche sensible ou qui porte une règle (`decision_requise`).
+  **Elle n'accepte ni accents ni guillemets** (contrainte de la colonne `reference_decision` : lettres, chiffres,
+  espaces et `. / _ - : #`, 5 à 200 signes). Par exemple : `Decision proprietaire 26/12/2026`. La page le vérifie
+  avant l'envoi et le dit ; sans cela, la base rendrait un refus général (« Approbation refusée par les règles de la
+  base »).
 - **« Refuser »** appelle `connaissance_refuser`, avec un motif obligatoire.
 - **Une fiche sensible** (prix, interdits, tarif client) ne s'approuve ou ne se refuse que par le titulaire
   propriétaire, connecté avec son code (session `aal2`). La fenêtre le dit, et la base refuse toute autre session
   avec sa propre phrase.
+- **« Modifier »** (ajouté le 26/12/2026, à la demande du propriétaire) n'écrit jamais par-dessus une version : le
+  contenu d'une version ne change pas, la base le refuse. La fenêtre passe en écriture (titre et texte, avec les
+  coupures du dépôt jointes). « Enregistrer et soumettre » appelle `connaissance_rediger` (une **nouvelle** version
+  brouillon, dont la personne connectée est l'auteur, même source, même `decision_requise`), puis
+  `connaissance_soumettre` (contrôles automatiques : données personnelles, données vivantes, repères, audience,
+  consigne, traduction). Si les contrôles passent, elle est en attente et l'ancienne, si elle était en attente, est
+  refusée (« Remplacée par la version N »), pour qu'elle ne puisse plus être approuvée par erreur. Sinon la nouvelle
+  reste brouillon, la fenêtre dit pourquoi, et l'ancienne n'est pas touchée. Aucune fonction SQL n'a changé.
+  **Conséquence voulue par la base : l'auteur d'une version ne l'approuve jamais** (`SELF_APPROVAL`). Une fiche
+  modifiée doit être approuvée par une autre personne habilitée ; une fiche sensible, par un titulaire propriétaire
+  autre que son auteur, avec son code. Refuser l'ancienne version d'une fiche sensible demande aussi le propriétaire
+  avec son code : sinon elle reste en attente, et le message le dit. Une modification faite à l'écran n'est pas
+  recopiée dans le dépôt (`docs/goship-ai/connaissances/`).
 - **Ce que la base vérifie** : le droit, le statut, le motif et la référence, l'auto-approbation, les contrôles
   automatiques. Elle journalise chaque décision. La page n'en reprend que ce qui évite un aller-retour inutile.
 - **La copie démo** (`connaissancesDemo` d'`api.js`) lit `outils/goship-ai/connaissances-demo.js`. Cette copie
   porte maintenant la classe et `decision_requise` de chaque fiche. La démo a les mêmes refus et les mêmes phrases
   que la base. Elle n'a pas de propriétaire : une fiche sensible y est toujours refusée. Les décisions restent dans
-  le navigateur. L'auto-approbation et les contrôles automatiques n'y sont pas simulés.
-- **Preuves** : `essai-connaissances-navigateur.mjs` passe 29 vérifications sur 29. Il éprouve qui voit l'onglet,
-  la liste, une fiche qui porte une règle, une approbation, un refus et une fiche sensible. Il vérifie aussi
+  le navigateur, comme les versions écrites par « Modifier ». L'auto-approbation et la forme de la référence y
+  sont simulées ; les contrôles automatiques non (la démo soumet toujours).
+- **Preuves** : `essai-connaissances-navigateur.mjs` passe 48 vérifications sur 48. Il éprouve qui voit l'onglet,
+  la liste, une fiche qui porte une règle (et une référence avec accents, refusée), une approbation, un refus, une
+  fiche sensible, et « Modifier » (nouvelle version, ancienne refusée, auto-approbation refusée, fiche sensible). Il vérifie aussi
   l'anglais, l'apparence sombre et le téléphone. Aucune donnée d'exploitation n'est touchée, aucune requête ne part
   vers Supabase, et il n'y a aucune erreur JavaScript. Les essais démo de la CI, le répondeur et `connaissances.py
   verifier` passent toujours.
@@ -216,7 +235,8 @@ propriétaire. Le tableau de bord a donc un onglet de plus : **Fiches de l'assis
 **En production**, l'écran sert une fois le site publié. Il faut d'abord fusionner la PR, avec son autorisation. Le
 propriétaire, connecté avec son code, devra alors :
 
-1. approuver les 11 fiches ordinaires (référence de décision pour les délais et l'assurance) ;
+1. approuver les 11 fiches ordinaires (référence de décision pour les délais et l'assurance, sans accents :
+   `Decision proprietaire 26/12/2026`) ;
 2. approuver ou refuser les 3 fiches sensibles ;
 3. refuser la version 1 de `public.tarifs.prix`, une faute de frappe dans la question espagnole, remplacée par la
    version 2.
