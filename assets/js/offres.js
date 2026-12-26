@@ -47,10 +47,29 @@
 
   var LIRE = { email: 'marketingCourriel', whatsapp: 'marketingWhatsapp' };
 
+  // Canaux que le client peut accepter ici. Décision de la CEO du 14/12/2026 : le
+  // Centre de communication démarre avec l'e-mail seul ; WhatsApp attend une décision
+  // séparée (compte Meta, modèles, avis juridique sur D2 et les mots d'arrêt). Tant que
+  // le canal est fermé, on ne propose ni d'accepter ni de recevoir un code WhatsApp :
+  // la page ne laisse pas croire qu'il fonctionne. Rien n'est effacé dans la base. Un
+  // client qui aurait déjà un accord WhatsApp actif garde le seul moyen de le retirer
+  // (un retrait doit toujours rester possible). Ouvrir WhatsApp demande une décision
+  // écrite, puis le changement de cette ligne et de son essai
+  // (essai-communication-ecrans.mjs).
+  var CANAUX_OUVERTS = Object.freeze({ email: true, whatsapp: false });
+
   function afficherCanal(canal, etat, texte) {
     var bloc = $('[data-offre="' + canal + '"]');
     if (!bloc) return false;
     var actif = !!(etat && etat.actif);
+    if (!CANAUX_OUVERTS[canal]) {
+      // Canal fermé : aucun texte d'accord, aucun bouton « accepter », aucun formulaire
+      // de code. Seul un accord déjà actif montre son état et le bouton de retrait.
+      texte = null;
+      var code = $('[data-offre-code]', bloc);
+      if (code) code.hidden = true;
+      if (!actif) { bloc.hidden = true; return false; }
+    }
     // Sans texte d'accord attesté, on ne propose pas d'accepter ; un client déjà inscrit
     // garde toujours le moyen de retirer son accord.
     if (!texte && !actif) { bloc.hidden = true; return false; }
@@ -72,7 +91,8 @@
     var api = API();
     return Promise.all([
       api[LIRE[canal]]().catch(function () { return null; }),
-      api.marketingTexte(canal, langue()).catch(function () { return null; })
+      // Canal fermé : son texte d'accord n'est même pas demandé.
+      CANAUX_OUVERTS[canal] ? api.marketingTexte(canal, langue()).catch(function () { return null; }) : null
     ]).then(function (r) { return afficherCanal(canal, r[0], r[1]); });
   }
 
@@ -138,6 +158,24 @@
   }
 
   /* ---- Page de désinscription -------------------------------------------- */
+  // La base attend au plus 3 s le verrou du compte (lock_timeout de la candidate 012,
+  // point F-02) : si un envoi déjà autorisé le tient encore, l'appel échoue sans rien
+  // écrire. Une désinscription doit aboutir : on réessaie alors, deux fois, 4 s plus tard
+  // (au-delà de ces 3 s). La fonction est idempotente (exclusion « on conflict do
+  // nothing », retrait seulement s'il n'est pas déjà fait). Une réponse { ok: false }
+  // (lien faux ou expiré) n'est jamais réessayée.
+  var REPRISES_DESABONNEMENT = 2, DELAI_REPRISE_MS = 4000;
+  function desabonnerAvecReprise(api, d, j, attendre) {
+    attendre = attendre || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    function essai(reste) {
+      return api.desabonnerCourriel(d, j).then(function (r) { return !!(r && r.ok); }, function (e) {
+        if (reste <= 0) throw e;
+        return attendre(DELAI_REPRISE_MS).then(function () { return essai(reste - 1); });
+      });
+    }
+    return essai(REPRISES_DESABONNEMENT);
+  }
+
   function brancherDesabonnement() {
     var carte = $('[data-desabonnement]');
     if (!carte) return;
@@ -155,7 +193,7 @@
     if (!/^[0-9]{1,18}$/.test(d || '') || !/^[0-9a-f]{64}$/.test(j || '')) { fin(false); return; }
     var api = API();
     if (!api || typeof api.desabonnerCourriel !== 'function') { fin(false); return; }
-    api.desabonnerCourriel(d, j).then(function (r) { fin(!!(r && r.ok)); }, function () { fin(false); });
+    desabonnerAvecReprise(api, d, j).then(fin, function () { fin(false); });
   }
 
   function init() {
@@ -167,5 +205,6 @@
     else init();
   }
 
-  racine.GoshipOffres = { afficherCanal: afficherCanal, cleErreur: cleErreur };
+  racine.GoshipOffres = { afficherCanal: afficherCanal, cleErreur: cleErreur, canauxOuverts: CANAUX_OUVERTS,
+    desabonnerAvecReprise: desabonnerAvecReprise };
 })(typeof window !== 'undefined' ? window : this);

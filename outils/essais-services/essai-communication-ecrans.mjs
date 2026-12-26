@@ -103,3 +103,106 @@ test('les nouveaux textes ont leurs traductions EN, ES et HT', async () => {
   for (const cle of obligatoires) for (const d of dicos) assert.ok(d[cle], cle);
   for (const cle of ['Arrêt d’urgence', 'Envoi des campagnes', 'Fréquence par client']) assert.ok(tableau.includes(cle), cle);
 });
+
+// Décision de la CEO du 14/12/2026 : e-mail seul. L'accord WhatsApp est masqué dans
+// « Mon compte » sans rien effacer ; un accord WhatsApp déjà actif garde son retrait.
+// Doublure minimale du DOM : un bloc par canal et ses cinq éléments.
+function blocFactice() {
+  const el = () => ({ hidden: true, textContent: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  const enfants = {
+    '[data-offre-etat]': el(), '[data-offre-texte]': el(), '[data-offre-accepter]': el(),
+    '[data-offre-retirer]': el(), '[data-offre-code]': el()
+  };
+  return { hidden: true, enfants, querySelector: (s) => enfants[s] || null };
+}
+async function chargerOffresAvecDom() {
+  const blocs = { email: blocFactice(), whatsapp: blocFactice() };
+  const document = {
+    readyState: 'loading', addEventListener() {},
+    querySelector(s) { const m = /^\[data-offre="(\w+)"\]$/.exec(s); return m ? blocs[m[1]] || null : null; }
+  };
+  const contexte = { window: {}, document };
+  vm.runInNewContext(offres, contexte, { filename: 'assets/js/offres.js' });
+  return { o: contexte.window.GoshipOffres, blocs };
+}
+const TEXTE = { version: 3, texte: 'J’accepte de recevoir les offres.' };
+
+test('WhatsApp fermé : aucun accord, aucun code, aucun texte proposé au client', async () => {
+  const { o, blocs } = await chargerOffresAvecDom();
+  assert.equal(o.canauxOuverts.email, true);
+  assert.equal(o.canauxOuverts.whatsapp, false);
+  assert.ok(Object.isFrozen(o.canauxOuverts));
+  // Même avec un texte d'accord attesté par la base, rien n'est proposé.
+  assert.equal(o.afficherCanal('whatsapp', { actif: false }, TEXTE), false);
+  const w = blocs.whatsapp;
+  assert.equal(w.hidden, true);
+  assert.equal(w.enfants['[data-offre-code]'].hidden, true);
+  assert.equal(w.enfants['[data-offre-accepter]'].hidden, true);
+  assert.equal(o.afficherCanal('whatsapp', null, null), false);
+  assert.equal(w.hidden, true);
+});
+
+test('WhatsApp fermé : un accord déjà actif reste visible avec son seul retrait', async () => {
+  const { o, blocs } = await chargerOffresAvecDom();
+  assert.equal(o.afficherCanal('whatsapp', { actif: true }, TEXTE), true);
+  const w = blocs.whatsapp;
+  assert.equal(w.hidden, false);
+  assert.equal(w.enfants['[data-offre-retirer]'].hidden, false);
+  assert.equal(w.enfants['[data-offre-accepter]'].hidden, true);
+  assert.equal(w.enfants['[data-offre-texte]'].hidden, true);
+  assert.equal(w.enfants['[data-offre-texte]'].textContent, '');
+  assert.equal(w.enfants['[data-offre-code]'].hidden, true);
+});
+
+test('e-mail inchangé : accepter avec le texte attesté, puis retirer', async () => {
+  const { o, blocs } = await chargerOffresAvecDom();
+  const e = blocs.email;
+  assert.equal(o.afficherCanal('email', { actif: false }, TEXTE), true);
+  assert.equal(e.hidden, false);
+  assert.equal(e.enfants['[data-offre-accepter]'].hidden, false);
+  assert.equal(e.enfants['[data-offre-accepter]'].attrs['data-version'], '3');
+  assert.equal(e.enfants['[data-offre-texte]'].hidden, false);
+  assert.equal(e.enfants['[data-offre-texte]'].textContent, TEXTE.texte);
+  assert.equal(e.enfants['[data-offre-retirer]'].hidden, true);
+  assert.equal(o.afficherCanal('email', { actif: true }, TEXTE), true);
+  assert.equal(e.enfants['[data-offre-retirer]'].hidden, false);
+  assert.equal(e.enfants['[data-offre-accepter]'].hidden, true);
+  // Sans texte attesté, l'e-mail n'est pas proposé (règle existante, inchangée).
+  assert.equal(o.afficherCanal('email', { actif: false }, null), false);
+});
+
+test('le texte d\'accord WhatsApp n\'est pas demandé à la base tant que le canal est fermé', () => {
+  assert.match(offres, /CANAUX_OUVERTS\[canal\] \? api\.marketingTexte\(canal, langue\(\)\)/);
+});
+
+// F-02 : la base attend le verrou du compte au plus 3 s. Une désinscription qui tombe
+// sur ce délai est reprise (deux fois, après 4 s) ; un lien faux ne l'est jamais.
+test('désinscription : reprise après un délai de verrou, jamais pour un lien faux', async () => {
+  const { o } = await chargerOffresAvecDom();
+  const attentes = [];
+  const attendre = (ms) => { attentes.push(ms); return Promise.resolve(); };
+  const apiQui = (reponses) => {
+    const appels = [];
+    return { appels, desabonnerCourriel: (d, j) => {
+      appels.push([d, j]);
+      const r = reponses.shift();
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    } };
+  };
+  const verrou = () => Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+
+  let api = apiQui([verrou(), verrou(), { ok: true }]);
+  assert.equal(await o.desabonnerAvecReprise(api, '12', 'a'.repeat(64), attendre), true);
+  assert.equal(api.appels.length, 3);
+  assert.deepEqual(attentes, [4000, 4000]);
+
+  attentes.length = 0;
+  api = apiQui([{ ok: false }]);
+  assert.equal(await o.desabonnerAvecReprise(api, '12', 'b'.repeat(64), attendre), false);
+  assert.equal(api.appels.length, 1);
+  assert.equal(attentes.length, 0);
+
+  api = apiQui([verrou(), verrou(), verrou()]);
+  await assert.rejects(o.desabonnerAvecReprise(api, '12', 'c'.repeat(64), attendre));
+  assert.equal(api.appels.length, 3);
+});
