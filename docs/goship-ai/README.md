@@ -68,7 +68,7 @@ sections 17 à 24). Rien en préproduction (`goship-staging` n'existe pas) ni en
 `assets/js/assistant.js` (panneau du tableau de bord : Demander, Apprendre, Guider, S'entraîner) et
 le champ `mode` de l'Edge. Bancs : formation 84/84, noyau 31/31, navigateur en démonstration 34/34
 (`GOSHIP-AI-TRAINING-TESTS.md`). Le bouton n'apparaît qu'en démonstration (ou avec
-`assistantEquipe: true`, non posé). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
+`assistantEquipe: true`, posé en production le 26/12/2026). Documents : `GOSHIP-AI-INTERNAL-ASSISTANT.md`,
 `GOSHIP-AI-EMPLOYEE-TRAINING.md`, `GOSHIP-AI-TRAINING-TESTS.md`. **Installée sur le projet d'essai E**
 le 16/12/2026 ; les trois modules, validés par le propriétaire le 23/12/2026, y sont approuvés (E seulement).
 

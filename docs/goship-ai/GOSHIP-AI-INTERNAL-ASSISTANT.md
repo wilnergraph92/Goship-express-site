@@ -55,8 +55,8 @@ porte l'onglet ouvert.
 `assistant.js` ne fait rien, et le bouton reste caché, sauf si :
 
 1. le site est en **mode démonstration** (`API.mode === 'demo'`), **ou** `config.js` porte
-   `assistantEquipe: true` — réglage **non posé** ; le poser sur un site configuré est une décision
-   écrite à part (il faut d'abord la formation installée et les fonctions Edge déployées sur ce projet) ;
+   `assistantEquipe: true` — **posé en production le 26/12/2026** (décision écrite du propriétaire ; formation
+   installée et fonctions Edge déployées sur ce projet, aucun module de formation importé à cette date) ;
 2. **et** le compte connecté est de l'équipe (`API.permissions()` : `equipe` et `shipments.view`, la
    même condition que `formation_exiger_equipe` dans la base).
 
@@ -96,7 +96,7 @@ modules du dépôt n'existent qu'en français.
 | Étape | État |
 |---|---|
 | Installer `goship-ai-formation.sql` sur le projet d'essai E | non autorisé |
-| Poser `assistantEquipe: true` sur un site configuré | non autorisé |
+| Poser `assistantEquipe: true` sur un site configuré | **fait en production le 26/12/2026** (décision du propriétaire) |
 | Valider le contenu des trois modules (propriétaire) | en attente |
 | Brancher un fournisseur d'IA (questions libres) | non autorisé |
 | Préproduction, production | non autorisé |
