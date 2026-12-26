@@ -908,7 +908,7 @@
      lui ouvre le canal des visiteurs, qui ne lit que les fiches publiques et le suivi public.
      Inerte (ASSISTANT_DISABLED) tant que assistantClient n'est pas true dans config.js, sauf
      en démonstration. Une erreur garde son code et sa phrase dans la langue demandée. */
-  var CHAMPS_ASSISTANT_CLIENT = ['message', 'conversation', 'langue', 'cle', 'action', 'motif', 'reference'];
+  var CHAMPS_ASSISTANT_CLIENT = ['message', 'conversation', 'langue', 'cle', 'action', 'motif', 'reference', 'verification'];
   var MOTIFS_DOSSIER = ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre'];
   var CLE_VISITEUR = 'gse-assistant-visiteur';
   var UUID_VISITEUR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -916,6 +916,12 @@
   // Les visiteurs NON connectés ne voient le chat que si leur canal est ouvert : assistantVisiteurs
   // dans config.js, décision prise avec l'anti-robot. Sans lui, seul un client connecté le voit.
   var ASSISTANT_VISITEURS = ASSISTANT_CLIENT_ACTIF && (CFG.assistantVisiteurs === true || MODE === 'demo');
+  // L'anti-robot du canal des visiteurs (Cloudflare Turnstile, décision du propriétaire du 26/12/2026) :
+  // la clé PUBLIQUE du widget (turnstileSiteKey dans config.js ; la clé secrète vit dans les secrets de la
+  // fonction, jamais ici). Vide : la fenêtre ne charge rien de Cloudflare. Jamais en démonstration (pas de
+  // fonction Edge à qui envoyer le jeton).
+  var ANTI_ROBOT = ASSISTANT_VISITEURS && MODE === 'supabase'
+    && /^[0-3]x[A-Za-z0-9_-]{10,80}$/.test(String(CFG.turnstileSiteKey || '')) ? String(CFG.turnstileSiteKey) : '';
 
   // L'identifiant de l'installation : tiré au hasard une fois, jamais lié à une personne
   function identifiantVisiteur() {
@@ -935,12 +941,15 @@
     return {
       actif: ASSISTANT_CLIENT_ACTIF,
       visiteurs: ASSISTANT_VISITEURS,
+      antiRobot: ANTI_ROBOT,
       demander: function (corps) {
         if (!ASSISTANT_CLIENT_ACTIF) return Promise.reject(Erreur('ASSISTANT_DISABLED'));
         var envoi = choisir(corps || {}, CHAMPS_ASSISTANT_CLIENT);
         return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
           var s = res.data && res.data.session;
           if (!s) envoi.visiteur = identifiantVisiteur();
+          // Le jeton de l'anti-robot ne sert qu'au canal des visiteurs : un client connecté ne l'envoie pas
+          else delete envoi.verification;
           return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-client', {
             method: 'POST',
             headers: { authorization: 'Bearer ' + (s ? s.access_token : CFG.supabaseKey), apikey: CFG.supabaseKey,
@@ -1196,6 +1205,7 @@
     return {
       actif: true,
       visiteurs: true,
+      antiRobot: '', // la démonstration ne charge rien de Cloudflare
       demander: function (corps) {
         corps = corps || {};
         if (typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
@@ -9298,7 +9308,7 @@
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
     assistant: { demander: ferme },
-    assistantClient: { actif: false, visiteurs: false, demander: ferme, mesDossiers: ferme },
+    assistantClient: { actif: false, visiteurs: false, antiRobot: '', demander: ferme, mesDossiers: ferme },
     admin: {}
   };
 
