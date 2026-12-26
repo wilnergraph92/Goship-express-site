@@ -417,13 +417,20 @@
      La copie démo lit outils/goship-ai/connaissances-demo.js (jamais publié) : mêmes formes,
      mêmes refus, mêmes phrases ; elle n'a pas de propriétaire, donc une fiche sensible y est
      toujours refusée, comme dans une base sans session vérifiée. Ses décisions restent dans ce
-     navigateur. Comparée par essai-connaissances-navigateur.mjs. */
+     navigateur. Comparée par essai-connaissances-navigateur.mjs.
+     Modifier une fiche = rédiger une NOUVELLE version (connaissance_rediger : la personne
+     connectée en est l'auteur) puis la soumettre (connaissance_soumettre : contrôles
+     automatiques, PENDING_VALIDATION s'ils passent, sinon elle reste DRAFT). L'auteur ne
+     l'approuve jamais (SELF_APPROVAL). La copie démo garde ses versions dans ce navigateur et
+     ne rejoue pas les contrôles automatiques de la base (elle soumet toujours). */
   var CONNAISSANCES_FONCTIONS = {
     aRevoir: ['connaissances_a_revoir', []],
     fiche: ['connaissance_fiche', ['p_fiche']],
     sante: ['connaissances_sante', []],
     approuver: ['connaissance_approuver', ['p_version', 'p_motif', 'p_reference_decision']],
-    refuser: ['connaissance_refuser', ['p_version', 'p_motif']]
+    refuser: ['connaissance_refuser', ['p_version', 'p_motif']],
+    rediger: ['connaissance_rediger', ['p_fiche', 'p_version']],
+    soumettre: ['connaissance_soumettre', ['p_version']]
   };
 
   function connaissancesBase(appeler) {
@@ -441,6 +448,8 @@
 
   function connaissancesDemo(plusTardDemo, rejeterDemo) {
     var CLE_DECISIONS = 'gse-connaissances-demo';
+    var CLE_VERSIONS = 'gse-connaissances-demo-versions';
+    var PREMIERE_NOUVELLE = 1000;
     var IMPORTEE_LE = '2026-12-26T08:30:00.000Z';
     var promesse = null;
 
@@ -458,10 +467,28 @@
     function decisions() {
       try { return JSON.parse(stockage('lire', CLE_DECISIONS)) || {}; } catch (e) { return {}; }
     }
+    // Les versions rédigées dans ce navigateur (« Modifier »), à la suite des versions importées
+    function redigees() {
+      try { return JSON.parse(stockage('lire', CLE_VERSIONS)) || []; } catch (e) { return []; }
+    }
     // Une version par fiche et par langue, numérotée dans l'ordre du dépôt ; son statut vient des
     // décisions prises dans ce navigateur (une version importée attend : PENDING_VALIDATION)
     function versions(fiches) {
       var dec = decisions();
+      return importees(fiches, dec).concat(redigees().map(function (r) {
+        var d = dec[r.id] || {};
+        return copier(r, { statut: d.statut || r.statut, motif: d.motif || null,
+                           reference_decision: d.reference || null,
+                           verifie_le: d.statut === 'VERIFIED' ? d.le : null });
+      }));
+    }
+    function copier(a, b) {
+      var o = {}, k;
+      for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) o[k] = a[k];
+      for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) o[k] = b[k];
+      return o;
+    }
+    function importees(fiches, dec) {
       return fiches.slice().sort(function (a, b) {
         var x = a.id + ' ' + a.langue, y = b.id + ' ' + b.langue;
         return x < y ? -1 : (x > y ? 1 : 0);
@@ -471,7 +498,8 @@
                  audience: f.audience, sensibilite: f.sensibilite || 'guide', decision_requise: !!f.decision_requise,
                  statut: d.statut || 'PENDING_VALIDATION', motif: d.motif || null,
                  reference_decision: d.reference || null, verifie_le: d.statut === 'VERIFIED' ? d.le : null,
-                 origine: 'depot', cree_le: IMPORTEE_LE, soumis_le: IMPORTEE_LE };
+                 origine: 'depot', auteur: null, soumis_par: null, version_source: null,
+                 cree_le: IMPORTEE_LE, soumis_le: IMPORTEE_LE };
       });
     }
     // connaissance_droit('voir' / 'approuver') : l'administration ; aucun titulaire propriétaire ici.
@@ -546,6 +574,7 @@
             return { id: v.id, fiche: v.fiche, langue: v.langue, numero: v.numero, titre: v.titre, contenu: v.contenu,
                      statut: v.statut, decision_requise: v.decision_requise, motif: v.motif,
                      reference_decision: v.reference_decision, verifie_le: v.verifie_le, origine: v.origine,
+                     auteur: v.auteur, version_source: v.version_source,
                      cree_le: v.cree_le, soumis_le: v.soumis_le,
                      source: { type: 'demo', reference: 'outils/goship-ai/connaissances-demo.js', rang: null },
                      validations: [] };
@@ -582,6 +611,14 @@
           throw Erreur('DECISION_REQUIRED',
             'Référence d\'une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).');
         }
+        if (v.auteur && v.auteur === moi.id) {
+          throw Erreur('SELF_APPROVAL', 'L\'auteur d\'une version ne l\'approuve pas.');
+        }
+        // La contrainte de la colonne reference_decision : la base la refuse par son refus général
+        if (ref && !/^[A-Za-z0-9_./#: -]{5,200}$/.test(ref)) {
+          throw Erreur('INVALID_TRANSITION',
+            'Approbation refusée par les règles de la base (auteur, décision, relecture ou motif).');
+        }
         noter(v, { statut: 'VERIFIED', motif: m, reference: ref, le: maintenant(), par: moi.id });
         return { ok: true, statut: 'VERIFIED', version: v.id };
       }),
@@ -593,6 +630,54 @@
         }
         noter(v, { statut: 'REJECTED', motif: motifDe(motif, true), le: maintenant(), par: moi.id });
         return { ok: true, statut: 'REJECTED', version: v.id };
+      }),
+
+      // connaissance_rediger : une nouvelle version brouillon d'une fiche existante, dont la
+      // personne connectée est l'auteur (connaissance_exiger('rediger') : l'administration)
+      rediger: essayer(function (liste, fiche, version) {
+        var moi = voir();
+        var p = version || {}, cles = ['langue', 'titre', 'contenu', 'en_vigueur_le', 'fin_le', 'source',
+                                       'decision_requise', 'version_source'];
+        if (typeof p !== 'object' || Object.keys(p).some(function (k) { return cles.indexOf(k) < 0; })) {
+          throw Erreur('INVALID_KNOWLEDGE',
+            'Version : langue, titre, contenu, en_vigueur_le, fin_le, source, decision_requise, version_source.');
+        }
+        var id = fiche && fiche.id, siennes = liste.filter(function (v) { return v.fiche === id; });
+        if (!siennes.length) {
+          throw Erreur('INVALID_KNOWLEDGE', 'Fiche incomplète ou incohérente (identifiant, catégorie, audience, permission, classe).');
+        }
+        if (!p.source || !p.source.type || !p.source.reference) {
+          throw Erreur('INVALID_SOURCE', 'Source : type, reference, empreinte (facultative).');
+        }
+        var titre = String(p.titre || '').trim(), contenu = String(p.contenu || '').trim();
+        if (['fr', 'en', 'es', 'ht'].indexOf(p.langue) < 0 || titre.length < 3 || titre.length > 200
+            || contenu.length < 20 || contenu.length > 20000) {
+          throw Erreur('INVALID_KNOWLEDGE',
+            'Version incomplète : langue (fr, en, es, ht), titre (3 à 200), contenu (20 à 20 000), date d\'effet lisible.');
+        }
+        var numero = 0;
+        liste.forEach(function (v) { if (v.fiche === id && v.langue === p.langue) numero = Math.max(numero, v.numero); });
+        var deja = redigees(), modele = siennes[0];
+        var nouvelle = { id: PREMIERE_NOUVELLE + deja.length, fiche: id, langue: p.langue, numero: numero + 1,
+                         titre: titre, contenu: contenu, audience: modele.audience, sensibilite: modele.sensibilite,
+                         decision_requise: !!p.decision_requise, statut: 'DRAFT', origine: 'humain',
+                         auteur: moi.id, soumis_par: null, version_source: p.version_source || null,
+                         cree_le: maintenant(), soumis_le: null };
+        deja.push(nouvelle);
+        stockage('ecrire', CLE_VERSIONS, JSON.stringify(deja));
+        return { fiche: id, version: nouvelle.id, numero: nouvelle.numero, statut: 'DRAFT' };
+      }),
+
+      // connaissance_soumettre : un brouillon passe en attente (la copie démo n'a pas les contrôles)
+      soumettre: essayer(function (liste, id) {
+        var moi = voir(), v = lire(liste, id);
+        if (v.statut !== 'DRAFT') throw Erreur('INVALID_TRANSITION', 'Seul un brouillon se soumet.');
+        var deja = redigees();
+        deja.forEach(function (r) {
+          if (r.id === v.id) { r.statut = 'PENDING_VALIDATION'; r.soumis_le = maintenant(); r.soumis_par = moi.id; }
+        });
+        stockage('ecrire', CLE_VERSIONS, JSON.stringify(deja));
+        return { ok: true, statut: 'PENDING_VALIDATION', version: v.id };
       })
     };
   }

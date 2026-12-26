@@ -8,7 +8,13 @@
 
    Il ne décide de rien :
      - la liste vient de connaissances_a_revoir, le texte de connaissance_fiche ;
-     - « Approuver » appelle connaissance_approuver, « Refuser » connaissance_refuser.
+     - « Approuver » appelle connaissance_approuver, « Refuser » connaissance_refuser ;
+     - « Modifier » n'écrit jamais par-dessus une version (le contenu d'une version ne change
+       pas, la base le refuse) : il en rédige une NOUVELLE (connaissance_rediger, la personne
+       connectée en est l'auteur), la soumet aux contrôles automatiques
+       (connaissance_soumettre), puis refuse l'ancienne si elle était en attente, pour
+       qu'elle ne puisse plus être approuvée par erreur. La nouvelle attend qu'une AUTRE
+       personne habilitée l'approuve : la base refuse toujours l'auto-approbation.
        La base vérifie le droit (administration pour une fiche ordinaire ; titulaire
        propriétaire avec son code, session aal2, pour une fiche sensible), le motif,
        la référence de décision, les contrôles automatiques, l'auto-approbation, et
@@ -53,6 +59,8 @@
     VALIDATION_FAILED: 'Les contrôles automatiques ne passent plus : renvoyez une nouvelle version.',
     KNOWLEDGE_NOT_FOUND: 'Cette fiche n’existe plus : actualisez la liste.',
     INVALID_TRANSITION: 'Cette version n’est plus en attente : actualisez la liste.',
+    INVALID_KNOWLEDGE: 'Titre de 3 à 200 signes, texte de 20 à 20 000 signes.',
+    REFERENCE_FORMAT: 'Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.',
     'non-autorise': 'Votre rôle ne permet pas de relire les fiches de l’assistant.',
     reseau: 'Connexion impossible : vérifiez le réseau, puis réessayez.'
   };
@@ -167,9 +175,25 @@
     if (texte) { bouton.setAttribute('data-texte', bouton.textContent); bouton.textContent = texte; bouton.disabled = true; }
     else { bouton.textContent = bouton.getAttribute('data-texte') || bouton.textContent; bouton.disabled = false; }
   }
-  function boutons(actifs) {
+  function boutons(actifs, modifiable) {
     $('[data-envoyer]', form).disabled = !actifs;
     $('[data-connaissance-refuser]', form).disabled = !actifs;
+    $('[data-connaissance-modifier]', form).disabled = !modifiable;
+  }
+  // La forme que la colonne reference_decision accepte (contrainte de la base) : vérifiée ici
+  // pour dire tout de suite ce qui ne va pas, au lieu du refus général de la base
+  var FORME_REFERENCE = /^[A-Za-z0-9_./#: -]{5,200}$/;
+
+  // Deux modes dans la même fenêtre : lire et décider, ou écrire une nouvelle version
+  function mode(edition) {
+    enCours.edition = !!edition;
+    Array.prototype.forEach.call(dlg.querySelectorAll('[data-connaissance-lecture]'), function (b) { b.hidden = !!edition; });
+    $('[data-connaissance-annuler]', form).hidden = !edition;
+    $('[data-connaissance-enregistrer]', form).hidden = !edition;
+    $('[data-connaissance-edition]', dlg).hidden = !edition;
+    $('[data-connaissance-texte]', dlg).hidden = !!edition;
+    $('[data-connaissance-decision]', dlg).hidden = !!edition;
+    erreurDe('');
   }
 
   // Ce que la base exigera pour cette version : le motif (fiche sensible, et toujours pour
@@ -181,8 +205,9 @@
 
   function ouvrir(v) {
     if (!dlg) return;
-    enCours = { liste: v, version: null };
+    enCours = { liste: v, version: null, fiche: null, edition: false };
     form.reset();
+    mode(false);
     erreurDe('');
     var ex = exigences(v);
     $('[data-connaissance-titre]', dlg).textContent = v.titre;
@@ -202,7 +227,7 @@
     var controles = $('[data-connaissance-controles]', dlg);
     controles.textContent = '';
     controles.hidden = true;
-    boutons(false);
+    boutons(false, false);
     dlg.showModal();
     var attendue = enCours;
     C.fiche(v.fiche).then(function (r) {
@@ -210,6 +235,7 @@
       var trouvee = ((r && r.versions) || []).filter(function (x) { return x.id === v.version; })[0];
       if (!trouvee) { texte.textContent = ''; erreurDe(REFUS.KNOWLEDGE_NOT_FOUND); return; }
       enCours.version = trouvee;
+      enCours.fiche = (r && r.fiche) || { id: v.fiche };
       // Le texte tel que l'assistant le répétera, mot pour mot. Les fiches du dépôt sont coupées
       // à 100 signes : une coupure seule devient une espace, pour lire des phrases entières ; les
       // paragraphes (ligne vide) et les listes (« - ») gardent leur retour à la ligne.
@@ -225,7 +251,8 @@
         controles.appendChild(el('li', null, x.controle + ' : ' + (x.detail || x.verdict)));
       });
       controles.hidden = !controles.children.length;
-      boutons(trouvee.statut === 'PENDING_VALIDATION');
+      boutons(trouvee.statut === 'PENDING_VALIDATION',
+              trouvee.statut === 'PENDING_VALIDATION' || trouvee.statut === 'DRAFT');
       if (trouvee.statut !== 'PENDING_VALIDATION') erreurDe(REFUS.INVALID_TRANSITION);
     }).catch(function (err) {
       if (enCours !== attendue) return;
@@ -240,6 +267,9 @@
     var motif = f.motif.value.trim(), reference = f.reference.value.trim();
     if ((approuver ? ex.motif : true) && motif.length < 5) { erreurDe(REFUS.REASON_REQUIRED); f.motif.focus(); return; }
     if (approuver && ex.reference && !reference) { erreurDe(REFUS.DECISION_REQUIRED); f.reference.focus(); return; }
+    if (approuver && reference && !FORME_REFERENCE.test(reference)) {
+      erreurDe(REFUS.REFERENCE_FORMAT); f.reference.focus(); return;
+    }
     erreurDe('');
     var bouton = approuver ? $('[data-envoyer]', form) : $('[data-connaissance-refuser]', form);
     attendre(bouton, approuver ? 'Approbation…' : 'Refus…');
@@ -257,10 +287,90 @@
     });
   }
 
+  /* ---- Modifier : une nouvelle version ----------------------------------- */
+  // Le texte proposé est celui qu'on lit (coupures du dépôt jointes) : la nouvelle version
+  // garde les paragraphes et les listes, sans les retours à la ligne de mise en page.
+  function modifier() {
+    if (!enCours || !enCours.version) return;
+    var v = enCours.version, f = form.elements;
+    f.titre_edite.value = v.titre || '';
+    f.contenu_edite.value = String(v.contenu || '').replace(/([^\n])\n(?!\n|- )/g, '$1 ');
+    $('[data-connaissance-edition-sensible]', dlg).hidden = enCours.liste.sensibilite !== 'sensible';
+    mode(true);
+    f.contenu_edite.focus();
+  }
+
+  // La fiche telle que la base la connaît : connaissance_identite refuse toute autre clé, et
+  // une identité changée (audience, classe…) ; les dépendances ne sont pas envoyées (inchangées)
+  function identite(fiche) {
+    var o = {};
+    ['id', 'categorie', 'module', 'audience', 'permission_requise', 'sensibilite'].forEach(function (k) {
+      if (fiche && fiche[k] !== undefined) o[k] = fiche[k];
+    });
+    return o;
+  }
+
+  function enregistrer() {
+    if (!enCours || !enCours.version) return;
+    var ancienne = enCours.version, liste = enCours.liste, f = form.elements;
+    var titre = f.titre_edite.value.trim(), contenu = f.contenu_edite.value.trim();
+    if (titre.length < 3 || titre.length > 200 || contenu.length < 20 || contenu.length > 20000) {
+      erreurDe(REFUS.INVALID_KNOWLEDGE); return;
+    }
+    if (titre === String(ancienne.titre || '').trim()
+        && contenu === String(ancienne.contenu || '').replace(/([^\n])\n(?!\n|- )/g, '$1 ').trim()) {
+      erreurDe('Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.'); return;
+    }
+    var nouvelle = { langue: ancienne.langue, titre: titre, contenu: contenu,
+                     decision_requise: !!ancienne.decision_requise };
+    // La source reste celle de la fiche ; une traduction garde sa version française
+    if (ancienne.source && ancienne.source.type && ancienne.source.reference) {
+      nouvelle.source = { type: ancienne.source.type, reference: ancienne.source.reference };
+    }
+    if (ancienne.version_source) nouvelle.version_source = ancienne.version_source;
+    if (ancienne.fin_le) nouvelle.fin_le = ancienne.fin_le;
+    erreurDe('');
+    var bouton = $('[data-connaissance-enregistrer]', form);
+    attendre(bouton, 'Enregistrement…');
+    var creee = null;
+    C.rediger(identite(enCours.fiche), nouvelle).then(function (r) {
+      creee = r;
+      return C.soumettre(r.version);
+    }).then(function (s) {
+      if (!s || !s.ok) {
+        // Les contrôles automatiques n'ont pas passé : la nouvelle version reste brouillon et
+        // l'ancienne n'est pas touchée
+        var echecs = ((s && s.echecs) || []).map(function (x) { return x.detail || x.controle; });
+        throw { code: 'brouillon', detail: 'La version ' + creee.numero + ' reste en brouillon : '
+          + (echecs.join(' ; ') || 'les contrôles automatiques n’ont pas passé.') };
+      }
+      if (ancienne.statut !== 'PENDING_VALIDATION') return { remplacee: false, brouillon: true };
+      return C.refuser(ancienne.id, 'Remplacée par la version ' + creee.numero + ' (modification).')
+        .then(function () { return { remplacee: true }; }, function () { return { remplacee: false }; });
+    }).then(function (fin) {
+      attendre(bouton);
+      dlg.close();
+      annoncer(fin.brouillon
+        ? 'Version ' + creee.numero + ' soumise. Une autre personne habilitée doit l’approuver.'
+        : fin.remplacee
+        ? 'Version ' + creee.numero + ' soumise ; l’ancienne est refusée. Une autre personne habilitée doit l’approuver.'
+        : 'Version ' + creee.numero + ' soumise. L’ancienne reste en attente : refusez-la. Une autre personne habilitée doit approuver la nouvelle.');
+      charger();
+    }).catch(function (err) {
+      attendre(bouton);
+      erreurDe(messageRefus(err));
+      if (creee) charger();
+    });
+  }
+
   if (form) {
+    $('[data-connaissance-modifier]', form).addEventListener('click', modifier);
+    $('[data-connaissance-annuler]', form).addEventListener('click', function () { mode(false); });
+    $('[data-connaissance-enregistrer]', form).addEventListener('click', enregistrer);
     // Une nouvelle saisie efface le refus précédent : il ne parle plus de ce qui est écrit
     form.addEventListener('input', function () { erreurDe(''); });
-    form.addEventListener('submit', function (e) { e.preventDefault(); decider(true); });
+    // Entrée dans un champ envoie le formulaire : en écriture, rien ne doit s'approuver
+    form.addEventListener('submit', function (e) { e.preventDefault(); if (!enCours || !enCours.edition) decider(true); });
     $('[data-connaissance-refuser]', form).addEventListener('click', function () { decider(false); });
   }
 

@@ -15,15 +15,15 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=5f3d131440">
-<link rel="stylesheet" href="assets/css/tableau.css?v=3186d2c887">
+<link rel="stylesheet" href="assets/css/tableau.css?v=56af1e0a08">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=6409a2332f" defer></script>
-<script src="assets/js/api.js?v=46ac11f460" defer></script>
+<script src="assets/js/api.js?v=1eb4b3eeeb" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
-<script src="assets/js/tableau-textes.js?v=1ae2e9bcff" defer></script>
-<script src="assets/js/tableau-langue.js?v=2173182dd3" defer></script>
+<script src="assets/js/tableau-textes.js?v=d6ff1e2fde" defer></script>
+<script src="assets/js/tableau-langue.js?v=c87dc30073" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
 <script src="assets/js/admin.js?v=d922db86de" defer></script>
@@ -41,7 +41,7 @@
 <script src="assets/js/compta.js?v=0e755ce788" defer></script>
 <script src="assets/js/app-intelligence.js?v=c930169939" defer></script>
 <script src="assets/js/assistant.js?v=c7ef328575" defer></script>
-<script src="assets/js/connaissances.js?v=0f635adb72" defer></script>
+<script src="assets/js/connaissances.js?v=21186a0712" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -2385,6 +2385,19 @@
       <div class="gs-connaissance__texte" data-connaissance-texte tabindex="0" aria-label="Texte de la fiche"></div>
       <p class="gs-champ__aide" data-connaissance-source></p>
       <ul class="gs-connaissance__controles" data-connaissance-controles hidden></ul>
+      <div data-connaissance-edition hidden>
+        <p class="gs-connaissance__avis">Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.</p>
+        <p class="gs-connaissance__avis" data-connaissance-edition-sensible hidden>Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.</p>
+        <div class="gs-champ">
+          <label for="cn-titre-edite">Titre</label>
+          <input id="cn-titre-edite" name="titre_edite" type="text" maxlength="200" autocomplete="off">
+        </div>
+        <div class="gs-champ">
+          <label for="cn-contenu-edite">Texte de la fiche</label>
+          <textarea id="cn-contenu-edite" name="contenu_edite" class="gs-connaissance__edition" rows="14" maxlength="20000"></textarea>
+          <p class="gs-champ__aide">Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.</p>
+        </div>
+      </div>
       <div data-connaissance-decision>
         <div class="gs-champ">
           <label for="cn-motif" data-connaissance-motif-libelle>Motif (facultatif, gardé au journal)</label>
@@ -2393,15 +2406,18 @@
         <div class="gs-champ" data-connaissance-reference hidden>
           <label for="cn-reference">Référence de la décision écrite (obligatoire, gardée au journal)</label>
           <input id="cn-reference" name="reference" type="text" maxlength="200" autocomplete="off">
-          <p class="gs-champ__aide">Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.</p>
+          <p class="gs-champ__aide">Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.</p>
         </div>
       </div>
       <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
     </div>
     <div class="gs-dialogue__pied">
-      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Fermer</button>
-      <button type="button" class="gs-bouton gs-bouton--danger" data-connaissance-refuser>Refuser</button>
-      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Approuver</button>
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer" data-connaissance-lecture>Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-modifier data-connaissance-lecture>Modifier</button>
+      <button type="button" class="gs-bouton gs-bouton--danger" data-connaissance-refuser data-connaissance-lecture>Refuser</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer data-connaissance-lecture>Approuver</button>
+      <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-annuler hidden>Annuler la modification</button>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-connaissance-enregistrer hidden>Enregistrer et soumettre</button>
     </div>
   </form>
 </dialog>
