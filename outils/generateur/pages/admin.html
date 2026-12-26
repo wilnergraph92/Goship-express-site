@@ -39,6 +39,7 @@
 <script src="assets/js/compta.js" defer></script>
 <script src="assets/js/app-intelligence.js" defer></script>
 <script src="assets/js/assistant.js" defer></script>
+<script src="assets/js/connaissances.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -85,6 +86,8 @@
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="rapports" data-permission="reports.view" tabindex="-1" title="Rapport">[[ico:rapport]]<span class="gs-td__libelle">Rapport</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="programmes" data-permission="programs.view" tabindex="-1" title="Programmes"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8.2 9 8 12 8Zm0 0c1.5-3 5-3.5 5-1.2C17 8.2 15 8 12 8Z"/></svg><span class="gs-td__libelle">Programmes</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="equipe" data-permission="users.view" tabindex="-1" title="Équipe">[[ico:shield]]<span class="gs-td__libelle">Équipe</span></button>
+        <!-- GoShip AI : relire et approuver les fiches de l'assistant (assets/js/connaissances.js) -->
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="connaissances" data-permission="settings.manage" tabindex="-1" title="Fiches de l'assistant"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span class="gs-td__libelle">Fiches de l'assistant</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="communications" data-permission="communications.view" tabindex="-1" title="Communications">[[ico:message]]<span class="gs-td__libelle">Communications</span></button>
         <!-- Réservé au propriétaire : caché tant que la base n'a pas dit oui (ai_est_proprietaire, admin.js) -->
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="app-intelligence" data-proprietaire data-interdit tabindex="-1" title="App Intelligence"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><path d="M9 13l2-3 2 2 2-4"/></svg><span class="gs-td__libelle">App Intelligence</span></button>
@@ -884,6 +887,39 @@
       </div>
       <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
       <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
+    <!-- GoShip AI : les fiches de l'assistant (assets/js/connaissances.js, outils/goship-ai/sql/
+         goship-ai-connaissances.sql). Une fiche importée du dépôt attend qu'une personne habilitée
+         la lise et l'approuve avant que l'assistant puisse la servir. La base décide de tout : qui
+         voit (administration ou titulaire propriétaire), qui approuve, quelles fiches demandent un
+         motif, une référence de décision ou le code du propriétaire (fiche sensible, session aal2).
+         Cette vue ne fait que montrer et transmettre. -->
+    <div class="gs-admin-vue" data-vue="connaissances" data-permission="settings.manage" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Fiches de l'assistant</h2>
+          <p class="gs-rapports__intro">Ce que l'assistant a le droit de dire aux clients et à l'équipe. Une fiche n'est servie qu'une fois approuvée ici. Lisez-la en entier avant de l'approuver : elle sera répétée telle quelle.</p>
+        </div>
+        <button type="button" class="gs-bouton gs-bouton--contour" data-connaissances-relire>Actualiser</button>
+      </div>
+      <p class="gs-champ__aide" data-connaissances-sante></p>
+      <div class="gs-tableau-cadre" data-connaissances-zone>
+        <table class="gs-tableau gs-tableau--connaissances">
+          <thead>
+            <tr>
+              <th scope="col">Fiche</th>
+              <th scope="col">Pour qui</th>
+              <th scope="col">Classe</th>
+              <th scope="col">Langue</th>
+              <th scope="col">Soumise le</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody data-lignes="connaissances"></tbody>
+        </table>
+      </div>
+      <p class="gs-admin-vide" data-vide="connaissances" hidden></p>
     </div>
 
     <!-- App Intelligence (assets/js/app-intelligence.js, docs/app-intelligence/) : la vue d'affaires
@@ -2331,6 +2367,43 @@
 
 <!-- Supprimer une pré-alerte (prealertes.js) : administrateur, motif obligatoire, copie
      complète gardée au journal (supprimer_prealerte) -->
+<!-- Une fiche de l'assistant (assets/js/connaissances.js) : son texte en entier, puis Approuver
+     ou Refuser. La base vérifie le droit, le motif, la référence de décision et, pour une fiche
+     sensible, le code du propriétaire ; elle journalise. Rien ne change sans sa réponse. -->
+<dialog class="gs-dialogue" data-dialogue="connaissance" aria-labelledby="dlg-connaissance-titre">
+  <form class="gs-form" data-form="connaissance" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-connaissance-titre" data-connaissance-titre>Fiche de l'assistant</h2>
+        <p class="gs-dialogue__sous-titre" data-connaissance-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-connaissance__avis" data-connaissance-avis hidden></p>
+      <div class="gs-connaissance__texte" data-connaissance-texte tabindex="0" aria-label="Texte de la fiche"></div>
+      <p class="gs-champ__aide" data-connaissance-source></p>
+      <ul class="gs-connaissance__controles" data-connaissance-controles hidden></ul>
+      <div data-connaissance-decision>
+        <div class="gs-champ">
+          <label for="cn-motif" data-connaissance-motif-libelle>Motif (facultatif, gardé au journal)</label>
+          <input id="cn-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+        </div>
+        <div class="gs-champ" data-connaissance-reference hidden>
+          <label for="cn-reference">Référence de la décision écrite (obligatoire, gardée au journal)</label>
+          <input id="cn-reference" name="reference" type="text" maxlength="200" autocomplete="off">
+          <p class="gs-champ__aide">Par exemple : « Décision du propriétaire du 26/12/2026 ». Cette fiche porte un prix ou une règle de l'entreprise.</p>
+        </div>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--danger" data-connaissance-refuser>Refuser</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Approuver</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="gs-dialogue gs-dialogue--confirmation" data-dialogue="prealerte-supprimer" aria-labelledby="dlg-prealerte-supprimer-titre">
   <form class="gs-form" data-form="prealerte-supprimer" novalidate>
     <div class="gs-dialogue__tete">

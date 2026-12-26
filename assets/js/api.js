@@ -405,6 +405,198 @@
     return o;
   }
 
+  /* ---- GoShip AI, Phase 2 : relire et approuver les fiches de connaissance -------
+     outils/goship-ai/sql/goship-ai-connaissances.sql garde les fiches et leurs versions. Une
+     version importée du dépôt attend (PENDING_VALIDATION) qu'une personne habilitée l'approuve
+     (VERIFIED : l'assistant peut la servir) ou la refuse (REJECTED, gardée pour l'audit).
+     Voir et approuver une fiche ordinaire : l'administration (settings.manage) ou le titulaire
+     propriétaire ; une fiche SENSIBLE (tarifs, marchandises interdites…) : le titulaire
+     propriétaire seul, avec son code (session aal2). Une fiche sensible ou qui porte une règle
+     métier (decision_requise) demande la référence d'une décision écrite. La base vérifie tout,
+     au nom de la vraie session, et journalise ; l'écran (connaissances.js) montre et transmet.
+     La copie démo lit outils/goship-ai/connaissances-demo.js (jamais publié) : mêmes formes,
+     mêmes refus, mêmes phrases ; elle n'a pas de propriétaire, donc une fiche sensible y est
+     toujours refusée, comme dans une base sans session vérifiée. Ses décisions restent dans ce
+     navigateur. Comparée par essai-connaissances-navigateur.mjs. */
+  var CONNAISSANCES_FONCTIONS = {
+    aRevoir: ['connaissances_a_revoir', []],
+    fiche: ['connaissance_fiche', ['p_fiche']],
+    sante: ['connaissances_sante', []],
+    approuver: ['connaissance_approuver', ['p_version', 'p_motif', 'p_reference_decision']],
+    refuser: ['connaissance_refuser', ['p_version', 'p_motif']]
+  };
+
+  function connaissancesBase(appeler) {
+    var o = {};
+    Object.keys(CONNAISSANCES_FONCTIONS).forEach(function (cle) {
+      var def = CONNAISSANCES_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  function connaissancesDemo(plusTardDemo, rejeterDemo) {
+    var CLE_DECISIONS = 'gse-connaissances-demo';
+    var IMPORTEE_LE = '2026-12-26T08:30:00.000Z';
+    var promesse = null;
+
+    function fichesDemo() {
+      if (window.GoshipConnaissancesDemo) return Promise.resolve(window.GoshipConnaissancesDemo.fiches || []);
+      if (!promesse) {
+        promesse = chargerScript(CONNAISSANCES_DEMO).then(function () {
+          if (!window.GoshipConnaissancesDemo) throw Erreur('absent');
+          return window.GoshipConnaissancesDemo.fiches || [];
+        });
+        promesse.catch(function () { promesse = null; });
+      }
+      return promesse;
+    }
+    function decisions() {
+      try { return JSON.parse(stockage('lire', CLE_DECISIONS)) || {}; } catch (e) { return {}; }
+    }
+    // Une version par fiche et par langue, numérotée dans l'ordre du dépôt ; son statut vient des
+    // décisions prises dans ce navigateur (une version importée attend : PENDING_VALIDATION)
+    function versions(fiches) {
+      var dec = decisions();
+      return fiches.slice().sort(function (a, b) {
+        var x = a.id + ' ' + a.langue, y = b.id + ' ' + b.langue;
+        return x < y ? -1 : (x > y ? 1 : 0);
+      }).map(function (f, i) {
+        var d = dec[i + 1] || {};
+        return { id: i + 1, fiche: f.id, langue: f.langue, numero: 1, titre: f.titre, contenu: f.contenu,
+                 audience: f.audience, sensibilite: f.sensibilite || 'guide', decision_requise: !!f.decision_requise,
+                 statut: d.statut || 'PENDING_VALIDATION', motif: d.motif || null,
+                 reference_decision: d.reference || null, verifie_le: d.statut === 'VERIFIED' ? d.le : null,
+                 origine: 'depot', cree_le: IMPORTEE_LE, soumis_le: IMPORTEE_LE };
+      });
+    }
+    // connaissance_droit('voir' / 'approuver') : l'administration ; aucun titulaire propriétaire ici.
+    // Le refus a la forme que le site reçoit en ligne (erreurSupabase : PERMISSION_DENIED devient
+    // « non-autorise », la phrase de la base en détail)
+    function voir() {
+      var moi = compteConnecte(lireDonnees());
+      if (!moi) throw Erreur('non-autorise');
+      if (!peutCompte(moi, 'settings.manage')) {
+        throw Erreur('non-autorise', 'Réservé à l\'administration de la base de connaissances.');
+      }
+      return moi;
+    }
+    function droitSur(v) {
+      if (v.sensibilite === 'sensible') {
+        throw Erreur('non-autorise', 'Une fiche sensible ne s\'approuve que par le propriétaire, avec son code.');
+      }
+      return voir();
+    }
+    function motifDe(m, obligatoire) {
+      var v = String(m == null ? '' : m).trim();
+      if (!v && !obligatoire) return null;
+      if (v.length < 5) throw Erreur('REASON_REQUIRED', 'Motif obligatoire (5 caractères au moins).');
+      return v.slice(0, 300);
+    }
+    function lire(liste, id) {
+      for (var i = 0; i < liste.length; i++) if (liste[i].id === Number(id)) return liste[i];
+      throw Erreur('KNOWLEDGE_NOT_FOUND', 'Version introuvable.');
+    }
+    function noter(v, champs) {
+      var dec = decisions();
+      dec[v.id] = champs;
+      stockage('ecrire', CLE_DECISIONS, JSON.stringify(dec));
+    }
+    function essayer(f) {
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        return fichesDemo().then(function (fiches) {
+          try { return plusTardDemo(f.apply(null, [versions(fiches)].concat(args))); }
+          catch (e) { return rejeterDemo(e); }
+        }, function (e) { return rejeterDemo(e); });
+      };
+    }
+
+    return {
+      aRevoir: essayer(function (liste) {
+        voir();
+        var a = liste.filter(function (v) { return v.statut === 'PENDING_VALIDATION' || v.statut === 'DRAFT'; });
+        a.sort(function (x, y) {
+          var sx = x.sensibilite === 'sensible' ? 0 : 1, sy = y.sensibilite === 'sensible' ? 0 : 1;
+          return sx !== sy ? sx - sy : x.id - y.id;
+        });
+        return {
+          versions: a.map(function (v) {
+            return { version: v.id, fiche: v.fiche, langue: v.langue, numero: v.numero, titre: v.titre,
+                     statut: v.statut, sensibilite: v.sensibilite, audience: v.audience, origine: v.origine,
+                     decision_requise: v.decision_requise, soumis_le: v.soumis_le, cree_le: v.cree_le, echecs: [] };
+          }),
+          lu_le: maintenant(), demo: true
+        };
+      }),
+
+      fiche: essayer(function (liste, id) {
+        voir();
+        var siennes = liste.filter(function (v) { return v.fiche === String(id == null ? '' : id); });
+        if (!siennes.length) throw Erreur('KNOWLEDGE_NOT_FOUND', 'Fiche introuvable.');
+        var f = siennes[0];
+        return {
+          fiche: { id: f.fiche, audience: f.audience, sensibilite: f.sensibilite },
+          servable_ici: true, dependances: [],
+          versions: siennes.map(function (v) {
+            return { id: v.id, fiche: v.fiche, langue: v.langue, numero: v.numero, titre: v.titre, contenu: v.contenu,
+                     statut: v.statut, decision_requise: v.decision_requise, motif: v.motif,
+                     reference_decision: v.reference_decision, verifie_le: v.verifie_le, origine: v.origine,
+                     cree_le: v.cree_le, soumis_le: v.soumis_le,
+                     source: { type: 'demo', reference: 'outils/goship-ai/connaissances-demo.js', rang: null },
+                     validations: [] };
+          }),
+          lu_le: maintenant(), demo: true
+        };
+      }),
+
+      sante: essayer(function (liste) {
+        voir();
+        var par = {}, ids = {};
+        liste.forEach(function (v) { par[v.statut] = (par[v.statut] || 0) + 1; ids[v.fiche] = true; });
+        var sans = [];
+        Object.keys(ids).sort().forEach(function (id) {
+          var verifiees = liste.filter(function (v) { return v.fiche === id && v.statut === 'VERIFIED'; });
+          if (!verifiees.some(function (v) { return v.langue === 'fr'; })) return;
+          var manque = ['en', 'es', 'ht'].filter(function (l) {
+            return !verifiees.some(function (v) { return v.langue === l; });
+          });
+          if (manque.length) sans.push({ fiche: id, manque: manque });
+        });
+        return { par_statut: par, fiches: Object.keys(ids).length, suspendues_ici: [], sans_traduction: sans,
+                 lu_le: maintenant(), demo: true };
+      }),
+
+      approuver: essayer(function (liste, id, motif, reference) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'PENDING_VALIDATION') {
+          throw Erreur('INVALID_TRANSITION', 'Seule une version soumise (PENDING_VALIDATION) s\'approuve.');
+        }
+        var m = motifDe(motif, v.sensibilite === 'sensible');
+        var ref = String(reference == null ? '' : reference).trim() || null;
+        if ((v.sensibilite === 'sensible' || v.decision_requise) && !ref) {
+          throw Erreur('DECISION_REQUIRED',
+            'Référence d\'une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).');
+        }
+        noter(v, { statut: 'VERIFIED', motif: m, reference: ref, le: maintenant(), par: moi.id });
+        return { ok: true, statut: 'VERIFIED', version: v.id };
+      }),
+
+      refuser: essayer(function (liste, id, motif) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'PENDING_VALIDATION') {
+          throw Erreur('INVALID_TRANSITION', 'Seule une version soumise se refuse.');
+        }
+        noter(v, { statut: 'REJECTED', motif: motifDe(motif, true), le: maintenant(), par: moi.id });
+        return { ok: true, statut: 'REJECTED', version: v.id };
+      })
+    };
+  }
+
   /* ---- GoShip AI : l'assistant de l'équipe (fonction Edge assistant-equipe) ---------
      Le contrat est docs/goship-ai/GOSHIP-AI-API-SPECIFICATION.md : seuls ces champs
      partent, avec le jeton de la session (jamais une autre clé) ; une erreur garde son
@@ -2319,6 +2511,9 @@
 
       // GoShip AI, formation de l'équipe : voir FORMATION_FONCTIONS
       formation: formationBase(appelBase),
+
+      // GoShip AI, relecture des fiches de connaissance : voir CONNAISSANCES_FONCTIONS
+      connaissances: connaissancesBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -7152,6 +7347,9 @@
 
       // GoShip AI, formation de l'équipe : la copie démo (voir formationDemo)
       formation: formationDemo(plusTard, echec, rejeter),
+
+      // GoShip AI, relecture des fiches : la copie démo (voir connaissancesDemo)
+      connaissances: connaissancesDemo(plusTard, rejeter),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus

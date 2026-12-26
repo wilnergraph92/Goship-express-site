@@ -373,9 +373,11 @@ def lot(lues):
 
 def texte_demo(lues):
     """La copie démo du répondeur sans IA : les fiches des visiteurs et des clients, telles que dans le dépôt
-    (repères {{…}} compris : la démo les remplit avec ses propres tarifs). Les fiches de l'équipe n'y sont pas."""
+    (repères {{…}} compris : la démo les remplit avec ses propres tarifs). Les fiches de l'équipe n'y sont pas.
+    La classe et la décision requise servent à l'écran de relecture du mode démo (connaissances.js)."""
     donnees = [{'id': meta['id'], 'audience': meta['audience'], 'langue': meta['langue'], 'module': meta.get('module'),
-                'titre': meta['titre'], 'contenu': corps}
+                'titre': meta['titre'], 'sensibilite': meta['sensibilite'],
+                'decision_requise': meta.get('decision_requise', 'non') == 'oui', 'contenu': corps}
                for _, meta, corps in sorted(lues, key=lambda x: (x[1]['id'], x[1]['langue']))
                if meta['audience'] in ('public', 'client')]
     return ('/* Généré par outils/goship-ai/connaissances.py demo depuis docs/goship-ai/connaissances/ : ne pas modifier.\n'

@@ -182,3 +182,42 @@ autres bancs repassent : `essai-goship-ai-client.py` 178/178, le répondeur 18/1
 - **Pas de traduction.** Une question en anglais reçoit le texte français. Aucune traduction n'est approuvée.
 - **La suite.** Rien n'est fait en production. Il faut la décision écrite du propriétaire, puis les drapeaux du site
   (`assistantClient`). L'anti-robot reste à décider avant d'ouvrir le canal des visiteurs ailleurs que sur E.
+
+## 9. L'écran « Fiches de l'assistant » (26/12/2026, local et démo)
+
+En production comme sur E, une fiche importée attend qu'une **vraie session** l'approuve. Sur E, un compte
+synthétique a servi d'administrateur ; en production, il n'y en aura pas. Personne ne se fait passer pour le
+propriétaire. Le tableau de bord a donc un onglet de plus : **Fiches de l'assistant** (`admin.html#connaissances`,
+`assets/js/connaissances.js`). Il n'est montré qu'avec `settings.manage`, et ce n'est qu'un masquage : la base décide.
+
+- **La liste** vient de `connaissances_a_revoir` : les versions en attente, les fiches sensibles d'abord. La ligne du
+  haut vient de `connaissances_sante` (approuvées, en attente, refusées).
+- **La fenêtre d'une fiche** lit `connaissance_fiche` et montre le texte que l'assistant répétera, mot pour mot.
+  Seules les coupures de ligne du dépôt sont jointes, pour qu'on lise des phrases entières. La fenêtre montre aussi
+  la source et les contrôles en échec.
+- **« Approuver »** appelle `connaissance_approuver`. Le motif est obligatoire pour une fiche sensible. La référence
+  d'une décision écrite est obligatoire pour une fiche sensible ou qui porte une règle (`decision_requise`).
+- **« Refuser »** appelle `connaissance_refuser`, avec un motif obligatoire.
+- **Une fiche sensible** (prix, interdits, tarif client) ne s'approuve ou ne se refuse que par le titulaire
+  propriétaire, connecté avec son code (session `aal2`). La fenêtre le dit, et la base refuse toute autre session
+  avec sa propre phrase.
+- **Ce que la base vérifie** : le droit, le statut, le motif et la référence, l'auto-approbation, les contrôles
+  automatiques. Elle journalise chaque décision. La page n'en reprend que ce qui évite un aller-retour inutile.
+- **La copie démo** (`connaissancesDemo` d'`api.js`) lit `outils/goship-ai/connaissances-demo.js`. Cette copie
+  porte maintenant la classe et `decision_requise` de chaque fiche. La démo a les mêmes refus et les mêmes phrases
+  que la base. Elle n'a pas de propriétaire : une fiche sensible y est toujours refusée. Les décisions restent dans
+  le navigateur. L'auto-approbation et les contrôles automatiques n'y sont pas simulés.
+- **Preuves** : `essai-connaissances-navigateur.mjs` passe 29 vérifications sur 29. Il éprouve qui voit l'onglet,
+  la liste, une fiche qui porte une règle, une approbation, un refus et une fiche sensible. Il vérifie aussi
+  l'anglais, l'apparence sombre et le téléphone. Aucune donnée d'exploitation n'est touchée, aucune requête ne part
+  vers Supabase, et il n'y a aucune erreur JavaScript. Les essais démo de la CI, le répondeur et `connaissances.py
+  verifier` passent toujours.
+
+**En production**, l'écran sert une fois le site publié. Il faut d'abord fusionner la PR, avec son autorisation. Le
+propriétaire, connecté avec son code, devra alors :
+
+1. approuver les 11 fiches ordinaires (référence de décision pour les délais et l'assurance) ;
+2. approuver ou refuser les 3 fiches sensibles ;
+3. refuser la version 1 de `public.tarifs.prix`, une faute de frappe dans la question espagnole, remplacée par la
+   version 2.
+
