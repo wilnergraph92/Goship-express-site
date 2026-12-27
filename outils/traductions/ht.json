@@ -4542,5 +4542,12 @@
   "Aucune version approuvée à afficher.": "Pa gen okenn vèsyon apwouve pou montre.",
   "Version retirée : elle reste dans l’historique.": "Vèsyon an retire : li rete nan istorik la.",
   "Cette version n’est plus approuvée : actualisez la liste.": "Vèsyon sa a pa apwouve ankò : rafrechi lis la.",
-  "Aucune fiche ne porte cet identifiant.": "Pa gen okenn fich ki gen idantifyan sa a."
+  "Aucune fiche ne porte cet identifiant.": "Pa gen okenn fich ki gen idantifyan sa a.",
+  "Mises à jour du site": "Mizajou sit la",
+  "Importer les fiches cochées": "Enpòte fich ki make yo",
+  "Importer les fiches mises à jour": "Enpòte fich ki mete ajou yo",
+  "Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.": "Yo rive an atant : asistan an sèvi yo sèlman lè yo apwouve.",
+  "Nouvelle fiche": "Nouvo fich",
+  "Texte changé dans le site": "Tèks la chanje nan sit la",
+  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Modifye sou ekran an : si ou enpòte, tèks sit la ap ranplase tèks sa a"
 }

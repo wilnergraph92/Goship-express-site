@@ -1,5 +1,5 @@
 {
-  "description": "Jeu de questions de référence de la base de connaissances (Phase 2, incrément 7). Chaque question dit quel compte la pose, dans quel contexte, et la fiche attendue parmi les trois premières (null : aucune fiche ne doit être rendue). Le banc essai-goship-ai-connaissances.py le rejoue sur les fiches du dépôt, approuvées dans la base jetable seulement ; la fiche sensible des tarifs n'y est jamais approuvée sans décision écrite.",
+  "description": "Jeu de questions de référence de la base de connaissances (Phase 2, incrément 7). Chaque question dit quel compte la pose, dans quel contexte, et la fiche attendue parmi les trois premières (null : aucune fiche ne doit être rendue). Le banc essai-goship-ai-connaissances.py le rejoue sur les fiches du dépôt, approuvées dans la base jetable seulement ; la fiche sensible des tarifs n'y est jamais approuvée sans décision écrite. Une question marquée « hors_a3 » (ajoutée après l'audit de l'essai A3 du 26/12/2026) est rejouée par les bancs mais n'entre pas dans le plan payant de l'essai A3 (outils/goship-ai/essais-mac/comparer.mjs), qui reste celui qu'a relu le propriétaire.",
   "questions": [
     {"compte": "client", "contexte": "client", "langue": "fr", "question": "Comment annoncer un achat avant qu'il arrive ?", "attendu": "client.achats.annoncer"},
     {"compte": "client", "contexte": "client", "langue": "fr", "question": "Je veux faire une pré-alerte pour un achat sur Amazon", "attendu": "client.achats.annoncer"},
@@ -38,6 +38,11 @@
     {"compte": "employe", "contexte": "equipe", "langue": "en", "question": "How do I delete a pre-alert?", "attendu": "interne.prealertes.traiter"},
     {"compte": "employe", "contexte": "equipe", "langue": "en", "question": "Does a Bluetooth scanner need to be installed?", "attendu": "interne.scanner.poste"},
     {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿Cómo elimino una prealerta?", "attendu": "interne.prealertes.traiter"},
-    {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿El escáner Bluetooth necesita instalación?", "attendu": "interne.scanner.poste"}
+    {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿El escáner Bluetooth necesita instalación?", "attendu": "interne.scanner.poste"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "comment passer une ecriture comptable", "attendu": "interne.comptabilite.ecriture", "note": "question posée le 27/12/2026, sans accents", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "question": "Comment passer une écriture comptable ?", "attendu": "interne.comptabilite.ecriture", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment corriger une écriture déjà publiée ?", "attendu": "interne.comptabilite.ecriture", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Pourquoi mon écriture reste en brouillon ?", "attendu": "interne.comptabilite.ecriture", "hors_a3": true},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment passer une écriture comptable ?", "attendu": null, "note": "un employé ne passe pas d'écritures : la fiche ne lui est pas servie", "hors_a3": true}
   ]
 }

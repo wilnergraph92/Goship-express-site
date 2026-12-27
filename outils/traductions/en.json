@@ -4542,5 +4542,12 @@
   "Aucune version approuvée à afficher.": "No approved version to show.",
   "Version retirée : elle reste dans l’historique.": "Version withdrawn: it stays in the history.",
   "Cette version n’est plus approuvée : actualisez la liste.": "This version is no longer approved: refresh the list.",
-  "Aucune fiche ne porte cet identifiant.": "No sheet has this identifier."
+  "Aucune fiche ne porte cet identifiant.": "No sheet has this identifier.",
+  "Mises à jour du site": "Site updates",
+  "Importer les fiches cochées": "Import the ticked sheets",
+  "Importer les fiches mises à jour": "Import the updated sheets",
+  "Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.": "They arrive pending: the assistant only serves them once approved.",
+  "Nouvelle fiche": "New sheet",
+  "Texte changé dans le site": "Text changed in the site",
+  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Edited on screen: importing would replace this text with the site's"
 }

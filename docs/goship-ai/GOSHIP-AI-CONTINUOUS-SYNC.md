@@ -54,6 +54,14 @@ Ce que les incréments couvrent des critères du plan :
   `python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json` (base jetable), et
   `--recherche-avant` / `--recherche-apres` ceux de `… --recherche REF F.json` (questions de référence).
 - **La carte** des dépendances : `python3 outils/goship-ai/synchro.py carte`.
+- **Après la mise en ligne** (27/12/2026, demande du propriétaire « préparer puis approuver ») : les fiches
+  changées dans la pull request partent avec le site (`assets/js/connaissances-lot.js`, écrit par
+  `connaissances.py demo`). À l'ouverture de l'onglet « Fiches de l'assistant », l'encart « Mises à jour du
+  site » liste celles qui diffèrent de la base (`connaissances_ecarts_lot` : nouvelle, texte changé, ou
+  modifiée à l'écran — celle-ci n'est jamais cochée d'office, l'import remplacerait son texte). « Importer
+  les fiches cochées » (`connaissances_importer_equipe`, motif obligatoire) les place EN ATTENTE ; rien
+  n'est servi avant l'approbation d'une personne, qui retire d'office l'ancienne version. Les valeurs qui
+  changent (tarif, frais) restent des repères lus en direct : elles n'ont pas besoin d'une nouvelle version.
 
 ## 5. Les décisions qui restent au propriétaire
 

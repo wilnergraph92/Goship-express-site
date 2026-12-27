@@ -27,6 +27,12 @@
        propriétaire). Aucune lecture de la base ne liste toutes les fiches : la liste réunit
        celles que la santé et la file d'attente nomment, plus celles qu'on demande par leur
        identifiant ;
+     - « Mises à jour du site » (demande du propriétaire du 27/12/2026, « préparer puis approuver ») :
+       à chaque ouverture, le lot publié avec le site (assets/js/connaissances-lot.js, écrit par
+       outils/goship-ai/connaissances.py) est comparé à la base (connaissances_ecarts_lot) ; les
+       fiches nouvelles ou changées sont cochées, une fiche rédigée à l'écran ne l'est pas (l'import
+       remplacerait son texte). « Importer » (connaissances_importer_equipe, motif obligatoire) les
+       place EN ATTENTE dans la liste : l'approbation reste celle d'une personne ;
      - les champs demandés (motif, référence) suivent ce que la base exigera, pour
        éviter un aller-retour inutile, jamais pour remplacer son contrôle.
    L'onglet n'est montré qu'avec settings.manage (simple masquage).
@@ -477,8 +483,146 @@
     });
   }
 
+  /* ---- Les fiches mises à jour avec le site --------------------------------- */
+  var LOT = 'assets/js/connaissances-lot.js';
+  var zoneMaj = $('[data-connaissances-maj]', vue);
+  var listeMaj = $('[data-maj-liste]', vue);
+  var resumeMaj = $('[data-maj-resume]', vue);
+  var boutonMaj = $('[data-maj-importer]', vue);
+  var lotPublie = null, ecartsEnCours = [];
+  var ETATS_MAJ = {
+    nouvelle: 'Nouvelle fiche',
+    modifiee: 'Texte changé dans le site',
+    modifiee_ici: 'Modifiée à l’écran : importer remplacerait ce texte par celui du site'
+  };
+
+  // Le lot tel qu'il est publié, relu à chaque fois (un script, pas une requête à la base)
+  function lireLot() {
+    return new Promise(function (ok, ko) {
+      var ancien = document.querySelector('script[data-connaissances-lot]');
+      if (ancien) ancien.parentNode.removeChild(ancien);
+      try { delete window.GoshipConnaissancesLot; } catch (e) { window.GoshipConnaissancesLot = undefined; }
+      var sc = document.createElement('script');
+      sc.src = LOT + '?t=' + Date.now();
+      sc.setAttribute('data-connaissances-lot', '');
+      sc.onload = function () {
+        var lot = window.GoshipConnaissancesLot;
+        if (!lot || !Array.isArray(lot.fiches) || !lot.fiches.length) { ko({ code: 'lot' }); return; }
+        ok(lot);
+      };
+      sc.onerror = function () { ko({ code: 'lot' }); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  function cleLigne(l) { return l.fiche + '|' + l.langue; }
+
+  function afficherMaj(ecarts) {
+    ecartsEnCours = ((ecarts && ecarts.lignes) || []).filter(function (l) { return l.etat !== 'identique'; });
+    listeMaj.textContent = '';
+    zoneMaj.hidden = !ecartsEnCours.length;
+    if (!ecartsEnCours.length) return;
+    resumeMaj.textContent = ecartsEnCours.length + ' fiche(s) du site diffèrent de la base. Cochez celles à importer : elles arriveront en attente dans la liste ci-dessous, pour votre approbation.';
+    ecartsEnCours.forEach(function (l) {
+      var li = document.createElement('li');
+      li.setAttribute('data-maj-fiche', cleLigne(l));
+      var id = 'maj-' + cleLigne(l).replace(/[^a-z0-9]/gi, '-');
+      var c = document.createElement('input');
+      c.type = 'checkbox';
+      c.id = id;
+      c.checked = l.etat !== 'modifiee_ici';
+      c.setAttribute('data-maj-cocher', cleLigne(l));
+      c.setAttribute('data-etat', l.etat);
+      var lab = document.createElement('label');
+      lab.htmlFor = id;
+      lab.appendChild(el('strong', null, l.titre));
+      lab.appendChild(document.createTextNode(' '));
+      lab.appendChild(el('span', 'gs-connaissance__id', l.fiche + ' · ' + (LANGUES[l.langue] || l.langue)
+        + (l.sensibilite === 'sensible' ? ' · Sensible' : '')));
+      lab.appendChild(el('span', 'gs-connaissances-maj__etat', ETATS_MAJ[l.etat] || l.etat));
+      li.appendChild(c);
+      li.appendChild(lab);
+      listeMaj.appendChild(li);
+    });
+    majBouton();
+  }
+  function cochees() {
+    return Array.prototype.filter.call(listeMaj.querySelectorAll('[data-maj-cocher]'), function (c) { return c.checked; })
+      .map(function (c) { return c.getAttribute('data-maj-cocher'); });
+  }
+  function majBouton() { boutonMaj.disabled = !cochees().length; }
+  listeMaj.addEventListener('change', majBouton);
+
+  // Le lot réduit aux fiches et aux langues cochées
+  function lotChoisi(cles) {
+    var fiches = [];
+    lotPublie.fiches.forEach(function (f) {
+      var versions = (f.versions || []).filter(function (v) { return cles.indexOf(f.id + '|' + v.langue) >= 0; });
+      if (!versions.length) return;
+      var copie = {};
+      for (var k in f) if (Object.prototype.hasOwnProperty.call(f, k)) copie[k] = f[k];
+      copie.versions = versions;
+      fiches.push(copie);
+    });
+    return { fiches: fiches, depot: lotPublie.depot || {} };
+  }
+
+  function chargerMaj() {
+    if (!C.ecartsLot || !zoneMaj) return Promise.resolve();
+    return lireLot().then(function (lot) {
+      lotPublie = lot;
+      return C.ecartsLot(lot);
+    }).then(afficherMaj, function () {
+      // Lot absent ou base sans la fonction (pas encore installée) : l'encart reste caché
+      zoneMaj.hidden = true;
+    });
+  }
+
+  var dlgImport = document.querySelector('[data-dialogue="connaissances-import"]');
+  var formImport = dlgImport && $('form[data-form="connaissances-import"]', dlgImport);
+  function erreurImport(texte) {
+    var n = $('[data-form-erreur]', formImport);
+    n.textContent = texte || '';
+    n.hidden = !texte;
+  }
+  if (boutonMaj && dlgImport) {
+    boutonMaj.addEventListener('click', function () {
+      var cles = cochees();
+      if (!cles.length || !lotPublie) return;
+      formImport.reset();
+      erreurImport('');
+      var liste = $('[data-import-liste]', dlgImport);
+      liste.textContent = '';
+      ecartsEnCours.filter(function (l) { return cles.indexOf(cleLigne(l)) >= 0; }).forEach(function (l) {
+        var li = el('li');
+        li.appendChild(el('strong', null, l.titre));
+        li.appendChild(el('span', 'gs-connaissances-maj__etat', ETATS_MAJ[l.etat] || l.etat));
+        liste.appendChild(li);
+      });
+      dlgImport.showModal();
+    });
+    formImport.addEventListener('input', function () { erreurImport(''); });
+    formImport.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var motif = formImport.elements.motif.value.trim();
+      if (motif.length < 5) { erreurImport(REFUS.REASON_REQUIRED); formImport.elements.motif.focus(); return; }
+      var bouton = $('[data-envoyer]', formImport);
+      attendre(bouton, 'Import…');
+      C.importerLot(lotChoisi(cochees()), motif).then(function (r) {
+        attendre(bouton);
+        dlgImport.close();
+        annoncer((r && r.creees || 0) + ' fiche(s) importée(s) : elles attendent votre approbation dans la liste.');
+        chargerTout();
+      }).catch(function (err) {
+        attendre(bouton);
+        erreurImport(messageRefus(err));
+      });
+    });
+  }
+
   // Relire santé et attente ensemble, pour la liste des versions approuvées
   function chargerTout() {
+    chargerMaj();
     charger();
     var sante = C.sante().then(function (s) { return s; }, function () { return null; });
     var attente = C.aRevoir().then(function (r) { return r; }, function () { return null; });

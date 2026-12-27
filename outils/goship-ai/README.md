@@ -62,7 +62,13 @@
   classement de l'impact et une proposition DRAFT par fiche touchée, dans un rapport seulement. Lancé par
   `.github/workflows/connaissances.yml` ; aucune base, aucun réseau, jamais `VERIFIED`, jamais `config.js`.
 - `connaissances.py` — l'atelier des fiches du dépôt (`docs/goship-ai/connaissances/`) : `verifier`
-  (lancé par la CI), `lot` (lot d'import pour le rôle `goship_connaissances_import`).
+  (lancé par la CI ; il dit aussi si le lot publié est à jour), `lot` (lot d'import pour le rôle
+  `goship_connaissances_import`), `demo` (écrit `connaissances-demo.js`, la copie du mode démonstration, et
+  `assets/js/connaissances-lot.js`, le lot publié avec le site). Le lot publié (27/12/2026, « préparer puis
+  approuver ») : l'onglet « Fiches de l'assistant » le compare à la base à chaque ouverture
+  (`connaissances_ecarts_lot`) et importe les fiches cochées EN ATTENTE (`connaissances_importer_equipe`,
+  `settings.manage`, motif obligatoire, journal `connaissance.import_equipe`) ; une personne les approuve
+  ensuite. Une fiche ajoutée ou changée : `connaissances.py demo` puis `relecture.py`, dans la même PR.
 - `supabase/` — projet Supabase des deux fonctions Edge `assistant-client` et `assistant-equipe`
   (Deno), qui ne font qu'appeler le noyau commun `supabase/functions/_shared/*.mjs`. Sans variable posée, le
   modèle est « aucun » (`MODEL_UNAVAILABLE`). `_shared/ollama.mjs` (23/12/2026) : un modèle Ollama **local**,

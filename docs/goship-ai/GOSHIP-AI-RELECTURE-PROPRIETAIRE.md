@@ -9,7 +9,7 @@
 3. Nommez la base où la validation s'enregistre. Une validation ne vaut que pour la base où elle est faite (projet d'essai E, puis production quand elle sera autorisée). Sur le projet d'essai E, App Intelligence n'est pas installée : une fiche **sensible** n'y peut pas être approuvée.
 4. Une fiche sensible avec « décision du propriétaire requise » demande en plus la référence d'une décision écrite (par exemple la décision du 01/12/2026 sur la promotion du transport).
 
-## 1. Les fiches de connaissance (14)
+## 1. Les fiches de connaissance (15)
 
 Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles accolades (`{{tarif_par_livre}}`) ne sont pas des valeurs écrites : l'assistant les lit dans la base au moment de répondre (le tarif en vigueur, promotion comprise). Le texte ne contient donc aucun prix ; c'est la phrase autour que vous validez.
 
@@ -113,7 +113,54 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - How is the price of my package calculated?
 > - ¿Cómo se calcula el precio de mi paquete?
 
-### 1.4 L'onglet Pré-alertes du tableau de bord
+### 1.4 Passer une écriture comptable à la main
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.ecriture` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.ecriture.fr.md` |
+| Empreinte SHA-256 | `e4dfdc19de244c256a38d2d75bc80e666989137406f8d23aea1d69bf3024251a` |
+
+> Les factures et les paiements des clients s'écrivent tout seuls en comptabilité : n'en ressaisissez
+> aucun. Une écriture passée à la main sert pour le reste : des frais bancaires, une correction, des
+> soldes d'ouverture, une opération qui ne passe pas par une facture.
+>
+> Pour passer une écriture comptable :
+> 1. Ouvrez « Comptabilité », puis la rubrique « Écritures ».
+> 2. Cliquez sur « Nouvelle écriture ». Le bouton n'apparaît que si votre rôle permet de passer des
+>    écritures.
+> 3. Remplissez la date et le libellé, c'est-à-dire ce que représente l'écriture (par exemple « Frais
+>    bancaires de décembre »). Laissez la nature sur « Saisie » : « Ouverture » sert aux soldes de
+>    départ et n'est proposée qu'aux rôles qui gèrent la comptabilité.
+> 4. Remplissez au moins deux lignes, quatre au plus. Pour chaque ligne, choisissez le compte dans la
+>    liste du plan comptable, puis la devise (DOP, USD ou HTG), puis écrivez un montant au débit OU au
+>    crédit, jamais les deux.
+> 5. Vérifiez que le total des débits est égal au total des crédits.
+> 6. Laissez cochée la case « Publier tout de suite » pour publier l'écriture, ou décochez-la pour la
+>    garder en brouillon. Cliquez sur « Enregistrer ».
+>
+> Le choix des comptes relève du comptable : en cas de doute, demandez avant de publier. Une écriture
+> de plus de quatre lignes se passe en deux écritures.
+>
+> Ce que la base vérifie avant de publier :
+> - Les débits et les crédits s'équilibrent en pesos (DOP). Une ligne en dollars ou en gourdes est
+>   convertie au taux de change vérifié du jour de l'écriture.
+> - Sans taux vérifié pour cette date, l'écriture reste en brouillon. Saisissez et vérifiez le taux
+>   dans « Taux de change », puis ouvrez le brouillon dans « Écritures » et cliquez sur « Publier »,
+>   ou utilisez « Publier ce qui attend » quand des brouillons attendent. Un brouillon n'entre dans
+>   aucun total.
+> - Un mois clôturé ne reçoit aucune écriture.
+> - Un compte désactivé, ou un compte qui ne reçoit qu'une seule devise, refuse la ligne : le message
+>   dit quelle ligne corriger.
+>
+> Une écriture publiée ne se modifie ni ne s'efface. Pour la corriger, cliquez sur sa ligne dans
+> « Écritures », puis sur « Extourner », et écrivez le motif : l'écriture inverse l'annule, aux mêmes
+> taux. Passez ensuite la bonne écriture avec « Nouvelle écriture ».
+
+### 1.5 L'onglet Pré-alertes du tableau de bord
 
 | | |
 |---|---|
@@ -134,7 +181,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > La supprimer demande shipments.delete et un motif obligatoire ; une pré-alerte déjà reçue ne se
 > supprime jamais. Le journal garde une trace de chaque modification et de chaque suppression.
 
-### 1.5 Utiliser le poste de scan
+### 1.6 Utiliser le poste de scan
 
 | | |
 |---|---|
@@ -160,7 +207,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Un numéro de suivi de vendeur qui ne correspond à aucun colis : le poste montre les pré-alertes en
 > attente qui portent ce numéro. En choisir une ouvre le formulaire de colis déjà rempli.
 
-### 1.6 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
+### 1.7 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
 
 | | |
 |---|---|
@@ -207,7 +254,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo obtengo una dirección en Miami?
 > - ¿Cómo funciona el casillero?
 
-### 1.7 Mes colis sont-ils assurés ?
+### 1.8 Mes colis sont-ils assurés ?
 
 | | |
 |---|---|
@@ -235,7 +282,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Mi paquete está asegurado?
 > - ¿Qué pasa si se pierde mi paquete?
 
-### 1.8 Comment joindre GoShip Express
+### 1.9 Comment joindre GoShip Express
 
 | | |
 |---|---|
@@ -262,7 +309,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo los contacto?
 > - ¿Cuál es su horario?
 
-### 1.9 Combien de temps prend un envoi
+### 1.10 Combien de temps prend un envoi
 
 | | |
 |---|---|
@@ -299,7 +346,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cuánto tarda el envío?
 > - ¿Cuánto tiempo tarda a República Dominicana?
 
-### 1.10 La douane : qui s'en occupe et ce qu'elle coûte
+### 1.11 La douane : qui s'en occupe et ce qu'elle coûte
 
 | | |
 |---|---|
@@ -330,7 +377,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Quién se encarga de la aduana?
 > - ¿Tengo que pagar impuestos de aduana?
 
-### 1.11 Les marchandises dangereuses et interdites
+### 1.12 Les marchandises dangereuses et interdites
 
 | | |
 |---|---|
@@ -372,7 +419,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Qué artículos están prohibidos?
 > - ¿Puedo enviar baterías?
 
-### 1.12 Où livrons-nous, et comment récupérer son colis
+### 1.13 Où livrons-nous, et comment récupérer son colis
 
 | | |
 |---|---|
@@ -410,7 +457,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Entregan a domicilio?
 > - ¿Entregan fuera de Santo Domingo?
 
-### 1.13 Comment suivre mon colis
+### 1.14 Comment suivre mon colis
 
 | | |
 |---|---|
@@ -444,7 +491,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo rastreo mi paquete?
 > - ¿Dónde está mi paquete?
 
-### 1.14 Combien coûte un envoi vers Haïti ou la République dominicaine
+### 1.15 Combien coûte un envoi vers Haïti ou la République dominicaine
 
 | | |
 |---|---|

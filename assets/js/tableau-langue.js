@@ -104,6 +104,9 @@
     [/^(.+) \(vous\)$/, ['$1 (you)', '$1 (usted)', '$1 (ou)']],
     [/^(.+) \(démonstration\)$/, ['{1} (demo)', '{1} (demo)', '{1} (demo)']],
     [/^Facture (\d{4}-\d{2}-\d+)$/, ['Invoice $1', 'Factura $1', 'Fakti $1']],
+    // Les fiches mises à jour avec le site (connaissances.js)
+    [/^(\d+) fiche\(s\) du site diffèrent de la base\. Cochez celles à importer : elles arriveront en attente dans la liste ci-dessous, pour votre approbation\.$/, ['$1 site sheet(s) differ from the database. Tick the ones to import: they will arrive pending in the list below, for your approval.', '$1 ficha(s) del sitio difieren de la base. Marque las que desea importar: llegarán pendientes a la lista de abajo, para su aprobación.', '$1 fich sou sit la pa menm ak baz la. Make sa ou vle enpòte yo : y ap rive an atant nan lis ki anba a, pou ou apwouve yo.']],
+    [/^(\d+) fiche\(s\) importée\(s\) : elles attendent votre approbation dans la liste\.$/, ['$1 sheet(s) imported: they await your approval in the list.', '$1 ficha(s) importada(s): esperan su aprobación en la lista.', '$1 fich enpòte : y ap tann ou apwouve yo nan lis la.']],
     // Les pré-alertes (prealertes.js, poste de scan) : le numéro du colis et le nom du client restent tels quels
     [/^Colis (GSE-\S+)$/, ['Package $1', 'Paquete $1', 'Koli $1']],
     [/^Enregistrer le colis de (.+)$/, ['Register the package of $1', 'Registrar el paquete de $1', 'Anrejistre koli $1 a']],

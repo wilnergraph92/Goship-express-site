@@ -1270,6 +1270,115 @@ $$;
 
 
 -- -----------------------------------------------------------------------------
+-- 9 bis. Les fiches mises à jour avec le site (demande du propriétaire du 27/12/2026,
+--     « préparer puis approuver ») : le lot du dépôt est publié avec le site
+--     (assets/js/connaissances-lot.js, connaissances.py publier). L'onglet « Fiches de
+--     l'assistant » le compare à la base, puis l'administration l'importe. Ce qui change
+--     arrive EN ATTENTE, exactement comme par le rôle technique : jamais VERIFIED, l'approbation
+--     reste celle d'une personne (fiche sensible : le titulaire propriétaire), et l'approbation
+--     d'une nouvelle version retire d'office l'ancienne (connaissance_approuver).
+-- -----------------------------------------------------------------------------
+
+-- L'empreinte d'une version telle que l'import la calcule (titre et texte seulement)
+create or replace function public.connaissance_empreinte_lot(p_version jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select encode(sha256(convert_to(btrim(coalesce(p_version ->> 'titre', '')) || E'\n'
+                                  || btrim(coalesce(p_version ->> 'contenu', '')), 'UTF8')), 'hex')
+$$;
+
+-- Ce que l'import ferait, sans rien écrire : une ligne par fiche et par langue du lot.
+-- etat : « nouvelle » (aucune version ici), « modifiee » (le texte diffère de la dernière
+-- version non refusée, importée du dépôt), « modifiee_ici » (elle diffère d'une version rédigée
+-- à l'écran), « identique ». La lecture ne rend pas le texte (la fiche le rend).
+create or replace function public.connaissances_ecarts_lot(p_lot jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  f jsonb;
+  vj jsonb;
+  v_derniere public.connaissances_versions;
+  v_servie public.connaissances_versions;
+  v_lignes jsonb := '[]'::jsonb;
+  v_etat text;
+begin
+  perform public.connaissance_exiger('voir');
+  if p_lot is null or jsonb_typeof(p_lot) <> 'object' or jsonb_typeof(p_lot -> 'fiches') <> 'array' then
+    perform public.erreur_metier('INVALID_BATCH', 'Lot : { fiches: [...], depot: {...} }.');
+  end if;
+  if jsonb_array_length(p_lot -> 'fiches') > 500 then
+    perform public.erreur_metier('INVALID_BATCH', '500 fiches au plus par lot.');
+  end if;
+  for f in select * from jsonb_array_elements(p_lot -> 'fiches') loop
+    if jsonb_typeof(f) <> 'object' or jsonb_typeof(f -> 'versions') <> 'array' then
+      perform public.erreur_metier('INVALID_BATCH', 'Chaque fiche porte ses versions.');
+    end if;
+    for vj in select * from jsonb_array_elements(f -> 'versions') loop
+      v_derniere := null;
+      v_servie := null;
+      select * into v_derniere from public.connaissances_versions
+       where fiche = f ->> 'id' and langue = vj ->> 'langue' and statut <> 'REJECTED'
+       order by numero desc limit 1;
+      select * into v_servie from public.connaissances_versions
+       where fiche = f ->> 'id' and langue = vj ->> 'langue' and statut = 'VERIFIED'
+       order by numero desc limit 1;
+      -- « modifiee_ici » : la dernière version a été rédigée à l'écran (« Modifier ») et non importée ;
+      -- importer remplacerait ce texte par celui du dépôt. L'onglet ne la coche pas d'office.
+      v_etat := case when v_derniere.id is null then 'nouvelle'
+                     when v_derniere.empreinte = public.connaissance_empreinte_lot(vj) then 'identique'
+                     when v_derniere.origine <> 'import_depot' then 'modifiee_ici'
+                     else 'modifiee' end;
+      v_lignes := v_lignes || jsonb_build_object(
+        'fiche', f ->> 'id', 'langue', vj ->> 'langue', 'titre', left(vj ->> 'titre', 200),
+        'audience', f ->> 'audience', 'sensibilite', f ->> 'sensibilite',
+        'decision_requise', coalesce((vj ->> 'decision_requise')::boolean, false),
+        'etat', v_etat,
+        'derniere', case when v_derniere.id is null then null
+                         else jsonb_build_object('version', v_derniere.id, 'numero', v_derniere.numero,
+                                                 'statut', v_derniere.statut, 'origine', v_derniere.origine) end,
+        'servie', case when v_servie.id is null then null
+                       else jsonb_build_object('version', v_servie.id, 'numero', v_servie.numero) end);
+    end loop;
+  end loop;
+  return jsonb_build_object('lignes', v_lignes,
+    'a_importer', (select count(*) from jsonb_array_elements(v_lignes) l where l ->> 'etat' <> 'identique'),
+    'lu_le', now());
+end;
+$$;
+
+-- Importer le lot publié : l'administration (porte « rediger »), motif obligatoire. Le même
+-- import que celui du rôle technique (connaissances_importer : une version inchangée n'est pas
+-- recréée, une nouvelle passe les contrôles puis attend), journalisé au nom de la personne.
+create or replace function public.connaissances_importer_equipe(p_lot jsonb, p_motif text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_motif text;
+  r jsonb;
+begin
+  perform public.connaissance_exiger('rediger');
+  v_motif := public.connaissance_motif(p_motif, true);
+  r := public.connaissances_importer(p_lot);
+  perform set_config('goship.motif', v_motif, true);
+  perform public.auditer('connaissance.import_equipe', 'connaissance', 'lot', null,
+                         r || jsonb_build_object('depot', p_lot -> 'depot'));
+  return r;
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
 -- 10. Lectures de l'équipe (porte provisoire « voir »)
 -- -----------------------------------------------------------------------------
 
@@ -1605,7 +1714,8 @@ begin
     'connaissance_approuver(bigint, text, text)', 'connaissance_refuser(bigint, text)',
     'connaissance_deprecier(bigint, text)', 'connaissance_revenir(text, text, integer, text)',
     'connaissances_importer(jsonb)', 'connaissances_a_revoir()', 'connaissance_fiche(text)',
-    'connaissances_sante()'] loop
+    'connaissances_sante()', 'connaissance_empreinte_lot(jsonb)', 'connaissances_ecarts_lot(jsonb)',
+    'connaissances_importer_equipe(jsonb, text)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated, service_role, '
                    'goship_assistant, goship_connaissances_import', f);
   end loop;
@@ -1614,7 +1724,8 @@ begin
     'connaissance_rediger(jsonb, jsonb)', 'connaissance_soumettre(bigint)',
     'connaissance_approuver(bigint, text, text)', 'connaissance_refuser(bigint, text)',
     'connaissance_deprecier(bigint, text)', 'connaissance_revenir(text, text, integer, text)',
-    'connaissances_a_revoir()', 'connaissance_fiche(text)', 'connaissances_sante()'] loop
+    'connaissances_a_revoir()', 'connaissance_fiche(text)', 'connaissances_sante()',
+    'connaissances_ecarts_lot(jsonb)', 'connaissances_importer_equipe(jsonb, text)'] loop
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end
