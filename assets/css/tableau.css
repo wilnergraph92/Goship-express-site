@@ -918,6 +918,14 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 .gs-formation-gouv{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
 /* Les versions approuvées des fiches (connaissances.js) : même séparation que les modules */
 .gs-connaissances-approuvees{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+/* Les fiches mises à jour avec le site (connaissances.js) : un encart au-dessus de la liste */
+.gs-connaissances-maj{margin:4px 0 20px;padding:16px 18px;border:1px solid #f3d9a4;border-radius:12px;background:#fff8eb}
+.gs-connaissances-maj__tete{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.gs-connaissances-maj__titre{margin:0 0 4px;font-size:16px;color:#0c1a3d}
+.gs-connaissances-maj__liste{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.gs-connaissances-maj__liste li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.gs-connaissances-maj__liste input{margin-top:3px}
+.gs-connaissances-maj__etat{display:block;font-size:12.5px;color:#7a5a1a}
 .gs-connaissances-ouvrir{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}
 .gs-connaissances-ouvrir label{font-size:.875rem;color:#4b5875}
 .gs-connaissances-ouvrir input{flex:0 1 320px;width:auto;min-width:0;max-width:100%;padding:6px 10px;border:1px solid #cfd7e6;border-radius:8px;font:inherit}
@@ -1858,6 +1866,9 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__id{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv{border-top-color:#22304f}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissances-approuvees{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-maj{background:#2a2312;border-color:#5a4a22}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-maj__titre{color:#e6ecf7}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-maj__etat{color:#e2c48a}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir label{color:#a9b4cc}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir input{background:#0f1830;border-color:#2a3a5e;color:#e6ecf7}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h3{color:#e7edf9}
