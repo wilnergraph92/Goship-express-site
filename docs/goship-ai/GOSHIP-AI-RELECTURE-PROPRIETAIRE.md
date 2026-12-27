@@ -9,7 +9,7 @@
 3. Nommez la base où la validation s'enregistre. Une validation ne vaut que pour la base où elle est faite (projet d'essai E, puis production quand elle sera autorisée). Sur le projet d'essai E, App Intelligence n'est pas installée : une fiche **sensible** n'y peut pas être approuvée.
 4. Une fiche sensible avec « décision du propriétaire requise » demande en plus la référence d'une décision écrite (par exemple la décision du 01/12/2026 sur la promotion du transport).
 
-## 1. Les fiches de connaissance (15)
+## 1. Les fiches de connaissance (30)
 
 Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles accolades (`{{tarif_par_livre}}`) ne sont pas des valeurs écrites : l'assistant les lit dans la base au moment de répondre (le tarif en vigueur, promotion comprise). Le texte ne contient donc aucun prix ; c'est la phrase autour que vous validez.
 
@@ -113,7 +113,142 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - How is the price of my package calculated?
 > - ¿Cómo se calcula el precio de mi paquete?
 
-### 1.4 Passer une écriture comptable à la main
+### 1.4 La rubrique Balance de la comptabilité
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.balance` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.balance.fr.md` |
+| Empreinte SHA-256 | `557be98f81937eb01e1dfb4739d5e637f5a55ee68974d75b983f1532903842e1` |
+
+> La rubrique « Balance » de « Comptabilité » montre la balance de vérification de la période choisie
+> (« Du », « Au », puis « Appliquer »), à partir des écritures publiées seulement, en pesos (DOP).
+>
+> Pour chaque compte qui a bougé : son numéro, son intitulé, sa classe (actif, passif, capitaux, produit
+> ou charge), le total de ses débits, le total de ses crédits et son solde. La dernière ligne donne le
+> total des débits et le total des crédits.
+>
+> Le badge à côté de la période dit « Équilibrée » quand le total des débits égale le total des crédits,
+> et « Déséquilibrée » sinon. Une balance déséquilibrée ne doit jamais arriver : signalez-la à
+> l'administration et ouvrez la rubrique « Contrôles ».
+>
+> « CSV / Excel » télécharge la balance (compte, intitulé, classe, débit, crédit, solde) pour le
+> comptable. Si aucune écriture n'est publiée sur la période, la rubrique le dit. Les brouillons n'y sont
+> jamais comptés.
+>
+> Pour voir le détail d'un compte, ligne par ligne, utilisez le grand livre dans « États financiers ».
+
+### 1.5 La rubrique Clients de la comptabilité : créances et compte d'un client
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.clients` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.clients.fr.md` |
+| Empreinte SHA-256 | `b79413d162d2b33ab6be402de16510977ae4c4aeb8bc7a307e25ab568ea8eaae` |
+
+> La rubrique « Clients » de « Comptabilité » montre ce que doivent les clients, en dollars (USD).
+>
+> Le bloc « Ce que doivent les clients » :
+> - Une ligne par client qui doit quelque chose, classée par ancienneté de la facture : 0 à 30 jours,
+>   31 à 60 jours, 61 à 90 jours, plus de 90 jours, puis le total.
+> - En haut : le total dû, le solde du compte Clients de la comptabilité, et un badge « Concorde avec le
+>   compte Clients » ou « Ne concorde pas ». S'ils ne concordent pas, signalez-le à l'administration :
+>   la rubrique « Contrôles » le montre aussi.
+> - Cliquez sur la ligne d'un client pour ouvrir son compte.
+>
+> Le bloc « Le compte d'un client » : tapez un code GSE, un nom ou un téléphone, cliquez sur
+> « Chercher », puis choisissez le client. Son compte montre :
+> - Le reste dû selon ses factures et le solde de son compte Clients, avec « Concorde avec les factures »
+>   ou non.
+> - Ses factures : numéro, date, montant, payé, reste dû, statut.
+> - Ses paiements : date, montant, moyen, annulé ou non.
+>
+> « Devise reçue » (sur un paiement non annulé, pour qui peut enregistrer des paiements) : quand un
+> paiement MonCash, NatCash ou Azul a été reçu en gourdes (HTG) ou en pesos (DOP), notez la devise et le
+> montant réellement entrés en caisse, et une note si besoin. L'écriture du paiement est refaite : l'écart
+> avec la valeur de la facture va au gain ou à la perte de change. Cela se fait une seule fois par
+> paiement ; pour corriger, annulez le paiement et enregistrez-le de nouveau.
+>
+> On n'enregistre ni facture ni paiement ici : ils se font depuis les onglets Factures et Encaissements,
+> et la comptabilité les suit toute seule.
+
+### 1.6 La rubrique Contrôles de la comptabilité
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.controles` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.controles.fr.md` |
+| Empreinte SHA-256 | `15026b4ef8775d396af95399176a71be6e01e167d5ec8179459e4497f9ee73fd` |
+
+> La rubrique « Contrôles » de « Comptabilité » liste ce qu'il faut vérifier régulièrement, avec le nombre
+> de cas et un statut : « Rien à signaler », « À vérifier » ou « À corriger ». Rien n'y est corrigé tout
+> seul : chaque correction passe par une écriture, une extourne ou un rapprochement, gardés au journal.
+>
+> Les contrôles et ce qu'on fait :
+> - Écritures publiées déséquilibrées en pesos : cela ne doit jamais arriver ; prévenez l'administration.
+> - Brouillons de plus de 30 jours : vérifiez le taux de change ou le mois, puis publiez ou corrigez.
+> - Anomalies notées ces 30 derniers jours : une écriture automatique n'a pas pu passer ; après correction,
+>   « Rattraper » dans la Vue d'ensemble.
+> - Paiements de clients sans écriture depuis le démarrage : « Rattraper ».
+> - Le compte Clients ne concorde pas avec le reste dû des factures : voir la rubrique Clients.
+> - Mois passés pas encore clôturés : rubrique Périodes.
+> - Dépenses approuvées par la personne qui les a soumises : à revoir par une autre personne.
+> - Colis facturés par le transporteur à un autre montant que le coût calculé : à vérifier avec la facture
+>   du transporteur.
+> - Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur : réclamer ou
+>   enregistrer la facture du transporteur (rubrique Fournisseurs).
+> - Lignes de relevé de plus de 30 jours non rapprochées : rubrique Rapprochement.
+> - Lignes de relevé de même date et même montant (doublons possibles) : vérifier avec la banque, puis
+>   rapprocher ou écarter.
+>
+> Ouvrez les Contrôles avant chaque clôture de mois.
+
+### 1.7 La rubrique Dépenses : soumettre, approuver, rejeter, annuler
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.depenses` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.depenses.fr.md` |
+| Empreinte SHA-256 | `6d91fd7b873b1f583ca284f499d8b84aeec14a54f9dc15f56c42032c9903640a` |
+
+> La rubrique « Dépenses » de « Comptabilité » enregistre les dépenses déjà payées (fournitures, frais,
+> petits achats) qui ne passent pas par une facture de fournisseur.
+>
+> Soumettre une dépense (administration et gérance) :
+> 1. Cliquez sur « Nouvelle dépense ».
+> 2. Remplissez la date, le bénéficiaire, le montant, la devise (DOP, USD ou HTG), la catégorie (le compte
+>    de charge), le compte depuis lequel elle a été payée (caisse, banque ou portefeuille), la référence
+>    (NCF, reçu), une description et une pièce jointe (lien ou nom du fichier).
+> 3. Cliquez sur « Soumettre ». La dépense est « Soumise » : elle n'est pas encore comptée.
+> La même dépense (même bénéficiaire, référence, montant et date) n'entre pas deux fois.
+>
+> Décider (administration) :
+> - « Approuver » : la dépense est comptée en charge et sortie du compte de trésorerie choisi.
+> - « Rejeter » : écrivez le motif ; rien n'est compté.
+> - « Annuler » (une dépense soumise ou approuvée) : écrivez le motif ; une dépense approuvée est
+>   extournée.
+> Une dépense approuvée par la personne qui l'a soumise est signalée dans la rubrique « Contrôles ».
+>
+> La liste montre la date, le bénéficiaire, la catégorie, le montant, le statut (soumise, approuvée,
+> rejetée, annulée) et la référence ; le filtre choisit un statut. Le bloc « Dépenses approuvées par
+> catégorie » donne le total approuvé par compte de charge et par devise.
+>
+> Une dépense en dollars ou en gourdes est convertie au taux vérifié de sa date ; sans taux vérifié, son
+> écriture attend en brouillon.
+
+### 1.8 Passer une écriture comptable à la main
 
 | | |
 |---|---|
@@ -160,7 +295,478 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > « Écritures », puis sur « Extourner », et écrivez le motif : l'écriture inverse l'annule, aux mêmes
 > taux. Passez ensuite la bonne écriture avec « Nouvelle écriture ».
 
-### 1.5 L'onglet Pré-alertes du tableau de bord
+### 1.9 La rubrique Écritures : lire, filtrer, publier et extourner
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.ecritures` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.ecritures.fr.md` |
+| Empreinte SHA-256 | `7474fccd5df1b97a22bd6972a05f6076f323df4166bcee84a2b884279e2e6933` |
+
+> La rubrique « Écritures » de « Comptabilité » liste toutes les écritures de la période : numéro, date,
+> libellé, origine, statut et total en pesos (DOP). Le titre donne leur nombre.
+>
+> Filtrer :
+> - La période : « Du », « Au », puis « Appliquer ».
+> - Le statut : tous, publiées ou brouillons.
+> - « Libellé ou numéro » : un mot du libellé ou le numéro de l'écriture.
+> La liste s'affiche par pages (« Précédente », « Suivante »). « CSV / Excel » télécharge la liste
+> affichée (numéro, date, libellé, origine, statut, total).
+>
+> L'origine d'une écriture :
+> - Automatique : passée par la base à partir d'une facture, d'un paiement, d'une facture fournisseur ou
+>   d'une dépense.
+> - Saisie : passée à la main avec « Nouvelle écriture ».
+> - Ouverture : les soldes de départ.
+> - Extourne : l'écriture inverse d'une écriture annulée.
+> Un brouillon n'a pas encore de numéro. Une écriture annulée porte en plus le badge « Extournée ».
+>
+> La fiche d'une écriture : cliquez sur sa ligne. Elle montre le libellé, la date, l'origine, le statut et
+> chaque ligne : le compte, le libellé de la ligne, la devise, le débit ou le crédit dans la devise
+> d'origine, le taux appliqué (pesos pour une unité) et le débit ou le crédit en pesos, avec le total.
+> Boutons de la fiche (administration) :
+> - « Publier », pour un brouillon : la base le publie si un taux vérifié existe pour sa date et si son
+>   mois est ouvert.
+> - « Extourner », pour une écriture publiée qui n'est ni une extourne ni déjà extournée : écrivez le
+>   motif (et, si besoin, la date de l'extourne, jamais avant l'écriture). L'écriture inverse est passée
+>   aux mêmes taux ; corrigez ensuite par une nouvelle écriture.
+> - « Fermer ».
+>
+> « Nouvelle écriture » (administration) ouvre la saisie : date, libellé, nature (« Saisie », ou
+> « Ouverture » pour les soldes de départ), deux à quatre lignes (compte, devise, débit OU crédit), et la
+> case « Publier tout de suite » (sinon : brouillon). La fiche « Passer une écriture comptable à la main »
+> détaille chaque étape et chaque refus.
+>
+> À retenir : une écriture publiée ne se modifie ni ne s'efface, même depuis la base ; un brouillon ne
+> s'extourne pas ; les factures et paiements des clients ne se ressaisissent jamais.
+
+### 1.10 La comptabilité : comment elle fonctionne, ses rubriques et qui peut faire quoi
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.ensemble` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.ensemble.fr.md` |
+| Empreinte SHA-256 | `7af45f1405989e680ac29aa16763de76d8ec9a483ec6f08261f3f6f61ccff141` |
+
+> L'onglet « Comptabilité » du tableau de bord tient la comptabilité de Goship Express en partie double.
+> La devise de la comptabilité est le peso dominicain (DOP). Chaque ligne garde son montant et sa devise
+> d'origine (USD, DOP ou HTG) et reçoit, à la publication, le taux de change vérifié du jour : on voit
+> toujours le montant d'origine et sa valeur en pesos. La page ne calcule aucun total : chaque chiffre
+> vient de la base.
+>
+> Les règles de base :
+> - Une écriture publiée est équilibrée (débits égaux aux crédits, en pesos) et ne se modifie ni ne
+>   s'efface plus. Pour corriger, on l'extourne : une écriture inverse l'annule, aux mêmes taux, puis on
+>   passe la bonne.
+> - Une écriture qui ne peut pas être publiée (pas de taux vérifié, mois clôturé) reste en brouillon. Un
+>   brouillon n'entre dans aucun total.
+> - Les factures et les paiements des clients s'écrivent tout seuls, à partir du jour où la comptabilité
+>   a été démarrée : la créance naît avec la facture, le revenu est compté à l'encaissement. Pour les
+>   fournisseurs, c'est le miroir : la dette naît avec la facture du fournisseur, la charge est comptée au
+>   paiement. Une écriture automatique ne fait jamais échouer une facture ni un paiement : en cas de
+>   problème, elle attend en brouillon et une anomalie est notée.
+> - Un mois clôturé ne reçoit plus aucune écriture.
+> - On ne devine jamais un taux de change : sans taux vérifié, l'écriture attend.
+> - La marge brute n'est jamais le bénéfice net : elle ne compte ni loyers, ni salaires, ni taxes.
+> - Le plan comptable posé est un plan de départ, à faire valider par un comptable.
+>
+> Les quatorze rubriques, dans l'ordre de la barre :
+> 1. Vue d'ensemble : les chiffres de tête de la période (trésorerie, produits, charges, résultat, ce que
+>    doivent les clients, ce qui est dû aux fournisseurs), leurs courbes, la marge brute, les échéances
+>    des fournisseurs et les dernières écritures.
+> 2. Écritures : la liste de toutes les écritures, leur fiche ligne par ligne, « Nouvelle écriture »,
+>    publier un brouillon, extourner.
+> 3. Balance : la balance de vérification de la période, compte par compte.
+> 4. États financiers : compte de résultat, bilan, flux de trésorerie et grand livre d'un compte.
+> 5. Clients : ce que doivent les clients par ancienneté, et le compte d'un client (factures, paiements,
+>    devise réellement reçue).
+> 6. Fournisseurs : les fournisseurs, leurs factures, leur paiement, les dettes par ancienneté.
+> 7. Dépenses : les dépenses déjà payées, soumises puis approuvées ou rejetées.
+> 8. Trésorerie : l'argent disponible, compte par compte (caisse, banques, portefeuilles).
+> 9. Rapprochement : comparer un relevé de banque à la comptabilité, ligne par ligne.
+> 10. Taux de change : les taux en pesos pour le dollar et la gourde, à vérifier avant de servir.
+> 11. Périodes : ouvrir et clôturer les mois.
+> 12. Contrôles : ce qu'il faut vérifier régulièrement (déséquilibres, brouillons anciens, écarts).
+> 13. Plan comptable : la liste des comptes et leur solde.
+> 14. Fiscalité : la préparation des formulaires 606, 607, 608 et 609 pour le comptable ; rien n'est
+>     transmis à la DGII.
+>
+> Qui peut faire quoi :
+> - Voir la comptabilité : l'administration et la gérance. Un employé ne voit pas l'onglet.
+> - Soumettre une dépense : l'administration et la gérance.
+> - Passer et publier des écritures, enregistrer les fournisseurs et leurs factures, approuver les
+>   dépenses, rapprocher la banque, gérer les taux et le plan comptable, clôturer les mois, démarrer la
+>   comptabilité : l'administration.
+> - La rubrique Fiscalité : l'administration seulement.
+> Masquer un bouton n'est qu'un confort : la base refuse d'elle-même ce que le rôle ne permet pas.
+>
+> La période (« Du », « Au », puis « Appliquer ») sert à la vue d'ensemble, aux écritures, à la balance et
+> aux états financiers. Les jours sont ceux de Santo Domingo.
+>
+> Le mode démonstration n'a pas de copie de la comptabilité : il le dit, pour ne jamais montrer de
+> chiffres inventés.
+
+### 1.11 La rubrique États financiers : résultat, bilan, flux de trésorerie, grand livre
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.etats_financiers` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.etats_financiers.fr.md` |
+| Empreinte SHA-256 | `16b4f6136a1bbdd2dc006473b8fb19cb89acf561f9c090f2fad87e5d2ffe0a90` |
+
+> La rubrique « États financiers » de « Comptabilité » prépare quatre états, choisis dans la liste en haut.
+> Tous partent des écritures publiées, en pesos (DOP), sur la période choisie (« Du », « Au »). Une ligne
+> rappelle combien de brouillons ne sont pas comptés. Chaque état se télécharge avec « CSV / Excel ».
+> Ce sont des états de travail, à faire valider par le comptable.
+>
+> Compte de résultat :
+> - Les produits et les charges de la période, compte par compte, avec leurs totaux.
+> - Le résultat : « Bénéfice de la période » ou « Perte de la période ».
+> - Le revenu est compté à l'encaissement (décision du propriétaire). Le résultat n'est ni la marge brute
+>   ni l'argent disponible.
+>
+> Bilan (à la date « Au ») :
+> - L'actif, le passif et les capitaux, compte par compte, et le total de l'actif contre le total du
+>   passif et des capitaux.
+> - « Équilibré » quand les deux totaux sont égaux, « Déséquilibré » sinon.
+> - Les créances des clients sont à l'actif, pas dans la trésorerie.
+>
+> Flux de trésorerie :
+> - La trésorerie au début, la variation et la trésorerie à la fin, avec « Vérifié : début + variation =
+>   fin » (ou « Ne concorde pas »).
+> - Les mouvements par nature : encaissements des clients, paiements aux fournisseurs, dépenses,
+>   virements entre comptes, apports et retraits de capital, autres mouvements.
+> - Caisse, banques et portefeuilles seulement : un bénéfice ne veut pas dire de l'argent disponible.
+>
+> Grand livre :
+> - Choisissez le compte dans la seconde liste. On voit le solde au début, le total des débits et des
+>   crédits, le solde à la fin, puis chaque ligne de la période (date, numéro de l'écriture, libellé,
+>   débit, crédit, solde). Les lignes s'affichent par pages (« Page précédente », « Page suivante »).
+
+### 1.12 La rubrique Fiscalité : préparer les formulaires 606, 607, 608 et 609 pour le comptable
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.fiscalite` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.fiscalite.fr.md` |
+| Empreinte SHA-256 | `8e6bd3cfb18d1e1ed22c1a18715e4ceae351d94ec0f1de728addceddbc27aec3` |
+
+> La rubrique « Fiscalité » de « Comptabilité » (administration seulement) prépare les données fiscales
+> POUR LE COMPTABLE. Rien n'est transmis à la DGII ; ce n'est pas une déclaration officielle. Chaque écran
+> porte la mention « Brouillon — préparation pour le comptable, non transmise à la DGII ». Aucune fonction
+> ne tire ni n'invente un NCF, et la page ne connaît aucun taux d'impôt.
+>
+> 1. Choisissez le mois et le formulaire, puis « Appliquer » :
+>    - 606 : les achats (factures de fournisseurs et dépenses) ;
+>    - 607 : les ventes (factures des clients) ;
+>    - 608 : les NCF annulés ;
+>    - 609 : les paiements à des fournisseurs à l'étranger.
+> 2. Le formulaire montre le nombre de lignes, les avertissements « À corriger » et « À vérifier », puis
+>    les lignes. Sur chaque ligne, « Compléter » (ou « Corriger », avec un motif obligatoire) ouvre ses
+>    données fiscales :
+>    - un achat : NCF du fournisseur tel qu'il figure sur le document, NCF modifié (note de crédit ou de
+>      débit), RNC ou cédula, type de bien ou service, montants des services et des biens, ITBIS facturé et
+>      retenu, type et montant de la retenue ISR, forme de paiement, classement (taxable, exonéré, non
+>      assujetti), fournisseur à l'étranger (609) et son pays. Les montants sont dans la devise du document ;
+>      la base les convertit en pesos au taux vérifié du jour du document ;
+>    - une vente : NCF émis pour la facture, NCF modifié, type et numéro d'identifiant du client, ITBIS
+>      facturé, classement.
+> 3. Pour le 608, « Noter un NCF annulé » : le NCF, la date et le type d'annulation. Un NCF annulé noté ne
+>    se modifie plus.
+> 4. « Exporter (CSV) » télécharge le formulaire avec ses avertissements ; l'export est noté au journal.
+> 5. Quand le comptable a revu le mois : « Noter la revue du comptable » (nom du comptable, date, note).
+>    Le mois revu ne reçoit plus de données fiscales ; « Rouvrir », avec un motif, le rend de nouveau
+>    modifiable.
+>
+> Les avertissements disent ce qui manque ou semble faux : données fiscales pas encore notées, pas de taux
+> vérifié, NCF non noté ou de forme inattendue, RNC ou cédula manquant, montants qui ne font pas le total,
+> ITBIS différent de la règle vérifiée, NCF hors séquence ou après l'échéance de sa séquence, numéros
+> sautés, mois pas encore revu…
+>
+> Les blocs du bas :
+> - « Règles fiscales » : chaque règle (par exemple l'ITBIS) est datée, cite sa source (loi, norme, avis
+>   de la DGII) et n'est utilisée qu'une fois vérifiée. Seule la règle ITBIS sert aux contrôles ; sans
+>   règle vérifiée, le contrôle le dit au lieu de deviner. « Nouvelle règle », « Vérifier », « Retirer ».
+> - « Séquences NCF autorisées » : type (par exemple B01), premier et dernier numéro, échéance et
+>   référence de l'autorisation, saisis pour contrôler les NCF ; « Nouvelle séquence », « Retirer ».
+> - « Non préparés » : les formulaires 612 et 613, à confirmer par le comptable.
+
+### 1.13 La rubrique Fournisseurs : fournisseurs, factures, paiements et dettes
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.fournisseurs` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.fournisseurs.fr.md` |
+| Empreinte SHA-256 | `2218e0a11cc4f3e26fb806decf0fc3109ef645f87e036585e77ccc60fca2767f` |
+
+> La rubrique « Fournisseurs » de « Comptabilité » tient les fournisseurs (dont le transporteur), leurs
+> factures et ce qu'on leur doit. La dette est notée à la facture ; la charge est comptée au paiement.
+>
+> Le bloc « Fournisseurs » liste chaque fournisseur : nom, type (transporteur ou autre), devise de ses
+> factures, nombre de factures à payer et reste dû.
+> - « Nouveau fournisseur » (administration) : nom, type, devise de ses factures, RNC ou identifiant
+>   fiscal tel qu'il figure sur ses factures (jamais inventé), compte de charge par défaut (automatique
+>   pour le transporteur). Cliquez sur « Créer ».
+> - « Nouvelle facture » (administration) : le fournisseur, le numéro de sa facture, la date, l'échéance,
+>   la devise (celle du fournisseur par défaut), le montant, le compte de charge (celui du fournisseur par
+>   défaut), une description et une pièce jointe (lien ou nom du fichier). Cliquez sur « Enregistrer la
+>   facture ». Le même numéro chez le même fournisseur est refusé : c'est un doublon.
+>
+> Le bloc « Factures fournisseurs » liste les factures : fournisseur, numéro, date, montant, payé, reste
+> et statut (à payer, payée, annulée), par pages. Sur une facture à payer :
+> - « Payer » : le montant (le reste dû est proposé, jamais plus), le compte depuis lequel on paie
+>   (caisse, banque ou portefeuille de la même devise), la date du paiement et une référence (virement,
+>   chèque). Cliquez sur « Enregistrer le paiement ». On peut payer en plusieurs fois.
+> - « Annuler », seulement si elle n'a reçu aucun paiement : écrivez le motif ; sa dette est extournée.
+>
+> Le bloc « Dettes par ancienneté » donne, par fournisseur et par devise, ce qui est dû de 0 à 30 jours,
+> de 31 à 60 jours, de 61 à 90 jours et à plus de 90 jours, avec le total dû. Les échéances proches sont
+> aussi dans la Vue d'ensemble.
+>
+> Rien ne s'efface : une facture ou un paiement enregistré se corrige par une annulation motivée.
+
+### 1.14 La rubrique Périodes : clôturer et rouvrir un mois
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.periodes` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.periodes.fr.md` |
+| Empreinte SHA-256 | `c381aea0b31f034876fcc6c977a30168730712593000def407c730bce87517af` |
+
+> La rubrique « Périodes » de « Comptabilité » montre les mois de l'année choisie (cette année ou les deux
+> précédentes) : le mois, son statut (ouvert ou clôturé), le nombre de brouillons, le nombre d'écritures
+> publiées et le motif de la dernière décision.
+>
+> Un mois clôturé ne reçoit plus aucune écriture, même automatique : une écriture datée de ce mois reste en
+> brouillon. Clôturez vers la fin de chaque mois, une fois ses écritures vérifiées.
+>
+> Clôturer un mois (administration) :
+> 1. Cliquez sur « Clôturer » sur la ligne du mois (un mois commencé ou passé).
+> 2. La fenêtre rappelle ce qui reste à faire dans ce mois : les brouillons, les lignes de banque non
+>    rapprochées, les dépenses en attente, les anomalies et les écritures déséquilibrées. Réglez-les
+>    d'abord si possible : la base compte, la personne décide.
+> 3. Écrivez le motif (5 caractères au moins, gardé au journal) et cliquez sur « Clôturer ».
+>
+> Rouvrir un mois clôturé : « Rouvrir », avec un motif. Le mois reçoit de nouveau des écritures.
+>
+> Avant de clôturer, ouvrez aussi la rubrique « Contrôles ». Un mois passé qui n'est pas encore clôturé y
+> est signalé.
+
+### 1.15 La rubrique Plan comptable
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.plan_comptable` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.plan_comptable.fr.md` |
+| Empreinte SHA-256 | `f31cd971664dfda5729420ba4258225694e0183aee0e2abf57f84431029c63cf` |
+
+> La rubrique « Plan comptable » de « Comptabilité » liste tous les comptes : numéro, intitulé, classe
+> (actif, passif, capitaux, produit, charge), devise (toutes, ou réservé à une seule devise), actif ou non,
+> et solde en pesos (DOP) des écritures publiées. C'est un plan de départ, à faire valider par le
+> comptable.
+>
+> Repères utiles : les comptes de trésorerie (caisse, banques, portefeuilles) commencent par 11 ; ce sont
+> eux qu'on choisit pour « payé depuis » et pour le rapprochement. Les listes de comptes des formulaires ne
+> montrent que les comptes actifs.
+>
+> Créer un compte (administration) :
+> 1. Cliquez sur « Nouveau compte ».
+> 2. Écrivez le numéro (3 à 8 chiffres), l'intitulé, choisissez la classe, la devise s'il est réservé à
+>    une seule devise, et le numéro du compte parent s'il en a un.
+> 3. Cliquez sur « Créer ».
+>
+> Un compte qui a servi garde son numéro, sa classe et sa devise. Un compte ne s'efface pas : on le
+> désactive. Un compte désactivé refuse toute nouvelle ligne d'écriture, et un compte réservé à une devise
+> refuse les lignes dans une autre devise. Le choix d'un compte relève du comptable : en cas de doute,
+> demandez avant de créer ou d'utiliser un compte.
+
+### 1.16 La rubrique Rapprochement : comparer un relevé de banque à la comptabilité
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.rapprochement` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.rapprochement.fr.md` |
+| Empreinte SHA-256 | `522f396b8f36350c34bea00b8e0bb5f8e58592a30e9abbbbe20f102d6a95d798` |
+
+> La rubrique « Rapprochement » de « Comptabilité » compare le relevé d'une banque ou d'un portefeuille aux
+> écritures publiées. Rapprocher ne modifie aucune écriture ni aucune ligne du relevé : on relie seulement
+> les deux. Les gestes sont réservés à l'administration.
+>
+> 1. Choisissez le compte et sa devise dans la liste en haut.
+> 2. « Importer un relevé (CSV) » : choisissez le fichier de la banque. Il faut au moins une colonne
+>    « date » et une colonne « montant » (ou « débit » et « crédit ») ; le libellé et la référence sont
+>    lus s'ils existent. Confirmez le compte, la devise et le solde de fin du relevé tel que la banque le
+>    donne (il sert à mesurer l'écart), puis « Importer ». Une ligne déjà importée est reconnue et écartée ;
+>    le nombre de doublons écartés est affiché.
+> 3. « Rapprocher automatiquement » : relie seulement les évidences, quand une ligne du relevé et une
+>    ligne comptable ont le même montant à trois jours près, sans autre candidat.
+> 4. Pour les autres lignes, « Rapprocher » : cochez les lignes comptables qui font ensemble exactement le
+>    montant de la ligne du relevé (une seule ligne de même montant est cochée d'office), ajoutez une note,
+>    puis « Rapprocher ». Un écart est refusé : passez d'abord l'écriture qui manque (frais bancaires,
+>    par exemple), puis rapprochez.
+> 5. « Écarter » une ligne du relevé qui ne concerne pas la comptabilité de Goship : motif obligatoire,
+>    elle reste au relevé et au journal.
+> 6. « Défaire » un rapprochement ou une ligne écartée : motif obligatoire ; la ligne redevient à
+>    rapprocher.
+>
+> Le bloc « État du rapprochement » donne : le solde comptable, le solde du relevé, ce qui est en
+> comptabilité mais pas encore à la banque, ce qui est à la banque mais pas encore en comptabilité, et
+> l'écart inexpliqué. Solde du relevé = solde comptable − ce qui n'est pas encore à la banque + ce que la
+> banque a passé et que la comptabilité n'a pas encore. Ce qui reste est l'écart : il se corrige par une
+> écriture, jamais tout seul.
+>
+> Le bloc « Lignes du relevé » (filtre : toutes, non rapprochées, rapprochées, écartées) montre la date,
+> le libellé, la référence, le montant, le statut, le badge « Doublon possible » s'il y a lieu, et avec
+> quelles écritures la ligne est rapprochée (ou le nombre de suggestions). Le dernier bloc liste ce qui est
+> en comptabilité et pas encore à la banque.
+>
+> Une ligne de relevé de plus de 30 jours non rapprochée est signalée dans « Contrôles », et le nombre de
+> lignes non rapprochées est rappelé avant de clôturer un mois.
+
+### 1.17 La rubrique Taux de change : saisir, vérifier, retirer
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.taux_change` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.taux_change.fr.md` |
+| Empreinte SHA-256 | `6c34d7c6646000742637eac3c579e007e58c0e25783570599a70cbba3780bf31` |
+
+> La rubrique « Taux de change » de « Comptabilité » tient les taux qui convertissent le dollar (USD) et la
+> gourde (HTG) en pesos (DOP). Un taux dit combien de pesos vaut une unité de la devise, à partir d'une
+> date.
+>
+> Saisir un taux (administration) :
+> 1. Cliquez sur « Nouveau taux ».
+> 2. Choisissez la devise, écrivez le taux (pesos pour une unité), la date à partir de laquelle il vaut
+>    (elle commence à minuit, heure de Santo Domingo), la source (banque centrale, banque ou manuel) et la
+>    référence de la source (par exemple « BCRD, taux du jour »).
+> 3. Cochez « Je l'ai vérifié contre cette source » si c'est le cas ; la référence est alors obligatoire.
+> 4. Cliquez sur « Enregistrer ».
+>
+> Les statuts :
+> - À vérifier : le taux est noté mais ne sert jamais. « Vérifier » demande la source qui le confirme.
+> - Vérifié : il sert aux écritures datées à partir de sa date.
+> - Retiré : il ne sert plus.
+>
+> Un taux ne se modifie pas : on le retire (« Retirer », avec un motif, seulement s'il n'a jamais servi)
+> et on en saisit un autre. La colonne « A servi » dit s'il a déjà été utilisé par une écriture.
+>
+> Sans taux vérifié pour une date, une écriture en dollars ou en gourdes reste en brouillon : on ne devine
+> jamais un taux. Après la saisie et la vérification du taux, publiez les brouillons avec « Publier ce qui
+> attend » (Vue d'ensemble) ou « Publier » dans leur fiche. Une écriture publiée garde le taux de sa
+> publication, même si un nouveau taux est saisi plus tard.
+
+### 1.18 La rubrique Trésorerie de la comptabilité
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.tresorerie` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.tresorerie.fr.md` |
+| Empreinte SHA-256 | `35a3d33f1a159248db94485b6532db80dc3a8231dffe5815f856f06522bddcd5` |
+
+> La rubrique « Trésorerie » de « Comptabilité » montre l'argent disponible aujourd'hui, à partir des
+> écritures publiées.
+>
+> En haut, « Disponible » donne le total en pesos (DOP). Le tableau détaille chaque compte de trésorerie
+> (caisse, banques, portefeuilles comme MonCash ou Azul) : numéro, intitulé, soldes dans chacune de ses
+> devises, solde converti en pesos, et le nombre d'écritures en attente (brouillons) qui le touchent.
+>
+> À retenir :
+> - Ce que doivent les clients n'est pas de la trésorerie : c'est une créance, dans la rubrique Clients.
+> - Un brouillon n'est pas compté : si « En attente » n'est pas vide, vérifiez les taux de change ou la
+>   période, puis publiez.
+> - Pour comparer un compte de banque à son relevé, utilisez la rubrique « Rapprochement ».
+> - Les mouvements jour par jour sont dans la Vue d'ensemble ; le détail d'un compte, dans le grand livre
+>   des « États financiers ».
+
+### 1.19 La rubrique Vue d'ensemble de la comptabilité
+
+| | |
+|---|---|
+| Identifiant | `interne.comptabilite.vue_ensemble` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/comptabilite/interne.comptabilite.vue_ensemble.fr.md` |
+| Empreinte SHA-256 | `7a5997ae43edfe1281a53764a7c5f30fd485ebb9dbe35041026ee55dca874713` |
+
+> La Vue d'ensemble est la première rubrique de « Comptabilité ». Elle montre la période choisie
+> (« Du », « Au », puis « Appliquer », une année au plus) comparée à la période précédente de même
+> longueur. Tous les chiffres viennent des écritures publiées, en pesos (DOP).
+>
+> Si la comptabilité n'est pas encore démarrée, la rubrique le dit. L'administration voit alors
+> « Démarrer la comptabilité » : on choisit la date de démarrage et on écrit un motif. À partir de cette
+> date, chaque facture et chaque paiement passent leurs écritures tout seuls ; les factures encore dues à
+> cette date entrent pour leur reste dû. La date se fixe une fois pour toutes. Avant le démarrage, rien ne
+> change pour les factures et les paiements.
+>
+> Les cartes de tête, chacune avec sa variation contre la période précédente :
+> - Trésorerie disponible : caisse, banques et portefeuilles. Ce que doivent les clients n'en fait pas
+>   partie.
+> - Produits et Charges de la période.
+> - Résultat : produits moins charges. Ce n'est pas encore le bénéfice net.
+> - Les clients doivent : les créances, avec l'indication « Concorde » ou « Ne concorde pas » avec le
+>   compte Clients.
+> - Dû aux fournisseurs : les dettes, rappelées aussi dans leur devise d'origine.
+>
+> Les panneaux :
+> - Produits et charges, jour par jour (courbes).
+> - La marge brute : produits du transport, coût du transporteur, marge brute et change réalisé. Le taux
+>   de marge est la part du produit du transport qui reste après le coût du transporteur. Ce n'est pas le
+>   bénéfice net : ni loyers, ni salaires, ni taxes.
+> - Produits par compte.
+> - Entrées et sorties de trésorerie (virements entre comptes compris), puis la trésorerie jour par jour
+>   et par compte à la fin de la période.
+> - Échéances des fournisseurs : les factures en retard, puis celles à payer dans les 45 jours, avec leur
+>   reste dû dans la devise de la facture.
+> - Dernières écritures : les six dernières publiées ; un clic ouvre leur fiche.
+>
+> Le bloc « État » donne la date de démarrage, le nombre d'écritures en attente (des brouillons, faute de
+> taux de change ou parce que le mois est clôturé) et le nombre d'anomalies notées (rien n'a bloqué une
+> facture ni un paiement). Deux boutons :
+> - « Publier ce qui attend » (quand des brouillons attendent) : publie tous les brouillons qui peuvent
+>   l'être maintenant, par exemple après la saisie d'un taux vérifié.
+> - « Rattraper » (administration) : repasse les écritures automatiques qui manquent, par exemple après
+>   une anomalie corrigée.
+>
+> Le bloc « Estimation par colis facturés » est une estimation, pas une écriture : produit des colis
+> facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le
+> transporteur. Il signale les coûts encore à saisir (maritime) et les colis sans taux.
+>
+> En haut de la rubrique, une ligne rappelle la période, la période précédente et le nombre de brouillons
+> non comptés.
+
+### 1.20 L'onglet Pré-alertes du tableau de bord
 
 | | |
 |---|---|
@@ -181,7 +787,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > La supprimer demande shipments.delete et un motif obligatoire ; une pré-alerte déjà reçue ne se
 > supprime jamais. Le journal garde une trace de chaque modification et de chaque suppression.
 
-### 1.6 Utiliser le poste de scan
+### 1.21 Utiliser le poste de scan
 
 | | |
 |---|---|
@@ -207,7 +813,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Un numéro de suivi de vendeur qui ne correspond à aucun colis : le poste montre les pré-alertes en
 > attente qui portent ce numéro. En choisir une ouvre le formulaire de colis déjà rempli.
 
-### 1.7 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
+### 1.22 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
 
 | | |
 |---|---|
@@ -254,7 +860,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo obtengo una dirección en Miami?
 > - ¿Cómo funciona el casillero?
 
-### 1.8 Mes colis sont-ils assurés ?
+### 1.23 Mes colis sont-ils assurés ?
 
 | | |
 |---|---|
@@ -282,7 +888,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Mi paquete está asegurado?
 > - ¿Qué pasa si se pierde mi paquete?
 
-### 1.9 Comment joindre GoShip Express
+### 1.24 Comment joindre GoShip Express
 
 | | |
 |---|---|
@@ -309,7 +915,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo los contacto?
 > - ¿Cuál es su horario?
 
-### 1.10 Combien de temps prend un envoi
+### 1.25 Combien de temps prend un envoi
 
 | | |
 |---|---|
@@ -346,7 +952,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cuánto tarda el envío?
 > - ¿Cuánto tiempo tarda a República Dominicana?
 
-### 1.11 La douane : qui s'en occupe et ce qu'elle coûte
+### 1.26 La douane : qui s'en occupe et ce qu'elle coûte
 
 | | |
 |---|---|
@@ -377,7 +983,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Quién se encarga de la aduana?
 > - ¿Tengo que pagar impuestos de aduana?
 
-### 1.12 Les marchandises dangereuses et interdites
+### 1.27 Les marchandises dangereuses et interdites
 
 | | |
 |---|---|
@@ -419,7 +1025,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Qué artículos están prohibidos?
 > - ¿Puedo enviar baterías?
 
-### 1.13 Où livrons-nous, et comment récupérer son colis
+### 1.28 Où livrons-nous, et comment récupérer son colis
 
 | | |
 |---|---|
@@ -457,7 +1063,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Entregan a domicilio?
 > - ¿Entregan fuera de Santo Domingo?
 
-### 1.14 Comment suivre mon colis
+### 1.29 Comment suivre mon colis
 
 | | |
 |---|---|
@@ -491,7 +1097,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo rastreo mi paquete?
 > - ¿Dónde está mi paquete?
 
-### 1.15 Combien coûte un envoi vers Haïti ou la République dominicaine
+### 1.30 Combien coûte un envoi vers Haïti ou la République dominicaine
 
 | | |
 |---|---|
