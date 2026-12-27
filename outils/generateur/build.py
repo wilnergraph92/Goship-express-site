@@ -1420,6 +1420,10 @@ def page_specific(body, src, page):
     # Carte « LV » vide et section vide (restes d'édition de la maquette)
     if src in ('Goship Express.dc.html', 'Nos-Services.dc.html'):
         body = sub_count(LV_CARD, '', body, page)
+        # GoShip Express ne propose aucune assurance, ni incluse ni en option (décision du
+        # propriétaire, 27/12/2026) : l'élément « Assurance optionnelle » du bandeau défilant
+        # (présent deux fois, le bandeau se répète) est retiré.
+        body = sub_count(r'\n      <span>Assurance optionnelle</span><span style="[^"]*"></span>', '', body, page, count=2)
     if src == 'Goship Express.dc.html':
         body = sub_count(r'\n<section style="position:relative;background:var\(--ink\);color:#fff;overflow:hidden">\s*</section>\n',
                          '\n', body, page)
@@ -1515,6 +1519,13 @@ def page_specific(body, src, page):
     # Politique de confidentialité : ce que traite l'application mobile. Les boutiques
     # (Google Play, App Store) exigent qu'elle le dise : identifiant de notification,
     # appareil photo, prestataires, suppression du compte depuis l'application et le site.
+    if src == 'Marchandises-Dangereuses.dc.html':
+        # GoShip Express ne propose aucune assurance (décision du propriétaire, 27/12/2026) :
+        # le point qui recommandait d'en souscrire une est retiré
+        body = sub_count(
+            r'\n        <div style="display:flex;gap:14px;align-items:flex-start">\n          <span style="[^"]*"></span>\n'
+            r'          <p style="[^"]*"><strong style="[^"]*">Assurance complémentaire :</strong>[^<]*</p>\n        </div>',
+            '', body, page)
     if src == 'Confidentialite.dc.html':
         ajout = (confidentialite_application()
                  + (confidentialite_usage() if mesure_usage_active() else '')
@@ -1530,6 +1541,15 @@ def page_specific(body, src, page):
     # Formulaire de devis
     if src == 'Contacts.dc.html':
         body = ajouter_second_numero(body, page)
+        # Aucune assurance, ni incluse ni en option (décision du propriétaire, 27/12/2026) :
+        # même réponse que la FAQ (faq.guide.html)
+        body = replace_once(
+            body,
+            'Une couverture de base est incluse. Pour les envois de valeur, nous proposons une assurance '
+            'complémentaire calculée sur la valeur déclarée.',
+            'Non. GoShip Express ne propose pas d\'assurance sur les colis, ni incluse ni en option. '
+            'Notre responsabilité en cas de perte ou de dommage est décrite dans nos '
+            '<a href="termes-et-conditions.html">termes et conditions</a>.', page)
         # La FAQ de la maquette décrivait une ancienne façon de faire : l'adresse en Floride
         # s'affiche désormais à l'ouverture du compte, et le prix ne connaît que le poids
         # (pas de poids volumétrique), 5 $ la livre par avion, maritime sur devis
