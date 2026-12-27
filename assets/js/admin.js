@@ -105,10 +105,33 @@
 
   function ecran(nom) {
     $$('[data-ecran]').forEach(function (s) { s.hidden = s.getAttribute('data-ecran') !== nom; });
-    // Le menu latéral et les outils de la barre n'existent qu'une fois dans le tableau de bord
+    // Le menu latéral et les outils de la barre n'existent qu'une fois dans le tableau de bord ;
+    // avant, l'écran d'accès (vitrine à gauche, formulaire à droite : classe is-acces)
     document.body.classList.toggle('is-app', nom === 'tableau');
-    if (nom !== 'tableau') $('[data-titre-vue]').textContent = 'Tableau de bord';
+    document.body.classList.toggle('is-acces', nom !== 'tableau');
+    if (nom !== 'tableau') { $('[data-titre-vue]').textContent = 'Tableau de bord'; saluer(); }
   }
+
+  // La salutation de l'écran d'accès, à l'heure de cet appareil : du décor, rien de plus.
+  // Les textes passent par la traduction à l'écran (tableau.txt) comme les autres.
+  function saluer() {
+    var soir = new Date().getHours() >= 18 || new Date().getHours() < 4;
+    var bonjour = $('[data-salut-bonjour]'), titre = $('[data-salut-titre]');
+    if (bonjour) bonjour.textContent = soir ? 'Bonsoir !' : 'Bonjour !';
+    if (titre) titre.textContent = soir ? 'Bonne soirée' : 'Bonne journée';
+  }
+
+  // Le bouton œil du mot de passe (écran de connexion) : le même geste que pour les clients
+  $$('[data-action="voir-mdp-admin"]').forEach(function (bouton) {
+    var champ = bouton.parentElement.querySelector('input');
+    bouton.addEventListener('click', function () {
+      var visible = champ.type === 'password';
+      champ.type = visible ? 'text' : 'password';
+      bouton.setAttribute('aria-pressed', String(visible));
+      bouton.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      champ.focus();
+    });
+  });
 
   var minuteurToast = null;
   // Un autre script du tableau de bord (prealertes.js) demande un message : même bandeau

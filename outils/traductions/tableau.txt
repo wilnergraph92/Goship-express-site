@@ -2939,3 +2939,24 @@ Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.
 Nouvelle fiche
 Texte changé dans le site
 Modifiée à l’écran : importer remplacerait ce texte par celui du site
+Retour au site
+Bonjour !
+Bonsoir !
+Bonne journée
+Bonne soirée
+Colis, factures et clients : tout le travail de l'équipe au même endroit.
+Espace équipe Goship Express
+Connexion
+Vous êtes client ?
+Un colis à suivre ?
+Suivi par numéro
+Informations
+Entrez votre e-mail
+Entrez votre mot de passe
+Afficher le mot de passe
+Masquer le mot de passe
+Mot de passe oublié ?
+Confidentialité
+Termes et conditions
+Support
+© 2026 Goship Express SRL · Tous droits réservés

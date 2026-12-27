@@ -4545,5 +4545,17 @@
   "Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.": "They arrive pending: the assistant only serves them once approved.",
   "Nouvelle fiche": "New sheet",
   "Texte changé dans le site": "Text changed in the site",
-  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Edited on screen: importing would replace this text with the site's"
+  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Edited on screen: importing would replace this text with the site's",
+  "Retour au site": "Back to the site",
+  "Bonjour !": "Good morning!",
+  "Bonsoir !": "Good evening!",
+  "Bonne journée": "Have a great day",
+  "Bonne soirée": "Have a good evening",
+  "Colis, factures et clients : tout le travail de l'équipe au même endroit.": "Packages, invoices and customers: all of the team's work in one place.",
+  "Espace équipe Goship Express": "Goship Express team space",
+  "Connexion": "Sign in",
+  "Vous êtes client ?": "Are you a customer?",
+  "Un colis à suivre ?": "A package to track?",
+  "Suivi par numéro": "Track by number",
+  "Informations": "Information"
 }

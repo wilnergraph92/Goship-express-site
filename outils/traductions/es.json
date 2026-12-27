@@ -4545,5 +4545,17 @@
   "Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.": "Llegan pendientes: el asistente solo las sirve una vez aprobadas.",
   "Nouvelle fiche": "Ficha nueva",
   "Texte changé dans le site": "Texto cambiado en el sitio",
-  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Modificada en pantalla: importar reemplazaría este texto por el del sitio"
+  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Modificada en pantalla: importar reemplazaría este texto por el del sitio",
+  "Retour au site": "Volver al sitio",
+  "Bonjour !": "¡Buenos días!",
+  "Bonsoir !": "¡Buenas noches!",
+  "Bonne journée": "Buen día",
+  "Bonne soirée": "Buena noche",
+  "Colis, factures et clients : tout le travail de l'équipe au même endroit.": "Paquetes, facturas y clientes: todo el trabajo del equipo en un solo lugar.",
+  "Espace équipe Goship Express": "Espacio del equipo Goship Express",
+  "Connexion": "Iniciar sesión",
+  "Vous êtes client ?": "¿Es usted cliente?",
+  "Un colis à suivre ?": "¿Un paquete que rastrear?",
+  "Suivi par numéro": "Rastreo por número",
+  "Informations": "Información"
 }
