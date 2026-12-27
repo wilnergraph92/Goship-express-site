@@ -61,6 +61,27 @@
     {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "À quoi servent les contrôles de la comptabilité ?", "attendu": "interne.comptabilite.controles", "hors_a3": true},
     {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment créer un compte dans le plan comptable ?", "attendu": "interne.comptabilite.plan_comptable", "hors_a3": true},
     {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment préparer le formulaire 606 pour le comptable ?", "attendu": "interne.comptabilite.fiscalite", "hors_a3": true},
-    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Quelles sont les rubriques de la comptabilité ?", "attendu": "interne.comptabilite.ensemble", "hors_a3": true}
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Quelles sont les rubriques de la comptabilité ?", "attendu": "interne.comptabilite.ensemble", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "app-intelligence", "question": "Comment fonctionne l'onglet App Intelligence ?", "attendu": "interne.app_intelligence.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "apercu", "question": "Comment fonctionne la vue générale ?", "attendu": "interne.apercu.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "apercu", "question": "Comment les onglets communiquent entre eux ?", "attendu": "interne.tableau.circulation", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "apercu", "question": "Comment marche la recherche rapide ?", "attendu": "interne.tableau.prise_en_main", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "colis", "question": "Comment fonctionne l'onglet Colis ?", "attendu": "interne.colis.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "colis", "question": "Comment changer le statut d'un colis ?", "attendu": "interne.colis.statut", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "scanner", "question": "Comment fonctionne l'onglet Scanner ?", "attendu": "interne.scanner.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "prealertes", "question": "Comment supprimer une pré-alerte ?", "attendu": "interne.prealertes.gerer", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "suivi", "question": "Livré par le transporteur veut-il dire reçu ?", "attendu": "interne.suivi.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "clients", "question": "Comment fonctionne l'onglet Clients ?", "attendu": "interne.clients.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "factures", "question": "Comment fonctionne l'onglet Factures ?", "attendu": "interne.factures.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "factures", "question": "Comment regrouper des factures ?", "attendu": "interne.factures.regrouper", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "analytics", "question": "À quoi sert le bouton Encaissements ?", "attendu": "interne.analytics.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "rapports", "question": "Comment enregistrer un rapport ?", "attendu": "interne.rapports.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "programmes", "question": "Comment corriger un solde de GOPOINTS ?", "attendu": "interne.programmes.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "equipe", "question": "Comment donner un rôle à un nouvel employé ?", "attendu": "interne.equipe.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "connaissances", "question": "Comment approuver une fiche ?", "attendu": "interne.connaissances.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "communications", "question": "Le centre de communication est-il en service ?", "attendu": "interne.communications.onglet", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "systeme", "question": "Quel est le schéma du système ?", "attendu": "interne.systeme.schema", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "reglages", "question": "Quels sont les raccourcis clavier ?", "attendu": "interne.reglages.fenetre", "hors_a3": true},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "assistant", "question": "Que veulent dire Demander, Apprendre, Guider et S'entraîner ?", "attendu": "interne.assistant.utiliser", "hors_a3": true}
   ]
 }
