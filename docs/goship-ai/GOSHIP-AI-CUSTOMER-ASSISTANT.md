@@ -72,7 +72,7 @@ reçoit `TOOL_NOT_ALLOWED`, et la base le refuserait de toute façon (rôle sans
 | `outils/goship-ai/supabase/functions/_shared/*.mjs` | champs `visiteur`, `action`, `motif`, `reference` ; empreinte d'adresse ; transport du visiteur ; messages en quatre langues |
 | `assets/js/api.js` | `API.assistantClient` (`actif`, `demander`, `mesDossiers`) dans les trois modes ; copie démo `assistantClientDemo` |
 | `assets/js/assistant-client.js` | la fenêtre |
-| `outils/generateur/build.py` | les deux scripts sur Support et Mon compte ; les textes sur Support |
+| `outils/generateur/build.py` | les deux scripts et les textes sur toutes les pages du site depuis le 26/12/2026 (`avec_assistant`, demande du propriétaire ; d'abord Support et Mon compte seuls), jamais sur le tableau de bord |
 
 Ordre d'installation sur une base (quand il sera autorisé) : `goship-ai-noyau.sql`,
 `goship-ai-connaissances.sql`, `goship-ai-donnees.sql`, puis `goship-ai-client.sql` ; contrôle final

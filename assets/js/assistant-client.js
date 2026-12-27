@@ -1,7 +1,8 @@
 /* ==========================================================================
    Goship Express — GoShip AI, Phase 5 : l'assistant des clients
    --------------------------------------------------------------------------
-   Un bouton en bas de page (Support, Mon compte) qui ouvre une petite fenêtre :
+   Un bouton en bas de chaque page du site (toutes depuis le 26/12/2026, demande du propriétaire ;
+   d'abord Support et Mon compte seuls ; jamais le tableau de bord) qui ouvre une petite fenêtre :
 
    - Une question libre, envoyée à la fonction assistant-client
      (API.assistantClient.demander). Client connecté : sa session ; visiteur :

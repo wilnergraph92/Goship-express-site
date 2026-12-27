@@ -4512,5 +4512,20 @@
   "Import…": "Importing…",
   "Le fichier des modules n’a pas pu être lu : actualisez la page, puis réessayez.": "The modules file could not be read: refresh the page, then try again.",
   "module(s) importé(s) en brouillon": "module(s) imported as drafts",
-  "déjà à jour": "already up to date"
+  "déjà à jour": "already up to date",
+  "Assistant du site et anti-robot": "Site assistant and anti-robot check",
+  "Sans être connecté, vous pouvez poser une question à l'assistant du site (le bouton « Une question ? » en bas de chaque page). Pour éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas de doute.": "Without signing in, you can ask the site assistant a question (the “A question?” button at the bottom of every page). To keep a robot from tying it up instead of our customers, the assistant window has your browser complete a Cloudflare Turnstile check (Cloudflare, Inc.) before your first question. It is usually invisible; a checkbox only appears when in doubt.",
+  "{1}Quand :{/1} seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Tant que vous ne l'ouvrez pas, aucune page ne la charge ; votre espace client et l'application ne la chargent jamais.": "{1}When:{/1} only if you open the assistant window without being signed in. As long as you do not open it, no page loads it; your customer area and the app never load it.",
+  "Qui met à jour les statuts": "Those who update statuses",
+  "Qui modifie les colis": "Those who edit packages",
+  "Qui travaille au poste de scan": "Those who work at the scan station",
+  "Qui suit les transporteurs": "Those who follow carriers",
+  "Qui consulte les clients": "Those who look up customers",
+  "Qui crée les factures": "Those who create invoices",
+  "Qui corrige les factures": "Those who correct invoices",
+  "Qui lit les rapports": "Those who read reports",
+  "Qui consulte la comptabilité": "Those who view the accounting",
+  "Qui suit les programmes": "Those who follow the programs",
+  "Qui voit l’équipe": "Those who see the team",
+  "L’administration": "The administration"
 }

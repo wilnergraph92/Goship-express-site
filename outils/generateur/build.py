@@ -243,6 +243,17 @@ def poser_icones(s):
     return re.sub(r'\[\[ico:([a-z-]+)\]\]', lambda m: icone(m.group(1)), s)
 
 
+def avec_assistant(scripts):
+    """Les scripts d'une page qui porte l'assistant des clients (bouton « Une question ? », GoShip AI,
+    Phase 5) : api.js avant assistant-client.js, qui s'en sert. Le bouton ne s'installe qu'en
+    démonstration ou avec assistantClient: true dans config.js, et pour un visiteur non connecté
+    seulement avec assistantVisiteurs: true ; ses textes (clés « assistant-… » de textes-compte.html)
+    sont posés dans la page et traduits avec elle. Une page qui le porte a aussi anti_robot=True :
+    le défi de Cloudflare Turnstile n'est chargé que si un visiteur ouvre la fenêtre."""
+    scripts = tuple(n for n in scripts if n not in ('api', 'assistant-client'))
+    return ('api',) + scripts + ('assistant-client',)
+
+
 def textes_compte(prefixes=None):
     """Textes utilisés par les scripts de l'espace client (traduits comme le reste de la page)."""
     s = open(os.path.join(PAGES, 'textes-compte.html'), encoding='utf-8').read().strip('\n')
@@ -533,7 +544,7 @@ def confidentialite_offres():
 
 
 def confidentialite_anti_robot():
-    """La section « Assistant de la page Support et anti-robot », posée seulement quand l'anti-robot
+    """La section « Assistant du site et anti-robot », posée seulement quand l'anti-robot
     est réglé (turnstileSiteKey dans config.js). Ce qu'elle dit, le code le fait :
     assets/js/assistant-client.js (le défi n'est chargé que pour un visiteur, à l'ouverture de la
     fenêtre), outils/goship-ai/supabase/functions/_shared/turnstile.mjs (vérification du jeton),
@@ -542,8 +553,8 @@ def confidentialite_anti_robot():
         '      <div id="anti-robot" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
         'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
         '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
-        "Assistant de la page Support et anti-robot</h3>\n"
-        + para.format("Sans être connecté, vous pouvez poser une question à l'assistant de la page Support. Pour "
+        "Assistant du site et anti-robot</h3>\n"
+        + para.format("Sans être connecté, vous pouvez poser une question à l'assistant du site (le bouton « Une question ? » en bas de chaque page). Pour "
                       "éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer "
                       "à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre "
                       "première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas "
@@ -553,8 +564,8 @@ def confidentialite_anti_robot():
         + puce('Ce que reçoit Cloudflare :', "pendant la vérification, des informations techniques sur votre "
                "navigateur et votre appareil, et votre adresse IP. Cloudflare ne reçoit ni votre question, ni votre "
                "nom, ni rien de ce que vous écrivez à l'assistant.")
-        + puce('Quand :', "seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Les autres pages du "
-               "site, votre espace client et l'application ne chargent pas cette vérification.")
+        + puce('Quand :', "seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Tant que vous ne "
+               "l'ouvrez pas, aucune page ne la charge ; votre espace client et l'application ne la chargent jamais.")
         + puce('Vos questions :', "les conversations de l'assistant faites sans compte sont effacées après 30 jours.")
         + '      </div>\n'
         + para.format("Cloudflare traite ces informations pour faire la vérification, selon sa propre politique de "
@@ -1917,18 +1928,16 @@ def convert(src, out, title=None, desc=None):
     scripts = ('api',) if 'data-form="track"' in body else ()
     if out == 'index.html':
         scripts += ('noel',)   # les fêtes de fin d'année (voir poser_noel)
-    # GoShip AI, Phase 5 : l'assistant des clients sur la page Support, ouvert aux visiteurs
-    # (fiches publiques et suivi public seulement). assistant-client.js ne s'y montre qu'en
-    # démonstration ou avec assistantClient: true dans config.js (décision écrite à part) ;
-    # ses textes (clés « assistant-… » de textes-compte.html) sont traduits avec la page.
-    if out == 'support.html':
-        scripts = ('api', 'assistant-client')
-        body = replace_once(body, '</main>', textes_compte(('assistant-',)) + '\n</main>', page)
+    # GoShip AI, Phase 5 : l'assistant des clients (bouton « Une question ? ») sur toutes les pages
+    # publiques, ouvert aux visiteurs (fiches publiques et suivi public seulement) : d'abord la page
+    # Support seule, puis tout le site sur demande du propriétaire (26/12/2026). Voir avec_assistant.
+    scripts = avec_assistant(scripts)
+    body = replace_once(body, '</main>', textes_compte(('assistant-',)) + '\n</main>', page)
     photo = re.search(r'<img fetchpriority="high" src="(assets/img/photos/[^"]+)" srcset="([^"]+)"', body)
     doc = (build_head(title, desc, OG_IMAGE_FIXE.get(out) or og_image_for(body) or OG_IMAGE_DEFAUT, uses_icons, jsonld, scripts=scripts,
                        mesure=True, photo=photo.groups() if photo else None,
                        verifications=VERIFICATIONS_ACCUEIL if out == 'index.html' else (),
-                       anti_robot=out == 'support.html')
+                       anti_robot=True)
            + body.rstrip('\n') + '\n</body>\n</html>\n')
     with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
         f.write(doc)
@@ -1992,17 +2001,19 @@ def build_compte():
         # n'a besoin que de lui (aucune session n'y est demandée).
         # usage.js (mesure de l'usage, App Intelligence) avant compte.js, qui s'en sert : il ne
         # fait rien tant que mesureUsage n'est pas allumé dans config.js.
-        # assistant-client.js (GoShip AI, Phase 5) : l'assistant des clients, sur Mon compte seulement
-        # parmi les pages de l'espace client ; inerte sans assistantClient: true (sauf démonstration).
-        scripts = (('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres',
-                    'assistant-client')
-                   if out == 'mon-compte.html'
-                   else ('api', 'offres') if out == 'desabonnement.html'
-                   else ('api', 'usage', 'lieux', 'compte'))
+        # assistant-client.js (GoShip AI, Phase 5) : l'assistant des clients, sur toutes les pages de
+        # l'espace client comme sur le reste du site (avec_assistant) ; inerte sans assistantClient: true
+        # (sauf démonstration). Ses textes viennent de [[textes]] (tous les textes de l'espace client).
+        scripts = avec_assistant(('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres')
+                                 if out == 'mon-compte.html'
+                                 else ('api', 'offres') if out == 'desabonnement.html'
+                                 else ('api', 'usage', 'lieux', 'compte'))
         # L'inscription porte mesure.js, qui n'y charge Google qu'une fois le compte
         # créé, pour compter l'inscription (voir mesure.js) ; les autres pages du compte, jamais.
+        # anti_robot : un visiteur non connecté peut ouvrir l'assistant ici aussi (sauf sur Mon compte,
+        # où l'on est toujours connecté : le défi n'y est jamais demandé)
         head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=scripts, noindex=noindex,
-                          mesure=out == 'inscription.html')
+                          mesure=out == 'inscription.html', anti_robot=out != 'mon-compte.html')
         with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
             f.write(head + body[:s] + main + body[e:])
 
@@ -2010,8 +2021,8 @@ def build_compte():
 def build_guides():
     """Pages guides (GUIDE_PAGES), construites avec l'en-tête et le pied de la page Support.
 
-    Publiques, à la différence de l'espace client : mesure.js et aucun noindex. Elles
-    n'appellent aucun script de plus, il n'y a rien à y calculer."""
+    Publiques, à la différence de l'espace client : mesure.js et aucun noindex. Elles ne
+    portent que l'assistant des clients (avec_assistant), comme toutes les pages publiques."""
     raw = open(os.path.join(OUT, 'support.html'), encoding='utf-8').read()
     body = raw[raw.find('<body>') + len('<body>\n'):]
     s = body.find('<main id="contenu-principal" tabindex="-1">')
@@ -2024,7 +2035,9 @@ def build_guides():
         main = poser_icones(open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n'))
         if '[[' in main:
             fail(f'{out}: repère non remplacé')
-        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, mesure=True)
+        main = replace_once(main, '</main>', textes_compte(('assistant-',)) + '\n</main>', out)
+        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=avec_assistant(()), mesure=True,
+                          anti_robot=True)
         doc = head + body[:s] + main + body[e:]
         with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
             f.write(doc)
