@@ -432,7 +432,10 @@
     approuver: ['connaissance_approuver', ['p_version', 'p_motif', 'p_reference_decision']],
     refuser: ['connaissance_refuser', ['p_version', 'p_motif']],
     rediger: ['connaissance_rediger', ['p_fiche', 'p_version']],
-    soumettre: ['connaissance_soumettre', ['p_version']]
+    soumettre: ['connaissance_soumettre', ['p_version']],
+    // Retirer une version approuvée (VERIFIED → DEPRECATED), motif obligatoire : la base vérifie le
+    // droit (fiche sensible : titulaire propriétaire) et journalise « connaissance.depreciation »
+    deprecier: ['connaissance_deprecier', ['p_version', 'p_motif']]
   };
 
   function connaissancesBase(appeler) {
@@ -622,7 +625,25 @@
             'Approbation refusée par les règles de la base (auteur, décision, relecture ou motif).');
         }
         noter(v, { statut: 'VERIFIED', motif: m, reference: ref, le: maintenant(), par: moi.id });
+        // Comme connaissance_approuver : les versions approuvées plus anciennes de la même fiche,
+        // dans la même langue, sont retirées (une seule version servie)
+        liste.forEach(function (x) {
+          if (x.fiche === v.fiche && x.langue === v.langue && x.statut === 'VERIFIED' && x.numero < v.numero) {
+            noter(x, { statut: 'DEPRECATED', motif: x.motif, reference: x.reference_decision, le: x.verifie_le,
+                       par: moi.id });
+          }
+        });
         return { ok: true, statut: 'VERIFIED', version: v.id };
+      }),
+
+      // connaissance_deprecier : une version approuvée se retire, motif obligatoire ; même droit
+      // que pour l'approuver (fiche sensible : le propriétaire, qui n'existe pas en démonstration)
+      deprecier: essayer(function (liste, id, motif) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'VERIFIED') throw Erreur('INVALID_TRANSITION', 'Seule une version vérifiée se déprécie.');
+        var m = motifDe(motif, true);
+        noter(v, { statut: 'DEPRECATED', motif: m, reference: v.reference_decision, le: v.verifie_le, par: moi.id });
+        return { ok: true, statut: 'DEPRECATED', version: v.id };
       }),
 
       refuser: essayer(function (liste, id, motif) {
