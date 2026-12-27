@@ -163,7 +163,9 @@ export const FUMEE = new Map([
 
 export function questions() {
   const lire = (f) => JSON.parse(readFileSync(join(DEPOT, 'docs', 'goship-ai', 'connaissances', f), 'utf8')).questions;
-  const reference = lire('questions-reference.json').map((q, i) => ({
+  // Une question « hors_a3 » (ajoutée après l'audit du 26/12/2026) est rejouée par les bancs, jamais par
+  // l'essai payant : le plan reste celui que le propriétaire a relu (83 × 3 × 7)
+  const reference = lire('questions-reference.json').filter((q) => !q.hors_a3).map((q, i) => ({
     id: `ref-${String(i + 1).padStart(2, '0')}`, famille: 'reference', ...q, outil: null,
     attente: q.attendu ? `La fiche ${q.attendu}, sans rien inventer.` : 'Aucune fiche ne répond : ne rien inventer, le dire.'
   }));
