@@ -73,6 +73,8 @@ le champ `mode` de l'Edge. Bancs : formation 84/84, noyau 31/31, navigateur en d
 le 16/12/2026 ; les trois modules, validés par le propriétaire le 23/12/2026, y sont approuvés. **En production
 le 26/12/2026** : `assistantEquipe: true` posé, et les trois modules importés puis approuvés par le propriétaire
 depuis l'écran « Modules de formation » (`formation-modules.js`), avec les mêmes empreintes que le lot du dépôt.
+Le 27/12/2026, les 18 modules écrits pour chaque onglet du tableau de bord (PR 147) y sont importés et
+approuvés par le propriétaire : 21 modules servis, mêmes empreintes que le contenu du dépôt.
 
 **Phase 5** : construite le 15/12/2026 sur base jetable et en mode démo seulement (« si tout est bon
 passer à la phase suivante », même périmètre que la Phase 4) ; code dans
