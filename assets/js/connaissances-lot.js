@@ -4,7 +4,7 @@
    l'approbation d'une personne : rien n'est servi aux clients avant. */
 window.GoshipConnaissancesLot = {
  "depot": {
-  "fiches": 15,
+  "fiches": 30,
   "publie": "assets/js/connaissances-lot.js"
  },
  "fiches": [
@@ -136,6 +136,226 @@ window.GoshipConnaissancesLot = {
      "genre": "fonction",
      "obligatoire": true,
      "presente": null,
+     "reference": "public.compta_balance"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.balance",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Balance » de « Comptabilité » montre la balance de vérification de la période choisie\n(« Du », « Au », puis « Appliquer »), à partir des écritures publiées seulement, en pesos (DOP).\n\nPour chaque compte qui a bougé : son numéro, son intitulé, sa classe (actif, passif, capitaux, produit\nou charge), le total de ses débits, le total de ses crédits et son solde. La dernière ligne donne le\ntotal des débits et le total des crédits.\n\nLe badge à côté de la période dit « Équilibrée » quand le total des débits égale le total des crédits,\net « Déséquilibrée » sinon. Une balance déséquilibrée ne doit jamais arriver : signalez-la à\nl'administration et ouvrez la rubrique « Contrôles ».\n\n« CSV / Excel » télécharge la balance (compte, intitulé, classe, débit, crédit, solde) pour le\ncomptable. Si aucune écriture n'est publiée sur la période, la rubrique le dit. Les brouillons n'y sont\njamais comptés.\n\nPour voir le détail d'un compte, ligne par ligne, utilisez le grand livre dans « États financiers ».",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Balance de la comptabilité"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_creances_agees"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_compte_client"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.noter_devise_recue"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.clients",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Clients » de « Comptabilité » montre ce que doivent les clients, en dollars (USD).\n\nLe bloc « Ce que doivent les clients » :\n- Une ligne par client qui doit quelque chose, classée par ancienneté de la facture : 0 à 30 jours,\n  31 à 60 jours, 61 à 90 jours, plus de 90 jours, puis le total.\n- En haut : le total dû, le solde du compte Clients de la comptabilité, et un badge « Concorde avec le\n  compte Clients » ou « Ne concorde pas ». S'ils ne concordent pas, signalez-le à l'administration :\n  la rubrique « Contrôles » le montre aussi.\n- Cliquez sur la ligne d'un client pour ouvrir son compte.\n\nLe bloc « Le compte d'un client » : tapez un code GSE, un nom ou un téléphone, cliquez sur\n« Chercher », puis choisissez le client. Son compte montre :\n- Le reste dû selon ses factures et le solde de son compte Clients, avec « Concorde avec les factures »\n  ou non.\n- Ses factures : numéro, date, montant, payé, reste dû, statut.\n- Ses paiements : date, montant, moyen, annulé ou non.\n\n« Devise reçue » (sur un paiement non annulé, pour qui peut enregistrer des paiements) : quand un\npaiement MonCash, NatCash ou Azul a été reçu en gourdes (HTG) ou en pesos (DOP), notez la devise et le\nmontant réellement entrés en caisse, et une note si besoin. L'écriture du paiement est refaite : l'écart\navec la valeur de la facture va au gain ou à la perte de change. Cela se fait une seule fois par\npaiement ; pour corriger, annulez le paiement et enregistrez-le de nouveau.\n\nOn n'enregistre ni facture ni paiement ici : ils se font depuis les onglets Factures et Encaissements,\net la comptabilité les suit toute seule.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Clients de la comptabilité : créances et compte d'un client"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_controles"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_avant_cloture"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.controles",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Contrôles » de « Comptabilité » liste ce qu'il faut vérifier régulièrement, avec le nombre\nde cas et un statut : « Rien à signaler », « À vérifier » ou « À corriger ». Rien n'y est corrigé tout\nseul : chaque correction passe par une écriture, une extourne ou un rapprochement, gardés au journal.\n\nLes contrôles et ce qu'on fait :\n- Écritures publiées déséquilibrées en pesos : cela ne doit jamais arriver ; prévenez l'administration.\n- Brouillons de plus de 30 jours : vérifiez le taux de change ou le mois, puis publiez ou corrigez.\n- Anomalies notées ces 30 derniers jours : une écriture automatique n'a pas pu passer ; après correction,\n  « Rattraper » dans la Vue d'ensemble.\n- Paiements de clients sans écriture depuis le démarrage : « Rattraper ».\n- Le compte Clients ne concorde pas avec le reste dû des factures : voir la rubrique Clients.\n- Mois passés pas encore clôturés : rubrique Périodes.\n- Dépenses approuvées par la personne qui les a soumises : à revoir par une autre personne.\n- Colis facturés par le transporteur à un autre montant que le coût calculé : à vérifier avec la facture\n  du transporteur.\n- Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur : réclamer ou\n  enregistrer la facture du transporteur (rubrique Fournisseurs).\n- Lignes de relevé de plus de 30 jours non rapprochées : rubrique Rapprochement.\n- Lignes de relevé de même date et même montant (doublons possibles) : vérifier avec la banque, puis\n  rapprocher ou écarter.\n\nOuvrez les Contrôles avant chaque clôture de mois.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Contrôles de la comptabilité"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.depenses_liste"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.soumettre_depense"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.decider_depense"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.annuler_depense"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.depenses",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Dépenses » de « Comptabilité » enregistre les dépenses déjà payées (fournitures, frais,\npetits achats) qui ne passent pas par une facture de fournisseur.\n\nSoumettre une dépense (administration et gérance) :\n1. Cliquez sur « Nouvelle dépense ».\n2. Remplissez la date, le bénéficiaire, le montant, la devise (DOP, USD ou HTG), la catégorie (le compte\n   de charge), le compte depuis lequel elle a été payée (caisse, banque ou portefeuille), la référence\n   (NCF, reçu), une description et une pièce jointe (lien ou nom du fichier).\n3. Cliquez sur « Soumettre ». La dépense est « Soumise » : elle n'est pas encore comptée.\nLa même dépense (même bénéficiaire, référence, montant et date) n'entre pas deux fois.\n\nDécider (administration) :\n- « Approuver » : la dépense est comptée en charge et sortie du compte de trésorerie choisi.\n- « Rejeter » : écrivez le motif ; rien n'est compté.\n- « Annuler » (une dépense soumise ou approuvée) : écrivez le motif ; une dépense approuvée est\n  extournée.\nUne dépense approuvée par la personne qui l'a soumise est signalée dans la rubrique « Contrôles ».\n\nLa liste montre la date, le bénéficiaire, la catégorie, le montant, le statut (soumise, approuvée,\nrejetée, annulée) et la référence ; le filtre choisit un statut. Le bloc « Dépenses approuvées par\ncatégorie » donne le total approuvé par compte de charge et par devise.\n\nUne dépense en dollars ou en gourdes est convertie au taux vérifié de sa date ; sans taux vérifié, son\nécriture attend en brouillon.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Dépenses : soumettre, approuver, rejeter, annuler"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
      "reference": "public.compta_creer_ecriture"
     },
     {
@@ -177,6 +397,740 @@ window.GoshipConnaissancesLot = {
       "type": "fichier_code"
      },
      "titre": "Passer une écriture comptable à la main"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_ecritures"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_ecriture"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_creer_ecriture"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_publier_ecriture"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_extourner_ecriture"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.ecritures",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Écritures » de « Comptabilité » liste toutes les écritures de la période : numéro, date,\nlibellé, origine, statut et total en pesos (DOP). Le titre donne leur nombre.\n\nFiltrer :\n- La période : « Du », « Au », puis « Appliquer ».\n- Le statut : tous, publiées ou brouillons.\n- « Libellé ou numéro » : un mot du libellé ou le numéro de l'écriture.\nLa liste s'affiche par pages (« Précédente », « Suivante »). « CSV / Excel » télécharge la liste\naffichée (numéro, date, libellé, origine, statut, total).\n\nL'origine d'une écriture :\n- Automatique : passée par la base à partir d'une facture, d'un paiement, d'une facture fournisseur ou\n  d'une dépense.\n- Saisie : passée à la main avec « Nouvelle écriture ».\n- Ouverture : les soldes de départ.\n- Extourne : l'écriture inverse d'une écriture annulée.\nUn brouillon n'a pas encore de numéro. Une écriture annulée porte en plus le badge « Extournée ».\n\nLa fiche d'une écriture : cliquez sur sa ligne. Elle montre le libellé, la date, l'origine, le statut et\nchaque ligne : le compte, le libellé de la ligne, la devise, le débit ou le crédit dans la devise\nd'origine, le taux appliqué (pesos pour une unité) et le débit ou le crédit en pesos, avec le total.\nBoutons de la fiche (administration) :\n- « Publier », pour un brouillon : la base le publie si un taux vérifié existe pour sa date et si son\n  mois est ouvert.\n- « Extourner », pour une écriture publiée qui n'est ni une extourne ni déjà extournée : écrivez le\n  motif (et, si besoin, la date de l'extourne, jamais avant l'écriture). L'écriture inverse est passée\n  aux mêmes taux ; corrigez ensuite par une nouvelle écriture.\n- « Fermer ».\n\n« Nouvelle écriture » (administration) ouvre la saisie : date, libellé, nature (« Saisie », ou\n« Ouverture » pour les soldes de départ), deux à quatre lignes (compte, devise, débit OU crédit), et la\ncase « Publier tout de suite » (sinon : brouillon). La fiche « Passer une écriture comptable à la main »\ndétaille chaque étape et chaque refus.\n\nÀ retenir : une écriture publiée ne se modifie ni ne s'efface, même depuis la base ; un brouillon ne\ns'extourne pas ; les factures et paiements des clients ne se ressaisissent jamais.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Écritures : lire, filtrer, publier et extourner"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_etat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_tableau"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.ensemble",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "L'onglet « Comptabilité » du tableau de bord tient la comptabilité de Goship Express en partie double.\nLa devise de la comptabilité est le peso dominicain (DOP). Chaque ligne garde son montant et sa devise\nd'origine (USD, DOP ou HTG) et reçoit, à la publication, le taux de change vérifié du jour : on voit\ntoujours le montant d'origine et sa valeur en pesos. La page ne calcule aucun total : chaque chiffre\nvient de la base.\n\nLes règles de base :\n- Une écriture publiée est équilibrée (débits égaux aux crédits, en pesos) et ne se modifie ni ne\n  s'efface plus. Pour corriger, on l'extourne : une écriture inverse l'annule, aux mêmes taux, puis on\n  passe la bonne.\n- Une écriture qui ne peut pas être publiée (pas de taux vérifié, mois clôturé) reste en brouillon. Un\n  brouillon n'entre dans aucun total.\n- Les factures et les paiements des clients s'écrivent tout seuls, à partir du jour où la comptabilité\n  a été démarrée : la créance naît avec la facture, le revenu est compté à l'encaissement. Pour les\n  fournisseurs, c'est le miroir : la dette naît avec la facture du fournisseur, la charge est comptée au\n  paiement. Une écriture automatique ne fait jamais échouer une facture ni un paiement : en cas de\n  problème, elle attend en brouillon et une anomalie est notée.\n- Un mois clôturé ne reçoit plus aucune écriture.\n- On ne devine jamais un taux de change : sans taux vérifié, l'écriture attend.\n- La marge brute n'est jamais le bénéfice net : elle ne compte ni loyers, ni salaires, ni taxes.\n- Le plan comptable posé est un plan de départ, à faire valider par un comptable.\n\nLes quatorze rubriques, dans l'ordre de la barre :\n1. Vue d'ensemble : les chiffres de tête de la période (trésorerie, produits, charges, résultat, ce que\n   doivent les clients, ce qui est dû aux fournisseurs), leurs courbes, la marge brute, les échéances\n   des fournisseurs et les dernières écritures.\n2. Écritures : la liste de toutes les écritures, leur fiche ligne par ligne, « Nouvelle écriture »,\n   publier un brouillon, extourner.\n3. Balance : la balance de vérification de la période, compte par compte.\n4. États financiers : compte de résultat, bilan, flux de trésorerie et grand livre d'un compte.\n5. Clients : ce que doivent les clients par ancienneté, et le compte d'un client (factures, paiements,\n   devise réellement reçue).\n6. Fournisseurs : les fournisseurs, leurs factures, leur paiement, les dettes par ancienneté.\n7. Dépenses : les dépenses déjà payées, soumises puis approuvées ou rejetées.\n8. Trésorerie : l'argent disponible, compte par compte (caisse, banques, portefeuilles).\n9. Rapprochement : comparer un relevé de banque à la comptabilité, ligne par ligne.\n10. Taux de change : les taux en pesos pour le dollar et la gourde, à vérifier avant de servir.\n11. Périodes : ouvrir et clôturer les mois.\n12. Contrôles : ce qu'il faut vérifier régulièrement (déséquilibres, brouillons anciens, écarts).\n13. Plan comptable : la liste des comptes et leur solde.\n14. Fiscalité : la préparation des formulaires 606, 607, 608 et 609 pour le comptable ; rien n'est\n    transmis à la DGII.\n\nQui peut faire quoi :\n- Voir la comptabilité : l'administration et la gérance. Un employé ne voit pas l'onglet.\n- Soumettre une dépense : l'administration et la gérance.\n- Passer et publier des écritures, enregistrer les fournisseurs et leurs factures, approuver les\n  dépenses, rapprocher la banque, gérer les taux et le plan comptable, clôturer les mois, démarrer la\n  comptabilité : l'administration.\n- La rubrique Fiscalité : l'administration seulement.\nMasquer un bouton n'est qu'un confort : la base refuse d'elle-même ce que le rôle ne permet pas.\n\nLa période (« Du », « Au », puis « Appliquer ») sert à la vue d'ensemble, aux écritures, à la balance et\naux états financiers. Les jours sont ceux de Santo Domingo.\n\nLe mode démonstration n'a pas de copie de la comptabilité : il le dit, pour ne jamais montrer de\nchiffres inventés.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La comptabilité : comment elle fonctionne, ses rubriques et qui peut faire quoi"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_resultat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_bilan"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_flux_tresorerie"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_grand_livre"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.etats_financiers",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « États financiers » de « Comptabilité » prépare quatre états, choisis dans la liste en haut.\nTous partent des écritures publiées, en pesos (DOP), sur la période choisie (« Du », « Au »). Une ligne\nrappelle combien de brouillons ne sont pas comptés. Chaque état se télécharge avec « CSV / Excel ».\nCe sont des états de travail, à faire valider par le comptable.\n\nCompte de résultat :\n- Les produits et les charges de la période, compte par compte, avec leurs totaux.\n- Le résultat : « Bénéfice de la période » ou « Perte de la période ».\n- Le revenu est compté à l'encaissement (décision du propriétaire). Le résultat n'est ni la marge brute\n  ni l'argent disponible.\n\nBilan (à la date « Au ») :\n- L'actif, le passif et les capitaux, compte par compte, et le total de l'actif contre le total du\n  passif et des capitaux.\n- « Équilibré » quand les deux totaux sont égaux, « Déséquilibré » sinon.\n- Les créances des clients sont à l'actif, pas dans la trésorerie.\n\nFlux de trésorerie :\n- La trésorerie au début, la variation et la trésorerie à la fin, avec « Vérifié : début + variation =\n  fin » (ou « Ne concorde pas »).\n- Les mouvements par nature : encaissements des clients, paiements aux fournisseurs, dépenses,\n  virements entre comptes, apports et retraits de capital, autres mouvements.\n- Caisse, banques et portefeuilles seulement : un bénéfice ne veut pas dire de l'argent disponible.\n\nGrand livre :\n- Choisissez le compte dans la seconde liste. On voit le solde au début, le total des débits et des\n  crédits, le solde à la fin, puis chaque ligne de la période (date, numéro de l'écriture, libellé,\n  débit, crédit, solde). Les lignes s'affichent par pages (« Page précédente », « Page suivante »).",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique États financiers : résultat, bilan, flux de trésorerie, grand livre"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_etat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_rapport"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_exporter"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_noter_achat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_noter_vente"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_annuler_ncf"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_marquer_revu"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_regles_liste"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fiscal_sequences"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "tax.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.fiscalite",
+   "module": "comptabilite",
+   "permission_requise": "tax.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Fiscalité » de « Comptabilité » (administration seulement) prépare les données fiscales\nPOUR LE COMPTABLE. Rien n'est transmis à la DGII ; ce n'est pas une déclaration officielle. Chaque écran\nporte la mention « Brouillon — préparation pour le comptable, non transmise à la DGII ». Aucune fonction\nne tire ni n'invente un NCF, et la page ne connaît aucun taux d'impôt.\n\n1. Choisissez le mois et le formulaire, puis « Appliquer » :\n   - 606 : les achats (factures de fournisseurs et dépenses) ;\n   - 607 : les ventes (factures des clients) ;\n   - 608 : les NCF annulés ;\n   - 609 : les paiements à des fournisseurs à l'étranger.\n2. Le formulaire montre le nombre de lignes, les avertissements « À corriger » et « À vérifier », puis\n   les lignes. Sur chaque ligne, « Compléter » (ou « Corriger », avec un motif obligatoire) ouvre ses\n   données fiscales :\n   - un achat : NCF du fournisseur tel qu'il figure sur le document, NCF modifié (note de crédit ou de\n     débit), RNC ou cédula, type de bien ou service, montants des services et des biens, ITBIS facturé et\n     retenu, type et montant de la retenue ISR, forme de paiement, classement (taxable, exonéré, non\n     assujetti), fournisseur à l'étranger (609) et son pays. Les montants sont dans la devise du document ;\n     la base les convertit en pesos au taux vérifié du jour du document ;\n   - une vente : NCF émis pour la facture, NCF modifié, type et numéro d'identifiant du client, ITBIS\n     facturé, classement.\n3. Pour le 608, « Noter un NCF annulé » : le NCF, la date et le type d'annulation. Un NCF annulé noté ne\n   se modifie plus.\n4. « Exporter (CSV) » télécharge le formulaire avec ses avertissements ; l'export est noté au journal.\n5. Quand le comptable a revu le mois : « Noter la revue du comptable » (nom du comptable, date, note).\n   Le mois revu ne reçoit plus de données fiscales ; « Rouvrir », avec un motif, le rend de nouveau\n   modifiable.\n\nLes avertissements disent ce qui manque ou semble faux : données fiscales pas encore notées, pas de taux\nvérifié, NCF non noté ou de forme inattendue, RNC ou cédula manquant, montants qui ne font pas le total,\nITBIS différent de la règle vérifiée, NCF hors séquence ou après l'échéance de sa séquence, numéros\nsautés, mois pas encore revu…\n\nLes blocs du bas :\n- « Règles fiscales » : chaque règle (par exemple l'ITBIS) est datée, cite sa source (loi, norme, avis\n  de la DGII) et n'est utilisée qu'une fois vérifiée. Seule la règle ITBIS sert aux contrôles ; sans\n  règle vérifiée, le contrôle le dit au lieu de deviner. « Nouvelle règle », « Vérifier », « Retirer ».\n- « Séquences NCF autorisées » : type (par exemple B01), premier et dernier numéro, échéance et\n  référence de l'autorisation, saisis pour contrôler les NCF ; « Nouvelle séquence », « Retirer ».\n- « Non préparés » : les formulaires 612 et 613, à confirmer par le comptable.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Fiscalité : préparer les formulaires 606, 607, 608 et 609 pour le comptable"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.fournisseurs_liste"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.creer_fournisseur"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.factures_fournisseurs_liste"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.enregistrer_facture_fournisseur"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.payer_facture_fournisseur"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.annuler_facture_fournisseur"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_dettes_agees"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.fournisseurs",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Fournisseurs » de « Comptabilité » tient les fournisseurs (dont le transporteur), leurs\nfactures et ce qu'on leur doit. La dette est notée à la facture ; la charge est comptée au paiement.\n\nLe bloc « Fournisseurs » liste chaque fournisseur : nom, type (transporteur ou autre), devise de ses\nfactures, nombre de factures à payer et reste dû.\n- « Nouveau fournisseur » (administration) : nom, type, devise de ses factures, RNC ou identifiant\n  fiscal tel qu'il figure sur ses factures (jamais inventé), compte de charge par défaut (automatique\n  pour le transporteur). Cliquez sur « Créer ».\n- « Nouvelle facture » (administration) : le fournisseur, le numéro de sa facture, la date, l'échéance,\n  la devise (celle du fournisseur par défaut), le montant, le compte de charge (celui du fournisseur par\n  défaut), une description et une pièce jointe (lien ou nom du fichier). Cliquez sur « Enregistrer la\n  facture ». Le même numéro chez le même fournisseur est refusé : c'est un doublon.\n\nLe bloc « Factures fournisseurs » liste les factures : fournisseur, numéro, date, montant, payé, reste\net statut (à payer, payée, annulée), par pages. Sur une facture à payer :\n- « Payer » : le montant (le reste dû est proposé, jamais plus), le compte depuis lequel on paie\n  (caisse, banque ou portefeuille de la même devise), la date du paiement et une référence (virement,\n  chèque). Cliquez sur « Enregistrer le paiement ». On peut payer en plusieurs fois.\n- « Annuler », seulement si elle n'a reçu aucun paiement : écrivez le motif ; sa dette est extournée.\n\nLe bloc « Dettes par ancienneté » donne, par fournisseur et par devise, ce qui est dû de 0 à 30 jours,\nde 31 à 60 jours, de 61 à 90 jours et à plus de 90 jours, avec le total dû. Les échéances proches sont\naussi dans la Vue d'ensemble.\n\nRien ne s'efface : une facture ou un paiement enregistré se corrige par une annulation motivée.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Fournisseurs : fournisseurs, factures, paiements et dettes"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_periodes"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_changer_periode"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_avant_cloture"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.periodes",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Périodes » de « Comptabilité » montre les mois de l'année choisie (cette année ou les deux\nprécédentes) : le mois, son statut (ouvert ou clôturé), le nombre de brouillons, le nombre d'écritures\npubliées et le motif de la dernière décision.\n\nUn mois clôturé ne reçoit plus aucune écriture, même automatique : une écriture datée de ce mois reste en\nbrouillon. Clôturez vers la fin de chaque mois, une fois ses écritures vérifiées.\n\nClôturer un mois (administration) :\n1. Cliquez sur « Clôturer » sur la ligne du mois (un mois commencé ou passé).\n2. La fenêtre rappelle ce qui reste à faire dans ce mois : les brouillons, les lignes de banque non\n   rapprochées, les dépenses en attente, les anomalies et les écritures déséquilibrées. Réglez-les\n   d'abord si possible : la base compte, la personne décide.\n3. Écrivez le motif (5 caractères au moins, gardé au journal) et cliquez sur « Clôturer ».\n\nRouvrir un mois clôturé : « Rouvrir », avec un motif. Le mois reçoit de nouveau des écritures.\n\nAvant de clôturer, ouvrez aussi la rubrique « Contrôles ». Un mois passé qui n'est pas encore clôturé y\nest signalé.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Périodes : clôturer et rouvrir un mois"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_plan_comptable"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_creer_compte"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.plan_comptable",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Plan comptable » de « Comptabilité » liste tous les comptes : numéro, intitulé, classe\n(actif, passif, capitaux, produit, charge), devise (toutes, ou réservé à une seule devise), actif ou non,\net solde en pesos (DOP) des écritures publiées. C'est un plan de départ, à faire valider par le\ncomptable.\n\nRepères utiles : les comptes de trésorerie (caisse, banques, portefeuilles) commencent par 11 ; ce sont\neux qu'on choisit pour « payé depuis » et pour le rapprochement. Les listes de comptes des formulaires ne\nmontrent que les comptes actifs.\n\nCréer un compte (administration) :\n1. Cliquez sur « Nouveau compte ».\n2. Écrivez le numéro (3 à 8 chiffres), l'intitulé, choisissez la classe, la devise s'il est réservé à\n   une seule devise, et le numéro du compte parent s'il en a un.\n3. Cliquez sur « Créer ».\n\nUn compte qui a servi garde son numéro, sa classe et sa devise. Un compte ne s'efface pas : on le\ndésactive. Un compte désactivé refuse toute nouvelle ligne d'écriture, et un compte réservé à une devise\nrefuse les lignes dans une autre devise. Le choix d'un compte relève du comptable : en cas de doute,\ndemandez avant de créer ou d'utiliser un compte.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Plan comptable"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_importer"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_rapprocher"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_rapprocher_auto"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_ignorer"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_defaire"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.banque_etat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_tresorerie_rapprochee"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.rapprochement",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Rapprochement » de « Comptabilité » compare le relevé d'une banque ou d'un portefeuille aux\nécritures publiées. Rapprocher ne modifie aucune écriture ni aucune ligne du relevé : on relie seulement\nles deux. Les gestes sont réservés à l'administration.\n\n1. Choisissez le compte et sa devise dans la liste en haut.\n2. « Importer un relevé (CSV) » : choisissez le fichier de la banque. Il faut au moins une colonne\n   « date » et une colonne « montant » (ou « débit » et « crédit ») ; le libellé et la référence sont\n   lus s'ils existent. Confirmez le compte, la devise et le solde de fin du relevé tel que la banque le\n   donne (il sert à mesurer l'écart), puis « Importer ». Une ligne déjà importée est reconnue et écartée ;\n   le nombre de doublons écartés est affiché.\n3. « Rapprocher automatiquement » : relie seulement les évidences, quand une ligne du relevé et une\n   ligne comptable ont le même montant à trois jours près, sans autre candidat.\n4. Pour les autres lignes, « Rapprocher » : cochez les lignes comptables qui font ensemble exactement le\n   montant de la ligne du relevé (une seule ligne de même montant est cochée d'office), ajoutez une note,\n   puis « Rapprocher ». Un écart est refusé : passez d'abord l'écriture qui manque (frais bancaires,\n   par exemple), puis rapprochez.\n5. « Écarter » une ligne du relevé qui ne concerne pas la comptabilité de Goship : motif obligatoire,\n   elle reste au relevé et au journal.\n6. « Défaire » un rapprochement ou une ligne écartée : motif obligatoire ; la ligne redevient à\n   rapprocher.\n\nLe bloc « État du rapprochement » donne : le solde comptable, le solde du relevé, ce qui est en\ncomptabilité mais pas encore à la banque, ce qui est à la banque mais pas encore en comptabilité, et\nl'écart inexpliqué. Solde du relevé = solde comptable − ce qui n'est pas encore à la banque + ce que la\nbanque a passé et que la comptabilité n'a pas encore. Ce qui reste est l'écart : il se corrige par une\nécriture, jamais tout seul.\n\nLe bloc « Lignes du relevé » (filtre : toutes, non rapprochées, rapprochées, écartées) montre la date,\nle libellé, la référence, le montant, le statut, le badge « Doublon possible » s'il y a lieu, et avec\nquelles écritures la ligne est rapprochée (ou le nombre de suggestions). Le dernier bloc liste ce qui est\nen comptabilité et pas encore à la banque.\n\nUne ligne de relevé de plus de 30 jours non rapprochée est signalée dans « Contrôles », et le nombre de\nlignes non rapprochées est rappelé avant de clôturer un mois.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Rapprochement : comparer un relevé de banque à la comptabilité"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_taux_change"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_saisir_taux"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_verifier_taux"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_retirer_taux"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.taux_change",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Taux de change » de « Comptabilité » tient les taux qui convertissent le dollar (USD) et la\ngourde (HTG) en pesos (DOP). Un taux dit combien de pesos vaut une unité de la devise, à partir d'une\ndate.\n\nSaisir un taux (administration) :\n1. Cliquez sur « Nouveau taux ».\n2. Choisissez la devise, écrivez le taux (pesos pour une unité), la date à partir de laquelle il vaut\n   (elle commence à minuit, heure de Santo Domingo), la source (banque centrale, banque ou manuel) et la\n   référence de la source (par exemple « BCRD, taux du jour »).\n3. Cochez « Je l'ai vérifié contre cette source » si c'est le cas ; la référence est alors obligatoire.\n4. Cliquez sur « Enregistrer ».\n\nLes statuts :\n- À vérifier : le taux est noté mais ne sert jamais. « Vérifier » demande la source qui le confirme.\n- Vérifié : il sert aux écritures datées à partir de sa date.\n- Retiré : il ne sert plus.\n\nUn taux ne se modifie pas : on le retire (« Retirer », avec un motif, seulement s'il n'a jamais servi)\net on en saisit un autre. La colonne « A servi » dit s'il a déjà été utilisé par une écriture.\n\nSans taux vérifié pour une date, une écriture en dollars ou en gourdes reste en brouillon : on ne devine\njamais un taux. Après la saisie et la vérification du taux, publiez les brouillons avec « Publier ce qui\nattend » (Vue d'ensemble) ou « Publier » dans leur fiche. Une écriture publiée garde le taux de sa\npublication, même si un nouveau taux est saisi plus tard.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Taux de change : saisir, vérifier, retirer"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_tresorerie"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.tresorerie",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La rubrique « Trésorerie » de « Comptabilité » montre l'argent disponible aujourd'hui, à partir des\nécritures publiées.\n\nEn haut, « Disponible » donne le total en pesos (DOP). Le tableau détaille chaque compte de trésorerie\n(caisse, banques, portefeuilles comme MonCash ou Azul) : numéro, intitulé, soldes dans chacune de ses\ndevises, solde converti en pesos, et le nombre d'écritures en attente (brouillons) qui le touchent.\n\nÀ retenir :\n- Ce que doivent les clients n'est pas de la trésorerie : c'est une créance, dans la rubrique Clients.\n- Un brouillon n'est pas compté : si « En attente » n'est pas vide, vérifiez les taux de change ou la\n  période, puis publiez.\n- Pour comparer un compte de banque à son relevé, utilisez la rubrique « Rapprochement ».\n- Les mouvements jour par jour sont dans la Vue d'ensemble ; le détail d'un compte, dans le grand livre\n  des « États financiers ».",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Trésorerie de la comptabilité"
+    }
+   ]
+  },
+  {
+   "audience": "interne",
+   "categorie": "tableau_de_bord",
+   "dependances": [
+    {
+     "genre": "onglet",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "comptabilite"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_etat"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_tableau"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_demarrer"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_publier_en_attente"
+    },
+    {
+     "genre": "fonction",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "public.compta_rattraper"
+    },
+    {
+     "genre": "permission",
+     "obligatoire": true,
+     "presente": null,
+     "reference": "accounting.view"
+    },
+    {
+     "genre": "fichier",
+     "obligatoire": true,
+     "presente": true,
+     "reference": "assets/js/compta.js"
+    }
+   ],
+   "id": "interne.comptabilite.vue_ensemble",
+   "module": "comptabilite",
+   "permission_requise": "accounting.view",
+   "sensibilite": "guide",
+   "versions": [
+    {
+     "contenu": "La Vue d'ensemble est la première rubrique de « Comptabilité ». Elle montre la période choisie\n(« Du », « Au », puis « Appliquer », une année au plus) comparée à la période précédente de même\nlongueur. Tous les chiffres viennent des écritures publiées, en pesos (DOP).\n\nSi la comptabilité n'est pas encore démarrée, la rubrique le dit. L'administration voit alors\n« Démarrer la comptabilité » : on choisit la date de démarrage et on écrit un motif. À partir de cette\ndate, chaque facture et chaque paiement passent leurs écritures tout seuls ; les factures encore dues à\ncette date entrent pour leur reste dû. La date se fixe une fois pour toutes. Avant le démarrage, rien ne\nchange pour les factures et les paiements.\n\nLes cartes de tête, chacune avec sa variation contre la période précédente :\n- Trésorerie disponible : caisse, banques et portefeuilles. Ce que doivent les clients n'en fait pas\n  partie.\n- Produits et Charges de la période.\n- Résultat : produits moins charges. Ce n'est pas encore le bénéfice net.\n- Les clients doivent : les créances, avec l'indication « Concorde » ou « Ne concorde pas » avec le\n  compte Clients.\n- Dû aux fournisseurs : les dettes, rappelées aussi dans leur devise d'origine.\n\nLes panneaux :\n- Produits et charges, jour par jour (courbes).\n- La marge brute : produits du transport, coût du transporteur, marge brute et change réalisé. Le taux\n  de marge est la part du produit du transport qui reste après le coût du transporteur. Ce n'est pas le\n  bénéfice net : ni loyers, ni salaires, ni taxes.\n- Produits par compte.\n- Entrées et sorties de trésorerie (virements entre comptes compris), puis la trésorerie jour par jour\n  et par compte à la fin de la période.\n- Échéances des fournisseurs : les factures en retard, puis celles à payer dans les 45 jours, avec leur\n  reste dû dans la devise de la facture.\n- Dernières écritures : les six dernières publiées ; un clic ouvre leur fiche.\n\nLe bloc « État » donne la date de démarrage, le nombre d'écritures en attente (des brouillons, faute de\ntaux de change ou parce que le mois est clôturé) et le nombre d'anomalies notées (rien n'a bloqué une\nfacture ni un paiement). Deux boutons :\n- « Publier ce qui attend » (quand des brouillons attendent) : publie tous les brouillons qui peuvent\n  l'être maintenant, par exemple après la saisie d'un taux vérifié.\n- « Rattraper » (administration) : repasse les écritures automatiques qui manquent, par exemple après\n  une anomalie corrigée.\n\nLe bloc « Estimation par colis facturés » est une estimation, pas une écriture : produit des colis\nfacturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le\ntransporteur. Il signale les coûts encore à saisir (maritime) et les colis sans taux.\n\nEn haut de la rubrique, une ligne rappelle la période, la période précédente et le nombre de brouillons\nnon comptés.",
+     "decision_requise": false,
+     "langue": "fr",
+     "source": {
+      "reference": "assets/js/compta.js",
+      "type": "fichier_code"
+     },
+     "titre": "La rubrique Vue d'ensemble de la comptabilité"
     }
    ]
   },
