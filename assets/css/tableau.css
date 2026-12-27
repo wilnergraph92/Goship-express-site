@@ -916,6 +916,11 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 /* Les modules de formation (formation-modules.js) : une section sous les fiches, le contenu entier
    d'un module (leçons, étapes, cas, questions et bonne réponse) dans la zone de lecture des fiches */
 .gs-formation-gouv{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+/* Les versions approuvées des fiches (connaissances.js) : même séparation que les modules */
+.gs-connaissances-approuvees{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+.gs-connaissances-ouvrir{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}
+.gs-connaissances-ouvrir label{font-size:.875rem;color:#4b5875}
+.gs-connaissances-ouvrir input{flex:0 1 320px;width:auto;min-width:0;max-width:100%;padding:6px 10px;border:1px solid #cfd7e6;border-radius:8px;font:inherit}
 .gs-formation-gouv__actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .gs-formation-gouv__liste{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.5}
 .gs-formation-gouv__liste li{margin-bottom:6px}
@@ -1852,6 +1857,9 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__controles{color:#fda29b}
 [data-apparence="sombre"] .gs-admin-body .gs-connaissance__id{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-approuvees{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir label{color:#a9b4cc}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir input{background:#0f1830;border-color:#2a3a5e;color:#e6ecf7}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h3{color:#e7edf9}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h4{color:#dce5f7}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__bonne{color:#4ade80}

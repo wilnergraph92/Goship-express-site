@@ -20,6 +20,13 @@
        propriétaire pour une fiche sensible, sans code en plus depuis le 26/12/2026), le motif,
        la référence de décision, les contrôles automatiques, l'auto-approbation, et
        journalise. Un refus de la base est affiché tel qu'elle le dit ;
+     - « Versions approuvées » montre, fiche par fiche, les versions VÉRIFIÉES : celle que
+       l'assistant sert (le numéro le plus élevé de chaque langue, comme la recherche de la base)
+       et celles qu'une version plus récente a remplacées. « Retirer » appelle
+       connaissance_deprecier (motif obligatoire, journalisé ; fiche sensible : le titulaire
+       propriétaire). Aucune lecture de la base ne liste toutes les fiches : la liste réunit
+       celles que la santé et la file d'attente nomment, plus celles qu'on demande par leur
+       identifiant ;
      - les champs demandés (motif, référence) suivent ce que la base exigera, pour
        éviter un aller-retour inutile, jamais pour remplacer son contrôle.
    L'onglet n'est montré qu'avec settings.manage (simple masquage).
@@ -281,7 +288,7 @@
       attendre(bouton);
       dlg.close();
       annoncer(approuver ? 'Fiche approuvée : l’assistant peut la servir.' : 'Fiche refusée.');
-      charger();
+      chargerTout();
     }).catch(function (err) {
       attendre(bouton);
       erreurDe(messageRefus(err));
@@ -356,11 +363,11 @@
         : fin.remplacee
         ? 'Version ' + creee.numero + ' soumise ; l’ancienne est refusée. Une autre personne habilitée doit l’approuver.'
         : 'Version ' + creee.numero + ' soumise. L’ancienne reste en attente : refusez-la. Une autre personne habilitée doit approuver la nouvelle.');
-      charger();
+      chargerTout();
     }).catch(function (err) {
       attendre(bouton);
       erreurDe(messageRefus(err));
-      if (creee) charger();
+      if (creee) chargerTout();
     });
   }
 
@@ -375,13 +382,177 @@
     $('[data-connaissance-refuser]', form).addEventListener('click', function () { decider(false); });
   }
 
-  $('[data-connaissances-relire]', vue).addEventListener('click', charger);
+  /* ---- Les versions approuvées : voir laquelle est servie, retirer les autres ---- */
+  var zoneApprouvees = $('[data-approuvees-zone]', vue);
+  var corpsApprouvees = $('[data-lignes="approuvees"]', vue);
+  var videApprouvees = $('[data-vide="approuvees"]', vue);
+  var formOuvrir = $('form[data-connaissances-ouvrir]', vue);
+  var demandees = [];          // fiches demandées par leur identifiant, gardées jusqu'au rechargement
+  var requeteApprouvees = 0;
+
+  // Les fiches que la base nomme : celles qui ont une version approuvée (santé) et celles qui
+  // attendent une décision. Une fiche entièrement traduite n'apparaît pas dans la santé : on la
+  // demande par son identifiant.
+  function fichesConnues(sante, attente) {
+    var ids = {};
+    ((sante && sante.sans_traduction) || []).forEach(function (x) { if (x && x.fiche) ids[x.fiche] = true; });
+    ((sante && sante.suspendues_ici) || []).forEach(function (id) { if (id) ids[id] = true; });
+    ((attente && attente.versions) || []).forEach(function (v) { if (v && v.fiche) ids[v.fiche] = true; });
+    demandees.forEach(function (id) { ids[id] = true; });
+    return Object.keys(ids).sort();
+  }
+
+  // La version servie : la plus récente approuvée de sa langue (même règle que la recherche,
+  // row_number() … order by numero desc)
+  function servies(versions) {
+    var plusHaute = {};
+    versions.forEach(function (v) {
+      if (v.statut !== 'VERIFIED') return;
+      if (!plusHaute[v.langue] || v.numero > plusHaute[v.langue].numero) plusHaute[v.langue] = v;
+    });
+    return plusHaute;
+  }
+
+  function ligneApprouvee(fiche, v, servie) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-version-approuvee', String(v.id));
+    var td = el('td');
+    td.setAttribute('data-libelle', 'Fiche');
+    td.appendChild(el('strong', null, v.titre));
+    td.appendChild(el('span', 'gs-connaissance__id', v.fiche + ' · v' + v.numero));
+    tr.appendChild(td);
+    [['Langue', LANGUES[v.langue] || v.langue], ['Approuvée le', date(v.verifie_le)]].forEach(function (c) {
+      var cellule = el('td', null, c[1]);
+      cellule.setAttribute('data-libelle', c[0]);
+      tr.appendChild(cellule);
+    });
+    var tdEtat = el('td');
+    tdEtat.setAttribute('data-libelle', 'État');
+    tdEtat.appendChild(badge('VERIFIED'));
+    var etat = el('span', 'gs-connaissance__id', servie ? 'Servie par l’assistant' : 'Remplacée : plus servie');
+    etat.setAttribute('data-servie', servie ? 'oui' : 'non');
+    tdEtat.appendChild(etat);
+    tr.appendChild(tdEtat);
+    var tdAction = el('td');
+    tdAction.setAttribute('data-libelle', 'Action');
+    var bouton = el('button', 'gs-bouton gs-bouton--contour gs-bouton--petit', 'Retirer');
+    bouton.type = 'button';
+    bouton.setAttribute('data-retirer-version', String(v.id));
+    bouton.addEventListener('click', function () { ouvrirRetrait(fiche, v, servie); });
+    tdAction.appendChild(bouton);
+    tr.appendChild(tdAction);
+    return tr;
+  }
+
+  function chargerApprouvees(sante, attente) {
+    var n = ++requeteApprouvees;
+    var ids = fichesConnues(sante, attente);
+    if (!ids.length) {
+      corpsApprouvees.textContent = '';
+      zoneApprouvees.hidden = true;
+      videApprouvees.textContent = 'Aucune version approuvée à afficher.';
+      videApprouvees.hidden = false;
+      return Promise.resolve();
+    }
+    return Promise.all(ids.map(function (id) {
+      return C.fiche(id).then(function (r) { return r; }, function () { return null; });
+    })).then(function (reponses) {
+      if (n !== requeteApprouvees) return;
+      corpsApprouvees.textContent = '';
+      var lignes = 0;
+      reponses.forEach(function (r) {
+        if (!r || !r.versions) return;
+        var fiche = r.fiche || {};
+        var parLangue = servies(r.versions);
+        r.versions.filter(function (v) { return v.statut === 'VERIFIED'; })
+          .sort(function (a, b) { return a.langue < b.langue ? -1 : (a.langue > b.langue ? 1 : b.numero - a.numero); })
+          .forEach(function (v) {
+            corpsApprouvees.appendChild(ligneApprouvee(fiche, v, parLangue[v.langue] && parLangue[v.langue].id === v.id));
+            lignes++;
+          });
+      });
+      zoneApprouvees.hidden = !lignes;
+      videApprouvees.textContent = lignes ? '' : 'Aucune version approuvée à afficher.';
+      videApprouvees.hidden = !!lignes;
+    });
+  }
+
+  // Relire santé et attente ensemble, pour la liste des versions approuvées
+  function chargerTout() {
+    charger();
+    var sante = C.sante().then(function (s) { return s; }, function () { return null; });
+    var attente = C.aRevoir().then(function (r) { return r; }, function () { return null; });
+    return Promise.all([sante, attente]).then(function (x) { return chargerApprouvees(x[0], x[1]); });
+  }
+
+  if (formOuvrir) {
+    formOuvrir.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = String(formOuvrir.elements.fiche.value || '').trim();
+      if (!id) return;
+      C.fiche(id).then(function () {
+        if (demandees.indexOf(id) < 0) demandees.push(id);
+        formOuvrir.reset();
+        chargerTout();
+      }, function (err) {
+        annoncer(err && err.code === 'KNOWLEDGE_NOT_FOUND' ? 'Aucune fiche ne porte cet identifiant.' : messageLecture(err), true);
+      });
+    });
+  }
+
+  // La fenêtre « Retirer cette version » : motif obligatoire, la base décide du droit
+  var dlgRetrait = document.querySelector('[data-dialogue="connaissance-retrait"]');
+  var formRetrait = dlgRetrait && $('form[data-form="connaissance-retrait"]', dlgRetrait);
+  var retraitEnCours = null;
+
+  function erreurRetrait(texte) {
+    var n = $('[data-form-erreur]', formRetrait);
+    n.textContent = texte || '';
+    n.hidden = !texte;
+  }
+
+  function ouvrirRetrait(fiche, v, servie) {
+    if (!dlgRetrait) return;
+    retraitEnCours = { fiche: fiche, version: v };
+    formRetrait.reset();
+    erreurRetrait('');
+    $('[data-retrait-resume]', dlgRetrait).textContent = [v.titre, v.fiche, 'v' + v.numero, LANGUES[v.langue] || v.langue].join(' · ');
+    $('[data-retrait-avis]', dlgRetrait).textContent = servie
+      ? 'C’est la version que l’assistant sert aujourd’hui. Retirée, elle laisse la place à la version approuvée précédente de cette langue s’il y en a une ; sinon, l’assistant ne sert plus cette fiche dans cette langue. Elle reste dans l’historique.'
+      : 'Une version plus récente la remplace déjà : l’assistant ne la sert plus. La retirer l’empêche de revenir si la version récente était retirée. Elle reste dans l’historique.';
+    $('[data-retrait-sensible]', dlgRetrait).hidden = fiche.sensibilite !== 'sensible';
+    dlgRetrait.showModal();
+  }
+
+  if (formRetrait) {
+    formRetrait.addEventListener('input', function () { erreurRetrait(''); });
+    formRetrait.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!retraitEnCours) return;
+      var motif = formRetrait.elements.motif.value.trim();
+      if (motif.length < 5) { erreurRetrait(REFUS.REASON_REQUIRED); formRetrait.elements.motif.focus(); return; }
+      var bouton = $('[data-envoyer]', formRetrait);
+      attendre(bouton, 'Retrait…');
+      C.deprecier(retraitEnCours.version.id, motif).then(function () {
+        attendre(bouton);
+        dlgRetrait.close();
+        annoncer('Version retirée : elle reste dans l’historique.');
+        chargerTout();
+      }).catch(function (err) {
+        attendre(bouton);
+        erreurRetrait(err && err.code === 'INVALID_TRANSITION' && !err.detail
+          ? 'Cette version n’est plus approuvée : actualisez la liste.' : messageRefus(err));
+      });
+    });
+  }
+
+  $('[data-connaissances-relire]', vue).addEventListener('click', chargerTout);
 
   // L'onglet s'ouvre (admin.js, choisirVue) : la liste se relit
   window.addEventListener('goship:vue', function (e) {
-    if (e.detail === 'connaissances') charger();
+    if (e.detail === 'connaissances') chargerTout();
   });
 
   // Pour les essais automatiques et la console
-  window.GoshipConnaissances = { charger: charger, ouvrir: ouvrir };
+  window.GoshipConnaissances = { charger: chargerTout, ouvrir: ouvrir };
 })();

@@ -15,14 +15,14 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=cb6d9fbb4f">
-<link rel="stylesheet" href="assets/css/tableau.css?v=bc14f10a65">
+<link rel="stylesheet" href="assets/css/tableau.css?v=61d21a1310">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
-<script src="assets/js/api.js?v=6c3772666e" defer></script>
+<script src="assets/js/api.js?v=bb8a86f888" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
-<script src="assets/js/tableau-textes.js?v=b0123f116a" defer></script>
+<script src="assets/js/tableau-textes.js?v=65bc8d0b88" defer></script>
 <script src="assets/js/tableau-langue.js?v=c87dc30073" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
@@ -41,7 +41,7 @@
 <script src="assets/js/compta.js?v=0e755ce788" defer></script>
 <script src="assets/js/app-intelligence.js?v=c930169939" defer></script>
 <script src="assets/js/assistant.js?v=c7ef328575" defer></script>
-<script src="assets/js/connaissances.js?v=9c82e96943" defer></script>
+<script src="assets/js/connaissances.js?v=fbda2273ba" defer></script>
 <script src="assets/js/formation-modules.js?v=4dbc009f56" defer></script>
 </head>
 <body class="gs-admin-body">
@@ -923,6 +923,35 @@
         </table>
       </div>
       <p class="gs-admin-vide" data-vide="connaissances" hidden></p>
+
+      <!-- Les versions approuvées (connaissances.js) : l'assistant sert la plus récente de chaque fiche
+           dans chaque langue. « Retirer » appelle connaissance_deprecier (motif obligatoire, journalisé) ;
+           la base vérifie le droit (fiche sensible : le titulaire propriétaire). La liste vient des fiches
+           que la base nomme (santé, attente) et de celles qu'on ouvre par leur identifiant. -->
+      <section class="gs-connaissances-approuvees" data-connaissances-approuvees aria-labelledby="connaissances-approuvees-titre">
+        <h2 class="gs-rapports__titre" id="connaissances-approuvees-titre">Versions approuvées</h2>
+        <p class="gs-rapports__intro">L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.</p>
+        <form class="gs-connaissances-ouvrir" data-connaissances-ouvrir novalidate>
+          <label for="cn-ouvrir">Une fiche manque ? Son identifiant</label>
+          <input id="cn-ouvrir" name="fiche" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="public.tarifs.prix">
+          <button type="submit" class="gs-bouton gs-bouton--contour gs-bouton--petit">Afficher ses versions</button>
+        </form>
+        <div class="gs-tableau-cadre" data-approuvees-zone hidden>
+          <table class="gs-tableau gs-tableau--connaissances">
+            <thead>
+              <tr>
+                <th scope="col">Fiche</th>
+                <th scope="col">Langue</th>
+                <th scope="col">Approuvée le</th>
+                <th scope="col">État</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody data-lignes="approuvees"></tbody>
+          </table>
+        </div>
+        <p class="gs-admin-vide" data-vide="approuvees" hidden></p>
+      </section>
 
       <!-- GoShip AI, formation de l'équipe (assets/js/formation-modules.js, outils/goship-ai/sql/
            goship-ai-formation.sql) : importer les modules publiés avec le site (assets/js/formation-lot.js)
@@ -2452,6 +2481,32 @@
       <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer data-connaissance-lecture>Approuver</button>
       <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-annuler hidden>Annuler la modification</button>
       <button type="button" class="gs-bouton gs-bouton--plein" data-connaissance-enregistrer hidden>Enregistrer et soumettre</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Retirer une version approuvée d'une fiche (assets/js/connaissances.js) : connaissance_deprecier,
+     motif obligatoire. La version reste dans l'historique (statut « Retirée ») ; rien n'est effacé. -->
+<dialog class="gs-dialogue" data-dialogue="connaissance-retrait" aria-labelledby="dlg-cn-retrait-titre">
+  <form class="gs-form" data-form="connaissance-retrait" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cn-retrait-titre">Retirer cette version</h2>
+        <p class="gs-dialogue__sous-titre" data-retrait-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-connaissance__avis" data-retrait-avis></p>
+      <p class="gs-connaissance__avis" data-retrait-sensible hidden>Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.</p>
+      <div class="gs-champ">
+        <label for="cn-retrait-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="cn-retrait-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--danger" data-envoyer>Retirer cette version</button>
     </div>
   </form>
 </dialog>
