@@ -869,14 +869,14 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 | Classe | guide (approuvé par l'administration) |
 | Décision du propriétaire requise | **oui** |
 | Fichier | `docs/goship-ai/connaissances/public/assurance/public.assurance.couverture.fr.md` |
-| Empreinte SHA-256 | `6da9d4bb181bc3dbbe8bf36685622cf4e075715b23212061358ba883b1c44a8e` |
+| Empreinte SHA-256 | `68918d9c9211f4ceb641335e4c56c6b7255bef52496563f88268336e2987576f` |
 
-> Une couverture de base de vos colis est incluse.
+> Non. GoShip Express ne propose pas d'assurance sur les colis : aucune couverture n'est incluse,
+> et il n'y a pas d'assurance en option.
 >
-> Pour les envois de valeur, ou les marchandises sensibles, nous proposons une assurance complémentaire,
-> calculée sur la valeur déclarée. Demandez-la avant l'envoi.
+> Notre responsabilité en cas de perte ou de dommage est décrite dans nos termes et conditions.
 >
-> Un emballage renforcé est aussi possible sur demande.
+> Pour un envoi de valeur, un emballage renforcé est possible sur demande.
 >
 > Questions types :
 > - Mes colis sont-ils assurés ?

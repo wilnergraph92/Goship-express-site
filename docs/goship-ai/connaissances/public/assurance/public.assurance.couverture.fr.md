@@ -12,12 +12,12 @@ dependances:
   - fichier: outils/generateur/pages/faq.guide.html
   - fichier: outils/generateur/pages/tarifs.guide.html
 ---
-Une couverture de base de vos colis est incluse.
+Non. GoShip Express ne propose pas d'assurance sur les colis : aucune couverture n'est incluse,
+et il n'y a pas d'assurance en option.
 
-Pour les envois de valeur, ou les marchandises sensibles, nous proposons une assurance complémentaire,
-calculée sur la valeur déclarée. Demandez-la avant l'envoi.
+Notre responsabilité en cas de perte ou de dommage est décrite dans nos termes et conditions.
 
-Un emballage renforcé est aussi possible sur demande.
+Pour un envoi de valeur, un emballage renforcé est possible sur demande.
 
 Questions types :
 - Mes colis sont-ils assurés ?
