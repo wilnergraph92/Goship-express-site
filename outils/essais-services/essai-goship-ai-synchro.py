@@ -933,9 +933,12 @@ def section_g():
     db.sql('alter function public.supprimer_prealerte(uuid, text) rename to supprimer_prealerte_renommee;')
     s1 = surv()
     verifier('une fonction dont dépend une fiche vérifiée disparaît : la fiche est suspendue ici, ce qui manque est dit',
-             (avant_suspension, [(x['fiche'], x['absentes']) for x in s1['suspendues_ici']],
+             (avant_suspension, sorted((x['fiche'], x['absentes']) for x in s1['suspendues_ici']),
               'interne.prealertes.traiter' in chercher(question)),
-             (True, [('interne.prealertes.traiter', ['fonction:public.supprimer_prealerte'])], False))
+             # Deux fiches dépendent de cette fonction (la pré-alerte vue de l'onglet, et le pas à pas
+             # « Gérer les pré-alertes » du 27/12/2026) : toutes deux sont suspendues, rien d'autre
+             (True, [('interne.prealertes.gerer', ['fonction:public.supprimer_prealerte']),
+                     ('interne.prealertes.traiter', ['fonction:public.supprimer_prealerte'])], False))
     verifier('… elle n\'est pas dépréciée pour autant (rien n\'est changé dans les versions)',
              un("select string_agg(statut, ',') from connaissances_versions where fiche = 'interne.prealertes.traiter';"),
              'VERIFIED')
