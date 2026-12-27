@@ -4527,5 +4527,20 @@
   "Qui consulte la comptabilité": "Moun ki konsilte kontablite a",
   "Qui suit les programmes": "Moun ki swiv pwogram yo",
   "Qui voit l’équipe": "Moun ki wè ekip la",
-  "L’administration": "Administrasyon an"
+  "L’administration": "Administrasyon an",
+  "Versions approuvées": "Vèsyon ki apwouve",
+  "L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.": "Asistan an sèvi vèsyon ki apwouve ki pi resan pou chak fich, nan chak lang. Yon vèsyon ki ranplase pa sèvi ankò : retire l pou l pa ka tounen. Si ou retire vèsyon ki sèvi a, vèsyon anvan an tounen si genyen youn ; sinon, asistan an pa sèvi fich sa a ankò.",
+  "Une fiche manque ? Son identifiant": "Yon fich manke ? Idantifyan li",
+  "Afficher ses versions": "Montre vèsyon li yo",
+  "Approuvée le": "Apwouve le",
+  "Retirer cette version": "Retire vèsyon sa a",
+  "Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.": "Fich sansib : se pwopriyetè a sèlman ki ka retire yon vèsyon. Baz la ap refize tout lòt sesyon.",
+  "Servie par l’assistant": "Asistan an sèvi l",
+  "Remplacée : plus servie": "Ranplase : pa sèvi ankò",
+  "C’est la version que l’assistant sert aujourd’hui. Retirée, elle laisse la place à la version approuvée précédente de cette langue s’il y en a une ; sinon, l’assistant ne sert plus cette fiche dans cette langue. Elle reste dans l’historique.": "Se vèsyon asistan an sèvi jodi a. Lè ou retire l, vèsyon ki te apwouve anvan an nan lang sa a pran plas li si genyen youn ; sinon, asistan an pa sèvi fich sa a ankò nan lang sa a. Li rete nan istorik la.",
+  "Une version plus récente la remplace déjà : l’assistant ne la sert plus. La retirer l’empêche de revenir si la version récente était retirée. Elle reste dans l’historique.": "Yon vèsyon ki pi resan ranplase l deja : asistan an pa sèvi l ankò. Si ou retire l, li p ap ka tounen si yo ta retire vèsyon resan an. Li rete nan istorik la.",
+  "Aucune version approuvée à afficher.": "Pa gen okenn vèsyon apwouve pou montre.",
+  "Version retirée : elle reste dans l’historique.": "Vèsyon an retire : li rete nan istorik la.",
+  "Cette version n’est plus approuvée : actualisez la liste.": "Vèsyon sa a pa apwouve ankò : rafrechi lis la.",
+  "Aucune fiche ne porte cet identifiant.": "Pa gen okenn fich ki gen idantifyan sa a."
 }

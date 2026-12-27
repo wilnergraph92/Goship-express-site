@@ -301,6 +301,87 @@ try {
   verifier('employé : la copie démo refuse d\'écrire une version', ecritureEmploye, 'non-autorise');
 
   // -------------------------------------------------------------------------
+  console.log('F bis. Les versions approuvées : laquelle est servie, retirer une version');
+  const RET = '[data-dialogue="connaissance-retrait"]';
+  const approuvees = (pg) => pg.evaluate(() => Array.from(document.querySelectorAll('[data-lignes="approuvees"] tr'))
+    .map((tr) => ({ version: +tr.getAttribute('data-version-approuvee'), texte: tr.textContent.replace(/\s+/g, ' ').trim(),
+                    servie: (tr.querySelector('[data-servie]') || {}).getAttribute ? tr.querySelector('[data-servie]').getAttribute('data-servie') : null })));
+  await page.click('[data-connaissances-relire]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-lignes="approuvees"] tr').length >= 2);
+  let app = await approuvees(page);
+  verifier('les deux fiches approuvées sont listées, chacune servie', [
+    app.length, app.every((l) => l.servie === 'oui'),
+    app.some((l) => l.texte.indexOf('public.delais.envoi · v1') >= 0), app.some((l) => l.texte.indexOf('public.contact.joindre · v1') >= 0)],
+    [2, true, true, true]);
+  // Une v2 approuvée par une AUTRE personne remplace la v1 : la copie démo retire la v1 comme la base
+  const remplacee = await page.evaluate(() => {
+    const C = window.GoshipAPI.admin.connaissances;
+    return C.rediger({ id: 'public.contact.joindre' }, { langue: 'fr', titre: 'Nous joindre, version deux',
+      contenu: 'Un texte assez long pour passer les contrôles de la copie démo.', source: { type: 'documentation', reference: 'essai' } })
+      .then((r) => {
+        const cle = 'gse-connaissances-demo-versions';
+        const liste = JSON.parse(localStorage.getItem(cle));
+        liste.forEach((x) => { if (x.id === r.version) x.auteur = 'une-autre-personne'; });
+        localStorage.setItem(cle, JSON.stringify(liste));
+        return C.soumettre(r.version).then(() => C.approuver(r.version, null, null)).then(() => C.fiche('public.contact.joindre'));
+      })
+      .then((f) => f.versions.map((v) => v.numero + ':' + v.statut));
+  });
+  verifier('copie démo : approuver la v2 retire la v1', remplacee, ['1:DEPRECATED', '2:VERIFIED']);
+  // Remettre la v1 approuvée pour voir « Remplacée » à l'écran (décision posée à la main, démo seulement)
+  await page.evaluate(() => {
+    const dec = JSON.parse(localStorage.getItem('gse-connaissances-demo')) || {};
+    Object.keys(dec).forEach((k) => { if (dec[k].statut === 'DEPRECATED') dec[k].statut = 'VERIFIED'; });
+    localStorage.setItem('gse-connaissances-demo', JSON.stringify(dec));
+  });
+  await page.click('[data-connaissances-relire]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-lignes="approuvees"] tr').length >= 3);
+  app = await approuvees(page);
+  const v1 = app.filter((l) => l.texte.indexOf('public.contact.joindre · v1') >= 0)[0];
+  const v2 = app.filter((l) => l.texte.indexOf('public.contact.joindre · v2') >= 0)[0];
+  verifier('deux versions approuvées : la v2 est servie, la v1 remplacée', [v2 && v2.servie, v1 && v1.servie,
+    /Remplacée : plus servie/.test(v1 && v1.texte)], ['oui', 'non', true]);
+  await capture(page, 'connaissances-approuvees');
+  await page.click('[data-retirer-version="' + v1.version + '"]');
+  await page.waitForSelector(RET + '[open]');
+  verifier('la fenêtre dit que la version n\'est plus servie, sans avis sensible', [
+    /Une version plus récente la remplace déjà/.test(await texte(page, RET + ' [data-retrait-avis]')),
+    await visible(page, RET + ' [data-retrait-sensible]')], [true, false]);
+  await page.click(RET + ' [data-envoyer]');
+  await page.waitForFunction((d) => !document.querySelector(d + ' [data-form-erreur]').hidden, RET);
+  verifier('sans motif : REASON_REQUIRED avant tout appel', await texte(page, RET + ' [data-form-erreur]'),
+           'Motif obligatoire (5 caractères au moins).');
+  await page.fill(RET + ' [name="motif"]', 'Remplacee par la version deux');
+  await page.click(RET + ' [data-envoyer]');
+  await page.waitForFunction((d) => !document.querySelector(d).open, RET);
+  await page.waitForFunction(() => document.querySelectorAll('[data-lignes="approuvees"] tr').length === 2);
+  app = await approuvees(page);
+  verifier('la v1 a quitté la liste, la v2 reste servie', [
+    app.some((l) => l.texte.indexOf('public.contact.joindre · v1') >= 0),
+    (app.filter((l) => l.texte.indexOf('public.contact.joindre · v2') >= 0)[0] || {}).servie], [false, 'oui']);
+  verifier('le message dit qu\'elle reste dans l\'historique', await page.evaluate(() => window.__annonces.slice(-1)[0]),
+           'Version retirée : elle reste dans l’historique.');
+  // La copie démo refuse comme la base : une version en attente, une fiche sensible
+  const refusRetrait = await page.evaluate(() => {
+    const C = window.GoshipAPI.admin.connaissances;
+    return C.aRevoir().then((r) => {
+      const attente = r.versions.filter((v) => v.sensibilite !== 'sensible')[0];
+      const sensible = r.versions.filter((v) => v.sensibilite === 'sensible')[0];
+      return Promise.all([
+        C.deprecier(attente.version, 'Motif assez long').then(() => 'accepté', (e) => e.code),
+        C.deprecier(sensible.version, 'Motif assez long').then(() => 'accepté', (e) => e.code)]);
+    });
+  });
+  verifier('copie démo : retrait refusé pour une version en attente et une fiche sensible', refusRetrait,
+           ['INVALID_TRANSITION', 'non-autorise']);
+  // Une fiche demandée par son identifiant
+  await page.fill('[data-connaissances-ouvrir] [name="fiche"]', 'fiche.qui.nexiste.pas');
+  await page.click('[data-connaissances-ouvrir] [type="submit"]');
+  await page.waitForFunction(() => window.__annonces.slice(-1)[0] === 'Aucune fiche ne porte cet identifiant.');
+  verifier('identifiant inconnu : la page le dit', await page.evaluate(() => window.__annonces.slice(-1)[0]),
+           'Aucune fiche ne porte cet identifiant.');
+
+  // -------------------------------------------------------------------------
   console.log('G. Anglais, apparence sombre, téléphone');
   {
     const en = await nouvellePage(navigateur, { langue: 'en' });
@@ -316,6 +397,9 @@ try {
     await en.waitForTimeout(300);
     verifier('anglais : les boutons d\'écriture traduits', [await texte(en, DLG + ' [data-connaissance-annuler]'),
       await texte(en, DLG + ' [data-connaissance-enregistrer]')], ['Cancel the change', 'Save and submit']);
+    verifier('anglais : la section des versions approuvées traduite', [
+      await texte(en, '#connaissances-approuvees-titre'), await texte(en, '[data-connaissances-ouvrir] [type="submit"]')],
+      ['Approved versions', 'Show its versions']);
     await en.context().close();
 
     const sombre = await nouvellePage(navigateur, { sombre: true });

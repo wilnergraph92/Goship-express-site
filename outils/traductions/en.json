@@ -4527,5 +4527,20 @@
   "Qui consulte la comptabilité": "Those who view the accounting",
   "Qui suit les programmes": "Those who follow the programs",
   "Qui voit l’équipe": "Those who see the team",
-  "L’administration": "The administration"
+  "L’administration": "The administration",
+  "Versions approuvées": "Approved versions",
+  "L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.": "The assistant serves the most recent approved version of each sheet, in each language. A replaced version is no longer served: withdraw it so it cannot come back. Withdrawing the served version brings back the previous one if there is one; otherwise, the assistant no longer serves this sheet.",
+  "Une fiche manque ? Son identifiant": "A sheet is missing? Its identifier",
+  "Afficher ses versions": "Show its versions",
+  "Approuvée le": "Approved on",
+  "Retirer cette version": "Withdraw this version",
+  "Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.": "Sensitive sheet: only the owner can withdraw one of its versions. The database will refuse any other session.",
+  "Servie par l’assistant": "Served by the assistant",
+  "Remplacée : plus servie": "Replaced: no longer served",
+  "C’est la version que l’assistant sert aujourd’hui. Retirée, elle laisse la place à la version approuvée précédente de cette langue s’il y en a une ; sinon, l’assistant ne sert plus cette fiche dans cette langue. Elle reste dans l’historique.": "This is the version the assistant serves today. Once withdrawn, it gives way to the previous approved version in this language if there is one; otherwise, the assistant no longer serves this sheet in this language. It stays in the history.",
+  "Une version plus récente la remplace déjà : l’assistant ne la sert plus. La retirer l’empêche de revenir si la version récente était retirée. Elle reste dans l’historique.": "A more recent version already replaces it: the assistant no longer serves it. Withdrawing it prevents it from coming back if the recent version were withdrawn. It stays in the history.",
+  "Aucune version approuvée à afficher.": "No approved version to show.",
+  "Version retirée : elle reste dans l’historique.": "Version withdrawn: it stays in the history.",
+  "Cette version n’est plus approuvée : actualisez la liste.": "This version is no longer approved: refresh the list.",
+  "Aucune fiche ne porte cet identifiant.": "No sheet has this identifier."
 }

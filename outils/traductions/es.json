@@ -4527,5 +4527,20 @@
   "Qui consulte la comptabilité": "Quienes consultan la contabilidad",
   "Qui suit les programmes": "Quienes siguen los programas",
   "Qui voit l’équipe": "Quienes ven el equipo",
-  "L’administration": "La administración"
+  "L’administration": "La administración",
+  "Versions approuvées": "Versiones aprobadas",
+  "L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.": "El asistente sirve la versión aprobada más reciente de cada ficha, en cada idioma. Una versión reemplazada ya no se sirve: retírela para que no pueda volver. Retirar la versión servida hace volver la anterior si existe; si no, el asistente deja de servir esta ficha.",
+  "Une fiche manque ? Son identifiant": "¿Falta una ficha? Su identificador",
+  "Afficher ses versions": "Mostrar sus versiones",
+  "Approuvée le": "Aprobada el",
+  "Retirer cette version": "Retirar esta versión",
+  "Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.": "Ficha sensible: solo el propietario puede retirar una de sus versiones. La base rechazará cualquier otra sesión.",
+  "Servie par l’assistant": "Servida por el asistente",
+  "Remplacée : plus servie": "Reemplazada: ya no se sirve",
+  "C’est la version que l’assistant sert aujourd’hui. Retirée, elle laisse la place à la version approuvée précédente de cette langue s’il y en a une ; sinon, l’assistant ne sert plus cette fiche dans cette langue. Elle reste dans l’historique.": "Es la versión que el asistente sirve hoy. Retirada, deja su lugar a la versión aprobada anterior de este idioma si existe; si no, el asistente deja de servir esta ficha en este idioma. Queda en el historial.",
+  "Une version plus récente la remplace déjà : l’assistant ne la sert plus. La retirer l’empêche de revenir si la version récente était retirée. Elle reste dans l’historique.": "Una versión más reciente ya la reemplaza: el asistente ya no la sirve. Retirarla impide que vuelva si se retirara la versión reciente. Queda en el historial.",
+  "Aucune version approuvée à afficher.": "Ninguna versión aprobada que mostrar.",
+  "Version retirée : elle reste dans l’historique.": "Versión retirada: queda en el historial.",
+  "Cette version n’est plus approuvée : actualisez la liste.": "Esta versión ya no está aprobada: actualice la lista.",
+  "Aucune fiche ne porte cet identifiant.": "Ninguna ficha tiene este identificador."
 }
