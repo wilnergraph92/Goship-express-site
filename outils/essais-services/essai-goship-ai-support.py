@@ -57,6 +57,10 @@ SQL = os.path.join(RACINE, 'outils', 'goship-ai', 'sql')
 FICHIER = os.path.join(SQL, 'goship-ai-support.sql')
 CLIENT = os.path.join(SQL, 'goship-ai-client.sql')
 AVANT = ['noyau', 'connaissances', 'donnees', 'formation']
+# Le téléphone des clients d'essai : on le cherche en entier dans les réponses. Quatre chiffres
+# seuls (« 3111 ») se retrouvent parfois par hasard dans les microsecondes d'une date ou dans un
+# identifiant, et faisaient échouer le banc sans qu'aucun téléphone n'ait fuité.
+TELEPHONE_JEAN = '+509 3111 2222'
 EMPLOYE2 = 'e2e2e2e2-0000-4000-8000-000000000002'
 
 
@@ -217,7 +221,7 @@ def main():
              '0')
     f = equipe(db, EMPLOYE, 'select public.support_file();')
     verifier('un employé lit la file : trois actives, sans e-mail ni téléphone du client',
-             (f['total'], f['compteurs']['ouvert'], 'email' in json.dumps(f) or '3111' in json.dumps(f),
+             (f['total'], f['compteurs']['ouvert'], 'email' in json.dumps(f) or TELEPHONE_JEAN in json.dumps(f),
               f['dossiers'][0]['demandeur']['nom']), (3, 3, False, 'Marie-Ange Dorvil'))
     verifier('… mais ne ferme, ne rouvre, ne change la priorité, n\'affecte pas',
              [refus(db, EMPLOYE, changer(n1, a, 'Essai du banc', v)) for a, v in
@@ -351,7 +355,7 @@ def main():
                                                           'p_valeur': valeur}
         st, f = http(adresse, 'support_file', {}, t[EMPLOYE])
         verifier('employé : la file par HTTP (200), la demande de Jean dedans, sans e-mail ni téléphone',
-                 (st, nj in [d['numero'] for d in f['dossiers']], '@' in json.dumps(f) or '3111' in json.dumps(f)),
+                 (st, nj in [d['numero'] for d in f['dossiers']], '@' in json.dumps(f) or TELEPHONE_JEAN in json.dumps(f)),
                  (200, True, False))
         st, fi = http(adresse, 'support_fiche', {'p_numero': nj}, t[EMPLOYE])
         verifier('employé : la fiche par HTTP (200)', (st, fi.get('numero') if isinstance(fi, dict) else fi), (200, nj))
