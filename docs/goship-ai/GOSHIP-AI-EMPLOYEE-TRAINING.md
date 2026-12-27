@@ -40,6 +40,34 @@ Modules du dépôt (français ; validés le 23/12/2026, approuvés sur E, puis e
 | `factures.encaisser` | factures | `payments.create` | 3 | 6 | 5 |
 | `prealertes.traiter` | prealertes | `shipments.view` | 4 | 4 | 4 |
 
+Modules du dépôt écrits le 26/12/2026 à la demande du propriétaire (un ou plusieurs par onglet du
+tableau de bord, chacun relu contre l'écran et les règles de la base) : **pas encore importés ni
+approuvés**. Le propriétaire les importe (« Importer les modules ») puis approuve ou refuse chacun,
+dans sa session, depuis l'écran « Modules de formation ». App Intelligence (réservé au titulaire
+propriétaire, sans permission de rôle) et le Communication Center (pas en production) n'ont pas de
+module.
+
+| Code | Onglet | Permission | Leçons | Étapes | Questions |
+|---|---|---|---|---|---|
+| `analytics.lire` | analytics | `reports.view` | 5 | 6 | 6 |
+| `apercu.lire` | apercu | `shipments.view` | 6 | 7 | 6 |
+| `clients.consulter` | clients | `clients.view` | 6 | 6 | 6 |
+| `colis.corriger` | colis | `shipments.edit` | 6 | 8 | 7 |
+| `colis.statut` | colis | `shipments.change_status` | 6 | 8 | 7 |
+| `colis.trouver` | colis | `shipments.view` | 6 | 7 | 6 |
+| `comptabilite.consulter` | comptabilite | `accounting.view` | 7 | 7 | 7 |
+| `connaissances.gouverner` | connaissances | `settings.manage` | 5 | 7 | 6 |
+| `equipe.gerer` | equipe | `users.view` | 5 | 7 | 6 |
+| `factures.corriger` | factures | `invoices.edit` | 7 | 8 | 7 |
+| `factures.creer` | factures | `invoices.create` | 8 | 9 | 7 |
+| `factures.regrouper` | factures | `invoices.create` | 6 | 8 | 6 |
+| `prealertes.gerer` | prealertes | `shipments.edit` | 5 | 7 | 6 |
+| `programmes.gerer` | programmes | `programs.view` | 6 | 6 | 6 |
+| `rapports.produire` | rapports | `reports.view` | 6 | 7 | 6 |
+| `scanner.poste` | scanner | `shipments.scan` | 7 | 9 | 8 |
+| `suivi.transporteurs` | suivi | `tracking.view` | 5 | 6 | 5 |
+| `tableau.prise_en_main` | apercu | `shipments.view` | 8 | 8 | 8 |
+
 ## 2. L'atelier : `outils/goship-ai/formation.py`
 
     python3 outils/goship-ai/formation.py verifier   # forme, permissions, montants, copie démo à jour (CI)

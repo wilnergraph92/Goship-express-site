@@ -1,0 +1,136 @@
+{
+  "code": "equipe.gerer",
+  "langue": "fr",
+  "onglet": "equipe",
+  "permission": "users.view",
+  "titre": "L'équipe, les rôles, la promotion et la double authentification",
+  "resume": "Les trois rôles et leurs permissions, comment donner un rôle, allumer ou éteindre la promotion sur le transport, et rendre la double authentification obligatoire.",
+  "seuil": 80,
+  "source": "admin.html (vue « equipe », fenêtres promotion et double-auth) ; admin.js ; supabase.sql (permissions_du_role, changer_role) ; supabase-compta-tarifs.sql ; supabase-double-auth.sql",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Rôles et permissions",
+        "texte": "Chaque compte a un seul rôle : employé, gérant ou administrateur (le rôle client retire l'accès au tableau de bord). Chaque rôle a une liste de permissions, montrée dans le tableau « Ce que chaque rôle peut faire ». La base vérifie ces permissions à chaque action : un bouton masqué n'est qu'un confort. Par exemple, un employé enregistre et scanne des colis mais n'encaisse pas ; un gérant encaisse et facture ; l'administration a tous les droits, dont la gestion des rôles et des réglages."
+      },
+      {
+        "titre": "Donner un rôle",
+        "texte": "La personne crée d'abord son compte sur le site (« Créer un compte »). Puis l'administration (permission de gérer les rôles) saisit son e-mail, choisit le rôle et clique sur « Donner ce rôle ». Chaque changement est noté au journal : qui, quand, ancien et nouveau rôle. On ne peut pas changer son propre rôle. Pour retirer l'accès d'une personne qui quitte l'entreprise, donnez-lui le rôle « Client »."
+      },
+      {
+        "titre": "La promotion sur le transport",
+        "texte": "L'administration (permission de gérer les réglages) peut allumer une promotion : « Allumer ou changer la promotion », tarif de la promotion par livre, dernier jour (facultatif, inclus, heure de Santo Domingo ; vide = jusqu'à ce qu'on l'éteigne) et motif. Tant qu'elle est allumée, chaque nouveau colis prend ce tarif ; les colis déjà enregistrés gardent leur prix. « Éteindre la promotion » revient au tarif normal."
+      },
+      {
+        "titre": "La double authentification obligatoire",
+        "texte": "L'administration peut rendre la double authentification obligatoire pour toute l'équipe (bouton de la ligne « Double authentification obligatoire »). Ce réglage est journalisé et demande d'être soi-même connecté avec le code. Ensuite, chaque membre de l'équipe doit inscrire son téléphone et taper le code à chaque connexion. Les badges de la liste montrent qui a inscrit un appareil."
+      },
+      {
+        "titre": "Bonnes pratiques",
+        "texte": "Donnez à chacun le rôle le plus bas qui lui suffit. Ne créez jamais de compte partagé. Retirez l'accès le jour du départ d'une personne. Un rôle ne se change que par cet onglet : aucun autre chemin ne le permet, même depuis la base."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Équipe » et lisez la liste des membres et leur rôle.",
+        "pourquoi": "Vous savez qui a accès au tableau de bord, et avec quels droits."
+      },
+      {
+        "texte": "Consultez « Ce que chaque rôle peut faire » avant de choisir un rôle.",
+        "pourquoi": "Le tableau montre exactement les permissions de chaque rôle, telles que la base les applique."
+      },
+      {
+        "texte": "Demandez à la nouvelle personne de créer son compte sur le site.",
+        "pourquoi": "Le rôle se donne à un compte qui existe déjà."
+      },
+      {
+        "texte": "Saisissez son e-mail, choisissez le rôle et cliquez sur « Donner ce rôle » (administration).",
+        "pourquoi": "Le changement est journalisé avec l'ancien et le nouveau rôle."
+      },
+      {
+        "texte": "Au départ d'une personne, donnez-lui le rôle « Client ».",
+        "pourquoi": "Elle garde son compte client mais perd tout accès au tableau de bord."
+      },
+      {
+        "texte": "Pour une promotion, cliquez sur « Allumer ou changer la promotion », saisissez le tarif, le dernier jour et le motif, puis « Allumer la promotion ».",
+        "pourquoi": "Les nouveaux colis prennent ce tarif ; les colis déjà enregistrés gardent leur prix."
+      },
+      {
+        "texte": "À la fin de la promotion, cliquez sur « Éteindre la promotion ».",
+        "pourquoi": "Sans date de fin, la promotion reste allumée jusqu'à ce qu'on l'éteigne."
+      }
+    ],
+    "scenario": {
+      "titre": "Le départ d'un employé",
+      "texte": "Un employé quitte l'entreprise ce soir, une nouvelle gérante commence demain, et le propriétaire veut une promotion jusqu'à la fin du mois. Dites ce que vous faites, dans l'ordre."
+    },
+    "questions": [
+      {
+        "id": "nouveau",
+        "question": "Que doit faire une nouvelle personne avant qu'on lui donne un rôle ?",
+        "choix": [
+          "Rien",
+          "Créer son compte sur le site",
+          "Envoyer son mot de passe"
+        ],
+        "bonne": 1,
+        "explication": "Le rôle se donne à un compte existant ; on ne demande jamais un mot de passe."
+      },
+      {
+        "id": "propre",
+        "question": "Peut-on changer son propre rôle ?",
+        "choix": [
+          "Oui",
+          "Non",
+          "Oui, si on est gérant"
+        ],
+        "bonne": 1,
+        "explication": "La base refuse qu'une personne change son propre rôle."
+      },
+      {
+        "id": "depart",
+        "question": "Comment retirer l'accès d'une personne qui part ?",
+        "choix": [
+          "Supprimer ses colis",
+          "Lui donner le rôle « Client »",
+          "Changer son e-mail"
+        ],
+        "bonne": 1,
+        "explication": "Le rôle client retire l'accès au tableau de bord."
+      },
+      {
+        "id": "promo_anciens",
+        "question": "Une promotion est allumée. Les colis déjà enregistrés changent-ils de prix ?",
+        "choix": [
+          "Oui",
+          "Non : ils gardent leur prix",
+          "Oui, s'ils ne sont pas payés"
+        ],
+        "bonne": 1,
+        "explication": "Seuls les nouveaux colis prennent le tarif de la promotion."
+      },
+      {
+        "id": "journal",
+        "question": "Un changement de rôle est-il journalisé ?",
+        "choix": [
+          "Non",
+          "Oui : qui, quand, ancien et nouveau rôle",
+          "Seulement pour l'administration"
+        ],
+        "bonne": 1,
+        "explication": "Chaque changement de rôle est noté au journal."
+      },
+      {
+        "id": "masque",
+        "question": "Cacher un onglet à un employé suffit-il à le protéger ?",
+        "choix": [
+          "Oui",
+          "Non : c'est la base qui vérifie les permissions",
+          "Oui, avec la double authentification"
+        ],
+        "bonne": 1,
+        "explication": "Le masquage n'est qu'un confort ; la base refuse d'elle-même."
+      }
+    ]
+  }
+}

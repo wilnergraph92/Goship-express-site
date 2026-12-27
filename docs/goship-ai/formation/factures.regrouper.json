@@ -1,0 +1,144 @@
+{
+  "code": "factures.regrouper",
+  "langue": "fr",
+  "onglet": "factures",
+  "permission": "invoices.create",
+  "titre": "Regrouper des factures et sortir des colis d'une facture",
+  "resume": "Réunir sur une seule facture les colis d'un client, appliquer le frais de service une seule fois, ajouter un colis, et le chemin inverse : sortir des colis d'un regroupement.",
+  "seuil": 80,
+  "source": "admin.html (fenêtres regroupement, ajout-colis, sortie) ; admin.js (ouvrirSortie) ; supabase-regroupement.sql, -frais-service.sql ; CLAUDE.md (Facturation)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Pourquoi regrouper",
+        "texte": "Un client qui a plusieurs colis a plusieurs factures (une par colis enregistré). Les regrouper donne une seule facture, plus simple à payer, et le frais de service n'y compte qu'une fois. Il faut la permission de créer et d'annuler des factures."
+      },
+      {
+        "titre": "Ce que fait le regroupement",
+        "texte": "Les factures cochées, et les colis ajoutés, sont réunis sur une seule nouvelle facture. Les anciennes sont annulées et renvoient vers la nouvelle : rien n'est effacé. Chaque colis garde son prix. Seules les factures de colis sans aucun paiement se regroupent, et toujours d'un seul client."
+      },
+      {
+        "titre": "Le frais de service, une seule fois",
+        "texte": "La case « Appliquer le frais de service à la nouvelle facture » est cochée d'office : le frais s'ajoute une fois pour toute la facture, sur une ligne à part. Sans elle, il pourra s'ajouter à l'encaissement. Il ne s'applique jamais deux fois : s'il est déjà inclus, la base ne l'ajoute pas."
+      },
+      {
+        "titre": "Ajouter un colis, encaisser, retirer",
+        "texte": "« Ajouter un colis » montre les colis du client qui peuvent rejoindre la facture : sans facture, ou sur une facture à payer sans aucun paiement (celle-ci entre alors avec eux). Dans la fenêtre, « Encaisser » enregistre le paiement d'une facture : payée, elle quitte la liste. « Retirer » l'enlève de la liste sans rien changer à la facture ; « Tout remettre » la remet. Le récapitulatif montre le nombre de colis, le sous-total, le frais (une fois) et la nouvelle facture."
+      },
+      {
+        "titre": "Sortir des colis d'une facture",
+        "texte": "Le chemin inverse : « Sortir des colis » (fiche de la facture) fait passer les colis cochés sur leur propre facture ; les autres restent ensemble sur une seconde facture. L'ancienne est annulée et renvoie vers la nouvelle. Le frais de service reste sur la facture qui garde le regroupement ; celle des colis sortis n'en a pas (il pourra s'ajouter à l'encaissement). Le lien de paiement n'est pas recopié : un nouveau est posé. Seule une facture de colis à payer, sans paiement, se découpe ainsi."
+      },
+      {
+        "titre": "Sortir et encaisser",
+        "texte": "« Sortir et encaisser » sort les colis puis ouvre aussitôt le paiement de la facture des colis sortis : pratique quand le client paie seulement les colis qu'il emporte. L'aperçu montre, avant de confirmer, la facture d'aujourd'hui, les colis qui sortent, ce qui reste et le total après la sortie."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez une facture à payer du client et cliquez sur « Regrouper avec d'autres factures de ce client ».",
+        "pourquoi": "La fenêtre ne propose que les factures de ce client qui peuvent se regrouper."
+      },
+      {
+        "texte": "Cochez les factures à réunir.",
+        "pourquoi": "Seules les factures de colis sans aucun paiement apparaissent : une facture payée ne se regroupe pas."
+      },
+      {
+        "texte": "Si un colis manque, cliquez sur « Ajouter un colis », cherchez-le et cliquez sur « Ajouter la sélection ».",
+        "pourquoi": "Un colis sans facture, ou sur une facture sans paiement, peut rejoindre le regroupement."
+      },
+      {
+        "texte": "Laissez cochée « Appliquer le frais de service » sauf instruction contraire.",
+        "pourquoi": "Le frais compte une seule fois pour toute la facture ; décoché, il pourra s'ajouter à l'encaissement."
+      },
+      {
+        "texte": "Vérifiez le récapitulatif : nombre de colis, sous-total, frais, nouvelle facture.",
+        "pourquoi": "C'est le montant que le client devra payer : relisez-le avant de confirmer."
+      },
+      {
+        "texte": "Cliquez sur « Regrouper ».",
+        "pourquoi": "La base crée la nouvelle facture et annule les anciennes, qui renvoient vers elle."
+      },
+      {
+        "texte": "Pour l'inverse, ouvrez la facture regroupée, cliquez sur « Sortir des colis » et cochez les colis qui sortent.",
+        "pourquoi": "Les colis cochés partent sur leur propre facture ; les autres restent ensemble."
+      },
+      {
+        "texte": "Lisez l'aperçu, puis cliquez sur « Sortir du regroupement », ou « Sortir et encaisser » si le client paie tout de suite.",
+        "pourquoi": "« Sortir et encaisser » ouvre directement le paiement de la facture des colis sortis."
+      }
+    ],
+    "scenario": {
+      "titre": "Trois colis, un seul paiement",
+      "texte": "Une cliente a trois factures de colis non payées. Elle veut tout payer en une fois avec un seul frais de service. La semaine suivante, elle ne peut emporter que deux colis sur trois et ne veut payer que ceux-là. Décrivez les deux opérations."
+    },
+    "questions": [
+      {
+        "id": "anciennes",
+        "question": "Après le regroupement, que deviennent les anciennes factures ?",
+        "choix": [
+          "Elles sont effacées",
+          "Elles sont annulées et renvoient vers la nouvelle",
+          "Elles restent à payer"
+        ],
+        "bonne": 1,
+        "explication": "Rien n'est effacé : les anciennes sont annulées et désignent la nouvelle facture."
+      },
+      {
+        "id": "payee",
+        "question": "Une facture qui a reçu un paiement peut-elle être regroupée ?",
+        "choix": [
+          "Oui",
+          "Non : seules les factures sans aucun paiement se regroupent",
+          "Oui, si le paiement est petit"
+        ],
+        "bonne": 1,
+        "explication": "Le regroupement ne touche que des factures de colis sans paiement."
+      },
+      {
+        "id": "frais_une",
+        "question": "Combien de fois le frais de service compte-t-il sur la facture regroupée ?",
+        "choix": [
+          "Une fois par colis",
+          "Une seule fois, sur une ligne à part",
+          "Jamais"
+        ],
+        "bonne": 1,
+        "explication": "Le frais s'applique une fois pour toute la facture, jamais deux fois."
+      },
+      {
+        "id": "retirer",
+        "question": "Dans la fenêtre de regroupement, « Retirer » fait quoi ?",
+        "choix": [
+          "Annule la facture",
+          "Enlève la facture de la liste sans rien changer à la facture",
+          "Supprime le colis"
+        ],
+        "bonne": 1,
+        "explication": "« Retirer » ne touche qu'à la liste de la fenêtre ; rien n'est changé en base."
+      },
+      {
+        "id": "sortie_frais",
+        "question": "Vous sortez des colis d'un regroupement. Où reste le frais de service ?",
+        "choix": [
+          "Sur la facture des colis sortis",
+          "Sur la facture qui garde le regroupement",
+          "Il disparaît"
+        ],
+        "bonne": 1,
+        "explication": "La facture des colis sortis n'a pas de frais ; il pourra s'y ajouter à l'encaissement."
+      },
+      {
+        "id": "prix",
+        "question": "Le regroupement change-t-il le prix d'un colis ?",
+        "choix": [
+          "Oui, il est recalculé",
+          "Non : chaque colis garde son prix",
+          "Oui, une remise s'applique"
+        ],
+        "bonne": 1,
+        "explication": "Le prix est stocké sur le colis ; le regroupement ne le recalcule jamais."
+      }
+    ]
+  }
+}

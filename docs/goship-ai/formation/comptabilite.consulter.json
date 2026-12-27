@@ -1,0 +1,155 @@
+{
+  "code": "comptabilite.consulter",
+  "langue": "fr",
+  "onglet": "comptabilite",
+  "permission": "accounting.view",
+  "titre": "Comprendre et utiliser la comptabilité",
+  "resume": "La partie double en pesos, les rubriques, les écritures (brouillon, publiée, extournée), les taux vérifiés, les dépenses, les périodes, le rapprochement bancaire et la fiscalité préparée pour le comptable.",
+  "seuil": 80,
+  "source": "admin.html (vue « comptabilite ») ; compta.js ; supabase-compta*.sql ; docs/accounting-center/OPERATIONS_GUIDE.md ; CLAUDE.md (Le centre comptable)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Les règles de base",
+        "texte": "La comptabilité est en partie double, tenue en pesos dominicains (DOP). Chaque ligne garde son montant et sa devise d'origine (USD, DOP, HTG) et reçoit, à la publication, le taux vérifié du jour. Une écriture publiée est équilibrée et ne se modifie ni ne s'efface plus, même depuis la base. Le plan comptable posé est un plan de départ, à valider par un comptable."
+      },
+      {
+        "titre": "Créance à la facture, revenu à l'encaissement",
+        "texte": "Une facture client crée une créance ; le revenu n'est reconnu qu'à l'encaissement du paiement. Ces écritures sont faites par la base elle-même, à partir des factures et des paiements : vous n'avez rien à ressaisir. Une écriture automatique qui ne peut pas être publiée (par exemple faute de taux vérifié) reste en brouillon, et une anomalie est notée ; elle ne fait jamais échouer une facture ou un paiement."
+      },
+      {
+        "titre": "Les rubriques",
+        "texte": "Vue d'ensemble (produits, charges, résultat, trésorerie, créances, dettes, comparés à la période précédente), Écritures et leur fiche, Balance, États financiers (résultat, bilan, flux de trésorerie, grand livre), Clients, Fournisseurs, Dépenses, Trésorerie, Rapprochement, Taux de change, Périodes, Contrôles, Plan comptable et Fiscalité. La page ne calcule aucun total : tout vient de la base."
+      },
+      {
+        "titre": "Brouillon, publiée, extournée",
+        "texte": "« Nouvelle écriture » (permission de passer des écritures) crée une écriture, publiée tout de suite ou laissée en brouillon. Une écriture publiée ne se corrige pas : on l'extourne (« Extourner », avec un motif), c'est-à-dire qu'une écriture inverse l'annule, aux mêmes taux, puis on saisit la bonne. « Publier ce qui attend » publie les brouillons dès qu'un taux vérifié existe."
+      },
+      {
+        "titre": "Les taux de change",
+        "texte": "Un taux dit combien de pesos vaut une unité de devise, à partir d'une date. Un taux « à vérifier » ne sert jamais : vérifié, il cite sa source (par exemple la banque centrale). Un taux ne se modifie pas : on le retire (s'il n'a jamais servi) et on en saisit un autre. Sans taux vérifié, une écriture en devise reste en brouillon : on ne devine jamais un taux."
+      },
+      {
+        "titre": "Dépenses, fournisseurs et périodes",
+        "texte": "Une dépense est soumise (permission de créer des dépenses) puis approuvée ou rejetée par l'administration ; une dépense approuvée puis annulée est extournée. Les factures fournisseurs créent une dette ; la charge est reconnue au paiement. Un mois clôturé (permission de clôturer) ne reçoit plus aucune écriture ; « Rouvrir » demande un motif."
+      },
+      {
+        "titre": "Rapprochement et fiscalité",
+        "texte": "Le rapprochement (permission de rapprocher) importe un relevé bancaire, puis relie une ligne de banque à des lignes comptables de somme exacte : un écart est refusé, jamais absorbé, et rien n'est modifié. La Fiscalité prépare pour le comptable les rapports 606, 607, 608 et 609 : c'est un brouillon, rien n'est transmis à la DGII, et aucune fonction n'invente un NCF."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Comptabilité » et commencez par la Vue d'ensemble.",
+        "pourquoi": "Elle compare les six chiffres de tête à la période précédente."
+      },
+      {
+        "texte": "Pour une écriture, ouvrez « Écritures » et cliquez sur la ligne pour lire sa fiche.",
+        "pourquoi": "La fiche montre chaque ligne, sa devise d'origine et le taux appliqué."
+      },
+      {
+        "texte": "Si des brouillons attendent un taux, vérifiez dans « Taux de change » qu'un taux vérifié existe pour la date.",
+        "pourquoi": "Sans taux vérifié, la base laisse l'écriture en brouillon plutôt que d'inventer un taux."
+      },
+      {
+        "texte": "Pour corriger une écriture publiée, cliquez sur « Extourner », écrivez le motif, puis saisissez la bonne écriture.",
+        "pourquoi": "Une écriture publiée ne se modifie jamais : l'extourne garde la trace de l'erreur et de sa correction."
+      },
+      {
+        "texte": "Pour une dépense, ouvrez « Dépenses », cliquez sur « Nouvelle dépense » et remplissez bénéficiaire, compte, montant et devise.",
+        "pourquoi": "Elle reste « soumise » jusqu'à la décision de l'administration."
+      },
+      {
+        "texte": "Avant de clôturer un mois, ouvrez « Contrôles ».",
+        "pourquoi": "Ils signalent les écritures déséquilibrées et les brouillons qui empêchent une clôture propre."
+      },
+      {
+        "texte": "Pour la banque, importez le relevé dans « Rapprochement » et reliez chaque ligne à des lignes comptables de même somme.",
+        "pourquoi": "Un écart n'est jamais absorbé : il montre ce qu'il faut encore expliquer."
+      }
+    ],
+    "scenario": {
+      "titre": "Le taux manquant",
+      "texte": "Un paiement en gourdes de la semaine dernière est resté en brouillon dans la comptabilité, et une écriture publiée porte un mauvais compte. Le comptable demande aussi si les rapports fiscaux ont été envoyés à la DGII. Dites ce que vous faites et ce que vous répondez."
+    },
+    "questions": [
+      {
+        "id": "devise",
+        "question": "En quelle devise la comptabilité est-elle tenue ?",
+        "choix": [
+          "En dollars US",
+          "En pesos dominicains (DOP)",
+          "En gourdes"
+        ],
+        "bonne": 1,
+        "explication": "La devise de la comptabilité est le DOP ; chaque ligne garde aussi sa devise d'origine."
+      },
+      {
+        "id": "publiee",
+        "question": "Une écriture publiée contient une erreur. Que faire ?",
+        "choix": [
+          "La modifier",
+          "L'extourner avec un motif, puis saisir la bonne",
+          "La supprimer"
+        ],
+        "bonne": 1,
+        "explication": "Une écriture publiée ne se modifie ni ne s'efface ; on l'extourne."
+      },
+      {
+        "id": "taux",
+        "question": "Aucun taux vérifié n'existe pour la date d'une écriture en devise. Que fait la base ?",
+        "choix": [
+          "Elle devine un taux",
+          "Elle laisse l'écriture en brouillon",
+          "Elle refuse le paiement"
+        ],
+        "bonne": 1,
+        "explication": "On ne devine jamais un taux : l'écriture attend un taux vérifié, sans bloquer le paiement."
+      },
+      {
+        "id": "revenu",
+        "question": "Quand le revenu d'une facture est-il reconnu ?",
+        "choix": [
+          "À la création de la facture",
+          "À l'encaissement du paiement",
+          "À la livraison du colis"
+        ],
+        "bonne": 1,
+        "explication": "Créance dès la facture, revenu à l'encaissement : c'est la règle décidée par le propriétaire."
+      },
+      {
+        "id": "dgii",
+        "question": "Les rapports fiscaux de la rubrique Fiscalité sont-ils transmis à la DGII ?",
+        "choix": [
+          "Oui, automatiquement",
+          "Non : c'est une préparation pour le comptable",
+          "Oui, chaque mois"
+        ],
+        "bonne": 1,
+        "explication": "Rien n'est transmis à la DGII ; aucun NCF n'est inventé."
+      },
+      {
+        "id": "cloture",
+        "question": "Un mois clôturé peut-il recevoir une écriture ?",
+        "choix": [
+          "Oui",
+          "Non : il faut d'abord le rouvrir avec un motif",
+          "Oui, en brouillon"
+        ],
+        "bonne": 1,
+        "explication": "Un mois clôturé n'accepte aucune écriture."
+      },
+      {
+        "id": "ecart",
+        "question": "Au rapprochement, la somme ne correspond pas à un centime près. Que fait la base ?",
+        "choix": [
+          "Elle absorbe l'écart",
+          "Elle refuse : un écart n'est jamais absorbé",
+          "Elle crée une écriture d'écart"
+        ],
+        "bonne": 1,
+        "explication": "Le rapprochement exige une somme exacte et ne touche à aucune écriture."
+      }
+    ]
+  }
+}

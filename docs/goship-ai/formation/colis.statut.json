@@ -1,0 +1,155 @@
+{
+  "code": "colis.statut",
+  "langue": "fr",
+  "onglet": "colis",
+  "permission": "shipments.change_status",
+  "titre": "Mettre à jour le statut d'un colis",
+  "resume": "Les huit statuts, l'ordre qu'ils doivent suivre, l'action requise et sa résolution, la correction avec motif, le lieu de « Disponible » et les messages que la base envoie au client.",
+  "seuil": 80,
+  "source": "admin.html (fenêtre « statut ») ; api.js (TRANSITIONS, TYPES_EVENEMENT) ; supabase-evenements.sql (executer_operation, verrou_statut) ; CLAUDE.md (Les règles métier)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Le statut ne change que par un événement",
+        "texte": "On ne modifie pas un statut comme un champ : on enregistre un événement (« Emballé », « Expédié », « Disponible »…). La base vérifie que cet événement suit le parcours, l'écrit dans l'historique, change le statut et prévient le client selon ses règles, le tout en une seule opération. Aucun autre chemin ne change un statut, même depuis la base."
+      },
+      {
+        "titre": "L'ordre du parcours",
+        "texte": "Reçu peut passer à Emballé ou directement à Embarqué. Emballé passe à Embarqué. Embarqué passe au Centre de distribution, à Transféré à la succursale ou à Disponible. Centre de distribution passe à Transféré à la succursale ou à Disponible. Transféré à la succursale passe à Disponible. Disponible passe à Livré. Livré est la fin du parcours. À tout moment avant la livraison, le colis peut passer en « Action requise ». La fenêtre ne propose que les statuts que la base accepte."
+      },
+      {
+        "titre": "Action requise et sa résolution",
+        "texte": "« Action requise » signale un colis bloqué (adresse à vérifier, paiement, document, colis abîmé…). Expliquez la raison dans le message pour le client ou dans la note interne. Quand le problème est réglé, l'événement « Action résolue » ramène le colis à l'étape où il était, ou à l'étape suivante permise. Un colis en action requise apparaît dans la liste « Colis à traiter » de la vue générale et dans la cloche des alertes."
+      },
+      {
+        "titre": "Revenir en arrière est une correction",
+        "texte": "Revenir à l'étape précédente (par exemple un colis marqué « Livré » par erreur) est une correction. Elle demande la permission de corriger et un motif interne obligatoire, par exemple « Marqué livré par erreur : le client n'est pas encore venu ». Elle est notée au journal avec votre nom ; l'étape annulée disparaît de ce que voit le client, mais reste dans l'historique interne."
+      },
+      {
+        "titre": "Le lieu et le message pour le client",
+        "texte": "Le lieu (par exemple Port-au-Prince) précise où l'étape a eu lieu. Pour « Disponible », indiquez l'agence où le client vient chercher son colis : le client le lit dans son message. Le message pour le client (facultatif) est visible dans son espace, par exemple « Retrait possible à partir de demain 10 h ». N'y écrivez jamais une donnée interne ou un avis sur le client."
+      },
+      {
+        "titre": "Les messages au client",
+        "texte": "La page n'envoie aucun message : c'est la base qui prévient le client (espace client, téléphone, e-mail, WhatsApp selon les règles) quand une étape publique est enregistrée. Le bouton « Messages au client » de la fenêtre montre ce qui a été envoyé et l'état de chaque envoi. Un envoi n'est dit « envoyé » ou « livré » que sur réponse du fournisseur ; une adresse e-mail bloquée affiche sa cause."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez la fiche du colis et cliquez sur « Mettre à jour ».",
+        "pourquoi": "La fenêtre montre le statut actuel, l'historique et seulement les statuts que la base acceptera."
+      },
+      {
+        "texte": "Choisissez le nouveau statut parmi ceux proposés.",
+        "pourquoi": "Un statut qui ne suit pas le parcours serait refusé : la fenêtre ne le propose pas."
+      },
+      {
+        "texte": "Indiquez le lieu de l'étape ; pour « Disponible », l'agence de retrait.",
+        "pourquoi": "Le client lit ce lieu dans son message : c'est là qu'il viendra chercher son colis."
+      },
+      {
+        "texte": "Ajoutez, si utile, un message pour le client.",
+        "pourquoi": "Il apparaît dans l'espace du client : une phrase claire évite un appel au comptoir."
+      },
+      {
+        "texte": "Pour revenir à l'étape précédente, écrivez le motif de la correction.",
+        "pourquoi": "Le motif est obligatoire et gardé au journal avec votre nom : il explique la correction à qui la relira."
+      },
+      {
+        "texte": "Cliquez sur « Mettre à jour ».",
+        "pourquoi": "La base enregistre l'événement, change le statut et prévient le client selon ses règles, en une seule opération."
+      },
+      {
+        "texte": "Si besoin, ouvrez « Messages au client » pour voir ce qui a été envoyé.",
+        "pourquoi": "Vous savez ainsi si le client a bien été prévenu, ou pourquoi un e-mail n'a pas pu partir."
+      },
+      {
+        "texte": "Pour un lot de colis au même stade, cochez-les dans la liste et utilisez « Changer le statut ».",
+        "pourquoi": "Le même événement est enregistré pour chacun ; la base refuse seulement ceux qui ne peuvent pas suivre."
+      }
+    ],
+    "scenario": {
+      "titre": "Le colis livré trop tôt",
+      "texte": "Un collègue a marqué « Livré » le colis d'une cliente qui n'est pas encore venue. Un autre colis est arrivé abîmé à Port-au-Prince, et un troisième est prêt au retrait à l'agence de Cap-Haïtien. Dites ce que vous enregistrez pour chacun."
+    },
+    "questions": [
+      {
+        "id": "ordre",
+        "question": "Un colis « Reçu » peut-il passer directement à « Disponible » ?",
+        "choix": [
+          "Oui, toujours",
+          "Non : il doit d'abord être emballé ou embarqué",
+          "Oui, si le client le demande"
+        ],
+        "bonne": 1,
+        "explication": "Reçu ne mène qu'à Emballé, Embarqué ou Action requise ; Disponible vient après l'embarquement."
+      },
+      {
+        "id": "retour",
+        "question": "Revenir de « Livré » à « Disponible » demande quoi ?",
+        "choix": [
+          "Rien de plus",
+          "La permission de corriger et un motif interne obligatoire",
+          "La suppression du colis"
+        ],
+        "bonne": 1,
+        "explication": "Revenir à l'étape précédente est une correction, notée au journal avec son motif et votre nom."
+      },
+      {
+        "id": "client_voit",
+        "question": "Après la correction, le client voit-il encore l'étape « Livré » annulée ?",
+        "choix": [
+          "Oui, barrée",
+          "Non : l'étape annulée disparaît de ce qu'il voit",
+          "Oui, telle quelle"
+        ],
+        "bonne": 1,
+        "explication": "L'étape annulée reste dans l'historique interne mais n'est plus montrée au client."
+      },
+      {
+        "id": "message",
+        "question": "Qui envoie le message au client quand le colis devient « Disponible » ?",
+        "choix": [
+          "L'employé, depuis la page",
+          "La base, selon ses règles de notifications",
+          "Personne"
+        ],
+        "bonne": 1,
+        "explication": "Aucune page n'envoie de message : la base prévient le client quand l'étape publique est enregistrée."
+      },
+      {
+        "id": "resolue",
+        "question": "Le problème d'un colis en « Action requise » est réglé. Quel événement enregistrez-vous ?",
+        "choix": [
+          "« Livré »",
+          "« Action résolue »",
+          "Une suppression puis un nouveau colis"
+        ],
+        "bonne": 1,
+        "explication": "« Action résolue » ramène le colis à son étape d'avant ou à l'étape suivante permise."
+      },
+      {
+        "id": "livre_fin",
+        "question": "Après « Livré », quels statuts sont proposés ?",
+        "choix": [
+          "Tous",
+          "Aucun, sauf une correction motivée",
+          "Seulement « Reçu »"
+        ],
+        "bonne": 1,
+        "explication": "Livré est la fin du parcours ; seule une correction motivée peut revenir en arrière."
+      },
+      {
+        "id": "envoye",
+        "question": "Quand un e-mail au client est-il dit « livré » ?",
+        "choix": [
+          "Dès que la page l'a demandé",
+          "Seulement sur réponse du fournisseur d'envoi",
+          "Après 24 heures"
+        ],
+        "bonne": 1,
+        "explication": "Un envoi n'est jamais marqué envoyé ou livré sans réponse du fournisseur."
+      }
+    ]
+  }
+}

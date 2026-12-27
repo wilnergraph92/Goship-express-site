@@ -1,0 +1,136 @@
+{
+  "code": "connaissances.gouverner",
+  "langue": "fr",
+  "onglet": "connaissances",
+  "permission": "settings.manage",
+  "titre": "Approuver les fiches de l'assistant et les modules de formation",
+  "resume": "Relire une fiche en entier, l'approuver ou la refuser avec un motif et une référence, écrire une nouvelle version, et importer puis approuver les modules de formation de l'équipe.",
+  "seuil": 80,
+  "source": "admin.html (vue « connaissances », fenêtres connaissance, formation-import, formation-module) ; connaissances.js ; formation-modules.js ; goship-ai-connaissances.sql, goship-ai-formation.sql",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que contient cet onglet",
+        "texte": "Les fiches disent ce que l'assistant a le droit de dire aux clients et à l'équipe. Une fiche n'est servie qu'une fois approuvée ici, et elle est répétée telle quelle : lisez-la en entier avant de l'approuver. La liste montre la fiche, pour qui elle est, sa classe, sa langue, sa date de soumission et son état. Il faut la permission de gérer les réglages (administration)."
+      },
+      {
+        "titre": "Approuver ou refuser une fiche",
+        "texte": "Cliquez sur la fiche : la fenêtre montre son texte, sa source et les contrôles automatiques. « Approuver » ou « Refuser » demandent un motif. Une fiche qui porte un prix ou une règle de l'entreprise demande aussi la référence de la décision écrite, par exemple « Decision proprietaire 26/12/2026 », sans accents ni guillemets. Une fiche sensible ne peut être approuvée que par un titulaire propriétaire."
+      },
+      {
+        "titre": "Modifier, c'est écrire une nouvelle version",
+        "texte": "« Modifier » ne change pas la fiche approuvée : il écrit une nouvelle version, qui passe les contrôles automatiques puis attend d'être approuvée par une autre personne habilitée. La base ne laisse jamais l'auteur d'une version l'approuver lui-même, sauf le titulaire propriétaire. Gardez tels quels les repères entre doubles accolades : l'assistant les remplace par la valeur du jour. N'écrivez jamais d'adresse e-mail, de numéro de téléphone ni de code client dans une fiche."
+      },
+      {
+        "titre": "Les modules de formation",
+        "texte": "En bas de l'onglet, « Modules de formation » montre combien de modules sont servis à l'équipe et combien attendent une décision. « Importer les modules » lit les modules publiés avec le site et les transmet à la base : ils arrivent en brouillon, avec un motif d'import. Rien n'est montré à l'équipe avant votre approbation."
+      },
+      {
+        "titre": "Relire et approuver un module",
+        "texte": "Cliquez sur un module en attente : la fenêtre montre le résumé, toutes les leçons, les étapes guidées avec leur pourquoi, le cas pratique et chaque question avec sa bonne réponse et son explication, puis la source. « Approuver » le rend visible dans Apprendre, Guider et S'entraîner pour les rôles concernés ; « Refuser » le retire. Les deux demandent un motif d'au moins 5 caractères, gardé au journal."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Fiches de l'assistant » et cliquez sur « Actualiser ».",
+        "pourquoi": "La liste montre les fiches en attente et la santé de la base de connaissances."
+      },
+      {
+        "texte": "Cliquez sur une fiche en attente et lisez-la en entier, avec sa source.",
+        "pourquoi": "Elle sera répétée telle quelle aux clients ou à l'équipe : une erreur deviendrait une réponse fausse."
+      },
+      {
+        "texte": "Pour une fiche juste, écrivez le motif (et la référence de décision si elle porte un prix ou une règle) et cliquez sur « Approuver ».",
+        "pourquoi": "La base exige ces éléments et les garde au journal."
+      },
+      {
+        "texte": "Pour une fiche fausse, cliquez sur « Refuser » avec un motif, ou sur « Modifier » pour écrire une nouvelle version.",
+        "pourquoi": "La nouvelle version devra être approuvée par une autre personne habilitée."
+      },
+      {
+        "texte": "En bas de l'onglet, cliquez sur « Importer les modules » et confirmez avec le motif.",
+        "pourquoi": "Les modules arrivent en brouillon : rien n'est servi à l'équipe avant votre décision."
+      },
+      {
+        "texte": "Ouvrez chaque module en attente et lisez leçons, étapes, cas pratique et questions avec leurs bonnes réponses.",
+        "pourquoi": "Les employés apprendront exactement ce texte : vérifiez qu'il correspond à vos pratiques."
+      },
+      {
+        "texte": "Approuvez ou refusez chaque module avec un motif d'au moins 5 caractères.",
+        "pourquoi": "Approuvé, il apparaît aussitôt dans l'assistant pour les rôles concernés."
+      }
+    ],
+    "scenario": {
+      "titre": "La nouvelle grille de prix",
+      "texte": "Une fiche sur le prix du transport est en attente, rédigée par un collègue. Un module de formation mentionne une étape que vous ne faites plus au comptoir. Dites ce que vous faites pour chacun."
+    },
+    "questions": [
+      {
+        "id": "servie",
+        "question": "Une fiche en attente est-elle servie par l'assistant ?",
+        "choix": [
+          "Oui",
+          "Non : seulement une fois approuvée",
+          "Oui, aux employés"
+        ],
+        "bonne": 1,
+        "explication": "Une fiche n'est servie qu'une fois approuvée dans cet onglet."
+      },
+      {
+        "id": "reference",
+        "question": "Une fiche porte un prix. Que demande son approbation, en plus du motif ?",
+        "choix": [
+          "Rien",
+          "La référence de la décision écrite",
+          "Le mot de passe du propriétaire"
+        ],
+        "bonne": 1,
+        "explication": "Une fiche qui porte un prix ou une règle demande la référence de la décision, sans accents ni guillemets."
+      },
+      {
+        "id": "auteur",
+        "question": "L'auteur d'une nouvelle version peut-il l'approuver lui-même ?",
+        "choix": [
+          "Oui",
+          "Non, sauf le titulaire propriétaire",
+          "Oui, avec un motif"
+        ],
+        "bonne": 1,
+        "explication": "La base refuse l'auto-approbation ; seul le titulaire propriétaire en est dispensé."
+      },
+      {
+        "id": "import",
+        "question": "Après « Importer les modules », les modules sont-ils visibles par l'équipe ?",
+        "choix": [
+          "Oui, aussitôt",
+          "Non : ils sont en brouillon jusqu'à leur approbation",
+          "Oui, pour les gérants"
+        ],
+        "bonne": 1,
+        "explication": "Importés, les modules sont des brouillons ; rien n'est servi avant l'approbation."
+      },
+      {
+        "id": "donnees",
+        "question": "Peut-on écrire un numéro de téléphone de client dans une fiche ?",
+        "choix": [
+          "Oui",
+          "Non : ni e-mail, ni téléphone, ni code client",
+          "Oui, s'il est d'accord"
+        ],
+        "bonne": 1,
+        "explication": "Une fiche est répétée à d'autres personnes : aucune donnée personnelle n'y a sa place."
+      },
+      {
+        "id": "accolades",
+        "question": "Que faire des repères entre doubles accolades dans une fiche ?",
+        "choix": [
+          "Les remplacer par la valeur",
+          "Les garder tels quels : l'assistant met la valeur du jour",
+          "Les supprimer"
+        ],
+        "bonne": 1,
+        "explication": "Les repères sont remplacés par la valeur en vigueur au moment de la réponse."
+      }
+    ]
+  }
+}

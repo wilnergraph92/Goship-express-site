@@ -1,0 +1,140 @@
+{
+  "code": "colis.trouver",
+  "langue": "fr",
+  "onglet": "colis",
+  "permission": "shipments.view",
+  "titre": "Trouver un colis et lire sa fiche",
+  "resume": "La liste des colis, ses compteurs, la recherche, les filtres, la sélection de plusieurs colis et la fiche complète : où est le colis, à qui il est, ce qui lui est arrivé.",
+  "seuil": 80,
+  "source": "admin.html (vue « colis », fiche) ; admin.js (ouvrirFicheColis, filtres, sélection) ; CLAUDE.md (La fiche d'une ligne ; Plusieurs numéros de suivi)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Les compteurs du haut",
+        "texte": "En haut de l'onglet Colis, une carte par statut : Reçus, Emballés, Embarqués, Centre de distribution, Transférés à la succursale, Disponibles, Action requise, Livrés (30 jours), plus Clients inscrits. Chaque chiffre vient de la base. Un clic sur une carte filtre la liste sur ce statut ; « Clients inscrits » ouvre l'onglet Clients."
+      },
+      {
+        "titre": "Chercher et filtrer",
+        "texte": "La recherche accepte un numéro de colis, un code client, un nom ou un numéro de suivi du vendeur. Les listes déroulantes filtrent par statut (« Colis en cours » par défaut, « Tous les colis », ou un statut précis), par service (aérien, maritime, terrestre), par destination (Haïti, République dominicaine, États-Unis) et par date de réception (Reçus du… au…). « Réinitialiser les filtres » revient à la liste complète. Depuis la fiche d'un client, « Ses colis » filtre la liste sur lui ; « Voir tous les colis » retire ce filtre."
+      },
+      {
+        "titre": "La fiche d'un colis",
+        "texte": "Un clic (ou Entrée) sur une ligne ouvre la fiche. Elle est rangée par sections : informations générales et code-barres, destinataire (le client), expéditeur (le magasin), le colis (contenu, poids, prix, service, destination), le parcours en sept étapes, l'historique complet des événements, les numéros de suivi et, s'il existe, ce qu'en dit le transporteur. Un champ que la base ne connaît pas n'est pas affiché. Les boutons de la fiche dépendent de votre rôle : « Mettre à jour », « Modifier », « Voir la facture », « Étiquette »."
+      },
+      {
+        "titre": "Le parcours et l'historique",
+        "texte": "Le parcours montre où en est le colis : Reçu, Emballé, Embarqué, Centre de distribution, Transféré à la succursale, Disponible, Livré. L'historique liste chaque événement avec sa date, son lieu, son auteur et le message éventuel. Une ligne d'historique ne se modifie jamais : une erreur se corrige par un nouvel événement « Correction », avec son motif. Certaines étapes internes (inspecté, consolidé, chargé) ne sont pas montrées au client."
+      },
+      {
+        "titre": "Agir sur plusieurs colis",
+        "texte": "Cochez des lignes (ou la case de l'en-tête pour toute la page) : une barre apparaît avec « Changer le statut » (si votre rôle le permet), « Imprimer les étiquettes », « Supprimer » (administration seulement) et « Annuler la sélection ». La base vérifie chaque colis un par un : un colis dont le statut ne peut pas suivre est refusé sans bloquer les autres."
+      },
+      {
+        "titre": "Ce que l'on ne dit pas au téléphone",
+        "texte": "La fiche porte des données personnelles du client (téléphone, adresse, e-mail). Ne les donnez qu'au client lui-même, après avoir vérifié son identité (code client, nom). Pour l'état d'un colis, le client peut aussi suivre son numéro sur le site."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Colis ».",
+        "pourquoi": "La liste s'ouvre sur les colis en cours, les plus récents d'abord."
+      },
+      {
+        "texte": "Tapez dans la recherche le numéro du colis, le code client, le nom ou le numéro de suivi du vendeur.",
+        "pourquoi": "Le numéro de suivi du vendeur retrouve un colis même quand le client ne connaît pas le numéro GoShip."
+      },
+      {
+        "texte": "Si la liste est trop longue, choisissez un statut, un service, une destination ou des dates de réception.",
+        "pourquoi": "Les filtres se combinent : par exemple, les colis maritimes vers Haïti reçus cette semaine."
+      },
+      {
+        "texte": "Cliquez sur la ligne du colis pour ouvrir sa fiche.",
+        "pourquoi": "La fiche réunit tout : client, magasin, poids, prix, parcours, historique et numéros de suivi."
+      },
+      {
+        "texte": "Lisez le parcours et le dernier événement de l'historique.",
+        "pourquoi": "C'est la seule source fiable de l'endroit où se trouve le colis ; ne devinez jamais un statut."
+      },
+      {
+        "texte": "Pour plusieurs colis à la fois, cochez leurs lignes puis choisissez l'action dans la barre qui apparaît.",
+        "pourquoi": "Changer le statut ou imprimer les étiquettes de tout un lot évite les oublis ; la base contrôle chaque colis."
+      },
+      {
+        "texte": "Cliquez sur « Réinitialiser les filtres » en partant.",
+        "pourquoi": "La liste suivante repart de tous les colis en cours, sans filtre oublié."
+      }
+    ],
+    "scenario": {
+      "titre": "Le client au téléphone",
+      "texte": "Un client appelle : il connaît seulement le numéro de suivi Amazon de son achat et veut savoir où est son colis. Une autre personne demande ensuite le téléphone de ce client « pour lui livrer un cadeau ». Répondez à chacun comme vous le feriez."
+    },
+    "questions": [
+      {
+        "id": "recherche",
+        "question": "Le client ne connaît que le numéro de suivi du vendeur. Pouvez-vous retrouver son colis ?",
+        "choix": [
+          "Non, il faut le numéro GoShip",
+          "Oui : la recherche accepte le numéro de suivi du vendeur",
+          "Seulement au poste de scan"
+        ],
+        "bonne": 1,
+        "explication": "La recherche de l'onglet Colis accepte le numéro de colis, le code client, le nom et le suivi du vendeur."
+      },
+      {
+        "id": "historique",
+        "question": "Une étape de l'historique est fausse. Peut-on effacer la ligne ?",
+        "choix": [
+          "Oui, depuis la fiche",
+          "Non : on la corrige par un événement « Correction » avec un motif",
+          "Oui, en supprimant le colis"
+        ],
+        "bonne": 1,
+        "explication": "Une ligne d'historique ne se modifie jamais ; la correction est un nouvel événement, noté au journal."
+      },
+      {
+        "id": "groupe",
+        "question": "Vous changez le statut de dix colis cochés et l'un d'eux ne peut pas suivre. Que se passe-t-il ?",
+        "choix": [
+          "Tout est annulé",
+          "Ce colis est refusé, les autres passent",
+          "La base force le statut"
+        ],
+        "bonne": 1,
+        "explication": "La base vérifie chaque colis un par un ; un refus ne bloque pas les autres."
+      },
+      {
+        "id": "donnees",
+        "question": "Une personne demande le téléphone d'un client. Que faites-vous ?",
+        "choix": [
+          "Je le donne, c'est utile",
+          "Je ne le donne pas : les données du client ne se communiquent qu'à lui, après vérification",
+          "Je le donne si elle connaît le numéro de colis"
+        ],
+        "bonne": 1,
+        "explication": "Les coordonnées sont des données personnelles du client : elles ne se donnent qu'à lui."
+      },
+      {
+        "id": "compteur",
+        "question": "Le chiffre « Disponibles » en haut de l'onglet vient d'où ?",
+        "choix": [
+          "De la page, qui compte les lignes affichées",
+          "De la base de données",
+          "D'un tableur"
+        ],
+        "bonne": 1,
+        "explication": "Les compteurs sont lus dans la base ; un clic sur la carte filtre la liste sur ce statut."
+      },
+      {
+        "id": "filtre_defaut",
+        "question": "La liste s'ouvre sur quels colis ?",
+        "choix": [
+          "Tous, livrés compris",
+          "Les colis en cours",
+          "Les colis du jour seulement"
+        ],
+        "bonne": 1,
+        "explication": "Le filtre par défaut est « Colis en cours » ; « Tous les colis » inclut les livrés."
+      }
+    ]
+  }
+}

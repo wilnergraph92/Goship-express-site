@@ -16,6 +16,7 @@ Voir LISEZ-MOI.md.
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -154,9 +155,20 @@ class Base:
         raise SystemExit("Aucun superutilisateur trouvé sur la base d'essai.")
 
     def _psql(self, role, base, sql, echec_permis=False):
+        # Linux refuse un argument de plus de 128 Ko (« Argument list too long ») : une requête
+        # aussi longue (le lot des modules de formation, par exemple) passe par l'entrée standard.
+        # Les autres gardent « -c », qui les exécute d'un seul bloc, comme avant.
+        if len(sql.encode('utf-8')) > 100000:
+            source, entree = ['-f', '-'], sql
+        else:
+            source, entree = ['-c', sql], None
         r = subprocess.run([str(PSQL), '-U', role, '-h', self.socket, '-d', base,
-                            '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-c', sql],
-                           capture_output=True, text=True)
+                            '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A'] + source,
+                           input=entree, capture_output=True, text=True)
+        if entree is not None:
+            # Lue sur l'entrée standard, psql préfixe ses messages (« psql:<stdin>:3: ERROR: … ») :
+            # on retire ce préfixe pour que les bancs lisent l'erreur comme avec « -c ».
+            r.stderr = re.sub(r'(?m)^psql:<stdin>:\d+: ', '', r.stderr)
         if r.returncode and not echec_permis:
             raise SystemExit('ERREUR SQL (%s)\n%s\n--- requête ---\n%s' % (role, r.stderr.strip(), sql.strip()[:600]))
         return (r.stdout + r.stderr).strip()

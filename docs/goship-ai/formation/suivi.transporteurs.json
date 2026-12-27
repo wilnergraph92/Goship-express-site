@@ -1,0 +1,121 @@
+{
+  "code": "suivi.transporteurs",
+  "langue": "fr",
+  "onglet": "suivi",
+  "permission": "tracking.view",
+  "titre": "Suivre les achats chez les transporteurs",
+  "resume": "La santé du suivi, la liste « À surveiller » et ses raisons, tous les suivis et la fiche d'un suivi : ce que disent les transporteurs, sans jamais changer un statut GoShip.",
+  "seuil": 80,
+  "source": "admin.html (vue « suivi », fenêtre suivi-pilote) ; supervision.js ; supabase-supervision-suivi.sql ; CLAUDE.md (Le suivi externe, phases 1 à 6)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que fait cet onglet",
+        "texte": "Quand un client annonce un achat, son numéro de suivi peut être suivi chez le transporteur (UPS, Amazon…) par un fournisseur de suivi. Cet onglet montre ce que disent ces transporteurs. Il ne change jamais le statut d'un colis GoShip et ne rapproche rien tout seul : c'est l'équipe qui retrouve le colis et l'enregistre."
+      },
+      {
+        "titre": "« Livré » n'est jamais « reçu »",
+        "texte": "Quand le transporteur dit « Livré », cela veut dire qu'il a déposé le paquet à notre entrepôt de Miami, pas que nous l'avons reçu et enregistré. Le colis n'est « Reçu » chez GoShip que lorsqu'un membre de l'équipe l'a enregistré. Ne dites jamais à un client que son colis est reçu parce que le transporteur l'a livré : vérifiez à l'entrepôt."
+      },
+      {
+        "titre": "La liste « À surveiller »",
+        "texte": "Elle montre les achats en attente qui demandent une action, avec une seule raison par achat : « Livré, pas reçu » (livré par le transporteur depuis plus de trois jours, sans réception chez nous), « Reçu chez un autre client » (que celui de la pré-alerte), « Incident » chez le transporteur, « Numéro refusé », ou « Sans nouvelles » depuis 30 jours. Pour chacun : retrouvez le colis à l'entrepôt, puis enregistrez-le depuis sa pré-alerte, ou contactez le client si le numéro est faux."
+      },
+      {
+        "titre": "Tous les suivis et la fiche",
+        "texte": "« Tous les suivis » se filtre par recherche (numéro, magasin, client), par suivi (en cours, terminés), par statut chez le transporteur (pas encore de nouvelles, annoncé, en route, en cours de livraison, livré, incident, tentative échouée, retourné) et par état (en attente, suivi, arrêté, en erreur), 50 lignes par page. Un clic ouvre la fiche : les événements du transporteur, les appels faits pour ce numéro, les achats et les colis liés. Les noms des clients ne s'affichent qu'avec le droit de voir les clients."
+      },
+      {
+        "titre": "Le pilotage, réservé à l'administration",
+        "texte": "La « Santé du suivi » dit si le service fonctionne (quota, arrêt, retard, erreurs). Seule l'administration voit les boutons « Arrêter le suivi », « Reprendre le suivi », « Plafond mensuel » (combien de pré-alertes suivies par mois, au plus) et « Suivre un numéro » (avec le quota restant). Chaque geste demande un motif d'au moins 5 caractères, gardé au journal."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Suivi transporteurs ».",
+        "pourquoi": "La santé du suivi en haut dit tout de suite si le service fonctionne."
+      },
+      {
+        "texte": "Lisez la liste « À surveiller » et sa raison sur chaque ligne.",
+        "pourquoi": "Ce sont les achats où une action de l'équipe est attendue."
+      },
+      {
+        "texte": "Pour « Livré, pas reçu », cherchez le carton à l'entrepôt avec le numéro de suivi.",
+        "pourquoi": "Le paquet est probablement chez nous mais pas encore enregistré."
+      },
+      {
+        "texte": "Trouvé, enregistrez le colis depuis sa pré-alerte (onglet Pré-alertes ou poste de scan).",
+        "pourquoi": "C'est l'enregistrement qui fait passer la pré-alerte à « Reçue » et prévient le client."
+      },
+      {
+        "texte": "Pour « Numéro refusé » ou « Sans nouvelles », contactez le client pour vérifier son numéro.",
+        "pourquoi": "Un numéro mal tapé ne sera jamais suivi ; la pré-alerte peut être corrigée."
+      },
+      {
+        "texte": "Pour un détail, cliquez sur la ligne et lisez la fiche du suivi.",
+        "pourquoi": "Elle montre chaque événement du transporteur et le colis éventuellement lié."
+      }
+    ],
+    "scenario": {
+      "titre": "Le client inquiet",
+      "texte": "Un client appelle : l'application dit « Livré par le transporteur » depuis quatre jours et il veut savoir pourquoi son colis n'est pas marqué reçu. Que lui répondez-vous, et que faites-vous dans le tableau de bord ?"
+    },
+    "questions": [
+      {
+        "id": "livre",
+        "question": "Le transporteur dit « Livré ». Le colis est-il « Reçu » chez GoShip ?",
+        "choix": [
+          "Oui, automatiquement",
+          "Non : il n'est reçu que lorsque l'équipe l'a enregistré",
+          "Oui, après 24 heures"
+        ],
+        "bonne": 1,
+        "explication": "Un « livré » du transporteur n'est jamais un statut GoShip ; rien n'est rapproché tout seul."
+      },
+      {
+        "id": "statut",
+        "question": "Cet onglet peut-il changer le statut d'un colis ?",
+        "choix": [
+          "Oui",
+          "Non, jamais",
+          "Seulement l'administration"
+        ],
+        "bonne": 1,
+        "explication": "Le suivi des transporteurs ne touche aucun statut de colis ni son historique."
+      },
+      {
+        "id": "trois_jours",
+        "question": "Que veut dire la raison « Livré, pas reçu » ?",
+        "choix": [
+          "Le colis est perdu",
+          "Le transporteur l'a déposé mais personne ne l'a encore enregistré chez nous",
+          "Le client l'a récupéré"
+        ],
+        "bonne": 1,
+        "explication": "Le paquet est probablement à l'entrepôt : il faut le retrouver et l'enregistrer depuis sa pré-alerte."
+      },
+      {
+        "id": "pilotage",
+        "question": "Qui peut arrêter ou reprendre le suivi ?",
+        "choix": [
+          "Tout employé",
+          "L'administration seulement, avec un motif",
+          "Le client"
+        ],
+        "bonne": 1,
+        "explication": "Le pilotage demande la permission de gérer le suivi et un motif d'au moins 5 caractères."
+      },
+      {
+        "id": "autre_client",
+        "question": "Raison « Reçu chez un autre client » : que faire ?",
+        "choix": [
+          "Rien",
+          "Vérifier à qui appartient vraiment le colis avant toute correction",
+          "Supprimer la pré-alerte"
+        ],
+        "bonne": 1,
+        "explication": "Rien n'est corrigé tout seul : l'équipe vérifie le bon client, puis corrige par les chemins habituels."
+      }
+    ]
+  }
+}

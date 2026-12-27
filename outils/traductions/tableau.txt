@@ -2880,6 +2880,18 @@ Contenu du module
 Toute l’équipe
 Qui enregistre les colis
 Qui encaisse les paiements
+Qui met à jour les statuts
+Qui modifie les colis
+Qui travaille au poste de scan
+Qui suit les transporteurs
+Qui consulte les clients
+Qui crée les factures
+Qui corrige les factures
+Qui lit les rapports
+Qui consulte la comptabilité
+Qui suit les programmes
+Qui voit l’équipe
+L’administration
 Ce module n’est plus en brouillon : actualisez la liste.
 Ce module n’existe plus : actualisez la liste.
 Le fichier des modules n’a pas la forme attendue : rien n’a été importé.

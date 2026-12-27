@@ -1,0 +1,174 @@
+{
+  "code": "scanner.poste",
+  "langue": "fr",
+  "onglet": "scanner",
+  "permission": "shipments.scan",
+  "titre": "Travailler au poste de scan",
+  "resume": "Le lecteur, le lieu du poste, le mode « consulter » et les modes rapides, ce que veut dire chaque message, les opérations internes et ce qui se passe après une coupure de réseau.",
+  "seuil": 80,
+  "source": "admin.html (vue « scanner ») ; scanner.js ; scan-parser.js ; supabase-scanner.sql (scanner_colis, scanner_operation) ; api.js (OPERATIONS_SCANNER)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que lit le poste",
+        "texte": "Le poste lit trois sortes de codes : le code-barres de l'étiquette GoShip (le numéro du colis), le QR code de l'étiquette (le lien de suivi) et le numéro de suivi du vendeur imprimé sur le carton. Un scanner USB ou Bluetooth en mode clavier n'a rien à installer : scannez un code pour le vérifier. On peut aussi taper le numéro dans le champ et cliquer sur « Rechercher » : c'est le même chemin. Un code illisible est refusé tout de suite (« CODE INVALIDE ») sans rien demander à la base."
+      },
+      {
+        "titre": "Le lieu de ce poste et le son",
+        "texte": "« Lieu de ce poste » est l'agence où vous scannez, par exemple Miami (Medley), FL. Il est obligatoire pour l'opération « Disponible » (le client lit où retirer son colis). La case « Son » donne un bip différent pour un succès, une information et une erreur. Ces réglages restent sur cet ordinateur ; Réglages > Poste de scan les montre et « Ouvrir le poste de scan » y mène."
+      },
+      {
+        "titre": "Le mode « Consulter »",
+        "texte": "Par défaut, chaque scan affiche le colis (statut, client, historique) et les opérations que la base permet pour lui. Vous choisissez l'opération, puis « Confirmer ». C'est le mode à utiliser pour un colis isolé, pour « Action requise » (une raison à donner) et pour « Action résolue » (une décision)."
+      },
+      {
+        "titre": "Les modes rapides",
+        "texte": "« Rapide : … à chaque scan » enregistre la même opération pour chaque colis scanné, sans confirmation : par exemple tous les colis chargés dans un conteneur. La base refuse ce qui ne suit pas le parcours, colis par colis. Les modes rapides n'existent pas pour « Action requise » et « Action résolue ». Revenez au mode « Consulter » dès que le lot est fini, pour ne pas enregistrer par erreur le colis suivant."
+      },
+      {
+        "titre": "Les opérations",
+        "texte": "Opérations publiques (vues par le client) : Emballé, Expédié (embarqué), Arrivé au centre de distribution, Transféré à la succursale, Disponible, Livré, Action requise, Action résolue. Opérations internes (jamais montrées au client), seulement tant que le colis est reçu ou emballé à l'entrepôt : Inspecté, Consolidé, Chargé. Chaque opération réussie est écrite par la base dans l'historique du colis ; une simple consultation n'écrit rien."
+      },
+      {
+        "titre": "Lire le message du poste",
+        "texte": "COLIS TROUVÉ : choisissez l'opération. COLIS DÉJÀ LIVRÉ ou ACTION REQUISE : regardez la fiche avant d'agir. COLIS INTROUVABLE : aucun colis ne porte ce code. PAS ENCORE DE COLIS : PRÉ-ALERTE TROUVÉE : un client a annoncé cet achat, vous pouvez enregistrer le colis depuis sa pré-alerte. PLUSIEURS PRÉ-ALERTES : choisissez le bon client. ACTION NON AUTORISÉE : votre rôle n'a pas ce droit. DÉJÀ FAIT : l'opération était déjà enregistrée, rien de neuf n'est écrit. « Derniers scans » garde la liste de vos scans."
+      },
+      {
+        "titre": "Après une coupure de réseau",
+        "texte": "Chaque opération envoyée porte une clé unique. Si la connexion coupe pendant l'envoi, renvoyez l'opération : la base reconnaît la clé et rend le résultat déjà enregistré, sans jamais écrire l'événement deux fois. Ne rescannez pas en changeant d'opération tant que vous ne savez pas si la première est passée : lisez la fiche du colis. Un scan échoué n'est jamais enregistré, donc jamais compté dans les chiffres du poste."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Scanner ».",
+        "pourquoi": "Le curseur se place tout seul dans le champ du scanner : vous pouvez scanner tout de suite."
+      },
+      {
+        "texte": "Remplissez « Lieu de ce poste » avec votre agence.",
+        "pourquoi": "Il est obligatoire pour « Disponible » et indique au client où retirer son colis."
+      },
+      {
+        "texte": "Laissez le mode « Consulter » pour un colis isolé.",
+        "pourquoi": "Vous voyez le colis et les opérations permises avant de confirmer : aucune erreur de lot possible."
+      },
+      {
+        "texte": "Scannez l'étiquette (code-barres ou QR) ou le numéro de suivi du carton.",
+        "pourquoi": "Le poste reconnaît le code et demande la fiche à la base."
+      },
+      {
+        "texte": "Lisez le titre du message (COLIS TROUVÉ, DÉJÀ LIVRÉ, INTROUVABLE…).",
+        "pourquoi": "Il dit tout de suite s'il faut agir, vérifier ou enregistrer d'abord le colis."
+      },
+      {
+        "texte": "Choisissez l'opération proposée, puis cliquez sur « Confirmer ».",
+        "pourquoi": "La base n'écrit l'événement qu'après sa propre vérification ; le succès s'affiche seulement si elle l'a confirmé."
+      },
+      {
+        "texte": "Pour un lot identique, choisissez le mode « Rapide » correspondant et scannez chaque colis.",
+        "pourquoi": "Chaque colis est enregistré sans confirmation ; la base refuse ceux qui ne suivent pas le parcours."
+      },
+      {
+        "texte": "Le lot terminé, remettez le mode sur « Consulter ».",
+        "pourquoi": "Sinon, le prochain colis scanné recevrait la même opération sans que vous l'ayez voulu."
+      },
+      {
+        "texte": "Si une pré-alerte est trouvée, choisissez-la pour ouvrir le formulaire du colis déjà rempli.",
+        "pourquoi": "La pré-alerte passe à « Reçue » quand le colis est enregistré : le client est prévenu."
+      }
+    ],
+    "scenario": {
+      "titre": "Le chargement du conteneur",
+      "texte": "Vous devez marquer 40 colis comme chargés, puis un colis scanné affiche « PAS ENCORE DE COLIS : PRÉ-ALERTE TROUVÉE ». Pendant le lot, le réseau coupe au moment d'un envoi. Décrivez ce que vous faites à chaque étape."
+    },
+    "questions": [
+      {
+        "id": "rapide",
+        "question": "À quoi sert un mode « Rapide » ?",
+        "choix": [
+          "À sauter les contrôles de la base",
+          "À enregistrer la même opération pour chaque colis scanné, sans confirmation",
+          "À scanner plus vite les codes illisibles"
+        ],
+        "bonne": 1,
+        "explication": "La base contrôle toujours chaque colis ; le mode rapide évite seulement la confirmation."
+      },
+      {
+        "id": "action_requise",
+        "question": "Peut-on enregistrer « Action requise » en mode rapide ?",
+        "choix": [
+          "Oui",
+          "Non : elle se fait colis par colis, en mode « Consulter »",
+          "Seulement à Miami"
+        ],
+        "bonne": 1,
+        "explication": "Action requise demande une raison, Action résolue une décision : pas de mode rapide pour elles."
+      },
+      {
+        "id": "lieu",
+        "question": "Quelle opération exige le lieu du poste ?",
+        "choix": [
+          "Emballé",
+          "Disponible",
+          "Inspecté"
+        ],
+        "bonne": 1,
+        "explication": "« Disponible » dit au client où retirer son colis : sans lieu, le poste refuse."
+      },
+      {
+        "id": "interne",
+        "question": "Le client voit-il l'opération « Consolidé » ?",
+        "choix": [
+          "Oui",
+          "Non : c'est une opération interne",
+          "Seulement par e-mail"
+        ],
+        "bonne": 1,
+        "explication": "Inspecté, Consolidé et Chargé sont internes, possibles tant que le colis est reçu ou emballé."
+      },
+      {
+        "id": "coupure",
+        "question": "Le réseau coupe pendant l'envoi. Renvoyer l'opération crée-t-il un doublon ?",
+        "choix": [
+          "Oui, toujours",
+          "Non : la même clé rend le résultat déjà enregistré",
+          "Seulement en mode rapide"
+        ],
+        "bonne": 1,
+        "explication": "Chaque opération porte une clé unique ; rejouée, elle ne s'écrit qu'une fois."
+      },
+      {
+        "id": "deja",
+        "question": "Le poste affiche « DÉJÀ FAIT ». Qu'est-ce que cela veut dire ?",
+        "choix": [
+          "Une erreur grave",
+          "L'opération était déjà enregistrée : rien de neuf n'est écrit",
+          "Le colis est supprimé"
+        ],
+        "bonne": 1,
+        "explication": "La base ne réécrit pas une opération déjà faite ; aucune action n'est nécessaire."
+      },
+      {
+        "id": "prealerte",
+        "question": "Un suivi de vendeur sans colis affiche « PRÉ-ALERTE TROUVÉE ». Que faire ?",
+        "choix": [
+          "Ignorer le carton",
+          "Choisir la pré-alerte pour ouvrir le formulaire du colis rempli",
+          "Créer un client"
+        ],
+        "bonne": 1,
+        "explication": "Le client a annoncé cet achat ; le colis s'enregistre depuis sa pré-alerte."
+      },
+      {
+        "id": "echec",
+        "question": "Un scan échoué compte-t-il dans les chiffres du poste ?",
+        "choix": [
+          "Oui",
+          "Non : il n'est pas enregistré, donc pas compté",
+          "Oui, comme opération"
+        ],
+        "bonne": 1,
+        "explication": "Seule une opération écrite par la base compte ; un échec ou une consultation n'écrivent rien."
+      }
+    ]
+  }
+}
