@@ -1,0 +1,140 @@
+{
+  "code": "rapports.produire",
+  "langue": "fr",
+  "onglet": "rapports",
+  "permission": "reports.view",
+  "titre": "Afficher, imprimer et enregistrer un rapport",
+  "resume": "La période, les filtres, le type de rapport, l'impression et le PDF, les rapports enregistrés (leur définition, pas leurs chiffres) et l'historique des modifications.",
+  "seuil": 80,
+  "source": "admin.html (vue « rapports », fenêtres rapport et supprimer-rapport) ; admin.js ; impression.js ; supabase-rapports.sql ; supabase-corrections.sql (historique_modifications)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Un rapport, c'est une question à la base",
+        "texte": "Choisissez une période, deux filtres et un type ; la base compte tout et rend les lignes page par page. Rien n'est calculé par la page. Le rapport se relit à chaque ouverture : ses chiffres sont ceux de la base au moment où vous l'ouvrez."
+      },
+      {
+        "titre": "Période, filtres et type",
+        "texte": "Période : aujourd'hui, journalier, hebdomadaire (du lundi au dimanche), mensuel, trimestriel, annuel ou personnalisée, en jours de Santo Domingo. Filtres : statut du colis (en attente — reçu ou emballé —, en transit, disponible, livré, action requise) et paiement / facture (payé, impayé, annulé, supprimé). Type : rapport complet, colis, factures, paiements, clients, événements ou activité du système. Puis « Afficher »."
+      },
+      {
+        "titre": "Imprimer et PDF",
+        "texte": "Le résultat montre ses chiffres clés et ses sections. Choisissez la page (A4 automatique, portrait ou paysage), puis « Imprimer » ou « PDF ». Le papier porte un pied de page et la numérotation « Page 2 / 5 ». Le PDF est celui de la fenêtre d'impression du navigateur ou de l'application de bureau. « Détails » montre les lignes ; « Fermer » revient au formulaire."
+      },
+      {
+        "titre": "Créer et enregistrer un rapport",
+        "texte": "« Créer un rapport » (permission de créer des rapports : administration et gérance) ouvre une fenêtre : nom, type, période, dates, filtres et données à inclure (colis, factures, paiements, activités, clients, événements des colis, statistiques financières), puis « Générer le rapport ». « Enregistrer ce rapport » garde sa définition, pas ses chiffres : il se relira avec ses dates à chaque ouverture. Modifier un rapport enregistré et le supprimer sont réservés à l'administration ; supprimer un rapport n'efface que lui, jamais les colis, factures ou paiements."
+      },
+      {
+        "titre": "Factures et colis supprimés",
+        "texte": "Le filtre « supprimé » lit les factures et colis supprimés dans le journal d'audit. Ils ne sont jamais comptés dans le facturé."
+      },
+      {
+        "titre": "L'historique des modifications",
+        "texte": "Réservé à l'administration : chaque modification d'un colis ou d'une facture, avec qui, quand, l'ancienne et la nouvelle valeur, et le motif. On filtre par numéro de colis ou de facture, par dates, par objet (colis, factures) et par administrateur. Ce journal ne se modifie ni ne s'efface, et il n'est jamais montré au client."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Rapport ».",
+        "pourquoi": "Le formulaire du haut définit la question posée à la base."
+      },
+      {
+        "texte": "Choisissez la période ; pour « Période personnalisée », remplissez les deux dates.",
+        "pourquoi": "La ligne sous le formulaire rappelle les dates exactes retenues : vérifiez-la."
+      },
+      {
+        "texte": "Choisissez le statut du colis, le paiement / facture et le type de rapport.",
+        "pourquoi": "Les filtres réduisent les lignes ; « Tous » garde tout."
+      },
+      {
+        "texte": "Cliquez sur « Afficher » et lisez les chiffres clés.",
+        "pourquoi": "Ils viennent de la base, avec les mêmes définitions que les Analytics."
+      },
+      {
+        "texte": "Choisissez l'orientation de la page, puis « Imprimer » ou « PDF ».",
+        "pourquoi": "Le paysage convient aux tableaux larges ; le papier est numéroté."
+      },
+      {
+        "texte": "Pour le refaire chaque mois, cliquez sur « Enregistrer ce rapport » (ou « Créer un rapport » pour le définir).",
+        "pourquoi": "Seule la définition est gardée : à chaque ouverture, les chiffres sont relus pour ses dates."
+      },
+      {
+        "texte": "Pour savoir qui a changé un colis ou une facture, utilisez « Historique des modifications » (administration).",
+        "pourquoi": "Il donne l'avant, l'après et le motif de chaque modification."
+      }
+    ],
+    "scenario": {
+      "titre": "Le rapport mensuel",
+      "texte": "Le gérant veut un rapport des factures impayées de novembre à imprimer en paysage, et le retrouver chaque mois sans tout refaire. L'administrateur veut savoir qui a modifié le poids d'un colis. Dites comment faire."
+    },
+    "questions": [
+      {
+        "id": "enregistre",
+        "question": "Un rapport enregistré garde quoi ?",
+        "choix": [
+          "Ses chiffres du jour de l'enregistrement",
+          "Sa définition : il se relit à chaque ouverture",
+          "Une copie PDF"
+        ],
+        "bonne": 1,
+        "explication": "Seule la définition est gardée ; les chiffres sont relus dans la base, pour ses dates."
+      },
+      {
+        "id": "supprimer",
+        "question": "Supprimer un rapport enregistré efface quoi ?",
+        "choix": [
+          "Les factures du rapport",
+          "Le rapport seulement",
+          "Les colis et les factures"
+        ],
+        "bonne": 1,
+        "explication": "Les données originales des colis, factures et paiements ne sont jamais supprimées."
+      },
+      {
+        "id": "historique",
+        "question": "Qui voit l'historique des modifications ?",
+        "choix": [
+          "Tout le monde",
+          "L'administration seulement, jamais le client",
+          "Le client concerné"
+        ],
+        "bonne": 1,
+        "explication": "Il est réservé à la permission de lire le journal d'audit, administrateurs seulement."
+      },
+      {
+        "id": "hebdo",
+        "question": "Une période hebdomadaire va de quel jour à quel jour ?",
+        "choix": [
+          "Du dimanche au samedi",
+          "Du lundi au dimanche",
+          "Des 7 derniers jours"
+        ],
+        "bonne": 1,
+        "explication": "La semaine du rapport va du lundi au dimanche, en jours de Santo Domingo."
+      },
+      {
+        "id": "supprimees",
+        "question": "Les factures supprimées sont-elles comptées dans le facturé ?",
+        "choix": [
+          "Oui",
+          "Non, jamais",
+          "Seulement si elles étaient payées"
+        ],
+        "bonne": 1,
+        "explication": "Elles sont lues dans le journal d'audit, jamais comptées dans le facturé."
+      },
+      {
+        "id": "creer",
+        "question": "Qui peut créer un rapport ?",
+        "choix": [
+          "Tout employé",
+          "L'administration et la gérance",
+          "Le client"
+        ],
+        "bonne": 1,
+        "explication": "Créer demande la permission de créer des rapports ; modifier et supprimer, l'administration."
+      }
+    ]
+  }
+}

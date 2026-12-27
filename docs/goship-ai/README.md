@@ -78,7 +78,7 @@ depuis l'écran « Modules de formation » (`formation-modules.js`), avec les m�
 passer à la phase suivante », même périmètre que la Phase 4) ; code dans
 `outils/goship-ai/sql/goship-ai-client.sql` (outils du client, dossiers de support), le canal des
 visiteurs dans `goship-ai-noyau.sql` (né éteint), les champs `visiteur`, `action`, `motif`, `reference`
-de l'Edge, `assets/js/assistant-client.js` (page Support et Mon compte). Bancs : client 144/144, noyau
+de l'Edge, `assets/js/assistant-client.js` (toutes les pages du site depuis le 26/12/2026 ; d'abord Support et Mon compte). Bancs : client 144/144, noyau
 34/34, navigateur en démonstration 29/29. L'écran mobile n'est pas fait. Documents :
 `GOSHIP-AI-CUSTOMER-ASSISTANT.md`, `GOSHIP-AI-HUMAN-ESCALATION.md`, `GOSHIP-AI-CUSTOMER-SECURITY.md`.
 **Installée sur le projet d'essai E** le 16/12/2026 avec la Phase 4 (autorisation de ce jour), fonctions

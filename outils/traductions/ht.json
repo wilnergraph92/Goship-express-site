@@ -4512,5 +4512,20 @@
   "Import…": "Enpòtasyon…",
   "Le fichier des modules n’a pas pu être lu : actualisez la page, puis réessayez.": "Nou pa t ka li fichye modil yo : rafrechi paj la, epi eseye ankò.",
   "module(s) importé(s) en brouillon": "modil enpòte kòm bouyon",
-  "déjà à jour": "deja ajou"
+  "déjà à jour": "deja ajou",
+  "Assistant du site et anti-robot": "Asistan sit la ak verifikasyon anti-wobo",
+  "Sans être connecté, vous pouvez poser une question à l'assistant du site (le bouton « Une question ? » en bas de chaque page). Pour éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas de doute.": "San ou pa konekte, ou ka poze asistan sit la yon kesyon (bouton « Yon kesyon ? » anba chak paj). Pou anpeche yon wobo okipe l nan plas kliyan nou yo, fenèt asistan an fè navigatè w pase yon verifikasyon Cloudflare Turnstile (Cloudflare, Inc.) anvan premye kesyon ou. Pifò tan li envizib ; yon ti kare pou koche parèt sèlman lè gen yon dout.",
+  "{1}Quand :{/1} seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Tant que vous ne l'ouvrez pas, aucune page ne la charge ; votre espace client et l'application ne la chargent jamais.": "{1}Kilè :{/1} sèlman si ou louvri fenèt asistan an san ou pa konekte. Toutotan ou pa louvri l, okenn paj pa chaje l ; espas kliyan ou ak aplikasyon an pa janm chaje l.",
+  "Qui met à jour les statuts": "Moun ki mete estati yo ajou",
+  "Qui modifie les colis": "Moun ki modifye koli yo",
+  "Qui travaille au poste de scan": "Moun ki travay nan pòs eskanè a",
+  "Qui suit les transporteurs": "Moun ki swiv transpòtè yo",
+  "Qui consulte les clients": "Moun ki konsilte kliyan yo",
+  "Qui crée les factures": "Moun ki kreye fakti yo",
+  "Qui corrige les factures": "Moun ki korije fakti yo",
+  "Qui lit les rapports": "Moun ki li rapò yo",
+  "Qui consulte la comptabilité": "Moun ki konsilte kontablite a",
+  "Qui suit les programmes": "Moun ki swiv pwogram yo",
+  "Qui voit l’équipe": "Moun ki wè ekip la",
+  "L’administration": "Administrasyon an"
 }

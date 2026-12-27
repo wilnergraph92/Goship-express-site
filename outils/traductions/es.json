@@ -4512,5 +4512,20 @@
   "Import…": "Importando…",
   "Le fichier des modules n’a pas pu être lu : actualisez la page, puis réessayez.": "No se pudo leer el archivo de módulos: actualice la página y vuelva a intentarlo.",
   "module(s) importé(s) en brouillon": "módulo(s) importado(s) como borrador",
-  "déjà à jour": "ya al día"
+  "déjà à jour": "ya al día",
+  "Assistant du site et anti-robot": "Asistente del sitio y verificación antirrobot",
+  "Sans être connecté, vous pouvez poser une question à l'assistant du site (le bouton « Une question ? » en bas de chaque page). Pour éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas de doute.": "Sin iniciar sesión, puede hacer una pregunta al asistente del sitio (el botón «¿Una pregunta?» al pie de cada página). Para evitar que un robot lo ocupe en lugar de nuestros clientes, la ventana del asistente hace que su navegador pase una verificación de Cloudflare Turnstile (Cloudflare, Inc.) antes de su primera pregunta. Casi siempre es invisible; solo aparece una casilla en caso de duda.",
+  "{1}Quand :{/1} seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Tant que vous ne l'ouvrez pas, aucune page ne la charge ; votre espace client et l'application ne la chargent jamais.": "{1}Cuándo:{/1} solo si abre la ventana del asistente sin haber iniciado sesión. Mientras no la abra, ninguna página la carga; su área de cliente y la aplicación nunca la cargan.",
+  "Qui met à jour les statuts": "Quienes actualizan los estados",
+  "Qui modifie les colis": "Quienes modifican los paquetes",
+  "Qui travaille au poste de scan": "Quienes trabajan en el puesto de escaneo",
+  "Qui suit les transporteurs": "Quienes siguen a los transportistas",
+  "Qui consulte les clients": "Quienes consultan los clientes",
+  "Qui crée les factures": "Quienes crean las facturas",
+  "Qui corrige les factures": "Quienes corrigen las facturas",
+  "Qui lit les rapports": "Quienes leen los informes",
+  "Qui consulte la comptabilité": "Quienes consultan la contabilidad",
+  "Qui suit les programmes": "Quienes siguen los programas",
+  "Qui voit l’équipe": "Quienes ven el equipo",
+  "L’administration": "La administración"
 }

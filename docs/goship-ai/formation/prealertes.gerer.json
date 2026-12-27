@@ -1,0 +1,136 @@
+{
+  "code": "prealertes.gerer",
+  "langue": "fr",
+  "onglet": "prealertes",
+  "permission": "shipments.edit",
+  "titre": "Suivre, modifier et supprimer les pré-alertes",
+  "resume": "La liste des achats annoncés par les clients, ses filtres, le passage automatique à « Reçue », et comment modifier ou supprimer une pré-alerte en attente avec un motif.",
+  "seuil": 80,
+  "source": "admin.html (vue « prealertes », fenêtres prealerte-modifier et prealerte-supprimer) ; prealertes.js ; supabase-prealertes-equipe.sql ; transporteur.js",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Une pré-alerte, c'est une annonce",
+        "texte": "Le client annonce un achat depuis l'application ou son espace : magasin, contenu, mode, valeur, numéro de suivi du vendeur, numéro de commande et autres numéros de suivi. Ce n'est pas encore un colis : rien n'est reçu, aucun statut n'existe. L'onglet Pré-alertes liste ces annonces ; il ne fait que les lire, sauf la modification et la suppression."
+      },
+      {
+        "titre": "Les filtres et la recherche",
+        "texte": "La liste s'ouvre sur « En attente » ; les autres choix sont « Reçues », « Annulées » et « Toutes ». La recherche accepte le numéro de suivi, le magasin, le contenu ou le client. Le transporteur affiché (UPS, USPS, Amazon Logistics) n'apparaît que si la forme du numéro le prouve ; sinon, rien n'est deviné."
+      },
+      {
+        "titre": "Le passage à « Reçue »",
+        "texte": "Une pré-alerte passe toute seule à « Reçue » quand un colis est enregistré pour le même client avec le même numéro de suivi (ou l'un de ses autres numéros annoncés). Le bouton « Enregistrer le colis » de la ligne ouvre le formulaire du colis déjà rempli avec la pré-alerte. On ne marque jamais une pré-alerte « Reçue » à la main : c'est l'enregistrement du colis qui le fait."
+      },
+      {
+        "titre": "Modifier une pré-alerte",
+        "texte": "Seule une pré-alerte en attente se modifie (permission de modifier les colis). La fenêtre « Modifier la pré-alerte » reprend magasin, mode, contenu, numéro de suivi, numéro de commande, valeur et autres numéros, avec les mêmes contrôles que lorsque le client l'a créée. Le motif est facultatif et gardé au journal. Le client voit la pré-alerte modifiée dans son espace et l'application ; un numéro de suivi changé est suivi à nouveau chez le transporteur."
+      },
+      {
+        "titre": "Supprimer une pré-alerte",
+        "texte": "La suppression demande la permission de supprimer et un motif obligatoire. Elle est refusée pour une pré-alerte déjà reçue. La pré-alerte disparaît de la liste, de l'espace du client et de l'application ; le journal d'audit en garde une copie complète avec le motif. Préférez modifier : une suppression se justifie pour un doublon ou une annonce faite par erreur."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Pré-alertes » ; la liste montre les pré-alertes en attente.",
+        "pourquoi": "Ce sont les achats annoncés dont le colis n'est pas encore enregistré."
+      },
+      {
+        "texte": "Cherchez par numéro de suivi, magasin, contenu ou client.",
+        "pourquoi": "Le numéro de suivi est le plus sûr : c'est lui qui relie la pré-alerte au colis."
+      },
+      {
+        "texte": "Quand le carton est là, cliquez sur « Enregistrer le colis » sur la ligne.",
+        "pourquoi": "Le formulaire s'ouvre rempli ; l'enregistrement fait passer la pré-alerte à « Reçue »."
+      },
+      {
+        "texte": "Pour corriger une annonce en attente, ouvrez sa modification et changez le champ faux.",
+        "pourquoi": "Les contrôles de la base sont les mêmes que pour le client : une valeur invalide est refusée."
+      },
+      {
+        "texte": "Écrivez le motif, puis « Enregistrer ».",
+        "pourquoi": "Le motif reste au journal ; le client voit la pré-alerte modifiée."
+      },
+      {
+        "texte": "Pour un doublon, choisissez la suppression, écrivez le motif obligatoire et confirmez.",
+        "pourquoi": "La pré-alerte disparaît pour le client ; le journal en garde la copie complète."
+      },
+      {
+        "texte": "Changez le filtre sur « Reçues » pour vérifier qu'un achat a bien été rapproché.",
+        "pourquoi": "Une pré-alerte reçue prouve que le colis du client est arrivé et enregistré."
+      }
+    ],
+    "scenario": {
+      "titre": "L'annonce en double",
+      "texte": "Une cliente a annoncé deux fois le même achat SHEIN, et une troisième annonce porte un numéro de suivi mal tapé. Un collègue veut marquer « Reçue » la pré-alerte d'un carton arrivé ce matin sans enregistrer le colis. Dites ce que vous faites."
+    },
+    "questions": [
+      {
+        "id": "recue",
+        "question": "Comment une pré-alerte passe-t-elle à « Reçue » ?",
+        "choix": [
+          "On la marque à la main",
+          "Toute seule, quand un colis est enregistré pour ce client avec le même numéro",
+          "Quand le transporteur dit « livré »"
+        ],
+        "bonne": 1,
+        "explication": "C'est l'enregistrement du colis qui rapproche la pré-alerte ; « livré » par le transporteur n'est jamais « reçu »."
+      },
+      {
+        "id": "modifier_recue",
+        "question": "Peut-on modifier une pré-alerte déjà reçue ?",
+        "choix": [
+          "Oui",
+          "Non : seule une pré-alerte en attente se modifie",
+          "Oui, avec un motif"
+        ],
+        "bonne": 1,
+        "explication": "La modification ne vaut que pour une pré-alerte en attente."
+      },
+      {
+        "id": "motif_suppr",
+        "question": "La suppression d'une pré-alerte demande quoi ?",
+        "choix": [
+          "Rien",
+          "Un motif obligatoire, et elle est refusée si la pré-alerte est reçue",
+          "L'accord du client par écrit"
+        ],
+        "bonne": 1,
+        "explication": "Motif obligatoire, jamais une pré-alerte reçue ; le journal garde une copie complète."
+      },
+      {
+        "id": "numero_change",
+        "question": "Vous corrigez le numéro de suivi d'une pré-alerte. Que se passe-t-il chez le transporteur ?",
+        "choix": [
+          "Rien",
+          "Le nouveau numéro est suivi à nouveau",
+          "La pré-alerte est supprimée"
+        ],
+        "bonne": 1,
+        "explication": "Un numéro changé détache l'ancien suivi et en ouvre un nouveau si le suivi automatique est allumé."
+      },
+      {
+        "id": "transporteur",
+        "question": "Le transporteur d'une pré-alerte est affiché quand ?",
+        "choix": [
+          "Toujours, deviné",
+          "Seulement si la forme du numéro le prouve",
+          "Jamais"
+        ],
+        "bonne": 1,
+        "explication": "UPS, USPS ou Amazon Logistics ne sont nommés que quand la forme et la clé de contrôle le prouvent."
+      },
+      {
+        "id": "client_voit",
+        "question": "Le client voit-il votre modification ?",
+        "choix": [
+          "Non",
+          "Oui, dans son espace et dans l'application",
+          "Seulement par e-mail"
+        ],
+        "bonne": 1,
+        "explication": "La pré-alerte modifiée apparaît telle quelle chez le client."
+      }
+    ]
+  }
+}

@@ -2,8 +2,9 @@
 // (GoShip AI, Phase 5 : assets/js/assistant-client.js) et sa copie démo (api.js, assistantClientDemo).
 //
 //   A. qui voit le bouton : rien sur un site configuré sans assistantClient ; avec assistantClient mais sans
-//      assistantVisiteurs, seulement pour un client connecté (canal des visiteurs fermé) ; en démonstration, sur la
-//      page Support (visiteur) et sur Mon compte (cliente connectée), jamais sur les autres pages ;
+//      assistantVisiteurs, seulement pour un client connecté (canal des visiteurs fermé) ; en démonstration, sur
+//      toutes les pages du site (décision du propriétaire du 26/12/2026 : d'abord Support et Mon compte seuls),
+//      l'accueil compris, et jamais sur le tableau de bord ;
 //   B. le visiteur : la question reçoit la réponse du répondeur sans IA (une fiche PUBLIQUE de
 //      démonstration, son titre au-dessus du texte, rien d'inventé) ; « Parler à une personne »
 //      l'invite à se connecter, rien n'est enregistré ;
@@ -202,6 +203,7 @@ try {
   await page.fill('#adm-mdp', 'demo1234');
   await page.click('[data-form="admin-connexion"] [data-envoyer]');
   await page.waitForSelector('[data-ecran="tableau"]:not([hidden])');
+  verifier('le tableau de bord n\'a pas l\'assistant des clients', await visible(page, BOUTON), false);
   await page.evaluate(() => window.GoshipAPI.admin.exemples());
   // Se déconnecter depuis l'accueil : le tableau de bord recharge la page quand sa session part
   await page.goto(SITE + '/index.html');
@@ -209,7 +211,8 @@ try {
   await page.evaluate(() => window.GoshipAPI.deconnecter());
   const avant = await page.evaluate(() => localStorage.getItem('gse-demo-donnees'));
   await page.waitForTimeout(300);
-  verifier('l\'accueil n\'a pas d\'assistant (page Support et Mon compte seulement)', await visible(page, BOUTON), false);
+  // Le bouton est sur toutes les pages du site depuis le 26/12/2026 (demande du propriétaire), l'accueil compris
+  verifier('l\'accueil a aussi l\'assistant (toutes les pages du site)', await visible(page, BOUTON), true);
 
   // -------------------------------------------------------------------------
   console.log('\nB. Le visiteur (page Support)');
@@ -436,8 +439,12 @@ try {
       // La politique de sécurité telle que build.py la pose avec turnstileSiteKey (script-src et frame-src)
       await c.route(/\/(en\/|ht\/)?support\.html$/, async (r) => {
         const rep = await r.fetch();
-        const corps = (await rep.text()).replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com")
-          .replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*)"/, "$1; frame-src 'self' https://challenges.cloudflare.com\"");
+        // Une page construite avec la clé publique dans config.js porte déjà ces règles : on ne les double pas
+        let corps = await rep.text();
+        if (!corps.includes('https://challenges.cloudflare.com')) {
+          corps = corps.replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com")
+            .replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*)"/, "$1; frame-src 'self' https://challenges.cloudflare.com\"");
+        }
         return r.fulfill({ response: rep, body: corps });
       });
       // La fonction Edge : la règle du noyau (turnstile.mjs) — première question d'un visiteur avec un jeton

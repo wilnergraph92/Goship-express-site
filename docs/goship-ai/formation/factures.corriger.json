@@ -1,0 +1,159 @@
+{
+  "code": "factures.corriger",
+  "langue": "fr",
+  "onglet": "factures",
+  "permission": "invoices.edit",
+  "titre": "Corriger, annuler et contrôler les factures",
+  "resume": "Modifier une facture émise avec un motif, ajouter ou retirer le frais de service, changer la balance, annuler une facture ou un paiement, et lire le contrôle de la facturation.",
+  "seuil": 80,
+  "source": "admin.html (fenêtres facture, motif, controle) ; admin.js (demanderAnnulationFacture, demanderAnnulationPaiement) ; supabase-corrections.sql, -finances.sql, -frais-service.sql",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Une facture remise ne se réécrit pas",
+        "texte": "Une facture déjà donnée au client ne se supprime jamais et ne se recalcule pas à l'affichage. Chaque correction passe par une fonction de la base, avec un motif gardé au journal, et chaque geste reste visible. Le rapport de contrôle signale ce qui paraît incohérent, mais ne corrige rien."
+      },
+      {
+        "titre": "Modifier une facture émise",
+        "texte": "Depuis la fiche, « Détails » ouvre la facture : on peut changer l'échéance, la note, le lien de paiement et, pour une facture libre, le montant. Corriger un montant exige un motif d'au moins 5 caractères (par exemple « remise accordée au client ») ; la facture est alors marquée « rectifiée » et l'imprime. Les paiements ne sont jamais touchés, et le total ne descend jamais sous ce qui a déjà été payé."
+      },
+      {
+        "titre": "Ajouter ou retirer le frais de service",
+        "texte": "« Ajouter le frais de service » et « Retirer le frais de service » (permission de modifier les factures) changent la facture par la base. Le frais n'est jamais appliqué deux fois : s'il y est déjà, l'écran dit « déjà inclus ». Le plus simple reste de répondre à la question Oui / Non au moment d'encaisser."
+      },
+      {
+        "titre": "Changer la balance",
+        "texte": "La balance (montant dû en plus) se change avec un motif d'au moins 5 caractères, gardé au journal. Elle ne descend jamais sous ce qui est déjà payé."
+      },
+      {
+        "titre": "Annuler une facture",
+        "texte": "« Annuler » (permission d'annuler les factures) demande un motif. La facture n'est pas supprimée : elle garde son numéro, reste consultable et porte « Annulée ». Ses colis pourront être facturés à nouveau. Une facture qui a reçu de l'argent ne s'annule pas : il faut d'abord annuler son paiement."
+      },
+      {
+        "titre": "Annuler un paiement",
+        "texte": "Un paiement enregistré ne se modifie jamais. En cas d'erreur (mauvais montant, mauvaise facture), on l'annule avec son motif (permission d'annuler les paiements) : il reste visible, barré, avec ce motif, et le reste à payer remonte d'autant. Puis on saisit le bon paiement. Les deux restent visibles : c'est voulu, la trace explique ce qui s'est passé."
+      },
+      {
+        "titre": "Le contrôle de la facturation",
+        "texte": "« Contrôler » (avec le droit de voir les rapports) ouvre la liste des anomalies : ce qui paraît incohérent dans la facturation. Pour chaque point, la correction se fait par le bon chemin : annuler et refacturer, annuler un paiement, ajouter ou retirer le frais. Chaque geste reste au journal."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez la fiche de la facture à corriger, puis « Détails ».",
+        "pourquoi": "La fenêtre montre ce qui peut encore changer pour cette facture, selon votre rôle."
+      },
+      {
+        "texte": "Changez l'échéance, la note ou le lien ; pour corriger un montant, écrivez le motif (au moins 5 caractères).",
+        "pourquoi": "Sans motif, la base refuse de changer un montant ; la facture sera marquée « rectifiée »."
+      },
+      {
+        "texte": "Cliquez sur « Enregistrer » et lisez le message de la base.",
+        "pourquoi": "Si la base refuse (total sous le payé, facture annulée…), sa phrase dit pourquoi."
+      },
+      {
+        "texte": "Pour le frais de service, utilisez « Ajouter » ou « Retirer le frais de service ».",
+        "pourquoi": "La base n'applique jamais le frais deux fois et met le total à jour elle-même."
+      },
+      {
+        "texte": "Pour une erreur de paiement, ouvrez « Détails » : dans la section Paiements, cliquez sur « Annuler » à côté du paiement faux et écrivez le motif.",
+        "pourquoi": "Le paiement reste visible, barré ; le reste à payer remonte."
+      },
+      {
+        "texte": "Saisissez ensuite le bon paiement avec « Encaisser ».",
+        "pourquoi": "Les deux lignes expliquent l'histoire de la facture à qui la relira."
+      },
+      {
+        "texte": "Pour annuler une facture sans paiement, cliquez sur « Annuler », écrivez le motif et confirmez.",
+        "pourquoi": "La facture garde son numéro, porte « Annulée », et ses colis peuvent être refacturés."
+      },
+      {
+        "texte": "Chaque semaine, cliquez sur « Contrôler » et traitez chaque anomalie par le bon chemin.",
+        "pourquoi": "Le contrôle ne corrige rien : il montre ce qu'une personne doit vérifier."
+      }
+    ],
+    "scenario": {
+      "titre": "Le paiement saisi deux fois",
+      "texte": "Un collègue a enregistré deux fois le même paiement en espèces sur une facture, et une autre facture a été créée pour le mauvais client. Le client demande aussi une remise sur une facture libre. Dites ce que vous faites pour chaque cas."
+    },
+    "questions": [
+      {
+        "id": "supprimer",
+        "question": "Peut-on supprimer une facture remise au client ?",
+        "choix": [
+          "Oui",
+          "Non : on l'annule avec un motif, elle garde son numéro",
+          "Oui, si elle n'est pas payée"
+        ],
+        "bonne": 1,
+        "explication": "Une facture ne se supprime pas ; annulée, elle reste consultable avec son numéro."
+      },
+      {
+        "id": "paiement_faux",
+        "question": "Un paiement a été saisi avec un mauvais montant. Que faire ?",
+        "choix": [
+          "Le modifier",
+          "L'annuler avec un motif, puis saisir le bon",
+          "Supprimer la facture"
+        ],
+        "bonne": 1,
+        "explication": "Un paiement ne se modifie jamais : il s'annule, reste visible barré, et l'on saisit le bon."
+      },
+      {
+        "id": "annuler_payee",
+        "question": "Peut-on annuler une facture qui a reçu de l'argent ?",
+        "choix": [
+          "Oui",
+          "Non : il faut d'abord annuler son paiement",
+          "Oui, avec un motif plus long"
+        ],
+        "bonne": 1,
+        "explication": "L'annulation est refusée tant que la facture a reçu de l'argent."
+      },
+      {
+        "id": "rectifiee",
+        "question": "Vous corrigez le montant d'une facture libre. Que voit-on ensuite ?",
+        "choix": [
+          "Rien",
+          "La facture est marquée « rectifiée », motif au journal",
+          "Une nouvelle facture"
+        ],
+        "bonne": 1,
+        "explication": "La correction d'un montant date la facture, qui s'imprime « rectifiée »."
+      },
+      {
+        "id": "sous_paye",
+        "question": "Le total corrigé peut-il descendre sous ce qui est déjà payé ?",
+        "choix": [
+          "Oui",
+          "Non, jamais",
+          "Oui, avec l'accord du gérant"
+        ],
+        "bonne": 1,
+        "explication": "La base refuse un total inférieur au payé ; les paiements ne sont jamais touchés."
+      },
+      {
+        "id": "controle",
+        "question": "Le contrôle de la facturation corrige-t-il les anomalies ?",
+        "choix": [
+          "Oui, automatiquement",
+          "Non : il les signale, une personne corrige par le bon chemin",
+          "Oui, après validation"
+        ],
+        "bonne": 1,
+        "explication": "Il signale seulement ; chaque correction est un geste motivé, noté au journal."
+      },
+      {
+        "id": "frais_deux",
+        "question": "Le frais de service peut-il être ajouté deux fois à la même facture ?",
+        "choix": [
+          "Oui",
+          "Non : s'il y est déjà, l'écran dit « déjà inclus »",
+          "Oui, s'il y a deux colis"
+        ],
+        "bonne": 1,
+        "explication": "Le frais ne s'applique jamais deux fois à une même facture."
+      }
+    ]
+  }
+}

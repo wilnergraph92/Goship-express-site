@@ -208,10 +208,15 @@ try {
   await page.waitForSelector(PANNEAU + ':not([hidden])');
   verifier('le panneau suit l\'onglet du tableau de bord', await texte(page, '[data-assistant-module]'), 'Colis');
   await onglet(page, 'apprendre');
-  verifier('Apprendre : le module de l\'onglet, ses leçons, le bandeau de démonstration', [
+  // L'onglet Colis a plusieurs modules : le panneau ouvre l'un d'eux (le premier de la base),
+  // puis on choisit celui que la copie de la base a relu en entier (REEL.module).
+  verifier('Apprendre : un module de l\'onglet est choisi d\'office', (await page.inputValue('[data-assistant-choix-module]')).startsWith('colis.'), true);
+  await page.selectOption('[data-assistant-choix-module]', REEL.module.code);
+  await page.waitForFunction((n) => document.querySelectorAll('.gs-assistant__lecon h4').length === n, REEL.module.contenu.lecons.length);
+  verifier('Apprendre : le module choisi, ses leçons, le bandeau de démonstration', [
     await page.inputValue('[data-assistant-choix-module]'),
     (await textes(page, '.gs-assistant__lecon h4')).length,
-    await visible(page, '[data-assistant-demo]')], ['colis.enregistrer', REEL.module.contenu.lecons.length, true]);
+    await visible(page, '[data-assistant-demo]')], [REEL.module.code, REEL.module.contenu.lecons.length, true]);
   await capture(page, 'assistant-apprendre');
   await onglet(page, 'guider');
   verifier('Guider : une ligne par étape, chacune avec son pourquoi', [

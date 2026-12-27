@@ -1,0 +1,136 @@
+{
+  "code": "clients.consulter",
+  "langue": "fr",
+  "onglet": "clients",
+  "permission": "clients.view",
+  "titre": "Trouver un client et lire sa fiche",
+  "resume": "La liste des clients, la recherche, les filtres et les tris, la fiche (coordonnées, identité, situation, colis, factures, paiements) et les gestes qui partent de la fiche.",
+  "seuil": 80,
+  "source": "admin.html (vue « clients ») ; admin.js (ouvrirFicheClient, actionsClient) ; supabase-tableau-de-bord.sql (clients_soldes) ; supabase-identite.sql ; CLAUDE.md",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "La liste des clients",
+        "texte": "Chaque ligne montre l'identifiant (code GSE suivi de chiffres) et la date d'inscription, le nom, les colis en cours, le poids en cours, la dernière activité et, si votre rôle peut voir les factures, le facturé, le payé et le solde. Ces chiffres viennent de la base : la page n'additionne rien."
+      },
+      {
+        "titre": "Chercher, filtrer, trier",
+        "texte": "La recherche accepte le code client, le nom, le téléphone, l'e-mail ou la ville. Le filtre propose tous les clients, ceux qui ont des colis en cours, ou ceux qui ont un solde à payer (avec le droit de voir les factures). Le tri : inscrits récemment, activité récente, solde le plus élevé, le plus de colis en cours, nom de A à Z."
+      },
+      {
+        "titre": "La fiche du client",
+        "texte": "Un clic sur la ligne ouvre la fiche : informations personnelles (identifiant, nom, date d'inscription, langue), coordonnées (téléphone, e-mail, adresse, ville, pays), identité (sexe et type de document donnés à l'inscription), situation (colis en cours, poids, facturé, payé, solde, dernière activité), ses derniers colis, ses factures et leurs paiements. Le numéro du document d'identité est une donnée sensible : il n'est montré qu'à qui peut modifier les clients."
+      },
+      {
+        "titre": "Les gestes depuis la fiche",
+        "texte": "« Ses colis » ouvre l'onglet Colis filtré sur ce client. « Ses factures » mène à ses factures. « + Colis » ouvre l'enregistrement d'un colis déjà rempli avec ce client. Les boutons dépendent de votre rôle."
+      },
+      {
+        "titre": "Profil incomplet et langue",
+        "texte": "Un client inscrit avec Google peut avoir un profil incomplet (pays, ville ou téléphone manquants) : il ne peut pas annoncer de pré-alerte tant que son profil n'est pas complet. La langue de la fiche est celle des messages, factures et étiquettes du client : elle ne dépend pas de la langue de votre écran."
+      },
+      {
+        "titre": "Protéger les données du client",
+        "texte": "Téléphone, adresse, e-mail, date de naissance et document d'identité sont des données personnelles. Ne les donnez qu'au client lui-même, après avoir vérifié son identité ; jamais à un tiers, même un proche. L'adresse du profil n'est jamais imprimée sur une étiquette : seule l'adresse de livraison saisie sur le colis l'est."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Clients ».",
+        "pourquoi": "La liste s'ouvre sur les clients inscrits récemment."
+      },
+      {
+        "texte": "Tapez le code client, le nom, le téléphone, l'e-mail ou la ville dans la recherche.",
+        "pourquoi": "Le code client (GSE et des chiffres) est le plus sûr : deux clients peuvent porter le même nom."
+      },
+      {
+        "texte": "Si besoin, filtrez sur les clients avec des colis en cours ou un solde à payer, et choisissez le tri.",
+        "pourquoi": "Le tri « solde le plus élevé » aide à préparer les relances ; « activité récente » retrouve un client du jour."
+      },
+      {
+        "texte": "Cliquez sur la ligne pour ouvrir la fiche.",
+        "pourquoi": "Elle réunit coordonnées, situation, colis, factures et paiements du client."
+      },
+      {
+        "texte": "Vérifiez la situation : colis en cours, facturé, payé, solde.",
+        "pourquoi": "Ces chiffres viennent de la base ; ils répondent à « combien je vous dois ? » sans calcul à la main."
+      },
+      {
+        "texte": "Utilisez « Ses colis », « Ses factures » ou « + Colis » selon ce que vous devez faire.",
+        "pourquoi": "Le client est déjà choisi : aucun risque de rattacher un colis au mauvais compte."
+      }
+    ],
+    "scenario": {
+      "titre": "Deux clients du même nom",
+      "texte": "Deux clients s'appellent Jean Pierre. L'un appelle pour connaître son solde ; un ami de l'autre demande son adresse pour lui apporter un colis. Dites comment vous trouvez le bon client et ce que vous répondez à chacun."
+    },
+    "questions": [
+      {
+        "id": "code",
+        "question": "Quel est le moyen le plus sûr de trouver le bon client ?",
+        "choix": [
+          "Le prénom",
+          "Le code client (GSE et des chiffres)",
+          "La ville"
+        ],
+        "bonne": 1,
+        "explication": "Le code client est unique ; un nom peut être porté par plusieurs clients."
+      },
+      {
+        "id": "solde",
+        "question": "D'où vient le solde affiché sur la fiche ?",
+        "choix": [
+          "D'un calcul de la page",
+          "De la base de données",
+          "De la dernière facture seulement"
+        ],
+        "bonne": 1,
+        "explication": "Les montants viennent de la base ; aucun total ne se fait dans la page."
+      },
+      {
+        "id": "tiers",
+        "question": "Un ami du client demande son adresse. Que faites-vous ?",
+        "choix": [
+          "Je la donne",
+          "Je ne la donne pas : les données ne se donnent qu'au client lui-même",
+          "Je la donne s'il connaît le code client"
+        ],
+        "bonne": 1,
+        "explication": "Les coordonnées sont des données personnelles : jamais à un tiers."
+      },
+      {
+        "id": "document",
+        "question": "Qui voit le numéro du document d'identité d'un client ?",
+        "choix": [
+          "Tout le monde",
+          "Seulement qui peut modifier les clients",
+          "Le client et ses proches"
+        ],
+        "bonne": 1,
+        "explication": "Le numéro du document est sensible : réservé à la permission de modifier les clients."
+      },
+      {
+        "id": "plus_colis",
+        "question": "À quoi sert « + Colis » sur la fiche ?",
+        "choix": [
+          "À ajouter un colis à une facture",
+          "À ouvrir l'enregistrement d'un colis déjà rempli avec ce client",
+          "À fusionner deux clients"
+        ],
+        "bonne": 1,
+        "explication": "Le formulaire du colis s'ouvre avec le client choisi : pas d'erreur de compte possible."
+      },
+      {
+        "id": "prealerte",
+        "question": "Un client au profil incomplet peut-il créer une pré-alerte ?",
+        "choix": [
+          "Oui",
+          "Non : nom, téléphone, pays et ville doivent être remplis",
+          "Oui, depuis l'application seulement"
+        ],
+        "bonne": 1,
+        "explication": "La base refuse une pré-alerte tant que le profil n'est pas complet."
+      }
+    ]
+  }
+}

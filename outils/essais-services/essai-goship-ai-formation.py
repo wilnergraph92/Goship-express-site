@@ -274,12 +274,17 @@ def main():
     def codes(compte, onglet=None):
         return [m['code'] for m in obj(db, compte, "select public.formation_catalogue(%s);" % (q(onglet) if onglet else 'null'))['modules']]
     verifier('l\'administrateur voit tous les modules', sorted(codes(ADMIN)), sorted(ids))
-    verifier('l\'employé ne voit pas l\'encaissement (payments.create)', sorted(codes(EMPLOYE)),
-             sorted(c for c in ids if c != 'factures.encaisser'))
+    # Ce que l'employé voit se déduit du lot lui-même : chaque module dont la permission figure dans
+    # la liste de son rôle (permissions_du_role), et aucun autre.
+    perms_employe = set(json.loads(un(db, "select to_json(public.permissions_du_role('employe'));")))
+    vus_employe = sorted(m['code'] for m in lot['modules'] if m['permission'] in perms_employe)
+    verifier('l\'employé voit les modules de ses permissions, et eux seuls', sorted(codes(EMPLOYE)), vus_employe)
+    verifier('… pas l\'encaissement (payments.create)', 'factures.encaisser' in vus_employe, False)
     verifier('… et ne peut pas l\'ouvrir', err(db, EMPLOYE, "select public.formation_module('factures.encaisser');"),
              'PERMISSION_DENIED')
     verifier('le gérant voit l\'encaissement', 'factures.encaisser' in codes(GERANT), True)
-    verifier('le module de l\'onglet ouvert vient en premier', codes(ADMIN, 'prealertes')[0], 'prealertes.traiter')
+    verifier('les modules de l\'onglet ouvert viennent en premier',
+             sorted(codes(ADMIN, 'prealertes')[:2]), sorted(m['code'] for m in lot['modules'] if m['onglet'] == 'prealertes'))
     verifier('un client : refus', err(db, MARIE, "select public.formation_catalogue();"), 'PERMISSION_DENIED')
     verifier('un visiteur sans compte : refus', err(db, 'sql', "set role anon; select public.formation_catalogue();"),
              'permission denied for function formation_catalogue')

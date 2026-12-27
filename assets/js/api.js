@@ -9320,16 +9320,17 @@
   var MOIS_HT = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
   var ETAPE = { recu: 1, emballe: 2, embarque: 3, distribution: 4, succursale: 5, disponible: 6, livre: 7 };
 
-  // Textes de la page (balise <template data-textes>), traduits avec elle
+  // Textes de la page (balises <template data-textes>), traduits avec elle. Une page peut en porter
+  // plusieurs (le suivi de l'accueil, puis ceux de l'assistant des clients, posés sur toutes les pages) :
+  // on les lit toutes.
   function texte(cle, valeurs) {
     if (!textes) {
       textes = {};
-      var modele = document.querySelector('template[data-textes]');
-      if (modele) {
+      Array.prototype.forEach.call(document.querySelectorAll('template[data-textes]'), function (modele) {
         Array.prototype.forEach.call(modele.content.querySelectorAll('[data-t]'), function (el) {
           textes[el.getAttribute('data-t')] = el.textContent.trim();
         });
-      }
+      });
     }
     var t = textes[cle] || '';
     Object.keys(valeurs || {}).forEach(function (k) { t = t.split('{' + k + '}').join(valeurs[k]); });

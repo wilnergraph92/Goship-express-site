@@ -208,9 +208,12 @@ try {
   await page.waitForSelector(IMP + '[open]');
   verifier('la fenêtre liste les modules du lot publié', await page.evaluate((d) =>
     Array.from(document.querySelectorAll(d + ' [data-formation-import-liste] li strong')).map((x) => x.textContent), IMP), titres);
-  verifier('… avec leur code, leur onglet et pour qui', await page.evaluate((d) =>
-    document.querySelector(d + ' [data-formation-import-liste] li .gs-connaissance__id').textContent, IMP),
-           R.lot.modules[0].code + ' · Colis · Qui enregistre les colis');
+  const idsImport = await page.evaluate((d) =>
+    Array.from(document.querySelectorAll(d + ' [data-formation-import-liste] li .gs-connaissance__id')).map((x) => x.textContent), IMP);
+  verifier('… avec leur code, leur onglet et pour qui', idsImport.find((t) => t.startsWith('colis.enregistrer ')),
+           'colis.enregistrer · Colis · Qui enregistre les colis');
+  // Chaque onglet et chaque permission du lot ont leur nom en clair : aucun code ne reste à l'écran.
+  verifier('… en clair pour tous les modules du lot', idsImport.filter((t) => /\s[a-z]+\.[a-z_]+$|· [a-z]+ ·/.test(t)), []);
   verifier('le motif est déjà proposé', await page.inputValue(IMP + ' [name="motif"]'), 'Import des modules publiés avec le site');
   await capture(page, 'formation-import');
   await page.fill(IMP + ' [name="motif"]', 'abc');
