@@ -12,6 +12,18 @@
 # n'importe quelle profondeur (/en/…, /ht/…).
 ErrorDocument 404 /404.html
 
+# --- Encodage : UTF-8, dit aussi dans l'en-tête ----------------------------
+#  Les pages sont en UTF-8 et le disent dans <meta charset>, mais le serveur
+#  répondait « Content-Type: text/html » sans encodage. Un navigateur lit la
+#  balise ; un robot qui ne lit que l'en-tête (robots d'IA en Python, outils
+#  de résumé) décodait en Latin-1 et lisait « HaÃ¯ti » (audit GEO du
+#  26/11/2026). Les pages et le texte d'abord, puis les feuilles de style, les
+#  scripts, le plan du site, robots.txt, le manifeste et les images SVG.
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .css .js .xml .txt .webmanifest .svg
+</IfModule>
+
 # --- Une seule adresse : goshipexpress.net, sans « www » --------------------
 #  www.goshipexpress.net servait les mêmes pages : pour Google, deux sites en
 #  double ; pour le client, deux sessions (connecté sur l'un, pas sur l'autre).
@@ -31,13 +43,18 @@ ErrorDocument 404 /404.html
 #  adresse (outils/supabase.sql) donnaient l'un ou l'autre au hasard sur
 #  Hostinger, et la surveillance attend 404. Les fichiers cachés (.htaccess,
 #  .git) restent refusés.
+#  Une seule exception : /version.json, à la racine, écrit par deploy.yml
+#  (outils/production/version_publiee.py) et relu par le tableau de bord pour
+#  signaler une mise en ligne ou une nouvelle version de l'application de
+#  bureau. Il ne dit que l'empreinte du site et les liens des installateurs.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^(outils|application-mobile|bureau|docs|\.git|\.github|\.claude)(/|$) - [R=404,L]
+  RewriteCond %{REQUEST_URI} !^/version\.json$
   RewriteRule \.(sql|py|md|command|json|lock)$ - [R=404,L]
 </IfModule>
 <IfModule !mod_rewrite.c>
-  <FilesMatch "\.(sql|py|md|command|json|lock)$">
+  <FilesMatch "^(?!version\.json$).*\.(sql|py|md|command|json|lock)$">
     Require all denied
   </FilesMatch>
 </IfModule>
@@ -94,7 +111,7 @@ ErrorDocument 404 /404.html
 </IfModule>
 <IfModule mod_headers.c>
   Header unset Expires
-  <FilesMatch "\.(html?|js|css|txt|xml)$">
+  <FilesMatch "\.(html?|js|css|txt|xml|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.(js|css)$">

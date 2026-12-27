@@ -28,11 +28,14 @@
 <script src="assets/js/site.js" defer></script>
 <script src="assets/js/fond.js" defer></script>
 <script src="assets/js/api.js" defer></script>
+<script src="assets/js/usage.js" defer></script>
 <script src="assets/js/codes.js" defer></script>
 <script src="assets/js/impression.js" defer></script>
 <script src="assets/js/lieux.js" defer></script>
 <script src="assets/js/inactivite.js" defer></script>
 <script src="assets/js/compte.js" defer></script>
+<script src="assets/js/offres.js" defer></script>
+<script src="assets/js/assistant-client.js" defer></script>
 </head>
 <body>
 <div class="gs-page">
@@ -40,7 +43,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Lun–Sam · 8h–18h</span>
@@ -219,6 +222,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Numéro de commande du magasin <span class="gs-facultatif">(facultatif)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="Ex. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>Le transporteur a changé en route ? Ajoutez son numéro</summary>
+              <p>Par exemple, SHEIN expédie avec Yun Express, puis GOFO livre le dernier kilomètre jusqu'à Miami avec un autre numéro. Indiquez-le ici : nous retrouverons votre colis avec l'un ou l'autre.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Autre numéro de suivi</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="Ex. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">Ce numéro est celui</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">du dernier transporteur (livraison à Miami)</option>
+                    <option value="initial">du premier transporteur</option>
+                    <option value="intermediaire">d'un transporteur intermédiaire</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>Où trouver ce numéro ?</summary>
               <ul>
@@ -308,6 +337,40 @@
           </section>
         </div>
 
+        <div class="gs-panneau" data-offres hidden>
+          <div class="gs-panneau__tete">
+            <h2>Offres et nouvelles</h2>
+          </div>
+          <p class="gs-panneau__intro">Recevez nos promotions si vous le souhaitez. Vous pouvez arrêter à tout moment, ici ou depuis chaque message.</p>
+          <p class="gs-form__erreur" data-offres-erreur role="alert" hidden></p>
+          <p class="gs-copie-ok" data-offres-ok role="status" hidden></p>
+          <section class="gs-offres__canal" data-offre="email" hidden>
+            <h3>Par e-mail</h3>
+            <p class="gs-offres__etat" data-offre-etat></p>
+            <blockquote class="gs-offres__texte" data-offre-texte hidden></blockquote>
+            <div class="gs-form__boutons">
+              <button type="button" class="gs-bouton gs-bouton--plein" data-offre-accepter hidden>J'accepte de recevoir les offres par e-mail</button>
+              <button type="button" class="gs-lien-bouton" data-offre-retirer hidden>Ne plus recevoir les offres par e-mail</button>
+            </div>
+          </section>
+          <section class="gs-offres__canal" data-offre="whatsapp" hidden>
+            <h3>Par WhatsApp</h3>
+            <p class="gs-offres__etat" data-offre-etat></p>
+            <blockquote class="gs-offres__texte" data-offre-texte hidden></blockquote>
+            <div class="gs-form__boutons">
+              <button type="button" class="gs-bouton gs-bouton--plein" data-offre-accepter hidden>Recevoir un code sur WhatsApp</button>
+              <button type="button" class="gs-lien-bouton" data-offre-retirer hidden>Ne plus recevoir les offres par WhatsApp</button>
+            </div>
+            <form class="gs-form gs-form--compact" data-offre-code novalidate hidden>
+              <div class="gs-champ">
+                <label for="offre-code">Code reçu sur WhatsApp</label>
+                <input id="offre-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+              </div>
+              <button class="gs-bouton gs-bouton--plein" type="submit">Confirmer</button>
+            </form>
+          </section>
+        </div>
+
         <div class="gs-panneau" data-panneau-messages hidden>
           <div class="gs-panneau__tete">
             <h2>Mes messages</h2>
@@ -372,6 +435,17 @@
             </div>
           </form>
           <p class="gs-copie-ok" data-profil-ok hidden role="status"></p>
+        </div>
+
+        <div class="gs-panneau" data-panneau-usage hidden>
+          <div class="gs-panneau__tete">
+            <h2>Mesure de l'usage</h2>
+          </div>
+          <p class="gs-panneau__intro">Votre espace client envoie à GoShip Express de courts signaux d'usage (page ouverte, suivi ou factures consultés, pré-alerte créée), sans rien de ce que vous voyez ni de ce que vous saisissez, pour l'améliorer. Ils ne servent jamais à la publicité.</p>
+          <label class="gs-avt__case"><input type="checkbox" data-usage-choix> <span>Mesurer mon usage sur ce navigateur</span></label>
+          <p class="gs-panneau__intro" data-usage-refus hidden>Votre navigateur demande à ne pas être suivi : rien n'est envoyé.</p>
+          <p class="gs-copie-ok" data-usage-ok hidden role="status"></p>
+          <p class="gs-panneau__intro"><a href="confidentialite.html#usage">En savoir plus</a></p>
         </div>
 
         <div class="gs-panneau gs-panneau--aide">
@@ -476,6 +550,8 @@
 </template>
 
 <template data-textes>
+  <p data-t="usage-allume">Mesure de l'usage allumée sur ce navigateur.</p>
+  <p data-t="usage-eteint">Mesure de l'usage éteinte : plus rien n'est envoyé depuis ce navigateur.</p>
   <p data-t="statut-recu">Reçu</p>
   <p data-t="statut-emballe">Emballé</p>
   <p data-t="statut-embarque">Embarqué</p>
@@ -567,6 +643,7 @@
   <p data-t="facture-total">Total {montant}</p>
   <p data-t="facture-paye">Payé {montant}</p>
   <p data-t="facture-reste">Reste à payer {montant}</p>
+  <p data-t="facture-devise">Soit {montant} à payer en {devise} (1 USD = {taux} {devise})</p>
   <p data-t="facture-paiement">{montant} reçus le {date}</p>
   <p data-t="facture-etablie">Établie le {date}</p>
   <p data-t="facture-echeance">à payer avant le {date}</p>
@@ -715,8 +792,80 @@
   <p data-t="erreur-INVALID_VALUE">La valeur doit être comprise entre 0 et 100 000 $.</p>
   <p data-t="erreur-INVALID_SERVICE">Mode d'envoi inconnu.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">Ce numéro de suivi est déjà annoncé : l'achat est dans votre liste.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">Le numéro de commande et le numéro de suivi sont deux références différentes : vérifiez-les.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Cinq autres numéros de suivi au plus.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Choisissez ce qu'est l'autre numéro de suivi.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Numéro de commande trop long (60 signes au plus).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">Ce colis est déjà arrivé à Miami : il est dans « Mes colis ».</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">Vous avez déjà 60 achats annoncés en attente.</p>
+  <p data-t="offres-etat-actif">Vous recevez nos offres par ce canal.</p>
+  <p data-t="offres-etat-inactif">Vous ne recevez pas nos offres par ce canal.</p>
+  <p data-t="offres-ok-accepte">C'est noté : vous recevrez nos offres par ce canal.</p>
+  <p data-t="offres-ok-retire">C'est noté : vous ne recevrez plus nos offres par ce canal.</p>
+  <p data-t="offres-code-envoye">Un code à 6 chiffres va vous être envoyé sur WhatsApp. Entrez-le ci-dessous.</p>
+  <p data-t="offres-code-faux">Code incorrect ou expiré. Demandez-en un nouveau si besoin.</p>
+  <p data-t="offres-err-generique">L'opération n'a pas abouti. Réessayez.</p>
+  <p data-t="offres-err-email">Confirmez d'abord votre adresse e-mail avec le lien reçu à l'inscription.</p>
+  <p data-t="offres-err-contact">Ajoutez d'abord un numéro de téléphone ou une adresse e-mail valide dans « Mes informations ».</p>
+  <p data-t="offres-err-trop">Trop de demandes. Réessayez plus tard.</p>
+  <p data-t="offres-err-partage">Ce contact est partagé avec un autre compte : il ne peut pas recevoir nos offres.</p>
+  <p data-t="offres-err-indisponible">Ce choix n'est pas encore disponible.</p>
+  <p data-t="desabo-en-cours">Désinscription en cours…</p>
+  <p data-t="desabo-ok">C'est fait : vous ne recevrez plus nos offres par e-mail.</p>
+  <p data-t="desabo-invalide">Ce lien de désinscription n'est pas valide. Vous pouvez aussi gérer vos choix dans « Mon compte ».</p>
+  <p data-t="assistant-bouton">Une question ?</p>
+  <p data-t="assistant-titre">Assistant GoShip</p>
+  <p data-t="assistant-intro">Posez votre question sur nos services, vos colis ou vos factures. L'assistant ne répond qu'avec des informations vérifiées et ne modifie rien dans votre compte.</p>
+  <p data-t="assistant-intro-visiteur">Sans compte, l'assistant répond sur nos services et sur le suivi d'un numéro de colis. Connectez-vous pour parler de vos colis et de vos factures.</p>
+  <p data-t="assistant-voir-suivi">Voir le suivi du colis</p>
+  <p data-t="assistant-demo">Démonstration : aucun modèle d'IA n'est branché ici. Les réponses viennent des fiches de démonstration, qui ne sont pas toutes validées.</p>
+  <p data-t="assistant-question">Votre question</p>
+  <p data-t="assistant-envoyer">Envoyer</p>
+  <p data-t="assistant-fermer">Fermer l'assistant</p>
+  <p data-t="assistant-vous">Vous</p>
+  <p data-t="assistant-reponse">Assistant</p>
+  <p data-t="assistant-humain">Parler à une personne</p>
+  <p data-t="assistant-humain-intro">Décrivez votre demande : elle est transmise à l'équipe GoShip, qui vous répondra. Rien n'est promis tant qu'une personne ne l'a pas prise en charge.</p>
+  <p data-t="assistant-motif">Sujet</p>
+  <p data-t="assistant-motif-colis">Un colis</p>
+  <p data-t="assistant-motif-livraison">Une livraison</p>
+  <p data-t="assistant-motif-facture">Une facture</p>
+  <p data-t="assistant-motif-paiement">Un paiement</p>
+  <p data-t="assistant-motif-compte">Mon compte</p>
+  <p data-t="assistant-motif-pre_alerte">Une pré-alerte</p>
+  <p data-t="assistant-motif-reclamation">Une réclamation</p>
+  <p data-t="assistant-motif-autre">Autre chose</p>
+  <p data-t="assistant-reference">Numéro de colis ou de facture (facultatif)</p>
+  <p data-t="assistant-resume">Votre demande</p>
+  <p data-t="assistant-transmettre">Transmettre à l'équipe</p>
+  <p data-t="assistant-annuler">Annuler</p>
+  <p data-t="assistant-dossier-ouvert">Demande {numero} enregistrée. Statut : ouverte — personne ne l'a encore prise en charge ; l'équipe vous répondra.</p>
+  <p data-t="assistant-dossier-deja">Cette demande est déjà enregistrée sous le numéro {numero}.</p>
+  <p data-t="assistant-connexion">Se connecter</p>
+  <p data-t="assistant-contact">Page Contact</p>
+  <p data-t="assistant-mes-demandes">Mes demandes d'aide</p>
+  <p data-t="assistant-aucune-demande">Aucune demande pour l'instant.</p>
+  <p data-t="assistant-statut-ouvert">Ouverte — en attente de l'équipe</p>
+  <p data-t="assistant-statut-pris_en_charge">Prise en charge par l'équipe</p>
+  <p data-t="assistant-statut-resolu">Résolue</p>
+  <p data-t="assistant-statut-ferme">Fermée</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">L'assistant ne répond pas encore aux questions : aucun modèle d'IA n'est branché. Vous pouvez parler à une personne.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Trop de questions d'affilée : réessayez dans un moment.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">L'assistant est éteint pour l'instant.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Écrivez votre question.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Votre message est trop long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Pour parler à une personne, connectez-vous à votre compte, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Aucun colis ni aucune facture à ce numéro dans votre compte.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Décrivez votre demande en 5 à 1 000 caractères.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Vous avez déjà plusieurs demandes en cours : l'équipe y répondra. Réessayez plus tard.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Ce compte ne peut pas demander d'aide ici.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Votre session a expiré : reconnectez-vous.</p>
+  <p data-t="assistant-verification">Vérification anti-robot en cours…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">Une vérification rapide est nécessaire : patientez un instant, puis renvoyez votre question.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">La vérification anti-robot n'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">La vérification anti-robot est momentanément indisponible. Réessayez dans quelques minutes, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-reseau">Connexion impossible : vérifiez le réseau.</p>
+  <p data-t="assistant-erreur-inconnu">Une erreur est survenue. Réessayez.</p>
 </template>
 </main>
 
@@ -764,19 +913,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Lun–Sam · 8h00–18h00</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Demander un devis<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · Tous droits réservés</span>
+    <span>© 2026 Goship Express SRL · Tous droits réservés</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Termes &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Marchandises dangereuses</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Support</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Fermer un compte</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Confidentialité</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Informations légales</a>
     </span>
   </div>
   

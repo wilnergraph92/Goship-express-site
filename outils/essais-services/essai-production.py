@@ -6,8 +6,10 @@
 #
 # Sur une base jetable (jamais la vraie base) :
 #   A. la chaîne officielle des migrations (outils/migrations.txt) est la même
-#      partout : README.md, CLAUDE.md, les bancs d'essai ; les anciens fichiers
-#      refusent de s'exécuter sur une base à jour ;
+#      partout : README.md (qui la cite dans l'ordre), les bancs d'essai ; les
+#      instructions des agents (CLAUDE.md renvoie à AGENTS.md, qui renvoie à
+#      migrations.txt) ne la recopient pas ; les anciens fichiers refusent de
+#      s'exécuter sur une base à jour ;
 #   B. la chaîne complète s'installe, et se rejoue (vide, puis remplie, sans rien
 #      changer aux données), sur une base qui a les droits
 #      par défaut de Supabase (tout nouvel objet du schéma public ouvert à anon et
@@ -73,7 +75,8 @@ alter default privileges in schema public grant all on sequences to anon, authen
 
 def texte_migration(chemin):
     t = open(chemin, encoding='utf-8').read()
-    return t.replace('create extension if not exists pg_net with schema extensions;', '')
+    return (t.replace('create extension if not exists pg_net with schema extensions;', '')
+             .replace('create extension if not exists pgcrypto with schema extensions;', ''))
 
 
 def fichier_dans(db, base, chemin):
@@ -125,11 +128,16 @@ def main():
     verifier('migrations.txt : %d fichiers, tous présents' % len(CHAINE), manquants, [])
     verifier('les bancs d\'essai suivent la même chaîne (essai-mobile.py)',
              list(M.FICHIERS), CHAINE)
-    for doc in ('README.md', 'CLAUDE.md'):
-        texte = open(os.path.join(RACINE, doc), encoding='utf-8').read()
-        # La phrase d'ordre : chaque fichier de la chaîne y apparaît, dans l'ordre
-        trouve = re.search(r'.*?'.join(re.escape(f) for f in CHAINE), texte, re.S) is not None
-        verifier('%s : les %d fichiers cités dans l\'ordre de la chaîne' % (doc, len(CHAINE)), trouve, True)
+    def lire(doc):
+        return open(os.path.join(RACINE, doc), encoding='utf-8').read()
+    # La phrase d'ordre du README : chaque fichier de la chaîne y apparaît, dans l'ordre
+    trouve = re.search(r'.*?'.join(re.escape(f) for f in CHAINE), lire('README.md'), re.S) is not None
+    verifier('README.md : les %d fichiers cités dans l\'ordre de la chaîne' % len(CHAINE), trouve, True)
+    # Les instructions des agents ne recopient pas la liste (AGENTS.md l'interdit, pour
+    # éviter une seconde source de vérité) : elles doivent seulement mener à migrations.txt.
+    verifier('CLAUDE.md renvoie à AGENTS.md', '`AGENTS.md`' in lire('CLAUDE.md'), True)
+    verifier('AGENTS.md désigne outils/migrations.txt comme la chaîne officielle',
+             'La chaîne officielle est celle de `outils/migrations.txt`' in lire('AGENTS.md'), True)
     reste = sorted(os.path.basename(f) for f in os.listdir(OUTILS)
                    if f.endswith('.sql') and f not in CHAINE)
     verifier('hors chaîne : seulement les six anciens fichiers', reste, sorted(ANCIENS))
@@ -175,8 +183,10 @@ def main():
                        + [('Extensions', 'pg_cron'), ('Extensions', 'pg_net')])
     verifier('seules alertes : comptes d\'essai et extensions absentes de la doublure', alertes, attendues)
     ouvertes = [o for c, v, o, _d in lignes if c == 'Ouvert aux visiteurs' and v == 'INFO' and 'privilégiées' in _d]
-    verifier('avec les droits Supabase, un visiteur n\'appelle que suivre_colis et sante', ouvertes,
-             ['sante, suivre_colis'])
+    # La désinscription par le lien des e-mails marketing (candidate 012) marche sans connexion ;
+    # l'application envoie ses événements d'usage avant la connexion (supabase-app-intelligence.sql).
+    verifier('avec les droits Supabase, un visiteur n\'appelle que suivre_colis, sante, la désinscription et les événements de l\'application',
+             ouvertes, ['communication_desabonner_courriel, enregistrer_evenements_app, sante, suivre_colis'])
     migr = [v for c, v, o, _d in lignes if c == 'Migrations']
     verifier('les %d migrations sont reconnues' % len(CHAINE), migr, ['OK'] * len(CHAINE))
     # Les colonnes ajoutées par la chaîne : la liste du contrôle suit les fichiers, et une
@@ -213,6 +223,9 @@ def main():
     verifier('il voit une table sans RLS, une fonction sans search_path, une fonction ouverte, un verrou coupé',
              vues, sorted([('RLS activée', 'essai_sans_rls'), ('Fonctions privilégiées', 'essai_sans_chemin'),
                            ('Ouvert aux visiteurs', 'essai_ouverte'), ('Ouvert aux visiteurs', 'essai_sans_chemin'),
+                           # Audit du 26/11/2026 (F-09) : vue aussi du côté des comptes connectés
+                           ('Ouvert aux comptes connectés', 'essai_ouverte'),
+                           ('Ouvert aux comptes connectés', 'essai_sans_chemin'),
                            ('Verrous métier', 'verrou_statut')]))
     db.sql("""drop table public.essai_sans_rls; drop function public.essai_sans_chemin();
               drop function public.essai_ouverte(); alter table public.colis enable trigger verrou_statut;""")
@@ -252,7 +265,8 @@ def main():
     verifier('pas d\'autre fonction de santé ouverte (etat_*, diagnostic…)',
              un(db, """select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-                         and p.prosecdef and p.proname not in ('sante', 'suivre_colis');"""), '0')
+                         and p.prosecdef and p.proname not in ('sante', 'suivre_colis', 'communication_desabonner_courriel',
+                                                               'enregistrer_evenements_app');"""), '0')
 
     print('\nE. Index des recherches fréquentes')
     index = psql_dans(db, S.BASE, r"""select tablename || '(' || substring(indexdef from ' USING [a-z]+ \(([^)]*)\)') || ')'
@@ -264,6 +278,27 @@ def main():
         verifier('index %s(%s)' % (t, col), present, True)
 
     print('\nF. Sauvegarde chiffrée → restauration dans une base neuve')
+    # La comptabilité dans la sauvegarde (centre comptable, Phase 7) : des écritures PUBLIÉES
+    # (que leurs déclencheurs interdisent de réinsérer une à une), un relevé de banque et un
+    # rapprochement. La restauration doit tout rendre, et tout doit rester verrouillé.
+    auj = un(db, "select (now() at time zone 'America/Santo_Domingo')::date;")
+    jsonq(db, M.ADMIN, "select public.compta_saisir_taux('USD', 60, (date '%s' - 60)::timestamptz, 'banque_centrale', 'BCRD', true);" % auj)
+    jsonq(db, M.ADMIN, "select public.compta_demarrer('%s', 'Démarrage de la comptabilité (essai)');" % auj)
+    fc = S.creer(db, M.ADMIN, {'client_id': M.MARIE, 'description': 'Compta', 'service': 'aerien', 'pays_destination': 'DO',
+                               'destination': 'Santo Domingo', 'expediteur': 'Shein', 'lieu': 'Miami (Medley), FL',
+                               'poids_lb': 10})['facture']['id']
+    jsonq(db, M.ADMIN, "select public.enregistrer_paiement('%s', '{\"montant_usd\": 50, \"moyen\": \"banque\"}'::jsonb, null);" % fc)
+    rel = jsonq(db, M.ADMIN, "select public.banque_importer('1110', '{\"devise\":\"USD\",\"lignes\":[{\"date\":\"%s\","
+                             "\"libelle\":\"Deposito\",\"montant\":\"50.00\"}]}'::jsonb, 'essai-production');" % auj)
+    ligne_b = un(db, "select id from public.banque_lignes where releve_id = '%s';" % rel['releve'])
+    ligne_c = un(db, "select l.id from public.compta_lignes l join public.compta_comptes c on c.id = l.compte_id "
+                     "join public.compta_ecritures e on e.id = l.ecriture_id where c.code = '1110' and e.statut = 'publiee' limit 1;")
+    jsonq(db, M.ADMIN, "select public.banque_rapprocher('%s', array[%s]::bigint[], 'essai');" % (ligne_b, ligne_c))
+    compta_avant = un(db, "select count(*) filter (where statut = 'publiee') || ':' || sum(total_dop) "
+                          "from public.compta_ecritures;")
+    verifier('la base sauvegardée contient de la comptabilité publiée et un rapprochement',
+             (int(compta_avant.split(':')[0]) >= 2, un(db, "select count(*) from public.banque_rapprochements;")), (True, '1'))
+
     travail = tempfile.mkdtemp(prefix='goship-sauvegarde-')
     cle = os.path.join(travail, 'cle.txt')
     subprocess.run(['age-keygen', '-o', cle], capture_output=True, check=True)
@@ -281,7 +316,7 @@ def main():
               '.public.dump.age', '.public.dump.age.sha256'])
     manifeste = json.loads(subprocess.run(['age', '-d', '-i', cle, os.path.join(travail, 'sortie', nom + '.manifeste.json.age')],
                                           capture_output=True, text=True, check=True).stdout)
-    verifier('le manifeste compte les lignes (27 colis)', manifeste['lignes_par_table'].get('colis'), 27)
+    verifier('le manifeste compte les lignes (28 colis, dont celui de la comptabilité)', manifeste['lignes_par_table'].get('colis'), 28)
     brut = open(os.path.join(travail, 'sortie', nom + '.public.dump.age'), 'rb').read()
     verifier('rien de lisible dans le fichier chiffré (ni e-mail, ni numéro)',
              (b'marie@exemple.com' in brut, b'GSE-' in brut, brut.startswith(b'age-encryption.org')), (False, False, True))
@@ -353,6 +388,17 @@ def main():
     verifier('contrôle d\'intégrité de la base restaurée : tout vert', sorted(set(integ)), ['OK'])
     secu = sorted((c, o) for c, v, o, _d in lignes_controle(db, RESTAUREE, 'controle-securite.sql') if v == 'ALERTE')
     verifier('contrôle de sécurité de la base restaurée : mêmes seules alertes', secu, attendues)
+    verifier('la comptabilité restaurée : mêmes écritures publiées, mêmes totaux, toujours équilibrée',
+             (psql_dans(db, RESTAUREE, "select count(*) filter (where statut = 'publiee') || ':' || sum(total_dop) "
+                                       "from public.compta_ecritures;").strip(),
+              psql_dans(db, RESTAUREE, "select sum(debit_dop) = sum(credit_dop) from public.compta_lignes l "
+                                       "join public.compta_ecritures e on e.id = l.ecriture_id where e.statut = 'publiee';").strip()),
+             (compta_avant, 't'))
+    verifier('… et toujours verrouillée : une écriture publiée, une ligne de relevé ne se modifient pas',
+             ['ENTRY_POSTED' in psql_dans(db, RESTAUREE, "update public.compta_ecritures set libelle = 'x' where statut = 'publiee';",
+                                          echec_permis=True),
+              'RECORD_LOCKED' in psql_dans(db, RESTAUREE, "update public.banque_lignes set montant = 1;", echec_permis=True)],
+             [True, True])
     r = subprocess.run(['bash', os.path.join(PRODUCTION, 'restaurer.sh'), os.path.join(travail, 'sortie'), nom, cle],
                        env=dict(env_pg(cible), CIBLE_DB_URL=cible, RESTORE_TARGET='essai'), capture_output=True, text=True)
     verifier('une deuxième restauration sur cette base (non vide) : refusée',
@@ -532,9 +578,23 @@ def main():
                                capture_output=True, text=True, check=True).stdout
     psql_dans(db, NEUVE, doublures)
     cible = 'postgresql://%s@/%s?host=%s' % (db.su, NEUVE, db.socket)
-    chaine = lambda *a, **e: subprocess.run(['bash', os.path.join(PRODUCTION, 'appliquer-chaine.sh')] + list(a),
-                                           env=dict(env_pg(cible), CIBLE_DB_URL=e.get('url', cible), SANS_PG_NET='1'),
-                                           capture_output=True, text=True)
+    # Base jetable : les fichiers du Communication Center sont demandés explicitement
+    # (APPLIQUER_CANDIDATES=oui), sauf quand l'essai éprouve justement le garde-fou.
+    def chaine(*a, **e):
+        env = dict(env_pg(cible), CIBLE_DB_URL=e.get('url', cible), SANS_PG_NET='1')
+        if e.get('candidates', True):
+            env['APPLIQUER_CANDIDATES'] = 'oui'
+        env.update(e.get('env', {}))
+        return subprocess.run(['bash', os.path.join(PRODUCTION, 'appliquer-chaine.sh')] + list(a),
+                              env=env, capture_output=True, text=True)
+    # Le script s'arrête à la première candidate : les fichiers officiels qui la suivent
+    # (supabase-permissions-support.sql, 24/12/2026) ne sont pas appliqués sans elles
+    premiere = next(i for i, f in enumerate(CHAINE) if f.startswith('migrations-candidates/'))
+    OFFICIELS = CHAINE[:premiere]
+    r = chaine(candidates=False)
+    verifier('sans APPLIQUER_CANDIDATES : arrêt avant le Communication Center, sans erreur',
+             (r.returncode, r.stdout.count('OK     '), 'ARRÊT  avant migrations-candidates/' in r.stdout),
+             (0, len(OFFICIELS), True))
     r = chaine()
     verifier('les %d migrations passent dans l\'ordre, une par une' % len(CHAINE),
              (r.returncode, r.stdout.count('OK     ')), (0, len(CHAINE)))
@@ -547,6 +607,10 @@ def main():
     r = chaine(url='postgresql://postgres:x@db.gpfdyslysqjmojgzggib.supabase.co:5432/postgres')
     verifier('adresse de la production : refus (code 3) avant toute connexion',
              (r.returncode, 'REFUS' in r.stdout), (3, True))
+    r = chaine(url='postgresql://postgres:x@db.gpfdyslysqjmojgzggib.supabase.co:5432/postgres',
+               env={'CONFIRMER_PRODUCTION': 'gpfdyslysqjmojgzggib'})
+    verifier('production confirmée : le Communication Center reste refusé (code 3), avant toute connexion',
+             (r.returncode, 'migrations-candidates/' in r.stdout, 'OK     ' in r.stdout), (3, True, False))
     psql_dans(db, NEUVE, 'drop function public.peut(text, uuid) cascade;')
     r = chaine('supabase-evenements.sql')
     en_echec = re.search(r'ÉCHEC  (\S+)', r.stdout)

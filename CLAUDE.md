@@ -1,4 +1,49 @@
-# Goship Express — site et tableau de bord
+# GoShip Express — instructions pour Claude Code
+
+Avant tout travail dans ce dépôt, lis `AGENTS.md` à la racine. Il contient les
+règles communes, les limites d’autorisation, la sécurité, le protocole de relais
+et les sources techniques à consulter.
+
+Lis ensuite les documents existants qui correspondent au domaine concerné.
+N’infère jamais qu’un document proposé ou futur existe ou s’applique avant sa
+création et son approbation. En cas de contradiction, signale-la et applique la
+règle la plus restrictive.
+
+Codex et Claude Code partagent parfois le même checkout et la même branche.
+Un seul agent écrit à la fois. Avant d’agir, vérifie le chemin, la branche, le
+commit, la branche distante de suivi et l’intégralité des changements locaux.
+Préserve-les : ne nettoie, n’écrase, ne déplace et ne supprime jamais le travail
+de l’autre agent. L’agent sortant arrête toute intervention avant le relais et
+transmet son état Git, les modifications non présentes sur GitHub, les commits
+locaux non poussés, les écarts avec la branche distante et les actions non
+terminées.
+
+Le Communication Center Phase 1.3.1 est **VALIDÉE par décision de la CEO du
+14/12/2026**, avec réserves, et la Phase 2 est **AUTORISÉE dans un périmètre
+limité** (bases jetables, CI, projet Supabase d’essai ; jamais la préproduction
+ni la production, aucun fournisseur, aucun envoi réel ; premier canal : e-mail
+seul). Voir `docs/communication-center/COMMUNICATION_CENTER_DECISION_CEO_2026-12-14.md`.
+Les brouillons SQL 40–43 ne doivent être exécutés nulle part.
+
+L’autorisation d’une étape ne vaut pas pour les suivantes : modifier des
+documents n’autorise pas les tests ; tester sur une base jetable n’autorise pas
+la production. Chaque étape doit avoir une autorisation écrite propre, avec son
+périmètre et son environnement.
+
+La présence d’une procédure ou d’un fichier n’autorise aucune action en base,
+aucune exécution SQL, aucun test, aucune action auprès d’un fournisseur, aucun
+changement en production, commit, push, merge ou déploiement. Respecte les
+autorisations explicites et les règles de `AGENTS.md`.
+
+---
+
+# Référence technique du site et du tableau de bord
+
+> Cette partie reprend le guide technique tenu à jour sur `main` (fusion du
+> 07/12/2026). Elle décrit le code et ses invariants ; elle **n'autorise
+> aucune action**. Les règles ci-dessus et `AGENTS.md` prévalent en cas de
+> contradiction. Les identifiants de démonstration en sont volontairement
+> omis.
 
 Site vitrine et espace client d'une entreprise de transport de colis
 Miami → Haïti / République dominicaine. Site statique, sans build : les
@@ -47,6 +92,14 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `scan-parser.js` | Lecture d'un code scanné (étiquette, QR, suivi vendeur) — aucune requête. **Copié à l'identique** dans l'application mobile (`lib/scan-parser.js`), dont les essais comparent les deux : n'y ajoute rien que l'application n'ait pas |
 | `transporteur.js` | Le transporteur d'un suivi de vendeur (UPS, USPS, Amazon Logistics), nommé seulement quand la forme et la clé de contrôle le prouvent — tableau de bord seulement |
 | `scanner.js` | Onglet « Scanner » du tableau de bord (`admin.html#scanner`) |
+| `app-intelligence.js` | Onglet « App Intelligence » (`admin.html#app-intelligence`), réservé au propriétaire : menu et vue `data-proprietaire`, montrés par `verifierProprietaire()` (`admin.js`) si `ai_est_proprietaire()` dit oui — simple masquage, la base refuse d'elle-même. Lit par `API.admin.appIntelligence` seulement, aucun calcul ; seule écriture : « Marquer comme vues ». Relecture toutes les 60 s, onglet visible seulement. En démo, caché et refusé |
+| `assistant.js` | GoShip AI, Phase 4 (candidat, `docs/goship-ai/GOSHIP-AI-INTERNAL-ASSISTANT.md`) : panneau de l'assistant de l'équipe (`[data-assistant]`, bouton `data-action="assistant"`) — Demander (`API.assistant.demander`, fonction Edge `assistant-equipe`), Apprendre, Guider, S'entraîner (`API.admin.formation`, fonctions `formation_*` de `outils/goship-ai/sql/goship-ai-formation.sql`, la base corrige). N'explique et n'exécute rien. Inerte sauf en démonstration ou avec `assistantEquipe: true` (posé en production le 26/12/2026 ; les trois premiers modules y sont approuvés depuis le même jour, les 18 autres, un ou plusieurs par onglet, depuis le 27/12/2026). Copie démo : `formationDemo` (lit `outils/goship-ai/formation-demo.js`). Banc : `essai-assistant-navigateur.mjs` |
+| `formation-modules.js` | Section « Modules de formation » de l'onglet « Fiches de l'assistant » (`settings.manage`, simple masquage ; demande du propriétaire du 26/12/2026) : « Importer les modules » lit le lot publié `assets/js/formation-lot.js` (généré par `outils/goship-ai/formation.py demo`, contrôlé par `verifier` en CI) et le transmet à `formation_importer` ; la liste vient de `formation_a_valider` (module entier, bonnes réponses comprises) ; « Approuver » / « Refuser » = `formation_approuver` / `formation_retirer`, motif obligatoire. La base décide de tout. En démo, la section le dit (`DEMO_FORMATION`). Banc : `essai-formation-modules-navigateur.mjs` (nourri par `essai-goship-ai-formation.py`) |
+| `assistant-client.js` | GoShip AI, Phase 5 (candidat, `docs/goship-ai/GOSHIP-AI-CUSTOMER-ASSISTANT.md`) : la fenêtre de l'assistant des clients (bouton `data-assistant-client="ouvrir"`), sur **toutes les pages du site** depuis le 26/12/2026 (demande du propriétaire ; `avec_assistant` de `build.py`, jamais sur le tableau de bord ni la page 404) : visiteurs (fiches publiques et suivi public) et clients connectés. Question libre (`API.assistantClient.demander`, fonction Edge `assistant-client`), « Parler à une personne » (`action: "dossier"` → `assistant_demander_dossier` de `outils/goship-ai/sql/goship-ai-client.sql`, statut « ouvert », jamais « pris en charge » sans la base), « Mes demandes d'aide » (`mesDossiers` → `mes_dossiers_support`). N'écrit rien d'autre, ne calcule rien. Inerte sauf en démonstration ou avec `assistantClient: true` (posé le 26/12/2026) ; un visiteur non connecté ne voit le bouton qu'avec `assistantVisiteurs: true` (posé le 26/12/2026, décision du propriétaire, avant l'anti-robot : canal `visiteurs_actif` allumé, purge planifiée). Textes : clés `assistant-…` de `textes-compte.html`. Copie démo : `assistantClientDemo`. Banc : `essai-assistant-client-navigateur.mjs`. **Anti-robot** (Cloudflare Turnstile, décision du 26/12/2026, `docs/goship-ai/GOSHIP-AI-ANTI-ROBOT.md`) : avec `turnstileSiteKey` (clé publique) dans `config.js`, la fenêtre fait passer un défi au visiteur et joint son jeton (`verification`) à la première question ; la fonction le vérifie (`_shared/turnstile.mjs`, secret `GOSHIP_TURNSTILE_SECRET`) avant tout appel à la base ; `build.py` ajoute alors `challenges.cloudflare.com` à la CSP de toutes les pages qui portent le bouton (sauf Mon compte, où l'on est connecté), et la section `#anti-robot` à la politique de confidentialité. Clés et signature du canal posées en production le 26/12/2026 (essais : §6 du guide). Bancs : `essai-goship-ai-turnstile.mjs`, section H du banc navigateur. **Répondeur sans IA** (26/12/2026, local et démo seulement, `docs/goship-ai/GOSHIP-AI-REPONDEUR-SANS-IA.md`) : `_shared/repondeur.mjs` (`GOSHIP_AI_FOURNISSEUR=repondeur`) rend le texte d'une fiche, des choix, « aucune » ou un lien de suivi (`repondeur` dans la réponse) ; copie démo `REPONDEUR` d'`api.js` (fiches : `outils/goship-ai/connaissances-demo.js`, `connaissances.py demo`) ; une règle changée d'un côté se change de l'autre (`essai-goship-ai-repondeur.mjs`) |
+| `connaissances.js` | Onglet « Fiches de l'assistant » (`admin.html#connaissances`, `settings.manage`, simple masquage) : relire et approuver ou refuser les fiches de GoShip AI en attente (`API.admin.connaissances` → `connaissances_a_revoir`, `connaissance_fiche`, `connaissance_approuver`, `connaissance_refuser`, `connaissances_sante`). « Modifier » rédige une **nouvelle** version (`connaissance_rediger` puis `connaissance_soumettre`, l'ancienne en attente refusée si possible) : son auteur ne l'approuve pas (`SELF_APPROVAL`), sauf le titulaire propriétaire (décision du 26/12/2026). La référence de décision n'accepte ni accents ni guillemets. La section « Versions approuvées » (27/12/2026) montre, fiche par fiche, la version servie (numéro le plus élevé de chaque langue, comme la recherche) et celles qu'elle remplace ; « Retirer » = `connaissance_deprecier` (motif obligatoire, journalisé ; fiche sensible : le titulaire propriétaire). Aucune lecture ne liste toutes les fiches : la liste réunit celles que nomment `connaissances_sante` et la file d'attente, plus celles qu'on demande par leur identifiant. La base décide de tout (droit, motif, référence de décision, fiche sensible = titulaire propriétaire, sans code en plus depuis le 26/12/2026 ; le titulaire peut approuver ses propres versions). Copie démo : `connaissancesDemo` (lit `outils/goship-ai/connaissances-demo.js`, sans propriétaire : une fiche sensible y est refusée). Banc : `essai-connaissances-navigateur.mjs` |
+| `usage.js` | Mesure de l'usage de l'espace client (App Intelligence, Phase C) : `GoshipUsage.noter` → `API.envoyerUsage` → `enregistrer_evenements_app`, plateforme `web`. Inerte tant que `mesureUsage` n'est pas `true` dans `config.js` ; jamais hors de `siteUrl`, ni avec « Ne pas me suivre », ni si le client a éteint l'interrupteur de « Mon compte ». File dans le navigateur, vidée à la déconnexion. Allumer `mesureUsage` impose `build.py` puis `traduire.py` (section `#usage` de la politique). Banc : `essai-usage-navigateur.mjs` |
+| `compta.js` | Onglet « Comptabilité » du tableau de bord (`admin.html#comptabilite`) : lit et écrit par `API.admin.compta` seulement, aucun total calculé ; en démo, dit qu'il n'a pas de données |
+| `graphiques.js` | Les graphiques en cartes (`window.GoshipGraphiques`) : courbes, colonnes, tendance, anneau, répartition, calendrier, frise. Ne dessinent que ce qu'on leur donne. Utilisé par `compta.js` |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
@@ -65,9 +118,9 @@ var MODE = CFG.supabaseUrl && CFG.supabaseKey ? 'supabase'
 
 - **`supabase`** — la vraie base, en production
 - **`demo`** — tout en `localStorage`, si aucune clé n'est configurée et
-  qu'on est en local (`file:` ou localhost). Compte de test :
-  `admin@goship.demo` / `demo1234`, avec `API.admin.exemples()` pour
-  peupler des données.
+  qu'on est en local (`file:` ou localhost). Les identifiants du compte
+  de test sont volontairement omis ici (règle de `AGENTS.md`) ;
+  `API.admin.exemples()` peuple des données.
 - **`off`** — en ligne sans configuration : l'interface le dit et
   n'essaie rien.
 
@@ -118,7 +171,7 @@ Un rôle par compte (`clients.role`) : `client`, `employe`, `gerant`,
 `exiger_permission`) : **aucune règle ne teste un nom de rôle**. Toute
 nouvelle fonction ou règle RLS demande une permission (`clients.*`,
 `shipments.*`, `invoices.*`, `payments.*`, `reports.*`, `users.view`,
-`roles.manage`, `settings.manage`, `audit_logs.view`) ; une fonction qui
+`roles.manage`, `settings.manage`, `audit_logs.view`, `accounting.*`, `expenses.*`, `bank.reconcile`, `tax.*`, `support.*`) ; une fonction qui
 n'existe pas n'a pas de permission. `est_admin()` n'est gardée que pour
 l'application mobile et les anciennes pages. Le rôle ne change que par
 `changer_role` (`roles.manage`, journalisé) ; le déclencheur `verrou_role`
@@ -148,6 +201,17 @@ fois par facture. Les deux constantes vivent dans `api.js`, exposées
 gelées via `API.tarifs` (`Object.freeze`) : aucune page ne peut les
 modifier. Le tarif se remplace colis par colis depuis le formulaire
 admin ; le montant des frais, jamais.
+
+**La promotion sur le transport** (`outils/supabase-compta-tarifs.sql`, décision du propriétaire du
+01/12/2026) : l'administrateur (`settings.manage`) l'allume, la change ou l'éteint quand il veut
+(`regler_promotion(tarif, dernier_jour, motif)`, `arreter_promotion`, onglet Équipe, fenêtre
+`data-dialogue="promotion"`) ; tant qu'elle est allumée, **`tarifs()` rend son tarif** (`par_livre`), donc
+tout nouveau colis le prend (`regles_colis` inchangée) ; sans promotion, `tarifs()` rend 5 comme avant (plus
+`normal` et `promotion`). Le formulaire colis préremplit le tarif en vigueur (`API.admin.tarifEnVigueur`) : un
+autre serait un « tarif particulier » (`invoices.edit`). Les colis déjà enregistrés gardent leur prix. **Relancer
+`supabase-services.sql` remet `tarifs()` à 5 $ fixes : relancer ensuite `supabase-compta-tarifs.sql`.** Copie démo :
+`promotionDemo`, `tarifEnVigueurDemo` (dans `reglesColis`). Bancs : `essai-compta-tarifs.py` / `.js` /
+`-navigateur.mjs`.
 
 **Les frais de service ne naissent pas avec le colis** (`outils/supabase-frais-service.sql`,
 depuis le 30/09/2026) : la facture créée à l'enregistrement (`facturer_colis_interne`)
@@ -313,6 +377,44 @@ mobile). Page : boutons `data-prealerte-modifier` / `data-prealerte-supprimer`, 
 contrôle ; sinon rien). Copie démo : `rapprocherPrealertesDemo` ; bancs `essai-prealertes.js` / `.py` /
 `-navigateur.mjs`.
 
+**Plusieurs numéros de suivi pour un même colis** (`outils/supabase-suivis-associes.sql`, n° 47, demande du
+propriétaire du 01/12/2026 ; conception : `docs/suivis-associes.md`) : `colis.suivi_transporteur` reste le numéro
+**principal** (lu à la réception ; l'application, les e-mails, l'étiquette le connaissent). Les autres (type `initial`,
+`intermediaire`, `dernier_km`, transporteur facultatif, auteur et date) vivent dans la table fermée `colis_suivis` : jamais
+effacés (déclencheur `colis_suivi_garde`, même depuis le SQL Editor), **retirés** avec motif. Un numéro (principal ou
+associé actif) n'appartient qu'à **un** colis (`garder_suivi_unique`, index unique partiel, `TRACKING_ALREADY_LINKED`) ;
+aucune fonction ne crée de colis. Un principal changé n'est jamais perdu (`garder_ancien_suivi` : l'ancien devient un
+numéro associé, un associé promu quitte la liste). La commande du magasin est un champ distinct (`colis.numero_commande`,
+`prealertes.numero_commande`, refusée si elle égale un numéro de suivi). Une pré-alerte annonce jusqu'à 5 autres numéros
+(`prealertes.suivis_associes`, jsonb) ; `rapprocher_prealerte` (redéfinie) la reçoit par n'importe lequel de ses numéros
+contre n'importe lequel de ceux du colis, et recopie ses numéros et sa commande sur le colis. `trouver_colis`,
+`scanner_colis`, `scanner_operation`, `recherche_rapide` et `suivre_colis` sont **redéfinies** ici (le numéro associé en
+plus, même forme de réponse) : relancer `supabase.sql`, `-services`, `-scanner` ou `-tableau-de-bord` impose de relancer
+celui-ci. Fonctions : `suivis_du_colis`, `controler_suivi` (`shipments.view`), `ajouter_suivi_colis`,
+`modifier_suivi_colis`, `retirer_suivi_colis`, `regler_commande_colis` (`shipments.edit`), `regler_suivis_prealerte`
+(son client ou `shipments.edit`), `annoncer_achat` (`creer_prealerte` inchangée + la suite, une transaction). Journal :
+`colis.suivi.ajout` / `.modification` / `.retrait`, `prealerte.suivis`. Page : section « Numéros de suivi » de la fiche
+(`sectionSuivisColis`, fenêtre `data-dialogue="suivi-colis"`), lignes du formulaire colis et de la fenêtre de
+pré-alerte (`editeurSuivis`, exposé `window.GoshipSuivis`), étiquette (`suivis_associes` dans `CHAMPS_ETIQUETTE`), « Annoncer
+un achat » (un autre numéro). Une base sans ce fichier : la page ne montre rien de neuf. Copie démo : `associesDemo`,
+`ajouterSuiviDemo`, `rapprocherPrealertesDemo`… Bancs : `essai-suivis-associes.py`, `essai-suivis-associes-navigateur.mjs`.
+
+**La Balance d'une facture et la devise de paiement** (`outils/supabase-balance-devise.sql`, n° 48, demandes du
+propriétaire du 02/12/2026) : `factures.balance_usd` (0 = aucune) est un montant que le client doit en plus, **compris
+dans `montant_usd`** (comme les frais) ; il ne change que par `changer_balance_facture(facture, montant, motif)`
+(`invoices.edit`, motif ≥ 5, journal `facture.balance`, jamais sous le payé). La devise : `devise_paiement` (null, HTG,
+DOP), `taux_paiement` (unités pour 1 USD, 4 décimales), `taux_source` (`comptabilite` / `manuel`), `taux_le`, `taux_par`,
+posés par `regler_devise_facture(facture, devise, taux, motif)` (taux vide = `taux_du_jour()` : taux VÉRIFIÉ de
+`compta_taux_change`, HTG = USD ÷ HTG ; manuel refusé hors ×0,5–×2 du vérifié) — `invoices.edit`, ou `shipments.create`
+une fois à l'enregistrement du colis. La facture reste en USD : le taux n'entre dans **aucune** écriture. Le déclencheur
+`verrou_balance_devise` refuse tout autre chemin ; `heriter_balance_devise` (sur `remplacee_par`) passe la balance, et
+la devise si toutes concordent, à la facture qui en remplace d'autres. Redéfinit `rapport_anomalies_facturation` et
+`mes_factures` (cinq clés de plus) : relancer `supabase-frais-service.sql` ou `supabase-finances.sql` impose de le
+relancer. Page : `totauxFacture` rend `balanceAjoutee` et `devise` (`{code, taux, total, reste}`, `O.enDevise`), lus par
+le récapitulatif, « Encaisser », la fiche, l'impression (« Balance ajoutée », « À payer en HTG ») et « Mon compte » ;
+composant `blocDevise` d'`admin.js` (formulaires colis et facture). Copie démo : `balanceDemo`, `deviseDemo`
+(taux saisi seulement), `heriterBalanceDeviseDemo`. Bancs : `essai-balance-devise.py` / `.js` / `-navigateur.mjs`.
+
 **Le suivi externe, fondation de données** (Phase 1, `outils/supabase-suivi-externe.sql`, validée le
 12/11/2026) : `suivis_externes` (un numéro de vendeur, son transporteur, son dernier statut, **aucune
 donnée client**), `suivis_externes_evenements` et `suivis_externes_journal` (immuables, déclencheur
@@ -428,6 +530,82 @@ imprimer, PDF), `reports.create` (administrateur, gérant), `reports.edit` et
 fenêtre d'impression ou de l'application de bureau — aucune bibliothèque. Copie démo :
 `donneesRapportDemo`, `bornesRapport`… ; `essai-rapports.py` / `essai-rapports.js`.
 
+### Le centre comptable (`docs/accounting-center/`, `outils/supabase-compta.sql`)
+
+Cahier des charges du propriétaire (01/12/2026), phases 0 à 8 : lire
+`docs/accounting-center/ACCOUNTING_CENTER_MASTER_PROMPTS.md`, puis `IMPLEMENTATION_STATUS.md` et
+`TEST_RESULTS.md` avant d'y toucher. Partie double, **devise de la comptabilité : DOP** ; une ligne garde
+son montant et sa devise d'origine (USD, DOP, HTG) et reçoit à la publication l'**instantané** d'un taux
+VÉRIFIÉ (`compta_taux_change`, sens « DOP pour 1 unité ») ; sans taux vérifié, l'écriture reste un
+brouillon (`RATE_MISSING`), jamais un taux deviné. Une écriture publiée est équilibrée en DOP (écart
+d'arrondi de conversion, au plus 1 centime par ligne étrangère, sur le compte système `ecarts_arrondi`)
+et **ne se modifie ni ne s'efface** (déclencheurs, même depuis le SQL Editor) : on l'extourne
+(`compta_extourner_ecriture`, motif, mêmes taux). Mois clôturé = aucune écriture (`compta_changer_periode`,
+`accounting.close`). Une écriture née d'une opération porte une clé de source unique (`cle_source`) :
+rejouée, elle rend la même. Les références vers colis, factures, paiements et clients n'ont **pas de clé
+étrangère** (ces tables suivent les comptes en cascade). Tables fermées ; fonctions `compta_*` sous
+`accounting.view` / `.post` / `.manage` / `.close` ; les aides `*_interne` ne sont ouvertes à personne.
+Le plan comptable posé est un plan de départ, à valider par un comptable. Pas de copie démo de la comptabilité. Banc : `essai-compta.py`.
+Phase 2 (`supabase-compta-tarifs.sql`) : `tarifs_livre` (promotions et tarif du transporteur, 169 DOP/lb HT et DO
+en aérien ; maritime sur devis = coût « à saisir ») ; à la **première facture** d'un colis, le déclencheur
+`compta_envoi_facture` (sur `facture_lignes`) note son **instantané** dans `compta_envois` (poids exact, tarif,
+promotion, produit USD, coût DOP), immuable sauf la facture qui le porte (regroupements) ; il ne fait **jamais**
+échouer une facture (`compta_anomalies`). Pas de rattrapage des colis facturés avant. Aucune écriture publiée
+avant la Phase 3. Banc : `essai-compta-tarifs.py`.
+Phase 3a (`supabase-compta-clients.sql`) : **créance dès la facture, revenu à l'encaissement** (décision du
+propriétaire). Rien ne se passe avant `compta_demarrer(date, motif)`. Déclencheurs **différés** (contrainte
+`deferrable initially deferred`) sur `factures` (`compta_suivre_facture` : créance 1200 / 2160 par **écart**
+entre ce qui doit y être et ce qui y est) et `paiements` (`compta_suivre_paiement` : trésorerie selon
+`compta_moyens`, puis 2160 → produits 4100 / 4200 / 4900 au prorata ; annulé = extourne). Écriture automatique =
+brouillon puis publication tentée (`compta_ecrire_auto`) ; un taux vérifié publie ce qui attendait. Jamais
+d'échec d'une facture ni d'un paiement (`compta_anomalies`, `compta_rattraper`). Banc : `essai-compta-clients.py`.
+Phase 3b (`supabase-compta-fournisseurs.sql`) : fournisseurs (dont le transporteur), factures fournisseurs
+(numéro unique par fournisseur, colis du transporteur), paiements (jamais de trop-payé), dépenses (soumises par
+`expenses.create`, approuvées par `expenses.approve`) ; **dette à la facture, charge au paiement** (miroir des
+revenus, à valider) ; trésorerie = comptes **11xx** ; rien ne s'efface (`RECORD_LOCKED`). Ce fichier **redéfinit
+`compta_rattraper_interne`** : relancer `supabase-compta-clients.sql` impose de le relancer. Banc :
+`essai-compta-fournisseurs.py`.
+Phase 4 (`supabase-compta-devises.sql`) : une créance ou une dette en devise garde sa **valeur historique** en DOP ;
+la ligne qui la solde la porte (`compta_lignes.dop_fixe`, seulement pour les écritures de la base, drapeau
+`goship.compta_interne`) et l'écart du règlement va au **change réalisé** (6900, `compta_ecritures.solde_change`).
+`noter_devise_recue` (MonCash en HTG, Azul en DOP) refait l'écriture du paiement (`paiement:<id>:devise`). Change latent :
+non fait. Ce fichier **redéfinit sept fonctions** des fichiers 40, 42 et 43 : les relancer impose de le relancer.
+Lectures `compta_convertir`, `compta_change_realise`, `compta_marge_brute` (« Marge brute (pas le bénéfice net) »).
+Points à valider : `docs/accounting-center/ACCOUNTANT_REVIEW.md`. Banc : `essai-compta-devises.py`.
+Phase 5 (`assets/js/compta.js`, onglet `admin.html#comptabilite`, `accounting.view`) : dix rubriques (vue d'ensemble,
+écritures et leur fiche `data-dialogue="compta-ecriture"`, balance, clients, fournisseurs, dépenses, trésorerie, taux,
+périodes, plan) et une fenêtre de saisie commune (`compta-formulaire`). `API.admin.compta` (table `COMPTA_FONCTIONS` →
+fonctions `compta_*`) ; **la copie démo refuse tout (`DEMO_COMPTA`)** et l'onglet le dit : aucun chiffre inventé.
+Aucun total dans la page. Banc : `essai-compta-navigateur.mjs` (base d'essai `essai-mobile.py --serveur`).
+Phase 6 (`supabase-compta-fiscal.sql`, rubrique « Fiscalité », `tax.view` / `tax.manage`) : **préparation pour le
+comptable, rien n'est transmis à la DGII**. Règles fiscales datées et vérifiées avec leur source (`fiscal_regles`,
+**aucune valeur dans le code ni posée par la migration**), séquences NCF autorisées saisies pour contrôler (**aucune
+fonction ne tire ni n'invente un NCF**), données fiscales des achats et des ventes, NCF annulés (immuables), rapports
+606 / 607 / 608 / 609 avec avertissements (`fiscal_rapport`), export journalisé (`fiscal_exporter`), revue du comptable
+par mois (`fiscal_mois` : un mois revu est fermé aux saisies). 612 et 613 non préparés. Mention « Brouillon —
+préparation pour le comptable, non transmise à la DGII » partout. Banc : `essai-compta-fiscal.py`.
+Phase 7 (`supabase-compta-rapprochement.sql`, rubriques « Rapprochement », « États financiers », « Contrôles ») :
+relevés de banque importés (CSV lu par la page, vérifié par la base) **immuables**, doublons écartés par empreinte ;
+`banque_rapprocher` lie une ligne de banque à des lignes comptables publiées de **somme exacte** (un écart est refusé,
+jamais absorbé), **sans toucher aucune écriture ni ligne du relevé** ; défaire / écarter motivés, journalisés.
+`compta_resultat`, `compta_bilan`, `compta_flux_tresorerie`, `compta_grand_livre` : écritures publiées, DOP, brouillons
+comptés à part. `compta_controles`, `compta_avant_cloture`. Écrire `bank.reconcile`, lire `accounting.view`. Bancs :
+`essai-compta-rapprochement.py` ; `essai-production.py` sauvegarde et restaure une base avec de la comptabilité.
+Phase 8 : recette des 17 parcours du cahier sur toute la chaîne (`essai-compta-recette.py` : aucun doublon, tout
+équilibré, instantanés figés, **aucune requête sortante**), « Nouvelle écriture » à l'écran (`compta_creer_ecriture`,
+`accounting.post` ; ouverture avec `accounting.manage`). Exploitation : `docs/accounting-center/OPERATIONS_GUIDE.md` ;
+rapport de préparation (fait, éprouvé, non éprouvé, à valider, à autoriser) en tête de `IMPLEMENTATION_STATUS.md`.
+**La vue d'ensemble en cartes** (`outils/supabase-compta-tableau.sql`, demande du propriétaire du 10/12/2026) : une lecture,
+`compta_tableau(du, au)` (`accounting.view`, 366 jours au plus), rend les six chiffres de tête (produits, charges, résultat,
+trésorerie, créances, dettes) avec la période précédente de même longueur et leur variation (null contre zéro), leurs séries
+jour par jour, les produits et la trésorerie par compte, la marge brute de `compta_marge_brute` (taux null sans produit du
+transport), les échéances des fournisseurs (en retard, puis 45 jours) et les six dernières écritures publiées — mêmes
+définitions que `compta_resultat`, `compta_tresorerie`, `compta_bilan` (`essai-compta-tableau.py` les compare). La page
+(`ONGLETS.synthese` de `compta.js`) ne fait que la dessiner avec `assets/js/graphiques.js` (`window.GoshipGraphiques` :
+courbes, colonnes, tendance, anneau, répartition, calendrier du mois, frise, panneau ; classes `gs-ai__*` de `tableau.css`,
+la vue porte `gs-ai`) ; une base sans la fonction garde l'ancienne vue (`syntheseClassique`). Banc navigateur : section 6d
+d'`essai-compta-navigateur.mjs`.
+
 ### Analytics
 
 `outils/supabase-analytics.sql` (onglet `admin.html#analytics`) : ce qui
@@ -444,6 +622,32 @@ zéro. Aucune prévision, aucun classement du personnel. Copie démo dans
 `api.js` (`analyticsDemo`, `bornesAnalytics`, `comparerValeurs`…),
 comparée par `essai-analytics.js --formes` / `--periodes`. La page garde une
 réponse une minute (`lireAnalytics`), pas de temps réel.
+
+### App Intelligence (`docs/app-intelligence/`, `outils/supabase-app-intelligence.sql`)
+
+Vue d'affaires et d'usage de l'application, **réservée au propriétaire** : table fermée
+`app_proprietaires` (deux titulaires au plus, ajoutés au SQL Editor, journalisés) et la même session
+que le reste du tableau de bord (`session_double_auth_ok` : le code si le titulaire a vérifié un appareil
+ou si la double authentification est obligatoire ; D1 révisée le 10/12/2026) (`est_proprietaire`,
+`exiger_proprietaire` ; aucune permission de rôle ne l'ouvre). Seule
+porte ouverte aux visiteurs : `enregistrer_evenements_app` (trois événements sans compte, lots de 50 et
+32 Ko au plus, propriétés de la liste blanche seulement, plafonds par installation ; l'équipe n'est
+jamais mesurée, d'après la liste de son rôle et non `peut()`). Lectures `ai_*` : aucune donnée
+personnelle, taux masqué sous 5 comptes, `suivi: false` plutôt qu'un zéro. L'import des stores
+(`importer_metriques_store`) n'est ouvert qu'au rôle de base de données `goship_import_stores`
+(`outils/supabase-import-stores.sql`, n° 52, Phase D, D6 = GitHub Actions le 14/12/2026 : né sans connexion,
+ouvert par le propriétaire ; `controle-securite.sql` section 14 ; `restaurer.sh` le recrée sans connexion) ;
+`.github/workflows/stores.yml` (éteint tant que `SYNCHRO_STORES` ≠ `oui`) lance `outils/stores/google_play.py`
+(rapports d'installations du bucket de la Play Console, noms natifs gardés, empreinte par valeur ; refuse
+toute autre identité que ce rôle). `store_correspondances` reste vide jusqu'aux vrais fichiers. `effacer_traces_app`
+(déclencheur sur `clients.supprime_le`) efface avec le compte ; `supprimer_mon_compte` n'est pas redéfinie.
+Statut : **Phases E et F sur base jetable et en mode démo seulement** ; ni préproduction ni production sans
+autorisation écrite nommée. Onglet : `app-intelligence.js` (`API.admin.appIntelligence`, table `AI_FONCTIONS`
+d'`api.js`) ; les seuils des alertes (D14) ne s'y modifient pas. **La copie démo refuse tout**
+(`DEMO_APP_INTELLIGENCE`) : aucun chiffre inventé. Une phrase que renvoie une lecture `ai_*` (`note*`, `raison`)
+demande sa ligne dans `tableau.txt` (le banc le vérifie). Bancs : `essai-app-intelligence.py`,
+`essai-app-intelligence-navigateur.mjs` (nourri des réponses réelles écrites par le premier), `essai-import-stores.py`
+(Phase D : rôle, script, doublure de Cloud Storage, workflow, restauration).
 
 ### L'application de bureau (`bureau/`)
 
@@ -466,6 +670,15 @@ reste sans build. `deploy.yml` exclut `bureau/` de GitHub Pages.
 - Un scan fait depuis l'application porte `poste`, `plateforme`,
   `version_bureau` dans ses métadonnées (`avecPoste`, `api.js`, des deux côtés).
 - Adresse du site : `bureau/config/environnements.json`, nulle part ailleurs.
+- **Mises à jour signalées** (02/12/2026) : `deploy.yml` écrit `version.json` dans la copie publiée
+  (`outils/production/version_publiee.py` : empreinte du site, dernière publication GitHub
+  `bureau-vX.Y.Z`) ; celui du dépôt est neutre (site vide : aucun bandeau). `admin.js` (« Les mises à
+  jour ») le relit : site remis en ligne → bandeau `data-site-nouveau` (*Actualiser*, jamais pendant une
+  saisie) ; dans l'application, version publiée plus récente que `BUREAU.version` → `data-bureau-nouveau`
+  (*Télécharger*, adresses GitHub seulement). Une coquille changée = `version` de `bureau/package.json`
+  + 1 : `bureau.yml` (job `publier`, sur `main`) crée la publication avec les trois installateurs puis
+  relance la mise en ligne. Jamais d'installation silencieuse (applications non signées). Bancs :
+  `version_publiee.py --essai`, `essai-mises-a-jour-navigateur.mjs`.
 - Essais : `bureau/essais/essai-bureau.js` (Playwright + Electron, jamais en
   root) et `essai-paquet.js` ; le site d'essai (`serveur-essai.js`) sert un
   `config.js` vide. Voir `bureau/LISEZ-MOI.md`.
@@ -518,6 +731,12 @@ par `lire_suivi_courriels` (`outils/supabase-suivi-courriels.sql`,
 `essai-suivi-courriels.py`) : Brevo accepte d'abord (201) puis peut refuser en
 différé. Sa demande en cours est `suivi_requete`, jamais `accuse_requete`, que
 `lire_accuses_push` relit quel que soit le canal.
+Un e-mail « ADRESSE_BLOQUEE » reçoit ensuite sa **cause** (`outils/supabase-courriels-bloques.sql`,
+07/12/2026) : `lire_causes_blocages` (tâche `goship-causes-blocages`) lit chez Brevo les événements de
+l'adresse du client sur 90 jours et garde le dernier événement définitif d'avant le blocage
+(`blocage_cause` : `inexistante`, `invalide`, `plainte`, `desinscription`, `inconnue` ; `blocage_le`), rendu
+par `envois_colis` (redéfinie ici : relancer `supabase-notifications.sql` impose de relancer ce fichier) et
+dit par `admin.js` (`CAUSES_BLOCAGE`). Rien n'est débloqué chez Brevo. Banc : `essai-courriels-bloques.py`.
 L'e-mail de « Colis reçu » et « Colis disponible » porte le tableau des détails du colis
 (`outils/supabase-courriel-colis.sql`, qui remplace `expedier_envoi` : ne pas relancer
 `supabase-notifications.sql` après lui) ; les autres e-mails gardent leur phrase seule. Le pied de tous les e-mails (`courriel_gabarit`) porte les boutons Google Play / App Store
@@ -626,7 +845,7 @@ donne « unterminated dollar-quoted string »). Ordre : `supabase.sql`,
 `supabase-facturation.sql`, `supabase-services.sql`,
 `supabase-evenements.sql`, `supabase-scanner.sql`, `supabase-finances.sql`,
 `supabase-tableau-de-bord.sql`, `supabase-analytics.sql`, `supabase-mobile.sql`,
-`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql` (liste de référence :
+`supabase-notifications.sql`, `supabase-production.sql`, `supabase-rapports.sql`, `supabase-compte.sql`, `supabase-regroupement.sql`, `supabase-connexion.sql`, `supabase-profil-complet.sql`, `supabase-frais-service.sql`, `supabase-corrections.sql`, `supabase-naissance.sql`, `supabase-fidelite.sql`, `supabase-anniversaires.sql`, `supabase-campagnes.sql`, `supabase-courriel-colis.sql`, `supabase-courriel-pied.sql`, `supabase-lieu-reception.sql`, `supabase-courriel-reseaux.sql`, `supabase-identite.sql`, `supabase-accuses.sql`, `supabase-suivi-courriels.sql`, `supabase-suivi-externe.sql`, `supabase-moteur-suivi.sql`, `supabase-synchro-suivi.sql`, `supabase-mes-suivis.sql`, `supabase-alertes-suivi.sql`, `supabase-supervision-suivi.sql`, `supabase-double-auth.sql`, `supabase-battement.sql`, `supabase-prealertes-equipe.sql`, `supabase-index-cles.sql`, `supabase-compta.sql`, `supabase-compta-tarifs.sql`, `supabase-compta-clients.sql`, `supabase-compta-fournisseurs.sql`, `supabase-compta-devises.sql`, `supabase-compta-fiscal.sql`, `supabase-compta-rapprochement.sql`, `supabase-suivis-associes.sql`, `supabase-balance-devise.sql`, `supabase-courriels-bloques.sql`, `supabase-app-intelligence.sql`, `supabase-compta-tableau.sql`, `supabase-import-stores.sql` (liste de référence :
 `outils/migrations.txt`) — relancer l'un impose
 de relancer ceux qui le suivent. Elles sont écrites pour être **rejouables sans risque** :
 `add column if not exists`, valeurs par défaut neutres, aucune
@@ -678,6 +897,17 @@ propre dans la copie publiée seulement** (`outils/production/liens_propres.py`,
 `nos-services`, `index.html` → `./`. Le dépôt garde ses liens en `.html` (le site doit
 s'ouvrir depuis le disque) ; `admin.html` n'est jamais réécrit.
 
+**Informations légales** (`legal-information.html`, demande du propriétaire du 07/12/2026) : page guide
+(`legal-information.guide.html`, même adresse dans les quatre langues), liée depuis le pied de toutes les
+pages (`PIED_CONFIDENTIALITE` dans `build.py`) et depuis le Profil de l'application. Elle ne dit que ce que
+portent les certificats ; Goship Express est une SRL dominicaine et n'est pas propriétaire de l'entrepôt de
+Miami (exploité par un partenaire). Les trois PDF de `assets/documents/legal/` sont les copies caviardées
+fournies par le propriétaire, **réécrites en une seule révision** par `outils/documents-legaux/nettoyer_pdf.py`
+(les fichiers fournis gardaient, dans leurs révisions précédentes, des données caviardées) : ne jamais déposer
+un PDF fourni tel quel, ni un original non caviardé, dans le dépôt (public). Banc :
+`essai-documents-legaux.py` (`--originaux` : comparaison au pixel avec les fichiers fournis, gardés hors du
+dépôt ; `--interdits` : textes caviardés à chercher, liste gardée hors du dépôt).
+
 **Les pages guides** (rapport SEO du 19/11/2026) : `envoi-colis-haiti`,
 `envoi-colis-republique-dominicaine`, `adresse-miami`, `tarifs`, `faq`. Chacune répond à
 une recherche de nos clients. Écrites dans `outils/generateur/pages/*.guide.html`,
@@ -685,7 +915,7 @@ listées dans `GUIDE_PAGES` (`build.py`, titre de 65 signes au plus, sinon arrê
 par les classes `gs-guide-*` de `site.css`, liées depuis le pied de page (`liens_du_pied`).
 Rien n'y est inventé : un délai, un prix ou un service qui change sur le site ou dans
 `API.tarifs` se change aussi là. Un texte ajouté : ses trois traductions dans
-`outils/traductions/*.json`. Les skills d'audit SEO (`/seo`, `/keyword-finder`, `/page-writer`) vivent dans `.claude/skills/` (exclu de la publication), copiés tels quels du pack du 05/11/2026 : leur dossier de travail `seo-work/` est ignoré par git, et `/page-writer` modifie les sources (`outils/generateur/`), jamais une page générée. Les skills publicitaires (`/ads`, `ad-writer`, `ad-images`, pack du 05/11/2026) y sont aussi, copiés tels quels : aucun ne peut modifier un compte publicitaire (Meta en lecture seule), leurs clés vivent hors du dépôt (`~/.config/claude-skills/keys.env`, ou un secret de l'environnement dans le cloud), et leur dossier `ads-out/` est ignoré par git. Les skills des réponses de l'IA de Google (`/search`, `search-fixer`, `search-tracker`, pack du 12/11/2026) aussi : rien n'est modifié sur le site ou la fiche Google sans un oui à la correction exacte, et leur dossier `search-work/` est ignoré par git. Les skills de prospection (Lead Finder du 12/11/2026 : `/lead-finder`, `profile-builder`, `email-finder`, `lead-sender` ; Lead Gen du 05/11/2026 : `/leads`, `lead-emails`, `humanizer`) aussi : aucun envoi sans un lot approuvé par le propriétaire avec un code que Claude ne lit pas, ligne de désinscription, adresse postale et liste d'exclusion obligatoires ; leurs dossiers `finder-out/`, `leads-out/` et `queue/` (données personnelles) sont ignorés par git. Les skills GEO (`/geo` et `geo-*`, agents `.claude/agents/geo-*.md`, geo-seo-claude du 05/10/2026, licence MIT dans `.claude/skills/geo/`) aussi, copiés tels quels sauf leurs chemins (`~/.claude/skills/geo/` → `.claude/skills/geo/`) et sans `geo-update`, qui réécrirait les skills depuis GitHub sans relecture : une mise à jour se relit puis se recopie à la main. Ils écrivent leurs rapports dans le dossier courant, qui est la racine publiée : lance-les depuis `geo-work/` ou dis-leur d'y écrire (`geo-work/` et `/GEO-*` sont ignorés par git) ; un `llms.txt` ou un JSON-LD proposé ne part sur le site qu'après un oui, par les sources (`outils/generateur/`). Leur CRM d'agence (`/geo prospect`, `~/.geo-prospects/`) ne sert pas ici. `fetch_page.py` tourne avec `requests`, `bs4` et `lxml` ; `playwright`, `validators`, `flask` et `rich` (`.claude/skills/geo/requirements.txt`) ne servent qu'aux options. Le skill `/graphify` (Graphify 0.9.123, licence Apache-2.0 dans `.claude/skills/graphify/`) y est aussi : il tire du dépôt un graphe du code dans `graphify-out/`, ignoré par git parce qu'il naît à la racine publiée et qu'il reprend le code, `config.js` compris. Il lui faut l'outil `graphify` (paquet PyPI `graphifyy`, deux y, version 0.9.123) : le script de démarrage de l'environnement cloud l'installe à chaque session ; sur le Mac, `uv tool install "graphifyy==0.9.123"`. Sans lui, le skill installe de lui-même la dernière version, sans relecture. Intégration complète (`graphify claude install`, 30/11/2026) : la section `## graphify` en fin de ce fichier et trois hooks dans `.claude/settings.json` (avant Bash, Grep, Read, Glob, et après compactage). Leurs commandes ont été réécrites pour appeler `graphify` par le `PATH` et ne rien faire s'il manque : une réinstallation remettrait le chemin absolu de la machine qui l'a lancée. Pas de hook de commit (`graphify hook install`). Le skill `/logo-design` (Logo Design de kaankiziltug, v1.4.5 du 07/12/2026, licence MIT dans `.claude/skills/logo-design/`) y est aussi, copié tel quel : brief, concepts, construction SVG, tests, planches de présentation et kits d'export (favicon, icônes). Ses scripts Python n'ont aucune dépendance et ne touchent pas au réseau ; le rendu PNG passe par le Chromium installé. Ses 1 432 logos de référence (`assets/library/svg/`) sont des marques déposées de leurs propriétaires, hors licence MIT (`TRADEMARKS.md`) : à étudier, jamais à copier, et jamais publiés (`.claude/` est exclu par `deploy.yml`). Lance-le depuis `logo-work/` (ignoré par git) : ses fichiers naissent dans le dossier courant, qui est la racine publiée. Un logo, une icône ou un favicon ne remplace ceux de `assets/img/` qu'après un oui. **Polices servies par le site** (`assets/fonts`,
+`outils/traductions/*.json`. Les skills d'audit SEO (`/seo`, `/keyword-finder`, `/page-writer`) vivent dans `.claude/skills/` (exclu de la publication), copiés tels quels du pack du 05/11/2026 : leur dossier de travail `seo-work/` est ignoré par git, et `/page-writer` modifie les sources (`outils/generateur/`), jamais une page générée. Les skills publicitaires (`/ads`, `ad-writer`, `ad-images`, pack du 05/11/2026) y sont aussi, copiés tels quels : aucun ne peut modifier un compte publicitaire (Meta en lecture seule), leurs clés vivent hors du dépôt (`~/.config/claude-skills/keys.env`, ou un secret de l'environnement dans le cloud), et leur dossier `ads-out/` est ignoré par git. Les skills des réponses de l'IA de Google (`/search`, `search-fixer`, `search-tracker`, pack du 12/11/2026) aussi : rien n'est modifié sur le site ou la fiche Google sans un oui à la correction exacte, et leur dossier `search-work/` est ignoré par git. Les skills de prospection (Lead Finder du 12/11/2026 : `/lead-finder`, `profile-builder`, `email-finder`, `lead-sender` ; Lead Gen du 05/11/2026 : `/leads`, `lead-emails`, `humanizer`) aussi : aucun envoi sans un lot approuvé par le propriétaire avec un code que Claude ne lit pas, ligne de désinscription, adresse postale et liste d'exclusion obligatoires ; leurs dossiers `finder-out/`, `leads-out/` et `queue/` (données personnelles) sont ignorés par git. Le skill `/graphify` (Graphify, 03/12/2026) y est aussi, posé par `graphify install --project` : il fait du dépôt un graphe interrogeable (`graphify query`, `path`, `explain`) ; l'outil `graphifyy` est installé par le script de l'environnement cloud, à la version relue (0.9.125), pas par le dépôt. Son dossier `graphify-out/` (carte complète du code) est ignoré par git et ne doit jamais partir en ligne. Ses crochets et ses règles de `CLAUDE.md` n'ont pas été gardés. Les skills GEO (`/geo` et `geo-*`, agents `.claude/agents/geo-*.md`, geo-seo-claude du 05/10/2026, licence MIT dans `.claude/skills/geo/`) aussi, copiés tels quels sauf leurs chemins (`~/.claude/skills/geo/` → `.claude/skills/geo/`) et sans `geo-update`, qui réécrirait les skills depuis GitHub sans relecture : une mise à jour se relit puis se recopie à la main. Ils écrivent leurs rapports dans le dossier courant, qui est la racine publiée : lance-les depuis `geo-work/` ou dis-leur d'y écrire (`geo-work/` et `/GEO-*` sont ignorés par git) ; un `llms.txt` ou un JSON-LD proposé ne part sur le site qu'après un oui, par les sources (`outils/generateur/`). Leur CRM d'agence (`/geo prospect`, `~/.geo-prospects/`) ne sert pas ici. `fetch_page.py` tourne avec `requests`, `bs4` et `lxml` ; `playwright`, `validators`, `flask` et `rich` (`.claude/skills/geo/requirements.txt`) ne servent qu'aux options. Le skill `/logo-design` (Logo Design de kaankiziltug, v1.4.5 du 07/12/2026, licence MIT dans `.claude/skills/logo-design/`) y est aussi, copié tel quel : brief, concepts, construction SVG, tests, planches de présentation et kits d'export (favicon, icônes). Ses scripts Python n'ont aucune dépendance et ne touchent pas au réseau ; le rendu PNG passe par le Chromium installé. Ses 1 432 logos de référence (`assets/library/svg/`) sont des marques déposées de leurs propriétaires, hors licence MIT (`TRADEMARKS.md`) : à étudier, jamais à copier, et jamais publiés (`.claude/` est exclu par `deploy.yml`). Lance-le depuis `logo-work/` (ignoré par git) : ses fichiers naissent dans le dossier courant, qui est la racine publiée. Un logo, une icône ou un favicon ne remplace ceux de `assets/img/` qu'après un oui. **Polices servies par le site** (`assets/fonts`,
 `@font-face` en tête de `site.css`, préchargées par `build_head` : `POLICES_PRECHARGEES`) : plus de Google
 Fonts, la CSP n'autorise que `'self'` pour les polices et les styles ; une icône Material de plus = retélécharger
 le sous-ensemble (`assets/fonts/LICENCES.txt`). Photos Unsplash : `srcset` et `sizes`
@@ -741,13 +971,3 @@ pour l'utilisateur, pas un préfixe technique. Voir `git log`.
 - Les montants s'écrivent avec une virgule en français (`40,00 $`) ;
   `API.outils.argent()` s'en charge.
 
-## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

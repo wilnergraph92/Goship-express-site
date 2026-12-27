@@ -491,6 +491,9 @@ button.gs-vg__surveiller-case:hover{background:#fafbfe}
    applications le lisent mal sur fond foncé) et les badges de l'onglet Équipe */
 .gs-td__bandeau--double-auth{border-color:#fed7aa;background:#fff7ed;color:#7c2d12}
 .gs-td__bandeau--double-auth .gs-bouton{margin-left:8px;vertical-align:middle}
+/* Les mises à jour (admin.js) : tableau de bord remis en ligne, nouvelle version de l'application ;
+   mêmes couleurs que le bandeau de base, en clair comme en sombre */
+.gs-td__bandeau--maj .gs-bouton{margin-left:8px;vertical-align:middle}
 .gs-double-auth__qr{display:block;width:200px;height:200px;margin:12px auto;padding:8px;border-radius:12px;background:#fff}
 .gs-double-auth__cle{text-align:center;font-size:15px;letter-spacing:.06em}
 .gs-double-auth__cle code{display:inline-block;padding:6px 10px;border-radius:8px;background:#f1f5fb;color:#0d2b6b;user-select:all;word-break:break-all}
@@ -855,6 +858,85 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 .gs-tableau--modifs td{vertical-align:top}
 .gs-modifs__ligne{display:block}
 
+/* GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assistant.js). Un panneau
+   fixe à droite, par-dessus le contenu ; le bouton de la barre l'ouvre et le ferme. */
+.gs-assistant{position:fixed;top:0;right:0;bottom:0;z-index:80;display:flex;flex-direction:column;width:min(420px,100vw);border-left:1px solid var(--app-bord);background:#fff;box-shadow:-30px 0 60px -30px rgba(6,26,63,.45);animation:gs-dialogue .2s ease both}
+.gs-assistant[hidden]{display:none}
+.gs-assistant__tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 10px;border-bottom:1px solid #eef2f8}
+.gs-assistant__titre{margin:0;font-size:17px;font-weight:800;color:var(--ink)}
+.gs-assistant__titre:focus{outline:none}
+.gs-assistant__module{margin:4px 0 0;font-size:13px;color:#626d87}
+.gs-assistant__demo{margin:10px 18px 0;padding:8px 12px;border-radius:12px;background:#fef4dc;font-size:13px;color:#7a4f00}
+.gs-assistant__onglets{display:flex;gap:4px;margin:12px 18px 0;padding:4px;border-radius:999px;background:#f1f4fa}
+.gs-assistant__onglets button{flex:1;padding:7px 6px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;font-weight:700;color:#626d87;cursor:pointer}
+.gs-assistant__onglets button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 6px -2px rgba(6,26,63,.25)}
+.gs-assistant__corps{flex:1;overflow-y:auto;padding:14px 18px}
+.gs-assistant__choix{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px;font-weight:700;color:#626d87}
+.gs-assistant__choix select{padding:8px 10px;border:1px solid var(--app-bord);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
+.gs-assistant__module-titre{margin:6px 0 4px;font-size:16px;color:var(--ink)}
+.gs-assistant__resume,.gs-assistant__intro{margin:0 0 8px;font-size:14px;color:#3a4560}
+.gs-assistant__note,.gs-assistant__source,.gs-assistant__aide,.gs-assistant__attente,.gs-assistant__vide{margin:6px 0;font-size:12.5px;color:#626d87}
+.gs-assistant__progression{margin:6px 0 12px;font-size:13px;color:#3a4560}
+.gs-assistant__lecon{margin:0 0 12px;padding:10px 12px;border:1px solid #eef2f8;border-radius:12px}
+.gs-assistant__lecon h4,.gs-assistant__cas h4{margin:0 0 4px;font-size:14px;color:var(--ink)}
+.gs-assistant__lecon p,.gs-assistant__cas p{margin:0;font-size:13.5px;line-height:1.5;color:#3a4560}
+.gs-assistant__etapes{margin:0 0 10px;padding-left:20px}
+.gs-assistant__etape{margin:0 0 10px;font-size:13.5px;color:var(--ink)}
+.gs-assistant__etape label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.gs-assistant__pourquoi{margin:4px 0 0 24px;font-size:12.5px;color:#626d87}
+.gs-assistant__cas{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#f1f4fa}
+.gs-assistant__q{margin:0 0 10px;padding:10px 12px;border:1px solid #eef2f8;border-radius:12px}
+.gs-assistant__q legend{padding:0 4px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.gs-assistant__q label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13.5px;color:#3a4560;cursor:pointer}
+.gs-assistant__q input,.gs-assistant__etape input{flex:none;width:auto;height:auto;margin:3px 0 0;padding:0;box-shadow:none}
+.gs-assistant__q label span,.gs-assistant__etape label span{flex:1;text-align:left}
+.gs-assistant__q--juste{border-color:#86d8a8;background:#effaf3}
+.gs-assistant__q--faux{border-color:#f3a7a0;background:#fdf1f0}
+.gs-assistant__explication{margin:6px 0 0;font-size:12.5px;color:#3a4560}
+.gs-assistant__quiz-pied{display:flex;justify-content:flex-end}
+.gs-assistant__reussi{font-weight:700;color:#137a3d}
+.gs-assistant__echoue{font-weight:700;color:#a83d07}
+.gs-assistant__erreur{margin:6px 0;padding:8px 12px;border-radius:12px;background:#fdf1f0;font-size:13px;color:#a12a20}
+.gs-assistant__question{padding:12px 18px 16px;border-top:1px solid #eef2f8}
+.gs-assistant__etiquette{display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:#626d87}
+.gs-assistant__question textarea{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--app-bord);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--ink);resize:vertical}
+.gs-assistant__envoi{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.gs-assistant__reponses{max-height:30vh;overflow-y:auto}
+.gs-assistant__bulle{margin:8px 0;padding:8px 12px;border-radius:12px;background:#f1f4fa;font-size:13.5px;white-space:pre-wrap;color:var(--ink)}
+.gs-assistant__bulle--moi{margin-left:24px;background:#e8efff}
+.gs-assistant__sources{margin:4px 0;padding-left:18px}
+
+/* Les fiches de l'assistant (connaissances.js) : le texte tel qu'il sera répété, l'avis d'une fiche sensible */
+.gs-connaissance__texte{margin:0 0 10px;padding:12px 14px;max-height:46vh;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;color:#1d2640;background:#f7f9fc;border:1px solid #e3e8f2;border-radius:12px}
+.gs-connaissance__avis{margin:0 0 10px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:#7a3e00;background:#fff4e5;border:1px solid #f6d8ad;border-radius:12px}
+.gs-connaissance__id{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:#6b7690;overflow-wrap:anywhere}
+.gs-connaissance__controles{margin:0 0 10px;padding-left:18px;font-size:13px;color:#b42318}
+/* Écrire une nouvelle version : assez haut pour relire la fiche entière en écrivant */
+.gs-connaissance__edition{width:100%;min-height:40vh;line-height:1.55;font-size:14px;resize:vertical}
+/* Les modules de formation (formation-modules.js) : une section sous les fiches, le contenu entier
+   d'un module (leçons, étapes, cas, questions et bonne réponse) dans la zone de lecture des fiches */
+.gs-formation-gouv{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+/* Les versions approuvées des fiches (connaissances.js) : même séparation que les modules */
+.gs-connaissances-approuvees{margin-top:32px;padding-top:24px;border-top:1px solid #e3e8f2}
+.gs-connaissances-ouvrir{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}
+.gs-connaissances-ouvrir label{font-size:.875rem;color:#4b5875}
+.gs-connaissances-ouvrir input{flex:0 1 320px;width:auto;min-width:0;max-width:100%;padding:6px 10px;border:1px solid #cfd7e6;border-radius:8px;font:inherit}
+.gs-formation-gouv__actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gs-formation-gouv__liste{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.5}
+.gs-formation-gouv__liste li{margin-bottom:6px}
+.gs-formation-gouv__contenu{white-space:normal}
+.gs-formation-gouv__contenu h3{margin:14px 0 6px;font-size:15px;color:#0c1a3d}
+.gs-formation-gouv__contenu h3:first-child{margin-top:0}
+.gs-formation-gouv__contenu h4{margin:10px 0 4px;font-size:14px;color:#1d2640}
+.gs-formation-gouv__contenu p{margin:0 0 6px}
+.gs-formation-gouv__contenu ol{margin:0 0 8px;padding-left:20px}
+.gs-formation-gouv__contenu ol>li{margin-bottom:10px}
+.gs-formation-gouv__question{font-weight:600}
+.gs-formation-gouv__choix{margin:0 0 6px;padding-left:18px}
+.gs-formation-gouv__bonne{font-weight:600;color:#15803d}
+.gs-formation-gouv__note{font-size:13px;color:#4b5672}
+@media (max-width:600px){.gs-assistant{width:100vw;border-left:0}}
+
 /* ---- L'apparence sombre (réglage « Apparence ») -----------------------------------------
    Posée par apparence.js et admin.js sur <html data-apparence="sombre">, pour le tableau
    de bord seulement. D'abord la contrepartie sombre de chaque couleur claire des cartes,
@@ -888,6 +970,8 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
 [data-apparence="sombre"] .gs-admin-body .gs-champ input[readonly]{background-color:#132041}
 [data-apparence="sombre"] .gs-admin-body .gs-champ input:hover,[data-apparence="sombre"] .gs-admin-body .gs-champ select:hover,[data-apparence="sombre"] .gs-admin-body .gs-champ textarea:hover{border-color:#22304f}
 [data-apparence="sombre"] .gs-admin-body .gs-champ__aide{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-devise__equivalent{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-champ .gs-case input{border:0;background:none}
 [data-apparence="sombre"] .gs-admin-body .gs-mdp__oeil{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-mdp__oeil:hover{background-color:#132041}
 [data-apparence="sombre"] .gs-admin-body .gs-form__erreur{background-color:rgba(220,38,38,.16);color:#fca5a5}
@@ -1460,8 +1544,48 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
   .gs-sv__actions .gs-bouton{flex:1 1 100%;justify-content:center}
 }
 
+/* Le centre comptable (compta.js) : il reprend les blocs du suivi (gs-sv), les onglets des
+   Analytics et les tableaux du tableau de bord ; seuls ces quelques réglages lui sont propres */
+.gs-cpt__champs{display:flex;flex-direction:column;gap:14px}
+.gs-cpt__gestes{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.gs-cpt__ligne{cursor:pointer}
+.gs-cpt__ligne:hover{background:#f7f9fd}
+.gs-cpt__ligne:focus-visible{outline:2px solid #1f5fe0;outline-offset:-2px}
+.gs-cpt__sous-titre{margin:6px 0 0;font-size:16px;font-weight:800;color:var(--ink)}
+.gs-cpt__libelle{margin:0 0 10px;font-weight:700;color:var(--ink)}
+.gs-cpt__tableau td{font-variant-numeric:tabular-nums}
+.gs-cpt__tableau tfoot td{font-weight:800;border-top:2px solid #e3e8f2}
+.gs-cpt__tableau td.gs-cpt__nombre{white-space:nowrap;text-align:right}
+/* La fiche d'une écriture a huit colonnes : plus large que les autres fenêtres */
+.gs-dialogue.gs-cpt__fenetre-ecriture{width:min(1080px,calc(100vw - 24px))}
+/* Centre fiscal : la mention « brouillon, non transmis » est toujours visible, et les avertissements en liste */
+/* Plusieurs numéros de suivi d'un colis (supabase-suivis-associes.sql) : les lignes des
+   formulaires (numéro, transporteur, type, retirer) et la section de la fiche */
+.gs-suivis-autres__lignes{display:grid;gap:8px;margin:6px 0}
+.gs-suivis-autres__ligne{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}
+.gs-suivis-autres__ligne input,.gs-suivis-autres__ligne select{min-width:0}
+.gs-suivis-autres__alerte{grid-column:1/-1;margin:0;color:#b42318}
+.gs-champ__aide--alerte{color:#b42318}
+.gs-suivis__numero{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.gs-suivis__ligne--retire{opacity:.62}
+.gs-suivis__actions{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.gs-suivis-autres__ligne{grid-template-columns:1fr 1fr}.gs-suivis-autres__ligne input[data-suivi-numero]{grid-column:1/-1}}
+.gs-cpt__mention{margin:10px 0 12px;padding:10px 12px;border-radius:10px;border:1px dashed #d9a441;background:#fff8ea;color:#7a4b00;font-weight:700;font-size:13px}
+.gs-cpt__mention[data-cpt-mention="revu"]{border-color:#7fb48f;background:#eef8f1;color:#1f5a32}
+.gs-cpt__mention[data-cpt-mention="etat"]{border-style:solid;border-color:#d6deec;background:#f6f8fc;color:#33415e;font-weight:600}
+.gs-cpt__avertissements{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.gs-cpt__avertissements li{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.gs-cpt__reference{color:#5a6785;font-variant-numeric:tabular-nums}
+
 /* Apparence sombre : le suivi des transporteurs */
 [data-apparence="sombre"] .gs-admin-body .gs-sv__sante,[data-apparence="sombre"] .gs-admin-body .gs-sv__bloc{border-color:#22304f;background:#0e1830}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__ligne:hover{background:#132041}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__sous-titre,[data-apparence="sombre"] .gs-admin-body .gs-cpt__libelle{color:#eef3ff}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__tableau tfoot td{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention{background:#2a2110;border-color:#8a6a2a;color:#f3cf8a}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention[data-cpt-mention="revu"]{background:#12291b;border-color:#3f7a52;color:#a9e0bb}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__mention[data-cpt-mention="etat"]{background:#121c33;border-color:#22304f;color:#c9d5f0}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__reference{color:#9fb0d4}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre{border-color:#22304f;background:#0b1429}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre dt,[data-apparence="sombre"] .gs-admin-body .gs-sv__detail{color:#9aaacb}
 [data-apparence="sombre"] .gs-admin-body .gs-sv__chiffre.is-alerte{border-color:#8a5a1c;background:#2a1e0e}
@@ -1475,3 +1599,268 @@ html[data-apparence="sombre"] body.gs-admin-body{--ink:#e7edf9;--ink2:#c3d0ee;--
 [data-apparence="sombre"] .gs-admin-body .gs-badge--double-auth{background:rgba(34,197,94,.16);color:#86efac}
 [data-apparence="sombre"] .gs-admin-body .gs-badge--sans-double-auth{background:rgba(244,96,13,.14);color:#fdba8c}
 [data-apparence="sombre"] .gs-admin-body .gs-equipe__double-auth{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-suivis-autres__alerte,[data-apparence="sombre"] .gs-admin-body .gs-champ__aide--alerte{color:#fda29b}
+
+/* App Intelligence (app-intelligence.js), réservée au propriétaire : un tableau de bord en
+   cartes arrondies (chiffres de tête avec leur tendance, courbes, colonnes, anneau, calendrier,
+   funnel), chaque carte disant sa source et sa fiabilité. Les couleurs ont un rôle et vivent
+   dans des variables : séries is-s1 violet, is-s2 jaune, is-s3 turquoise (vérifiées pour les
+   daltonismes en clair et en sombre), le calendrier en bleu du clair au foncé. Le texte garde
+   les couleurs du texte ; la série n'est portée que par les tracés et les pastilles. */
+.gs-ai{--ai-s1:#6a4ce2;--ai-s2:#f2a600;--ai-s3:#00b894;--ai-s1-doux:#efebfd;--ai-s2-doux:#fef4dc;--ai-s3-doux:#ddf7f0;
+  --ai-surface:#fff;--ai-bord:#e6ebf3;--ai-grille:#edf1f7;--ai-texte:var(--ink);--ai-texte2:#5b6782;--ai-piste:#eef2f9;
+  --ai-ombre:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.12);
+  --ai-q1:#cce3fd;--ai-q2:#9dc8f7;--ai-q3:#6aabf1;--ai-q4:#338ced;--ai-q5:#1b64be}
+.gs-ai .gs-apercu__barre.gs-ai__barre{align-items:flex-end;padding:14px 18px;border:1px solid var(--ai-bord);border-radius:18px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai__maj{margin:0 0 0 auto;align-self:center;font-size:13px;color:var(--ai-texte2)}
+.gs-ai .gs-analytics__onglets{border-color:var(--ai-bord);border-radius:999px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai .gs-analytics__onglets button{border-radius:999px}
+.gs-ai .gs-analytics__onglets button[aria-selected="true"]{background:var(--ai-s1);color:#fff}
+.gs-ai .gs-sv__bloc{border-color:var(--ai-bord);background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+
+/* La grille de la vue d'ensemble : douze colonnes, chaque carte en prend 3 à 12 */
+.gs-ai__bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.gs-ai__l3{grid-column:span 3}.gs-ai__l4{grid-column:span 4}.gs-ai__l5{grid-column:span 5}.gs-ai__l6{grid-column:span 6}
+.gs-ai__l7{grid-column:span 7}.gs-ai__l8{grid-column:span 8}.gs-ai__l12{grid-column:1 / -1}
+.gs-ai__cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+
+/* Une carte : pictogramme et titre, la valeur, sa variation, sa tendance, puis sa source */
+.gs-ai__carte,.gs-ai__panneau{display:flex;flex-direction:column;gap:8px;min-width:0;padding:18px 20px;border:1px solid var(--ai-bord);border-radius:20px;background:var(--ai-surface);box-shadow:var(--ai-ombre)}
+.gs-ai__carte.is-non-suivi{border-style:dashed;box-shadow:none}
+.gs-ai__carte-tete{display:flex;align-items:center;gap:10px;min-width:0}
+.gs-ai__icone{display:inline-grid;flex:none;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--ai-piste);color:var(--ai-texte)}
+.gs-ai__icone.is-s1{background:var(--ai-s1-doux)}.gs-ai__icone.is-s2{background:var(--ai-s2-doux)}.gs-ai__icone.is-s3{background:var(--ai-s3-doux)}
+.gs-ai__titre{margin:0;font-size:13.5px;font-weight:700;line-height:1.3;color:var(--ai-texte2)}
+.gs-ai__valeur{margin:2px 0 0;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--ai-texte);overflow-wrap:anywhere}
+.gs-ai__carte.is-non-suivi .gs-ai__valeur{font-size:18px;color:var(--ai-texte2)}
+.gs-ai__raison{margin:0;font-size:13px;line-height:1.45;color:var(--ai-texte2)}
+.gs-ai__variation{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:0;font-size:12.5px;line-height:1.5;color:var(--ai-texte2)}
+.gs-ai__delta{display:inline-flex;align-items:center;gap:3px;margin-right:4px;padding:1px 8px;border-radius:999px;background:var(--ai-piste);font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__variation.is-hausse .gs-ai__delta{background:#dcfce7;color:#166534}
+.gs-ai__variation.is-baisse .gs-ai__delta{background:#fee4e2;color:#a3281d}
+.gs-ai__variation.is-hausse .gs-ai__delta::before{content:"▲";font-size:9px}
+.gs-ai__variation.is-baisse .gs-ai__delta::before{content:"▼";font-size:9px}
+.gs-ai__meta{display:flex;flex-wrap:wrap;gap:2px 14px;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--ai-grille);font-size:11.5px;color:var(--ai-texte2)}
+.gs-ai__meta div{display:flex;flex-wrap:wrap;gap:4px}
+.gs-ai__meta dt{font-weight:700}
+.gs-ai__meta dt::after{content:" :"}
+.gs-ai__meta dd{margin:0}
+.gs-ai__carte .gs-champ__aide{margin:0;font-size:12.5px}
+
+/* La tendance d'une carte et les tracés : traits de 2 px, nappe à 10 %, points cerclés du fond */
+.gs-ai__tendance{position:relative;height:46px;margin:2px 6px 0 0}
+.gs-ai__svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.gs-ai__ligne{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.gs-ai__aire{stroke:none;opacity:.1}
+.gs-ai__ligne.is-s1{stroke:var(--ai-s1)}.gs-ai__ligne.is-s2{stroke:var(--ai-s2)}.gs-ai__ligne.is-s3{stroke:var(--ai-s3)}
+.gs-ai__aire.is-s1{fill:var(--ai-s1)}.gs-ai__aire.is-s2{fill:var(--ai-s2)}.gs-ai__aire.is-s3{fill:var(--ai-s3)}
+.gs-ai__point{position:absolute;z-index:2;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ai-surface);border-radius:50%;box-sizing:border-box;pointer-events:none}
+.gs-ai__point.is-survol{width:12px;height:12px;margin:-6px 0 0 -6px}
+.gs-ai__point.is-s1,.gs-ai__pastille.is-s1,.gs-ai__col-barre.is-s1{background:var(--ai-s1)}
+.gs-ai__point.is-s2,.gs-ai__pastille.is-s2,.gs-ai__col-barre.is-s2{background:var(--ai-s2)}
+.gs-ai__point.is-s3,.gs-ai__pastille.is-s3,.gs-ai__col-barre.is-s3{background:var(--ai-s3)}
+
+/* Les panneaux de graphique */
+.gs-ai__panneau-tete{display:flex;flex-direction:column;gap:2px}
+.gs-ai__panneau-titre{margin:0;font-size:16px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__panneau-sous{margin:0;font-size:12.5px;color:var(--ai-texte2)}
+.gs-ai__graphique{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gs-ai__legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font-size:12.5px;font-weight:700;color:var(--ai-texte2)}
+.gs-ai__legende li{display:inline-flex;align-items:center;gap:6px}
+.gs-ai__pastille{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.gs-ai__trace{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;height:210px;padding-top:8px}
+.gs-ai__axe-y{position:relative;min-width:22px;font-size:11px;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-ai__axe-y span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.gs-ai__zone{position:relative;min-width:0;border-radius:4px;outline:none;touch-action:pan-y}
+.gs-ai__zone:focus-visible,.gs-ai__calendrier:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+.gs-ai__grille{position:absolute;right:0;left:0;height:0;border-top:1px solid var(--ai-grille)}
+.gs-ai__axe-x{position:relative;height:16px;margin-left:32px;font-size:11px;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-ai__axe-x span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gs-ai__axe-x span:first-child{transform:none}
+.gs-ai__axe-x span:last-child:not(:first-child){transform:translateX(-100%)}
+.gs-ai__repere{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--ai-texte2);opacity:.35;pointer-events:none}
+.gs-ai__colonnes{display:flex;align-items:flex-end;gap:2px}
+.gs-ai__col{position:relative;display:flex;flex:1 1 0;align-items:flex-end;justify-content:center;height:100%;min-width:0;border-radius:6px}
+.gs-ai__col.is-actif{background:var(--ai-grille)}
+.gs-ai__col-barre{display:block;width:72%;max-width:24px;border-radius:4px 4px 0 0}
+.gs-ai__bulle{position:absolute;top:0;z-index:5;display:flex;flex-direction:column;gap:3px;min-width:150px;margin-left:14px;padding:9px 12px;border:1px solid var(--ai-bord);border-radius:12px;background:var(--ai-surface);box-shadow:0 10px 28px -10px rgba(16,24,40,.28);font-size:12.5px;color:var(--ai-texte);pointer-events:none}
+.gs-ai__bulle.is-gauche{transform:translateX(-100%);margin-left:-14px}
+.gs-ai__bulle strong{font-size:12px;color:var(--ai-texte2)}
+.gs-ai__bulle-ligne{display:flex;align-items:center;gap:7px}
+.gs-ai__bulle-ligne b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+.gs-ai__chiffres summary{width:max-content;font-size:12.5px;font-weight:700;color:var(--accent2);cursor:pointer}
+.gs-ai__chiffres[open] summary{margin-bottom:8px}
+.gs-ai__tableau td,.gs-ai__tableau-vue td{font-variant-numeric:tabular-nums}
+
+/* L'anneau d'un taux : la piste est un pas plus clair de la même teinte */
+.gs-ai__anneau{position:relative;display:grid;place-items:center;width:156px;max-width:100%;aspect-ratio:1;margin:6px auto}
+.gs-ai__anneau svg{position:absolute;inset:0;width:100%;height:100%}
+.gs-ai__anneau-piste{fill:none;stroke-width:12}
+.gs-ai__anneau-arc{fill:none;stroke-width:12;stroke-linecap:round}
+.gs-ai__anneau-piste.is-s1{stroke:var(--ai-s1-doux)}.gs-ai__anneau-piste.is-s2{stroke:var(--ai-s2-doux)}.gs-ai__anneau-piste.is-s3{stroke:var(--ai-s3-doux)}
+.gs-ai__anneau-arc.is-s1{stroke:var(--ai-s1)}.gs-ai__anneau-arc.is-s2{stroke:var(--ai-s2)}.gs-ai__anneau-arc.is-s3{stroke:var(--ai-s3)}
+.gs-ai__anneau .gs-ai__valeur{position:relative;margin:0;font-size:32px}
+
+/* Le calendrier : sept colonnes du lundi au dimanche, cinq niveaux de bleu */
+.gs-ai__zone-cal{position:relative}
+.gs-ai__calendrier{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;border-radius:6px;outline:none}
+.gs-ai__cal-tete{font-size:11px;font-weight:700;text-align:center;color:var(--ai-texte2)}
+.gs-ai__cal-jour{display:grid;place-items:center;aspect-ratio:1;max-height:42px;border-radius:10px;background:var(--ai-piste);font-size:12px;font-weight:700;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__cal-jour.niveau-1{background:var(--ai-q1)}.gs-ai__cal-jour.niveau-2{background:var(--ai-q2)}.gs-ai__cal-jour.niveau-3{background:var(--ai-q3)}
+.gs-ai__cal-jour.niveau-4{background:var(--ai-q4);color:#fff}.gs-ai__cal-jour.niveau-5{background:var(--ai-q5);color:#fff}
+.gs-ai__cal-jour.is-actif{box-shadow:0 0 0 2px var(--ai-surface),0 0 0 4px var(--ai-texte2)}
+.gs-ai__calendrier .gs-ai__bulle,.gs-ai__zone-cal .gs-ai__bulle{transform:translateY(-100%);margin:-8px 0 0 10px}
+.gs-ai__zone-cal .gs-ai__bulle.is-gauche{transform:translate(-100%,-100%);margin-left:-10px}
+.gs-ai__cal-legende{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--ai-texte2)}
+.gs-ai__cal-legende .gs-ai__cal-jour{width:14px;max-height:none;border-radius:4px}
+.gs-ai__cal-legende span:first-child{margin-right:4px}
+.gs-ai__cal-legende span:last-child{margin-left:4px}
+
+/* Les stores : un titre, puis la carte (ou le tableau) sur toute la largeur */
+.gs-ai__stores{display:flex;flex-direction:column;gap:10px}
+.gs-ai__stores > .gs-ai__cartes{grid-template-columns:minmax(0,1fr)}
+.gs-ai__sous-titre{margin:4px 0 0;font-size:16px;font-weight:800;color:var(--ai-texte)}
+
+/* Le funnel : un rang, l'étape, la barre (sa longueur dessine le nombre de la base) et le nombre */
+.gs-ai__funnel{display:flex;flex-direction:column;gap:12px;margin:4px 0 0;padding:0;list-style:none}
+.gs-ai__funnel li{display:grid;grid-template-columns:26px minmax(120px,180px) 1fr auto;align-items:center;gap:12px}
+.gs-ai__funnel-rang{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ai-s1-doux);font-size:12px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__funnel-nom{font-size:13.5px;font-weight:700;color:var(--ai-texte)}
+.gs-ai__funnel-piste{height:12px;border-radius:999px;background:var(--ai-piste);overflow:hidden}
+.gs-ai__funnel-barre{display:block;height:100%;border-radius:999px;background:var(--ai-s1)}
+.gs-ai__funnel-n{min-width:40px;text-align:right;font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+
+/* Les graphiques partagés (graphiques.js) et le tableau en cartes de la Comptabilité (compta.js) :
+   colonnes groupées autour d'une ligne du zéro, barre de répartition, calendrier d'un mois,
+   frise, et ce qui est propre à la vue d'ensemble comptable (échéances, liste de chiffres). */
+.gs-ai__colonnes--axe{display:flex;align-items:stretch;gap:2px}
+.gs-ai__colonnes--axe .gs-ai__col{align-items:stretch;gap:2px;padding:0 2px}
+.gs-ai__col-place{position:relative;flex:1 1 0;min-width:0;max-width:18px;height:100%}
+.gs-ai__colonnes--axe .gs-ai__col-barre{position:absolute;left:0;right:0;width:auto;max-width:none}
+.gs-ai__col-barre.is-negatif{border-radius:0 0 4px 4px}
+.gs-ai__grille.is-zero{border-top-color:var(--ai-texte2);opacity:.6}
+.gs-ai__point.is-neutre,.gs-ai__pastille.is-neutre,.gs-ai__col-barre.is-neutre,.gs-ai__repartition-part.is-neutre{background:#98a2b3}
+.gs-ai__repartition{display:flex;flex-direction:column;gap:12px;min-width:0}
+.gs-ai__repartition-barre{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;background:var(--ai-piste)}
+.gs-ai__repartition-part{display:block;flex:1 1 0;min-width:4px}
+.gs-ai__repartition-part.is-s1{background:var(--ai-s1)}.gs-ai__repartition-part.is-s2{background:var(--ai-s2)}.gs-ai__repartition-part.is-s3{background:var(--ai-s3)}
+.gs-ai__repartition-legende{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--ai-texte2)}
+.gs-ai__repartition-legende li{display:flex;align-items:center;gap:8px;min-width:0}
+.gs-ai__repartition-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-ai__repartition-legende b{margin-left:auto;padding-left:12px;white-space:nowrap;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__mois{display:flex;flex-direction:column;gap:10px}
+.gs-ai__mois-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gs-ai__mois-titre{font-size:14px;font-weight:800;color:var(--ai-texte)}
+.gs-ai__mois-fleche{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--ai-bord);border-radius:10px;background:var(--ai-surface);font-size:18px;line-height:1;color:var(--ai-texte);cursor:pointer}
+.gs-ai__mois-fleche:hover{background:var(--ai-piste)}
+.gs-ai__mois-fleche:focus-visible,.gs-ai__mois-jour:focus-visible,.gs-ai__frise-corps:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.gs-ai__mois-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.gs-ai__mois-jour{position:relative;display:grid;place-items:center;height:34px;padding:0;border:0;border-radius:10px;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai__mois-jour.is-aujourdhui{box-shadow:inset 0 0 0 2px var(--ai-s1)}
+.gs-ai__mois-jour.is-marque{background:var(--ai-s2-doux);cursor:pointer}
+.gs-ai__mois-jour.is-marque::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ai-s2)}
+.gs-ai__mois-jour.is-marque:hover{background:var(--ai-piste)}
+.gs-ai__frise{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.gs-ai__frise-etape{position:relative;padding:0 0 4px 22px}
+.gs-ai__frise-etape:not(:last-child)::before{content:"";position:absolute;top:18px;bottom:-4px;left:6px;border-left:2px solid var(--ai-grille)}
+.gs-ai__frise-corps{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;width:100%;padding:6px 8px;border:0;border-radius:12px;background:none;font:inherit;text-align:left;color:var(--ai-texte)}
+button.gs-ai__frise-corps{cursor:pointer}
+button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
+.gs-ai__frise-point{position:absolute;top:11px;left:1px;width:12px;height:12px;border:2px solid var(--ai-surface);border-radius:50%;box-sizing:border-box}
+.gs-ai__frise-point.is-s1{background:var(--ai-s1)}.gs-ai__frise-point.is-s2{background:var(--ai-s2)}.gs-ai__frise-point.is-s3{background:var(--ai-s3)}
+.gs-ai__frise-date{grid-row:1 / span 2;padding-top:1px;font-size:12px;font-weight:700;color:var(--ai-texte2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gs-ai__frise-titre{min-width:0;overflow:hidden;font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.gs-ai__frise-detail{font-size:12px;color:var(--ai-texte2)}
+.gs-ai__gestes{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--ai-grille)}
+.gs-ai__variation.is-inverse.is-hausse .gs-ai__delta{background:#fee4e2;color:#a3281d}
+.gs-ai__variation.is-inverse.is-baisse .gs-ai__delta{background:#dcfce7;color:#166534}
+.gs-ai__carte.is-alerte{border-color:#f5b5ae}
+.gs-ai .gs-ai__carte .gs-ai__raison{font-size:12.5px}
+.gs-cpt__periode{margin:-8px 0 0;font-size:13px;color:var(--ai-texte2)}
+.gs-cpt__liste-chiffres{display:flex;flex-direction:column;gap:6px;margin:0;font-size:13px}
+.gs-cpt__liste-chiffres div{display:flex;justify-content:space-between;gap:12px}
+.gs-cpt__liste-chiffres dt{color:var(--ai-texte2)}
+.gs-cpt__liste-chiffres dd{margin:0;font-weight:800;color:var(--ai-texte);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gs-cpt__marge .gs-ai__anneau{width:140px}
+.gs-cpt__echeancier{gap:12px}
+.gs-cpt__echeances{display:flex;flex-direction:column;gap:4px;max-height:236px;margin:0;padding:0;overflow:auto;list-style:none}
+.gs-cpt__echeance{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--ai-piste);font-size:13px;outline:none}
+.gs-cpt__echeance.is-choisi,.gs-cpt__echeance:focus-visible{box-shadow:inset 0 0 0 2px var(--ai-s2)}
+.gs-cpt__echeance-date{flex:none;min-width:46px;font-weight:700;color:var(--ai-texte2);font-variant-numeric:tabular-nums}
+.gs-cpt__echeance-qui{display:flex;flex-direction:column;min-width:0;color:var(--ai-texte2)}
+.gs-cpt__echeance-qui b{overflow:hidden;color:var(--ai-texte);text-overflow:ellipsis;white-space:nowrap}
+.gs-cpt__echeance-reste{margin-left:auto;white-space:nowrap;color:var(--ai-texte);font-variant-numeric:tabular-nums}
+.gs-ai .gs-apercu__barre.gs-ai__barre .gs-admin-date{border-radius:10px}
+
+@media (max-width:1180px){
+  .gs-ai__l3{grid-column:span 6}
+  .gs-ai__l4,.gs-ai__l5,.gs-ai__l6,.gs-ai__l7,.gs-ai__l8{grid-column:1 / -1}
+  .gs-ai__carte--anneau.gs-ai__l4{grid-column:span 6}
+}
+@media (max-width:640px){
+  .gs-ai__bento{gap:12px}
+  .gs-ai__l3,.gs-ai__carte--anneau.gs-ai__l4{grid-column:1 / -1}
+  .gs-ai__cartes{grid-template-columns:1fr 1fr;gap:10px}
+  .gs-ai__carte,.gs-ai__panneau{padding:14px 15px;border-radius:16px}
+  .gs-ai__valeur{font-size:24px}
+  .gs-ai__trace{height:180px}
+  .gs-ai__maj{margin:0;flex-basis:100%}
+  .gs-ai__funnel li{grid-template-columns:26px 1fr auto}
+  .gs-ai__funnel-piste{grid-column:2 / -1;grid-row:2}
+  .gs-ai .gs-analytics__onglets{border-radius:0}
+}
+
+/* Apparence sombre : App Intelligence (les variables, pas à pas sur le fond sombre ; la série
+   garde sa teinte, éclaircie pour le fond foncé ; le calendrier va du foncé au clair) */
+[data-apparence="sombre"] .gs-admin-body .gs-ai{--ai-s1:#9887ef;--ai-s2:#d28e05;--ai-s3:#00a888;--ai-s1-doux:#251f4d;--ai-s2-doux:#3a2a07;--ai-s3-doux:#08332b;
+  --ai-surface:#0b1429;--ai-bord:#22304f;--ai-grille:#1a2744;--ai-texte:#eef3ff;--ai-texte2:#9aaacb;--ai-piste:#132041;
+  --ai-ombre:0 1px 2px rgba(0,0,0,.3),0 10px 26px -14px rgba(0,0,0,.6);
+  --ai-q1:#0e3d7e;--ai-q2:#1757ac;--ai-q3:#2370cd;--ai-q4:#338ced;--ai-q5:#84b9f3}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-analytics__onglets{background-color:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-analytics__onglets button[aria-selected="true"]{background:#6a4ce2;color:#fff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai .gs-sv__bloc{border-color:var(--ai-bord);background:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte,[data-apparence="sombre"] .gs-admin-body .gs-ai__panneau{border-color:var(--ai-bord);background:var(--ai-surface)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-hausse .gs-ai__delta{background:rgba(34,197,94,.16);color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-baisse .gs-ai__delta{background:rgba(240,68,56,.16);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-1,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-2,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-3,[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-4{color:#fff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__cal-jour.niveau-5{color:#0b1429}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__bulle{box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__chiffres summary{color:#8fb2ff}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-inverse.is-hausse .gs-ai__delta{background:rgba(240,68,56,.16);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__variation.is-inverse.is-baisse .gs-ai__delta{background:rgba(34,197,94,.16);color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__point.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__pastille.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__col-barre.is-neutre,[data-apparence="sombre"] .gs-admin-body .gs-ai__repartition-part.is-neutre{background:#6b7a99}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__carte.is-alerte{border-color:#7a2e2a}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-fleche{border-color:var(--ai-bord);background:var(--ai-surface);color:var(--ai-texte)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-fleche:hover,[data-apparence="sombre"] .gs-admin-body button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
+[data-apparence="sombre"] .gs-admin-body .gs-ai__mois-jour,[data-apparence="sombre"] .gs-admin-body .gs-ai__frise-corps{color:var(--ai-texte)}
+[data-apparence="sombre"] .gs-admin-body .gs-cpt__echeance{background:var(--ai-piste)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant{border-left-color:#22304f;background:#0e1830;box-shadow:-30px 0 60px -30px rgba(0,0,0,.8)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__tete,[data-apparence="sombre"] .gs-admin-body .gs-assistant__question{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__titre,[data-apparence="sombre"] .gs-admin-body .gs-assistant__module-titre,[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon h4,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas h4,[data-apparence="sombre"] .gs-admin-body .gs-assistant__etape,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q legend{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__module,[data-apparence="sombre"] .gs-admin-body .gs-assistant__note,[data-apparence="sombre"] .gs-admin-body .gs-assistant__source,[data-apparence="sombre"] .gs-admin-body .gs-assistant__aide,[data-apparence="sombre"] .gs-admin-body .gs-assistant__attente,[data-apparence="sombre"] .gs-admin-body .gs-assistant__vide,[data-apparence="sombre"] .gs-admin-body .gs-assistant__choix,[data-apparence="sombre"] .gs-admin-body .gs-assistant__pourquoi,[data-apparence="sombre"] .gs-admin-body .gs-assistant__etiquette{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__resume,[data-apparence="sombre"] .gs-admin-body .gs-assistant__intro,[data-apparence="sombre"] .gs-admin-body .gs-assistant__progression,[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon p,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas p,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q label,[data-apparence="sombre"] .gs-admin-body .gs-assistant__explication{color:#dce5f7}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__demo{background:rgba(242,166,0,.16);color:#fcd77f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets,[data-apparence="sombre"] .gs-admin-body .gs-assistant__cas,[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle{background:#132041}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets button{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__onglets button[aria-selected="true"]{background:#22304f;color:#ffffff;box-shadow:none}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__choix select,[data-apparence="sombre"] .gs-admin-body .gs-assistant__question textarea{border-color:#22304f;background:#0b1429;color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__lecon,[data-apparence="sombre"] .gs-admin-body .gs-assistant__q{border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__q--juste{border-color:#1f7a45;background:rgba(34,197,94,.12)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__q--faux{border-color:#7a2e2a;background:rgba(240,68,56,.12)}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__reussi{color:#86efac}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__echoue{color:#fdba74}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__erreur{background:rgba(240,68,56,.14);color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle{color:#ffffff}
+[data-apparence="sombre"] .gs-admin-body .gs-assistant__bulle--moi{background:#1c2c55}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__texte{color:#dce5f7;background:#0e1830;border-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__avis{color:#fdba74;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__controles{color:#fda29b}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissance__id{color:#9aaacb}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-approuvees{border-top-color:#22304f}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir label{color:#a9b4cc}
+[data-apparence="sombre"] .gs-admin-body .gs-connaissances-ouvrir input{background:#0f1830;border-color:#2a3a5e;color:#e6ecf7}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h3{color:#e7edf9}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h4{color:#dce5f7}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__bonne{color:#4ade80}
+[data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__note{color:#9aaacb}

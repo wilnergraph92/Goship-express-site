@@ -1,0 +1,168 @@
+# E-05 — inventaire figé des droits du Communication Center (12 candidates appliquées
+# sur la chaîne officielle). Trois sortes de lignes :
+#   fonction  signature  definer|invoker  search_path  exécution par rôle (x = oui)
+#   table     nom  rls=… ou vue  privilèges par rôle (S I U D T ; - = aucun)
+#   vault     fonction  lit (vault en clair) / ecrit (vault) / reglage (lire_reglage)
+#             puis les noms de secrets lus par lire_reglage
+# Généré par essai-communication-complements.py --figer, puis relu. Toute ligne
+# ajoutée, retirée ou changée fait échouer le banc.
+fonction	communication_edge.communication_edge_confirmation_creer_tache_whatsapp(p_demande_id bigint, p_client_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	communication_edge.communication_edge_identite_valide(p_role text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	communication_edge.communication_edge_webhook_recevoir_evenement(p_fournisseur text, p_charge text, p_signature text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=x
+fonction	communication_edge.communication_edge_webhook_recevoir_statut_transactionnel(p_fournisseur text, p_charge text, p_signature text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=x
+fonction	communication_edge.communication_edge_worker_code_whatsapp_pour_envoi(p_envoi_id bigint, p_claim_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_contexte_confirmation_whatsapp(p_envoi_id bigint, p_claim_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_debut_confirmation_whatsapp(p_envoi_id bigint, p_claim_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_expo_enregistrer_recus(p_resultats jsonb)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_expo_recus_a_reconcilier(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_reclamer_confirmation_whatsapp(p_envoi_id bigint, p_claim_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	communication_edge.communication_edge_worker_recuperer_confirmations_whatsapp(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_reserver_confirmation_whatsapp(p_claim_id uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_terminer_confirmation_whatsapp(p_envoi_id bigint, p_claim_id uuid, p_resultat text, p_message_id text, p_code_erreur text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_traiter_evenements_prioritaires(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	communication_edge.communication_edge_worker_traiter_notifications(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=x communication_webhook=-
+fonction	public.communication_adresse_courriel_valide(p_email text)	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_attacher_modele_transactionnel()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_autoriser_sortie(p_nature text, p_canal text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c10_arret_confirmer()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c10_arret_demander(p_motif text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c10_arret_etat()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c10_arret_lever(p_motif text, p_version_attendue bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_audit_immuable()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_consentements_lister(p_limite integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_entrant_ambigu_decider(p_evenement bigint, p_decision text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_evenement_reprendre(p_evenement bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_file_lister(p_limite integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_historique(p_debut timestamp with time zone, p_fin timestamp with time zone, p_canal text, p_statut text, p_type text, p_recherche text, p_page integer, p_par_page integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_modele_nouvelle_version(p_type text, p_traductions jsonb, p_variables text[], p_canaux text[], p_modele_whatsapp text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_modeles_lister()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_previsualiser_brouillon(p_notification bigint, p_type text, p_langue text, p_titre text, p_message text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_retour_clore(p_evenement bigint, p_motif text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_c5_sante()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_annulation_envois()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_annuler(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_apercu(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_approuver(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_calculer_audience(p_revision bigint)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_critere_correspond(p_client uuid, p_criteres jsonb)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_criteres_valider(p_criteres jsonb)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_dupliquer(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_empreinte(p_client uuid, p_canal text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_enregistrer(p_campagne bigint, p_nom text, p_description text, p_objectif text, p_canaux text[], p_langue text, p_segment bigint, p_criteres jsonb, p_modeles jsonb, p_budget_prevu_usd numeric, p_plafond_depenses_usd numeric, p_quotas_par_canal jsonb, p_volume_cible integer, p_cout_estime_usd numeric, p_planifie_local timestamp without time zone, p_fuseau_horaire text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_expedier_sans_porte(p_envoi notification_envois)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_immuable()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_journal(p_campagne bigint, p_limite integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_modele_version_creer(p_cle text, p_canal text, p_traductions jsonb)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_modeles_lister(p_canal text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_modeles_valider(p_canaux text[], p_modeles jsonb)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_motif_exclusion(p_client uuid, p_canal text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_motif_exclusion_calc(p_client uuid, p_canal text, p_empreinte text, p_comptes bigint)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_planifier(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_refuser(p_campagne bigint, p_motif text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_segment_enregistrer(p_id bigint, p_nom text, p_description text, p_criteres jsonb)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_segments_lister()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_soumettre(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagne_suivi(p_campagne bigint)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagnes_lancer(p_lot integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_campagnes_lister(p_limite integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_candidate_immuable_evenement()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_candidate_proteger_arret()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_classer_entrant(p_texte text, p_bouton text)	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_code_whatsapp_pour_envoi(p_demande_id bigint)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_confirmation_supprimer_secret_vault()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_confirmer_arret()	definer	search_path=""	anon=- authenticated=- service_role=x communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_cible(p_client uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_confirmer_whatsapp(p_code text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_courriel_accorder(p_texte_version text, p_langue text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_courriel_etat()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_courriel_retirer()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_demander_whatsapp(p_version text, p_langue text, p_source text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_empreinte(p_cible text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_etat_whatsapp()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_proteger_historique()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_proteger_tentatives()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_proteger_textes()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_refuser_whatsapp(p_source text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_retirer_whatsapp(p_source text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_consentement_texte_actuel(p_canal text, p_langue text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_courriel_empreinte(p_client uuid)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_demander_arret(p_motif text)	definer	search_path=""	anon=- authenticated=- service_role=x communication_worker=- communication_webhook=-
+fonction	public.communication_desabonnement_jeton(p_destinataire bigint)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_desabonner_courriel(p_destinataire bigint, p_jeton text)	definer	search_path=""	anon=x authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_expedier_envoi_sans_porte(p_envoi notification_envois)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_expo_enregistrer_recus(p_resultats jsonb)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_expo_recus_a_reconcilier(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_historique_envoi_immuable()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_interdire_truncate()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_journaliser_envoi_transactionnel()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_lister_outbox_transactionnel(p_limite integer)	definer	search_path=""	anon=- authenticated=x service_role=x communication_worker=- communication_webhook=-
+fonction	public.communication_marketing_reglages_definir(p_frequence_max integer, p_fenetre_heures integer, p_email_max_jour integer)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_marketing_reglages_lire()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_modele_immuable()	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_normaliser_reponse_canal(p_canal text, p_code_http integer, p_contenu text, p_erreur text)	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_opposition_enregistrer(p_client uuid, p_canaux text[], p_source text)	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_p08_journaliser_transition()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_p08_lever_suppression_confirmation()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_previsualiser_transactionnelle(p_notification bigint, p_langue text)	definer	search_path=""	anon=- authenticated=x service_role=x communication_worker=- communication_webhook=-
+fonction	public.communication_recevoir_evenement(p_fournisseur text, p_charge text, p_signature text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_recevoir_statut_transactionnel(p_fournisseur text, p_charge text, p_signature text)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_rendre_modele_transactionnel(p_type text, p_langue text, p_donnees jsonb, p_version integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_sortie_autorisee(p_nature text, p_canal text)	invoker	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_traiter_evenement(p_evenement bigint)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_traiter_evenements_prioritaires(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_traiter_evenements_transactionnels(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_traiter_notifications_sans_callbacks(p_lot integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_verifier_canal_modele_transactionnel()	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_verrou_interrupteurs(p_exclusif boolean)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.communication_worker_traiter_notifications(p_limite integer)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.expedier_envoi(p_envoi notification_envois)	definer	search_path=""	anon=- authenticated=- service_role=- communication_worker=- communication_webhook=-
+fonction	public.lire_reponse_envoi(p_envoi notification_envois, p_code integer, p_contenu text, p_erreur text)	definer	search_path=""	anon=- authenticated=- service_role=x communication_worker=- communication_webhook=-
+fonction	public.permissions_du_role(p_role text)	invoker	search_path=""	anon=- authenticated=x service_role=x communication_worker=- communication_webhook=-
+fonction	public.sante_communications()	definer	search_path=""	anon=- authenticated=x service_role=- communication_worker=- communication_webhook=-
+fonction	public.texte_notification(p_type text, p_langue text, p_donnees jsonb)	definer	search_path=""	anon=- authenticated=- service_role=x communication_worker=- communication_webhook=-
+fonction	public.traiter_notifications(p_lot integer)	definer	search_path=""	anon=- authenticated=- service_role=x communication_worker=- communication_webhook=-
+table	public.communication_arret	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_approbations_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_audit_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_destinataires	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_evaluations_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_modeles_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_revisions_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagne_segments_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_campagnes_marketing	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_confirmation_code_audit	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_confirmation_tentatives	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_confirmations_whatsapp	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_consentement_historique	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_consentement_reglages	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_consentement_textes	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_consentements_clients	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_contact_suppressions	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_evenements_fournisseur	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_evenements_traitement	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_evenements_traitement_historique	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_expo_recus_historique	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_interface_audit	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_marketing_reglages	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_modeles_transactionnels	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_oppositions_equipe	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_transactionnelle_historique	rls=true	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+table	public.communication_transactionnelle_outbox	vue	anon=- authenticated=- communication_webhook=- communication_worker=- service_role=-
+vault	communication_edge.communication_edge_worker_code_whatsapp_pour_envoi(p_envoi_id bigint, p_claim_id uuid)	lit	
+vault	public.communication_campagne_expedier_sans_porte(p_envoi notification_envois)	reglage	courriel_adresse_postale,email_cle_api,email_expediteur,email_fournisseur,email_nom,site_url,whatsapp_jeton,whatsapp_modele_marketing,whatsapp_numero_id,whatsapp_version
+vault	public.communication_code_whatsapp_pour_envoi(p_demande_id bigint)	lit	
+vault	public.communication_confirmation_supprimer_secret_vault()	ecrit	
+vault	public.communication_consentement_confirmer_whatsapp(p_code text)	ecrit+reglage	communication_poivre
+vault	public.communication_consentement_demander_whatsapp(p_version text, p_langue text, p_source text)	ecrit+reglage	communication_poivre
+vault	public.communication_consentement_empreinte(p_cible text)	reglage	communication_poivre
+vault	public.communication_consentement_refuser_whatsapp(p_source text)	ecrit	
+vault	public.communication_consentement_retirer_whatsapp(p_source text)	ecrit	
+vault	public.communication_courriel_empreinte(p_client uuid)	reglage	communication_poivre
+vault	public.communication_desabonnement_jeton(p_destinataire bigint)	reglage	communication_poivre
+vault	public.communication_expedier_envoi_sans_porte(p_envoi notification_envois)	reglage	email_cle_api,email_expediteur,email_fournisseur,email_nom,site_url,whatsapp_jeton,whatsapp_numero_id,whatsapp_version
+vault	public.communication_opposition_enregistrer(p_client uuid, p_canaux text[], p_source text)	ecrit	
+vault	public.communication_recevoir_evenement(p_fournisseur text, p_charge text, p_signature text)	reglage	communication_cle_webhook
+vault	public.communication_recevoir_statut_transactionnel(p_fournisseur text, p_charge text, p_signature text)	reglage	communication_cle_webhook
+vault	public.communication_traiter_evenement(p_evenement bigint)	ecrit	
+vault	public.definir_reglage(p_nom text, p_valeur text)	ecrit	
+vault	public.lire_reglage(p_nom text)	lit	

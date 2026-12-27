@@ -180,6 +180,10 @@ svg{display:block}
   font-weight:900;color:var(--encre)}
 .fa__totaux--balance th,.fa__totaux--balance td{background:var(--or-pale);font-size:12pt;
   font-weight:900;color:var(--or-fonce)}
+/* La devise du client (HTG, DOP) : le reste converti au taux figé sur la
+   facture, puis ce taux et sa date en petit */
+.fa__totaux--devise th,.fa__totaux--devise td{font-size:11pt;font-weight:800;color:var(--encre)}
+.fa__totaux--taux td{padding-top:0;font-size:8.5pt;color:#5a6478}
 
 /* Le bas de la facture, en deux colonnes : comment payer à gauche, les
    totaux et le paraphe à droite. Les moyens de paiement écrits en toutes

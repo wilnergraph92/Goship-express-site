@@ -1,0 +1,167 @@
+{
+  "code": "factures.creer",
+  "langue": "fr",
+  "onglet": "factures",
+  "permission": "invoices.create",
+  "titre": "Lire la liste des factures et créer une facture",
+  "resume": "Les états d'une facture, la liste et ses filtres, la fiche, l'envoi par WhatsApp, et la création d'une facture : colis à facturer, échéance, balance, devise de paiement et lien de paiement.",
+  "seuil": 80,
+  "source": "admin.html (vue « factures », fenêtre « facture ») ; admin.js (actionsFacture, blocDevise) ; supabase-services.sql, -frais-service.sql, -balance-devise.sql ; CLAUDE.md (Facturation)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "La facture naît avec le colis",
+        "texte": "Quand un colis est enregistré, la base crée sa facture elle-même, sans frais de service. « Nouvelle facture » sert donc à facturer des colis qui n'ont pas de facture active (par exemple après une annulation), ou à créer une facture libre. Un colis déjà sur une facture active est refusé : on ne facture jamais deux fois le même colis."
+      },
+      {
+        "titre": "Les états d'une facture",
+        "texte": "La base stocke trois statuts (à payer, payée, annulée) et en déduit deux autres : « payée en partie » (un acompte reçu) et « en retard » (échéance passée avec un reste à payer). Le payé, le reste et l'état sont calculés par la base. Le grand total est arrêté à la création ; il ne change que par une correction motivée."
+      },
+      {
+        "titre": "La liste et la fiche",
+        "texte": "Le filtre propose : à payer, payées en partie, en retard, toutes, payées, annulées ; « Afficher plus de factures » charge la suite. Avec le droit de voir les rapports, trois chiffres en haut : à encaisser, en retard, encaissé ce mois-ci. Un clic sur une ligne ouvre la fiche : lignes, paiements et montants, tous lus par la même règle que la facture imprimée. Les boutons de la fiche : « Encaisser », « Imprimer », « Détails », « WhatsApp », « Sortir des colis », « Annuler », selon l'état et votre rôle."
+      },
+      {
+        "titre": "Le bouton WhatsApp",
+        "texte": "Pour une facture avec un reste à payer et un client qui a un téléphone, « WhatsApp » ouvre WhatsApp avec un message déjà écrit dans la langue du client : son prénom, le numéro de facture, le montant à payer (et son équivalent dans sa devise) et le lien de paiement s'il existe. C'est vous qui envoyez le message depuis WhatsApp : relisez-le avant d'appuyer sur Envoyer."
+      },
+      {
+        "titre": "Créer une facture",
+        "texte": "Saisissez le code client : seuls les colis de ce client apparaissent, car une facture ne mélange jamais deux clients. Cochez les colis à facturer ; le montant est calculé à partir des colis cochés, sans frais de service (ils s'ajoutent au regroupement ou à l'encaissement). Indiquez l'échéance (« À payer avant le ») et, si besoin, une note pour le client. Le récapitulatif montre total colis, frais de service, balance ajoutée, grand total, déjà payé et reste à payer."
+      },
+      {
+        "titre": "La balance",
+        "texte": "La balance est un montant que le client doit en plus (par exemple un ancien solde). Elle s'ajoute au total de la facture. Son motif est obligatoire dès qu'elle est inscrite ou changée, et il est gardé au journal. La balance ne descend jamais sous ce qui a déjà été payé."
+      },
+      {
+        "titre": "La devise de paiement",
+        "texte": "La facture reste toujours en dollars. Si le client paie en gourdes (HTG) ou en pesos dominicains (DOP), choisissez sa devise : la facture montre aussi le montant dans cette devise. Le taux vient du taux vérifié de la comptabilité ; « Saisir le taux à la main » permet un autre taux, que la base refuse s'il est trop éloigné du taux vérifié. Ce taux n'entre dans aucune écriture : il sert seulement à dire combien payer."
+      },
+      {
+        "titre": "Le lien de paiement",
+        "texte": "Laissé vide, un lien PayPal est créé avec le montant : le client paie par carte Visa ou Mastercard. Vous pouvez aussi coller un lien Azul. Ne collez jamais un lien que vous ne connaissez pas."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez l'onglet « Factures » et choisissez le filtre (à payer, en retard…).",
+        "pourquoi": "La liste s'ouvre sur les factures à payer, la question la plus fréquente au comptoir."
+      },
+      {
+        "texte": "Cliquez sur une facture pour ouvrir sa fiche et lire ses lignes, ses paiements et son reste.",
+        "pourquoi": "Les montants de la fiche sont ceux qui s'impriment : écran et papier disent la même chose."
+      },
+      {
+        "texte": "Pour une nouvelle facture, cliquez sur « Nouvelle facture ».",
+        "pourquoi": "La fenêtre ne montre que ce qu'il faut pour une facture d'un seul client."
+      },
+      {
+        "texte": "Saisissez le code client, puis cochez les colis à facturer.",
+        "pourquoi": "Seuls ses colis sans facture active apparaissent : impossible de mélanger deux clients ou de facturer deux fois."
+      },
+      {
+        "texte": "Vérifiez le montant et le récapitulatif ; indiquez l'échéance.",
+        "pourquoi": "Le montant vient des colis cochés ; l'échéance décide quand la facture passe « en retard »."
+      },
+      {
+        "texte": "Si le client doit un ancien solde, inscrivez la balance et son motif.",
+        "pourquoi": "Le motif est obligatoire et reste au journal : il explique ce montant ajouté."
+      },
+      {
+        "texte": "Choisissez la devise du client (USD, HTG ou DOP) ; ne saisissez un taux à la main que sur instruction.",
+        "pourquoi": "La facture reste en dollars ; la devise sert à dire au client combien payer dans sa monnaie."
+      },
+      {
+        "texte": "Laissez le lien de paiement vide pour un lien PayPal automatique, puis cliquez sur « Enregistrer ».",
+        "pourquoi": "La base crée la facture, son numéro et son lien ; la page ne calcule rien."
+      },
+      {
+        "texte": "Pour l'envoyer, cliquez sur « Imprimer » ou « WhatsApp » depuis la fiche, et relisez le message.",
+        "pourquoi": "Le message WhatsApp part de votre téléphone : vérifiez le montant et le lien avant d'envoyer."
+      }
+    ],
+    "scenario": {
+      "titre": "Le client qui paie en gourdes",
+      "texte": "Un client a deux colis sans facture et un ancien solde à régler. Il paiera en gourdes et voudrait recevoir sa facture sur WhatsApp. Décrivez comment vous préparez sa facture et ce que vous vérifiez avant de l'envoyer."
+    },
+    "questions": [
+      {
+        "id": "frais_creation",
+        "question": "La facture créée par « Nouvelle facture » inclut-elle le frais de service ?",
+        "choix": [
+          "Oui, toujours",
+          "Non : il s'ajoute au regroupement ou à l'encaissement",
+          "Seulement pour un client nouveau"
+        ],
+        "bonne": 1,
+        "explication": "Sans demande expresse, la facture n'a pas de frais de service ; ils s'appliquent plus tard, une seule fois."
+      },
+      {
+        "id": "deux_clients",
+        "question": "Peut-on mettre sur la même facture les colis de deux clients ?",
+        "choix": [
+          "Oui",
+          "Non : une facture ne concerne qu'un client",
+          "Oui, s'ils sont de la même famille"
+        ],
+        "bonne": 1,
+        "explication": "Seuls les colis du client saisi apparaissent : une facture ne mélange jamais deux clients."
+      },
+      {
+        "id": "devise",
+        "question": "Le client paie en DOP. En quelle devise reste la facture ?",
+        "choix": [
+          "En DOP",
+          "En dollars, avec l'équivalent en DOP affiché",
+          "En HTG"
+        ],
+        "bonne": 1,
+        "explication": "La facture reste en USD ; la devise de paiement ne fait qu'ajouter le montant équivalent."
+      },
+      {
+        "id": "balance_motif",
+        "question": "Inscrire une balance demande quoi ?",
+        "choix": [
+          "Rien de plus",
+          "Un motif, gardé au journal",
+          "L'accord de la comptabilité"
+        ],
+        "bonne": 1,
+        "explication": "Le motif est obligatoire dès que la balance est inscrite ou changée."
+      },
+      {
+        "id": "retard",
+        "question": "Qui décide qu'une facture est « en retard » ?",
+        "choix": [
+          "L'employé",
+          "La base, d'après l'échéance et le reste à payer",
+          "Le client"
+        ],
+        "bonne": 1,
+        "explication": "« En retard » est un état déduit par la base : échéance passée et reste à payer."
+      },
+      {
+        "id": "whatsapp",
+        "question": "Qui envoie le message WhatsApp de la facture ?",
+        "choix": [
+          "La base, automatiquement",
+          "Vous, depuis WhatsApp, après l'avoir relu",
+          "Le client"
+        ],
+        "bonne": 1,
+        "explication": "Le bouton prépare le message dans la langue du client ; l'envoi se fait depuis votre WhatsApp."
+      },
+      {
+        "id": "double",
+        "question": "Un colis est déjà sur une facture active. Peut-on le refacturer ?",
+        "choix": [
+          "Oui",
+          "Non : la base refuse un colis déjà sur une facture active",
+          "Oui, avec un motif"
+        ],
+        "bonne": 1,
+        "explication": "On ne facture jamais deux fois le même colis ; il faut d'abord sortir le colis ou annuler l'ancienne facture."
+      }
+    ]
+  }
+}

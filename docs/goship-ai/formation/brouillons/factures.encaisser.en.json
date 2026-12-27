@@ -1,0 +1,109 @@
+{
+  "code": "factures.encaisser",
+  "langue": "en",
+  "onglet": "factures",
+  "permission": "payments.create",
+  "titre": "Collecting a payment",
+  "resume": "Recording a payment on an invoice: the service fee, partial payments, what can no longer be changed and how to correct a mistake.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (en), non relu, de docs/goship-ai/formation/factures.encaisser.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "One payment, one line",
+        "texte": "Each payment collected is a payment line, written only by the database. A partial payment is enough: the invoice stays « to be paid » for the rest. An overpayment is refused. The invoice status, the amount paid and the payment date follow the payments: no page writes them."
+      },
+      {
+        "titre": "The service fee at payment",
+        "texte": "The « Collect » window asks « Add the service fee? » (Yes / No) before confirming. With Yes, the fee and then the payment are recorded in the same operation. If the fee is already on the invoice, the window says so: it is never added a second time."
+      },
+      {
+        "titre": "Correcting a mistake",
+        "texte": "A recorded payment can be neither changed nor deleted. In case of a mistake, cancel it with a reason, then enter the correct one: both stay visible. An invoice that has received money cannot be cancelled."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Open the invoice (Invoices tab, click the row) and click « Collect ».",
+        "pourquoi": "An invoice's actions are in its record; the window shows its up-to-date summary."
+      },
+      {
+        "texte": "Answer « Add the service fee? » with Yes or No.",
+        "pourquoi": "The fee applies only once per invoice; the summary shows the resulting total."
+      },
+      {
+        "texte": "Check the summary: total, already paid, balance due.",
+        "pourquoi": "These amounts come from the database; the balance due is the payment limit (no overpayment)."
+      },
+      {
+        "texte": "Enter the amount received, the payment method and the date received.",
+        "pourquoi": "The method and the date are used for reports and accounting; a partial payment is accepted."
+      },
+      {
+        "texte": "Add the reference (receipt or transaction number) if you have it.",
+        "pourquoi": "It lets you find the payment at the bank or the transfer service."
+      },
+      {
+        "texte": "Click « Save the payment ».",
+        "pourquoi": "From then on, the payment can no longer be changed: it can only be cancelled with a reason."
+      }
+    ],
+    "scenario": {
+      "titre": "A MonCash payment",
+      "texte": "A customer pays part of their invoice by MonCash and shows you the transaction reference. Their invoice does not have a service fee yet. Yesterday a colleague entered a wrong amount on another invoice. Answer the questions."
+    },
+    "questions": [
+      {
+        "id": "acompte",
+        "question": "The customer pays only part of their invoice. What happens?",
+        "choix": [
+          "The database refuses the payment",
+          "The payment is recorded; the invoice stays to be paid for the rest"
+        ],
+        "bonne": 1,
+        "explication": "A partial payment is enough: the invoice becomes partly paid."
+      },
+      {
+        "id": "trop",
+        "question": "Can you record more than the balance due?",
+        "choix": [
+          "Yes, the difference becomes a credit",
+          "No: the overpayment is refused"
+        ],
+        "bonne": 1,
+        "explication": "The database refuses any payment that exceeds the balance due."
+      },
+      {
+        "id": "erreur",
+        "question": "A payment was entered with a wrong amount. How do you correct it?",
+        "choix": [
+          "Change the payment amount",
+          "Delete the payment",
+          "Cancel it with a reason, then enter the correct amount"
+        ],
+        "bonne": 2,
+        "explication": "A payment can be neither changed nor deleted; the cancellation and the new payment stay visible."
+      },
+      {
+        "id": "frais",
+        "question": "The service fee is already on the invoice. Does answering « Yes » add it a second time?",
+        "choix": [
+          "Yes",
+          "No: it is never applied twice"
+        ],
+        "bonne": 1,
+        "explication": "The database does nothing if the fee is already there; the window shows « already included »."
+      },
+      {
+        "id": "annuler",
+        "question": "Can an invoice that has already received money be cancelled?",
+        "choix": [
+          "Yes, with a reason",
+          "No"
+        ],
+        "bonne": 1,
+        "explication": "Cancelling an invoice is refused as soon as it has received money."
+      }
+    ]
+  }
+}

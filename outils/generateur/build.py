@@ -146,6 +146,9 @@ COMPTE_PAGES = [
      "Votre espace client Goship Express : code client, adresse en Floride et suivi de vos colis.", True),
     ('nouveau-mot-de-passe.html', 'nouveau-mot-de-passe.main.html', 'Nouveau mot de passe — Goship Express',
      "Choisissez un nouveau mot de passe pour votre compte Goship Express.", True),
+    # Le lien de désinscription de chaque e-mail marketing (candidate 012) : sans connexion.
+    ('desabonnement.html', 'desabonnement.main.html', 'Se désabonner — Goship Express',
+     "Arrêter de recevoir les offres de Goship Express par e-mail.", True),
 ]
 
 # Pages guides : chacune répond à une recherche précise de nos clients (« envoi
@@ -173,6 +176,14 @@ GUIDE_PAGES = [
     ('faq.html', 'FAQ : envoi de colis vers Haïti et Santo Domingo — Goship Express',
      "Adresse à Miami, prix à la livre, délais, douane, livraison en province : les réponses aux questions "
      "fréquentes sur l'envoi de colis vers Haïti et Santo Domingo."),
+    # Informations légales (demande du propriétaire, 07/12/2026) : l'identité de la société et
+    # ses trois certificats, en copie publique caviardée. Adresse voulue : /legal-information,
+    # la même dans les quatre langues (en/legal-information…). Chaque donnée de la page se lit
+    # dans un des certificats : rien n'y est ajouté. Les PDF publiés viennent de
+    # outils/documents-legaux/nettoyer_pdf.py, jamais des fichiers fournis tels quels.
+    ('legal-information.html', 'Informations légales et immatriculation — Goship Express',
+     "Goship Express SRL, société dominicaine : RNC 1-33-79976-6, Registre du commerce 207810PSD, "
+     "nom commercial ONAPI 939718. Siège, contact et certificats officiels."),
 ]
 
 # Pictogrammes (traits, 24 × 24)
@@ -217,6 +228,7 @@ ICONES = {
     'arrow-up': '<path d="m18 15-6-6-6 6"/>',
     'arrow-down': '<path d="m6 9 6 6 6-6"/>',
     'chart': '<path d="M3 3v18h18"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>',
+    'phone': '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
     'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
 }
 
@@ -229,6 +241,17 @@ def icone(nom, taille=20):
 
 def poser_icones(s):
     return re.sub(r'\[\[ico:([a-z-]+)\]\]', lambda m: icone(m.group(1)), s)
+
+
+def avec_assistant(scripts):
+    """Les scripts d'une page qui porte l'assistant des clients (bouton « Une question ? », GoShip AI,
+    Phase 5) : api.js avant assistant-client.js, qui s'en sert. Le bouton ne s'installe qu'en
+    démonstration ou avec assistantClient: true dans config.js, et pour un visiteur non connecté
+    seulement avec assistantVisiteurs: true ; ses textes (clés « assistant-… » de textes-compte.html)
+    sont posés dans la page et traduits avec elle. Une page qui le porte a aussi anti_robot=True :
+    le défi de Cloudflare Turnstile n'est chargé que si un visiteur ouvre la fenêtre."""
+    scripts = tuple(n for n in scripts if n not in ('api', 'assistant-client'))
+    return ('api',) + scripts + ('assistant-client',)
 
 
 def textes_compte(prefixes=None):
@@ -285,6 +308,31 @@ def mesure_active():
     return bool(re.fullmatch(r'G-[A-Z0-9]{4,20}', reglage('googleAnalytics')))
 
 
+def mesure_usage_active():
+    """La mesure de l'usage (App Intelligence, assets/js/usage.js) est-elle allumée ?
+    (mesureUsage: true dans config.js). Elle décide de la section « Mesure de l'usage » de
+    la politique de confidentialité : la page ne dit jamais qu'on mesure quand on ne
+    mesure pas, ni l'inverse."""
+    try:
+        with open(os.path.join(OUT, 'assets/js/config.js'), encoding='utf-8') as f:
+            return bool(re.search(r'\bmesureUsage:\s*true\b', f.read()))
+    except OSError:
+        return False
+
+
+def anti_robot_actif():
+    """L'anti-robot du chat des visiteurs (Cloudflare Turnstile) est-il réglé ? (turnstileSiteKey dans
+    config.js : la clé PUBLIQUE du widget, même forme que celle qu'accepte api.js). Il décide de l'adresse
+    de Cloudflare dans la politique de sécurité de la page Support (et de l'en-tête commun), et de la
+    section « Anti-robot » de la politique de confidentialité."""
+    return bool(re.fullmatch(r'[0-3]x[A-Za-z0-9_-]{10,80}', reglage('turnstileSiteKey')))
+
+
+# Cloudflare Turnstile, tel que Cloudflare le documente pour une CSP (« Content Security Policy » de la
+# documentation de Turnstile, consultée le 26/12/2026) : script-src et frame-src, rien d'autre.
+TURNSTILE = 'https://challenges.cloudflare.com'
+
+
 # Les adresses de Google Analytics 4, telles que Google les documente pour une CSP
 # (« Use a Content Security Policy » de la documentation de gtag.js)
 GOOGLE_SCRIPTS = ['https://www.googletagmanager.com']
@@ -293,12 +341,15 @@ GOOGLE_CONNEXIONS = ['https://*.google-analytics.com', 'https://*.analytics.goog
 GOOGLE_IMAGES = ['https://*.google-analytics.com', 'https://www.googletagmanager.com']
 
 
-def csp(entete=False, mesure=False):
+def csp(entete=False, mesure=False, anti_robot=False):
     """mesure : la page charge Google Analytics (pages publiques seulement, et
     seulement si googleAnalytics est réglé). Le tableau de bord et l'espace client
-    gardent la règle stricte : aucun script venu d'ailleurs."""
+    gardent la règle stricte : aucun script venu d'ailleurs.
+    anti_robot : la page porte le chat des visiteurs (Support) et l'anti-robot est réglé :
+    le script et le cadre du défi de Cloudflare sont permis, et seulement eux."""
     sb = origine_supabase()
     scripts = ["'self'"]
+    cadres = []
     images = ["'self'", 'data:', 'https://images.unsplash.com']
     connexions = ["'self'"]
     if sb:
@@ -308,6 +359,9 @@ def csp(entete=False, mesure=False):
         scripts += GOOGLE_SCRIPTS
         images += GOOGLE_IMAGES
         connexions += GOOGLE_CONNEXIONS
+    if anti_robot and anti_robot_actif():
+        scripts.append(TURNSTILE)
+        cadres.append(TURNSTILE)
     regles = [
         "default-src 'self'",
         "base-uri 'none'",
@@ -319,6 +373,9 @@ def csp(entete=False, mesure=False):
         'img-src ' + ' '.join(images),
         'connect-src ' + ' '.join(connexions),
     ]
+    # Sans frame-src, les cadres suivent default-src 'self' : seul le défi de Cloudflare s'y ajoute
+    if cadres:
+        regles.append("frame-src 'self' " + ' '.join(cadres))
     # Ces deux règles n'ont d'effet que dans un vrai en-tête HTTP (fichiers
     # _headers et .htaccess) : dans la page, le navigateur les ignore.
     if entete:
@@ -386,8 +443,12 @@ def confidentialite_application():
                "enregistrée ni envoyée.")
         + puce('Sur le téléphone :', "seules votre session, rangée dans le coffre-fort chiffré du téléphone, et la "
                "langue choisie sont gardées.")
-        + puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage, aucune mesure d'audience, aucune "
-               "localisation, aucun accès à vos contacts ni à vos photos.")
+        + (puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage publicitaire, aucune "
+                "localisation, aucun accès à vos contacts ni à vos photos. Elle mesure seulement son usage, sans "
+                "outil tiers, comme l'explique la section « Mesure de l'usage » ci-dessous.")
+           if mesure_usage_active() else
+           puce('Ce que l\'application ne fait pas :', "aucune publicité, aucun pistage, aucune mesure d'audience, aucune "
+                "localisation, aucun accès à vos contacts ni à vos photos."))
         + '      </div>\n'
         + para.format("Ces informations sont hébergées par Supabase (base de données et connexion) et circulent "
                       "chiffrées (HTTPS). Les notifications passent par le service d'Expo puis par Firebase Cloud "
@@ -400,6 +461,115 @@ def confidentialite_application():
                       "adresse e-mail, votre téléphone et votre adresse sont effacés, la connexion est bloquée et les "
                       "identifiants de notification sont supprimés. Les factures et l'historique des colis sont conservés "
                       "sans vos coordonnées, pour nos obligations comptables.")
+        + '      </div>\n')
+
+
+def confidentialite_usage():
+    """La section « Mesure de l'usage », posée seulement quand mesureUsage est allumé
+    (texte approuvé par le propriétaire le 10/12/2026 : docs/app-intelligence/D9-CONFIDENTIALITE.md
+    §4). Chaque phrase correspond au code : outils/supabase-app-intelligence.sql (liste blanche,
+    90 jours, 25 mois, effacement avec le compte), assets/js/usage.js (interrupteur, « Ne pas me
+    suivre »), l'application (Compte > Mesure de l'usage)."""
+    fort = '<strong style="color:var(--ink);font-weight:700">{}</strong>'
+    return (
+        '      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
+        'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
+        '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
+        "Mesure de l'usage de l'application et de l'espace client</h3>\n"
+        + para.format("Pour savoir si l'application et l'espace client vous rendent service (combien de personnes les "
+                      "ouvrent, suivent leurs colis, consultent leurs factures, créent des pré-alertes) et les "
+                      "améliorer, ils envoient à GoShip Express de courts signaux d'usage. Ils vont directement dans "
+                      "notre propre base de données : aucun outil de mesure tiers n'est utilisé.")
+        + '        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;'
+          'display:grid;gap:14px">\n'
+        + puce('Ce qui est envoyé :', "le nom de l'action (ouverture, connexion, suivi consulté, factures consultées, "
+               "pré-alerte créée, scanner ouvert, notification touchée…), son heure, la plateforme (Android, iPhone ou "
+               "site) et la version de l'application, avec un numéro d'installation tiré au hasard au premier "
+               "lancement. Ce numéro n'est ni l'identifiant publicitaire ni un identifiant de votre téléphone, et une "
+               "réinstallation en crée un nouveau.")
+        + puce('Ce qui n\'est jamais envoyé :', "le contenu de vos écrans (numéros de suivi, montants, descriptions, "
+               "adresses), ce que vous saisissez, votre localisation, vos contacts ou vos photos. Nous n'enregistrons "
+               "pas votre adresse IP avec ces signaux.")
+        + puce('Avec ou sans compte :', "avant la connexion, seules l'ouverture de l'application et le début d'une "
+               "inscription sont envoyés, sans lien avec une personne. Une fois connecté, les signaux sont rattachés "
+               "à votre compte.")
+        + puce('Qui les voit :', "uniquement la direction de GoShip Express, sous forme de totaux : aucun tableau ne "
+               "montre une personne. Ils ne sont ni vendus, ni partagés, ni utilisés pour la publicité ou pour vous "
+               "envoyer des offres.")
+        + puce('Combien de temps :', "les signaux sont effacés après 90 jours ; les totaux par jour sont gardés "
+               "25 mois.")
+        + puce('Arrêter la mesure :', "à tout moment, dans l'application (" + fort.format("Compte &gt; Mesure de "
+               "l'usage") + ") ou dans votre espace client en ligne. Sur le site, rien n'est envoyé si votre "
+               "navigateur active « Global Privacy Control » ou « Ne pas me suivre ».")
+        + puce('Supprimer votre compte', "efface aussi vos signaux d'usage ; seuls restent les totaux par jour, sans "
+               "lien avec vous.")
+        + '      </div>\n'
+        + '      </div>\n')
+
+
+def confidentialite_offres():
+    """La section « Offres et nouvelles » : ce que fait le Centre de communication (candidates
+    003, 006 et 012) quand un client accepte des offres par e-mail ou WhatsApp. Demandée par
+    l'avis juridique du 25/11/2026 (politique de confidentialité fidèle aux traitements).
+    Chaque phrase correspond à une règle du code : accord par canal donné dans le compte,
+    retrait par le lien, STOP, le compte ou l'équipe, contact partagé exclu, empreintes."""
+    return (
+        '      <div id="offres" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
+        'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
+        '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
+        'Offres et nouvelles par e-mail et WhatsApp</h3>\n'
+        + para.format("Nous ne vous envoyons d'offres ou de nouvelles que si vous l'avez accepté vous-même, canal "
+                      "par canal, dans votre compte (rubrique « Offres et nouvelles »). Créer un compte, nous donner "
+                      "votre adresse e-mail ou votre numéro, ou expédier un colis ne vaut pas accord.")
+        + '        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;'
+          'display:grid;gap:14px">\n'
+        + puce('Ce que nous gardons :', "le texte accepté et sa version, la langue, la date et le canal, avec une "
+               "empreinte chiffrée de votre adresse ou de votre numéro, qui prouve votre accord sans les garder en "
+               "clair ; puis, si vous le retirez, la date et la façon dont vous l'avez fait.")
+        + puce('Retirer votre accord :', "à tout moment et sans frais : par le lien de désinscription au bas de "
+               "chaque e-mail, en répondant « STOP » à un message WhatsApp, dans votre compte, ou en le demandant à "
+               "notre équipe, par téléphone ou au comptoir. L'arrêt est immédiat pour le canal concerné.")
+        + puce('Notifications de colis :', "elles sont distinctes des offres. Retirer votre accord ne les arrête "
+               "pas, et elles ne contiennent jamais de publicité.")
+        + puce('Numéro ou adresse partagés :', "si plusieurs comptes utilisent le même numéro ou la même adresse "
+               "e-mail, nous n'y envoyons aucune offre.")
+        + puce('Prestataires :', "les e-mails partent par Brevo, les messages WhatsApp par Meta (WhatsApp "
+               "Business). Ils ne reçoivent que ce qu'il faut pour l'envoi : votre adresse ou votre numéro, votre "
+               "prénom et le message.")
+        + puce('Combien de temps :', "la preuve de votre accord est gardée tant qu'il est valable, puis cinq ans "
+               "après son retrait, pour pouvoir la présenter en cas de litige. Votre refus, réduit à une empreinte "
+               "chiffrée, est gardé tant que nous envoyons des offres, pour ne plus jamais vous en écrire.")
+        + '      </div>\n'
+        + '      </div>\n')
+
+
+def confidentialite_anti_robot():
+    """La section « Assistant du site et anti-robot », posée seulement quand l'anti-robot
+    est réglé (turnstileSiteKey dans config.js). Ce qu'elle dit, le code le fait :
+    assets/js/assistant-client.js (le défi n'est chargé que pour un visiteur, à l'ouverture de la
+    fenêtre), outils/goship-ai/supabase/functions/_shared/turnstile.mjs (vérification du jeton),
+    goship-ai-noyau.sql (conversations des visiteurs effacées après 30 jours)."""
+    return (
+        '      <div id="anti-robot" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);'
+        'border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">\n'
+        '        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">'
+        "Assistant du site et anti-robot</h3>\n"
+        + para.format("Sans être connecté, vous pouvez poser une question à l'assistant du site (le bouton « Une question ? » en bas de chaque page). Pour "
+                      "éviter qu'un robot ne l'occupe à la place de nos clients, la fenêtre de l'assistant fait passer "
+                      "à votre navigateur une vérification de Cloudflare Turnstile (Cloudflare, Inc.) avant votre "
+                      "première question. Elle est le plus souvent invisible ; une case à cocher n'apparaît qu'en cas "
+                      "de doute.")
+        + '        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;'
+          'display:grid;gap:14px">\n'
+        + puce('Ce que reçoit Cloudflare :', "pendant la vérification, des informations techniques sur votre "
+               "navigateur et votre appareil, et votre adresse IP. Cloudflare ne reçoit ni votre question, ni votre "
+               "nom, ni rien de ce que vous écrivez à l'assistant.")
+        + puce('Quand :', "seulement si vous ouvrez la fenêtre de l'assistant sans être connecté. Tant que vous ne "
+               "l'ouvrez pas, aucune page ne la charge ; votre espace client et l'application ne la chargent jamais.")
+        + puce('Vos questions :', "les conversations de l'assistant faites sans compte sont effacées après 30 jours.")
+        + '      </div>\n'
+        + para.format("Cloudflare traite ces informations pour faire la vérification, selon sa propre politique de "
+                      "confidentialité.")
         + '      </div>\n')
 
 
@@ -1346,7 +1516,11 @@ def page_specific(body, src, page):
     # (Google Play, App Store) exigent qu'elle le dise : identifiant de notification,
     # appareil photo, prestataires, suppression du compte depuis l'application et le site.
     if src == 'Confidentialite.dc.html':
-        ajout = confidentialite_application() + (confidentialite_mesure() if mesure_active() else '')
+        ajout = (confidentialite_application()
+                 + (confidentialite_usage() if mesure_usage_active() else '')
+                 + confidentialite_offres()
+                 + (confidentialite_anti_robot() if anti_robot_actif() else '')
+                 + (confidentialite_mesure() if mesure_active() else ''))
         body = replace_once(body, CONF_REPERE, ajout + CONF_REPERE, page)
 
     # Fermer un compte : la suppression depuis l'application (adresse demandée par Google Play)
@@ -1458,16 +1632,24 @@ def og_image_for(body):
     return re.sub(r'w=\d+', 'w=1200&amp;h=630', m.group(1))
 
 
+# Balises de vérification d'un service tiers, posées dans le <head> de l'accueil seulement :
+# un service qui veut s'assurer que le site est bien à nous lit la page d'accueil. Une balise
+# ne sert qu'à prouver qu'on détient le site ; elle ne charge rien et ne donne aucun accès.
+# Profil d'entreprise ChatGPT (demande du propriétaire du 10/12/2026).
+VERIFICATIONS_ACCUEIL = (
+    ('business-profile-verification', 'Wj6HifccoPkCgRnCEPCoXuSaMeYFUaTIa6W15lFJLlM'),
+)
+
 LOCAL_BUSINESS = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    'name': 'Goship Express LLC',
+    'name': 'Goship Express SRL',
     'description': "Réception, consolidation, transport et livraison de colis entre les États-Unis, Santo Domingo et Haïti.",
     'telephone': '+1-849-538-6262',
     'email': 'infos@goshipexpress.net',
     'address': {
         '@type': 'PostalAddress',
-        'streetAddress': '8140 NW 74th Ave, Unit 3, Apt 46780',
+        'streetAddress': '8140 NW 74th Ave, Unit 3, ABX-46780',
         'addressLocality': 'Medley',
         'addressRegion': 'FL',
         'postalCode': '33166',
@@ -1481,13 +1663,23 @@ LOCAL_BUSINESS = {
     }],
     'areaServed': ['US', 'HT', 'DO'],
     'sameAs': [FACEBOOK, INSTAGRAM, TIKTOK],
+    # Le second numéro de Contacts (PHONE2), le numéro dominicain : un contact de plus
+    # pour la République dominicaine (décision du propriétaire, 01/12/2026). Le numéro
+    # principal reste `telephone`, que traduire.py met en tête des contacts.
+    'contactPoint': [{
+        '@type': 'ContactPoint',
+        'contactType': 'customer service',
+        'telephone': '+1-809-317-6686',
+        'areaServed': 'DO',
+    }],
 }
 
 
 def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(), noindex=False, mesure=False,
-               photo=None):
+               photo=None, verifications=(), anti_robot=False):
     """mesure : page publique, qui charge mesure.js (Google Analytics) s'il est réglé.
-    photo : (src, srcset) de la photo principale servie par le site, préchargée."""
+    photo : (src, srcset) de la photo principale servie par le site, préchargée.
+    verifications : (nom, valeur) des balises de vérification d'un service tiers."""
     esc = attr_escape
     mesure = mesure and mesure_active()
     lines = [
@@ -1495,7 +1687,7 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
         '<html lang="fr">',
         '<head>',
         '<meta charset="utf-8">',
-        f'<meta http-equiv="Content-Security-Policy" content="{csp(mesure=mesure)}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{csp(mesure=mesure, anti_robot=anti_robot)}">',
         '<meta name="referrer" content="strict-origin-when-cross-origin">',
     ]
     if noindex:
@@ -1505,6 +1697,9 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
         f'<title>{esc(title)}</title>',
         f'<meta name="description" content="{esc(desc)}">',
         '<meta name="theme-color" content="#061a3f">',
+    ]
+    lines += [f'<meta name="{esc(nom)}" content="{esc(valeur)}">' for nom, valeur in verifications]
+    lines += [
         '<meta property="og:type" content="website">',
         '<meta property="og:site_name" content="Goship Express">',
         '<meta property="og:locale" content="fr_FR">',
@@ -1545,6 +1740,39 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
 
 
 # --------------------------------------------------------------------------
+# Les fêtes de fin d'année sur l'accueil (demande du propriétaire du 25/12/2026)
+# --------------------------------------------------------------------------
+# Une neige légère et une guirlande lumineuse dans la grande image du haut, et les
+# vœux de l'équipe au-dessus du titre. Tout est écrit ici, caché (hidden) : les vœux
+# sont traduits avec la page (outils/traductions/*.json), et assets/js/noel.js ne
+# les montre que du 1er décembre au 6 janvier (calendrier de Santo Domingo). Le
+# reste de l'année, la page s'affiche comme si rien de tout cela n'existait.
+NOEL_ETOILE = ('<svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
+               'focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 '
+               '9.2l7.1-.6z" fill="currentColor"/></svg>')
+
+
+def poser_noel(body, page):
+    # La neige et la guirlande, derrière le texte de la grande image : après ses
+    # voiles de couleur, avant son contenu (qui est en position relative, donc dessus)
+    contenu = ('\n\n  <div style="position:relative;max-width:1320px;margin:0 auto;'
+               'padding:clamp(56px,7vw,104px) 28px clamp(120px')
+    body = replace_once(body, contenu,
+                        '\n  <canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>'
+                        '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>'
+                        + contenu, page)
+    ruban = '<div class="gs-hero-ruban"'
+    voeux = f'''<p class="gs-noel-voeux" data-noel hidden>
+        {NOEL_ETOILE}
+        <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+        <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
+        <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
+      </p>
+      '''
+    return replace_once(body, ruban, voeux + ruban, page)
+
+
+# --------------------------------------------------------------------------
 # Assemblage d'une page
 # --------------------------------------------------------------------------
 def convert(src, out, title=None, desc=None):
@@ -1555,6 +1783,11 @@ def convert(src, out, title=None, desc=None):
     body = re.sub(r'<helmet>.*?</helmet>', '', body, flags=re.S)
     body = re.sub(r'<template id="__bundler_thumbnail">.*?</template>\n?', '', body, flags=re.S)
     body = body.strip('\n') + '\n'
+    # La maquette écrit « Apt 46780 » dans le bandeau, le pied de page et les
+    # contacts ; la bonne forme est « ABX-46780 », celle de « Mon compte » et
+    # de la base (confirmée par le propriétaire le 15/12/2026). Corrigée ici,
+    # avant tout le reste, pour que toutes les pages la reprennent.
+    body = body.replace('Unit 3, Apt 46780', 'Unit 3, ABX-46780')
 
     body = page_specific(body, src, page)
     body = process_scif(body, SCIF_RULES, page)
@@ -1596,6 +1829,7 @@ def convert(src, out, title=None, desc=None):
             page)
         ancre = '\n<section id="pourquoi"'
         body = replace_once(body, ancre, section_application() + ancre, page)
+        body = poser_noel(body, page)
 
     body = poser_traces(body, page)
     body = liens_du_pied(body, page)
@@ -1627,8 +1861,54 @@ def convert(src, out, title=None, desc=None):
                          r'Goship Express vous donne une <a href="adresse-miami.html" style="font-weight:700;'
                          r'text-decoration:underline">adresse gratuite à Miami</a> : nous recevons vos colis et '
                          r'vous les livrons, par avion ou par bateau.</p>', body, page)
+    # « Vous ne payez qu'un transport, pas cinq » : faux avec un prix à la livre, où cinq
+    # colis réunis pèsent autant que séparés. Ce que le regroupement épargne vraiment, ce
+    # sont les 10 $ de frais de service, comptés une fois par facture (audit GEO du 26/11/2026).
+    if out in ('index.html', 'nos-services.html'):
+        body = replace_once(body,
+                            "Plusieurs achats, un seul envoi. Vous ne payez qu'un transport, pas cinq.",
+                            "Plusieurs achats, un seul envoi : les 10 $ de frais de service ne se paient "
+                            "qu'une fois, pas cinq.", page)
     if out == 'article-conseils-livraison.html':
         body = re.sub(r'<h3( style="font-size:clamp\(17px,1\.9vw,21px\)[^"]*")>(.*?)</h3>', r'<h2\1>\2</h2>', body, flags=re.S)
+        # La maquette conseillait de faire déclarer un achat à une valeur inférieure : c'est
+        # inciter à une fausse déclaration en douane, de la part d'un transitaire qui dédouane
+        # lui-même les colis (audit GEO du 26/11/2026). On dit la règle inverse.
+        body = replace_once(body,
+                            'si un article coûte plus de 200 US$, envisagez de demander au vendeur de le déclarer '
+                            'à une valeur inférieure, uniquement si vous lui faites confiance et que cela est '
+                            'légalement possible.',
+                            'déclarez toujours la valeur réelle de votre achat. Au-delà de 200 US$, prévoyez '
+                            'les taxes et droits de douane dans votre budget : une valeur sous-déclarée peut '
+                            'faire retenir le colis en douane.', page)
+
+    if out == 'a-propos.html':
+        # Les deux photos de « Nous » sont des photos Unsplash : un entrepôt automatisé sans
+        # personne et la remorque d'un autre transporteur. Leur texte de remplacement les
+        # présentait comme « l'équipe » et « le camion » de Goship Express, ce que lisent les
+        # lecteurs d'écran, Google Images et les robots d'IA. On dit ce qu'elles montrent,
+        # avec les textes déjà traduits ailleurs sur le site (audit GEO du 26/11/2026).
+        body = replace_once(body, 'alt="Équipe Goship Express en entrepôt"',
+                            'alt="Entrepôt de consolidation"', page)
+        body = replace_once(body, 'alt="Camion Goship Express en route"',
+                            'alt="Camion de fret blanc sur la route"', page)
+        # « La marque sur le terrain » montrait le logo collé sur la remorque Unsplash
+        # d'un autre transporteur, sous « Camions et remorques marqués ». Goship Express
+        # n'a pas encore de camion à ses couleurs (le propriétaire, 01/12/2026) : la
+        # carte part, et la phrase d'introduction ne cite plus le camion. Elle reviendra
+        # avec une vraie photo.
+        body = sub_count(r'      <div style="position:relative;grid-column:1 / -1;[^"]*">\n'
+                         r'(?:(?!</section>).)*?Camions et remorques marqués</strong>\n\s*</div>\n\s*</div>\n',
+                         '', body, page, flags=re.S)
+        # Même chose pour la carte « Conteneurs » (logo collé sur des conteneurs Unsplash,
+        # « Marquage blanc, lisible de loin ») : pas de conteneur à ses couleurs non plus
+        # (le propriétaire, 01/12/2026).
+        body = sub_count(r'      <div style="position:relative;min-width:0;[^"]*">\n'
+                         r'\s*<img src="https://images\.unsplash\.com/photo-1605732562742[^\n]*\n'
+                         r'(?:(?!</section>).)*?Marquage blanc, lisible de loin</strong>\n\s*</div>\n\s*</div>\n',
+                         '', body, page, flags=re.S)
+        body = replace_once(body, 'Étiquette, camion, conteneur, équipe : la même identité',
+                            'Étiquette, équipe : la même identité', page)
 
     check_leftovers(body, page)
 
@@ -1646,9 +1926,18 @@ def convert(src, out, title=None, desc=None):
     uses_icons = 'Material Symbols Outlined' in body
     jsonld = out in ('index.html', 'contacts.html')
     scripts = ('api',) if 'data-form="track"' in body else ()
+    if out == 'index.html':
+        scripts += ('noel',)   # les fêtes de fin d'année (voir poser_noel)
+    # GoShip AI, Phase 5 : l'assistant des clients (bouton « Une question ? ») sur toutes les pages
+    # publiques, ouvert aux visiteurs (fiches publiques et suivi public seulement) : d'abord la page
+    # Support seule, puis tout le site sur demande du propriétaire (26/12/2026). Voir avec_assistant.
+    scripts = avec_assistant(scripts)
+    body = replace_once(body, '</main>', textes_compte(('assistant-',)) + '\n</main>', page)
     photo = re.search(r'<img fetchpriority="high" src="(assets/img/photos/[^"]+)" srcset="([^"]+)"', body)
     doc = (build_head(title, desc, OG_IMAGE_FIXE.get(out) or og_image_for(body) or OG_IMAGE_DEFAUT, uses_icons, jsonld, scripts=scripts,
-                       mesure=True, photo=photo.groups() if photo else None)
+                       mesure=True, photo=photo.groups() if photo else None,
+                       verifications=VERIFICATIONS_ACCUEIL if out == 'index.html' else (),
+                       anti_robot=True)
            + body.rstrip('\n') + '\n</body>\n</html>\n')
     with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
         f.write(doc)
@@ -1708,12 +1997,23 @@ def build_compte():
         # lieux.js (régions et villes) avant compte.js, qui s'en sert.
         # inactivite.js (déconnexion après un moment sans activité) seulement sur Mon compte :
         # c'est la seule page de l'espace client où une session ouverte montre quelque chose.
-        scripts = (('api', 'codes', 'impression', 'lieux', 'inactivite', 'compte') if out == 'mon-compte.html'
-                   else ('api', 'lieux', 'compte'))
+        # offres.js : les offres marketing de Mon compte, et la page de désinscription, qui
+        # n'a besoin que de lui (aucune session n'y est demandée).
+        # usage.js (mesure de l'usage, App Intelligence) avant compte.js, qui s'en sert : il ne
+        # fait rien tant que mesureUsage n'est pas allumé dans config.js.
+        # assistant-client.js (GoShip AI, Phase 5) : l'assistant des clients, sur toutes les pages de
+        # l'espace client comme sur le reste du site (avec_assistant) ; inerte sans assistantClient: true
+        # (sauf démonstration). Ses textes viennent de [[textes]] (tous les textes de l'espace client).
+        scripts = avec_assistant(('api', 'usage', 'codes', 'impression', 'lieux', 'inactivite', 'compte', 'offres')
+                                 if out == 'mon-compte.html'
+                                 else ('api', 'offres') if out == 'desabonnement.html'
+                                 else ('api', 'usage', 'lieux', 'compte'))
         # L'inscription porte mesure.js, qui n'y charge Google qu'une fois le compte
         # créé, pour compter l'inscription (voir mesure.js) ; les autres pages du compte, jamais.
+        # anti_robot : un visiteur non connecté peut ouvrir l'assistant ici aussi (sauf sur Mon compte,
+        # où l'on est toujours connecté : le défi n'y est jamais demandé)
         head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=scripts, noindex=noindex,
-                          mesure=out == 'inscription.html')
+                          mesure=out == 'inscription.html', anti_robot=out != 'mon-compte.html')
         with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
             f.write(head + body[:s] + main + body[e:])
 
@@ -1721,8 +2021,8 @@ def build_compte():
 def build_guides():
     """Pages guides (GUIDE_PAGES), construites avec l'en-tête et le pied de la page Support.
 
-    Publiques, à la différence de l'espace client : mesure.js et aucun noindex. Elles
-    n'appellent aucun script de plus, il n'y a rien à y calculer."""
+    Publiques, à la différence de l'espace client : mesure.js et aucun noindex. Elles ne
+    portent que l'assistant des clients (avec_assistant), comme toutes les pages publiques."""
     raw = open(os.path.join(OUT, 'support.html'), encoding='utf-8').read()
     body = raw[raw.find('<body>') + len('<body>\n'):]
     s = body.find('<main id="contenu-principal" tabindex="-1">')
@@ -1732,10 +2032,12 @@ def build_guides():
         if len(title) > 65:
             fail(f'{out} : titre de {len(title)} signes, Google le couperait (65 au plus)')
         gabarit = out.replace('.html', '.guide.html')
-        main = open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n')
+        main = poser_icones(open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n'))
         if '[[' in main:
             fail(f'{out}: repère non remplacé')
-        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, mesure=True)
+        main = replace_once(main, '</main>', textes_compte(('assistant-',)) + '\n</main>', out)
+        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=avec_assistant(()), mesure=True,
+                          anti_robot=True)
         doc = head + body[:s] + main + body[e:]
         with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:
             f.write(doc)
@@ -1749,6 +2051,7 @@ def build_guides():
 # « #adresse » sur l'accueil lui-même, « index.html#adresse » ailleurs
 PIED_SERVICES = r'<a href="(?:index\.html)?#adresse" class="hv-accent" style="color:#a4b3d6">Adresse de réception USA</a>'
 PIED_NAVIGATION = '<a href="contacts.html" class="hv-accent" style="color:#a4b3d6">Contacts</a>'
+PIED_CONFIDENTIALITE = '<a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Confidentialité</a>'
 
 
 def lien_pied(cible, texte):
@@ -1771,6 +2074,14 @@ def liens_du_pied(body, page):
     # « Lire la FAQ » (accueil, Nos services) ouvrait les cinq questions de Contacts :
     # la page Questions fréquentes les reprend toutes, et bien d'autres.
     tete = tete.replace('href="contacts.html#faq"', 'href="faq.html"')
+    # La société est une SRL (décision du propriétaire, 01/12/2026) : les maquettes
+    # disaient « LLC », Facebook « SRL ». Une IA qui lit deux noms légaux doute que ce
+    # soit la même entreprise (audit GEO du 26/11/2026).
+    # Informations légales, à côté de Confidentialité, sur toutes les pages
+    fin = replace_once(fin, PIED_CONFIDENTIALITE, PIED_CONFIDENTIALITE + '\n      '
+                       + lien_pied('legal-information.html', 'Informations légales'), page)
+    if '© 2026 Goship Express LLC' in fin:
+        fin = replace_once(fin, '© 2026 Goship Express LLC', '© 2026 Goship Express SRL', page)
     return tete + fin
 
 
@@ -1843,6 +2154,18 @@ HTACCESS = r'''# ===============================================================
 # n'importe quelle profondeur (/en/…, /ht/…).
 ErrorDocument 404 /404.html
 
+# --- Encodage : UTF-8, dit aussi dans l'en-tête ----------------------------
+#  Les pages sont en UTF-8 et le disent dans <meta charset>, mais le serveur
+#  répondait « Content-Type: text/html » sans encodage. Un navigateur lit la
+#  balise ; un robot qui ne lit que l'en-tête (robots d'IA en Python, outils
+#  de résumé) décodait en Latin-1 et lisait « HaÃ¯ti » (audit GEO du
+#  26/11/2026). Les pages et le texte d'abord, puis les feuilles de style, les
+#  scripts, le plan du site, robots.txt, le manifeste et les images SVG.
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddCharset UTF-8 .css .js .xml .txt .webmanifest .svg
+</IfModule>
+
 # --- Une seule adresse : goshipexpress.net, sans « www » --------------------
 #  www.goshipexpress.net servait les mêmes pages : pour Google, deux sites en
 #  double ; pour le client, deux sessions (connecté sur l'un, pas sur l'autre).
@@ -1862,13 +2185,18 @@ ErrorDocument 404 /404.html
 #  adresse (outils/supabase.sql) donnaient l'un ou l'autre au hasard sur
 #  Hostinger, et la surveillance attend 404. Les fichiers cachés (.htaccess,
 #  .git) restent refusés.
+#  Une seule exception : /version.json, à la racine, écrit par deploy.yml
+#  (outils/production/version_publiee.py) et relu par le tableau de bord pour
+#  signaler une mise en ligne ou une nouvelle version de l'application de
+#  bureau. Il ne dit que l'empreinte du site et les liens des installateurs.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^(outils|application-mobile|bureau|docs|\.git|\.github|\.claude)(/|$) - [R=404,L]
+  RewriteCond %{REQUEST_URI} !^/version\.json$
   RewriteRule \.(sql|py|md|command|json|lock)$ - [R=404,L]
 </IfModule>
 <IfModule !mod_rewrite.c>
-  <FilesMatch "\.(sql|py|md|command|json|lock)$">
+  <FilesMatch "^(?!version\.json$).*\.(sql|py|md|command|json|lock)$">
     Require all denied
   </FilesMatch>
 </IfModule>
@@ -1925,7 +2253,7 @@ ErrorDocument 404 /404.html
 </IfModule>
 <IfModule mod_headers.c>
   Header unset Expires
-  <FilesMatch "\.(html?|js|css|txt|xml)$">
+  <FilesMatch "\.(html?|js|css|txt|xml|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.(js|css)$">
@@ -1981,7 +2309,9 @@ def write_entetes():
     # mesure=True : l'en-tête vaut pour toutes les pages ; celles qui ne mesurent
     # rien (tableau de bord, espace client) gardent leur propre règle, plus stricte,
     # et le navigateur applique les deux à la fois.
-    valeurs = [(nom, csp(entete=True, mesure=True) if valeur is None else valeur) for nom, valeur in ENTETES]
+    # anti_robot=True : l'en-tête vaut aussi pour la page Support ; les autres pages gardent leur propre
+    # règle, sans Cloudflare, et le navigateur applique les deux.
+    valeurs = [(nom, csp(entete=True, mesure=True, anti_robot=True) if valeur is None else valeur) for nom, valeur in ENTETES]
 
     lignes = ['# En-têtes de sécurité (Netlify, Cloudflare Pages…). Voir README.md, « Sécurité ».',
               '/*']

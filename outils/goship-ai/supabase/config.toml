@@ -1,0 +1,9 @@
+project_id = "goship-ai-local"
+
+# Les deux assistants exigent un jeton valide dès la passerelle de Supabase ;
+# la base le revérifie (PostgREST) et décide du droit (peut(), double authentification).
+[functions.assistant-client]
+verify_jwt = true
+
+[functions.assistant-equipe]
+verify_jwt = true

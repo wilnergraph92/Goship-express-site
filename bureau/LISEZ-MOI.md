@@ -291,14 +291,32 @@ de s'en servir.
   s'affiche dans *À propos* et dans *Réglages > Système*, et c'est celle de
   l'installateur (même fichier).
 - **Le tableau de bord se met à jour avec le site** : une mise en ligne suffit,
-  sans réinstaller. Une nouvelle version de l'application n'est nécessaire que
-  pour un changement de la coquille (menu, impression, pont…).
-- **Mise à jour automatique** : pas encore. Il faut d'abord signer les
+  sans réinstaller. Si la fenêtre est ouverte pendant une mise en ligne, le
+  tableau de bord le dit (bandeau « Le tableau de bord a été mis à jour »,
+  bouton *Actualiser*) : il relit `version.json` à l'ouverture, toutes les
+  5 minutes et au retour sur la fenêtre. Rien ne se recharge tout seul (une
+  saisie en cours serait perdue).
+- **Une nouvelle version de l'application est signalée** : elle n'est
+  nécessaire que pour un changement de la coquille (menu, impression, pont…).
+  1. Changer `version` dans `package.json` (*Majeur.Mineur.Correctif*).
+  2. Sur `main`, le workflow « Application de bureau » construit et essaie les
+     trois installateurs, puis crée la publication GitHub `bureau-vX.Y.Z`
+     (job « publier » : .dmg Intel, .dmg Apple Silicon, .exe), et relance la
+     mise en ligne du site. Une version déjà publiée n'est jamais remplacée.
+  3. `version.json` (écrit par `deploy.yml`, `outils/production/version_publiee.py`)
+     annonce alors cette version, et chaque application plus ancienne affiche
+     « Une nouvelle version de l'application GoShip Express est disponible »,
+     bouton *Télécharger X.Y.Z* : la page de la publication sur Mac (Intel et
+     Apple Silicon y sont nommés), le .exe sous Windows.
+  4. On installe par-dessus l'ancienne (Mac : glisser dans Applications,
+     *Remplacer*). La session est gardée (elle est dans le dossier de données,
+     que l'installateur ne touche pas) et aucune donnée métier ne peut être
+     perdue : il n'y en a pas sur le poste.
+  Dernière version, toujours au même endroit :
+  <https://github.com/wilnergraph92/Goship-express-site/releases/latest>.
+- **Installation automatique** : pas encore. Il faut d'abord signer les
   applications (une mise à jour non signée est refusée par macOS et doit
-  l'être). Le jour venu : `electron-updater` et les *Releases* GitHub, avec
-  les mêmes installateurs. La session est gardée (elle est dans le dossier de
-  données, que l'installateur ne touche pas) et aucune donnée métier ne peut
-  être perdue : il n'y en a pas sur le poste.
+  l'être). Le jour venu : `electron-updater` et les mêmes publications GitHub.
 
 ## Signature et distribution
 
@@ -307,12 +325,17 @@ Gatekeeper (macOS) avertissent au premier lancement (voir « Installer »). Pour
 distribuer sans avertissement :
 
 - **Windows** : un certificat de signature de code (OV, ou EV pour une
-  réputation SmartScreen immédiate) ; secrets `CSC_LINK` / `CSC_KEY_PASSWORD`
+  réputation SmartScreen immédiate) ; secrets `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD`
   dans GitHub (*Settings > Secrets*), jamais dans le dépôt.
 - **macOS** : un compte Apple Developer (99 $/an), un certificat *Developer ID
-  Application*, la notarisation. Dans `package.json` : `mac.identity` (au lieu
-  de `"-"`, signature ad hoc), `hardenedRuntime: true`, `notarize`. Secrets :
-  `CSC_LINK`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+  Application* exporté en `.p12`, un mot de passe pour app (notarisation). Rien
+  à changer dans `package.json` : quand les secrets sont posés, `bureau.yml`
+  construit avec `electron-builder.distribution.js`, qui retire la signature ad
+  hoc (`identity: "-"`), allume le *hardened runtime* et notarise ; le job
+  vérifie ensuite que Gatekeeper accepte l'application. Secrets (dans GitHub,
+  *Settings > Secrets and variables > Actions*, jamais dans le dépôt) :
+  `MAC_CSC_LINK` (le `.p12` en base64), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`,
+  `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Jamais sur une pull request.
 
 ## Architectures
 

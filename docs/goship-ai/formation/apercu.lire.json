@@ -1,0 +1,140 @@
+{
+  "code": "apercu.lire",
+  "langue": "fr",
+  "onglet": "apercu",
+  "permission": "shipments.view",
+  "titre": "Lire la vue générale",
+  "resume": "La période, les filtres (pays, destination, mode, statut, agence), les blocs de chiffres, les colis à traiter et la personnalisation : ce qui se passe maintenant, tel que la base le compte.",
+  "seuil": 80,
+  "source": "admin.html (vue « apercu ») ; admin.js ; supabase-tableau-de-bord.sql (vue_generale, colis_a_traiter) ; supabase-analytics.sql section 11 ; CLAUDE.md (Le tableau de bord)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que montre la vue générale",
+        "texte": "C'est l'état de l'activité maintenant : colis reçus, facturé sur la période, règlement des factures, destinations les plus actives, clients, à surveiller, dernière activité, colis par statut, chaîne logistique, performance des routes, villes de destination, colis à traiter, poste de scan et derniers paiements reçus. Chaque bloc n'apparaît que si votre rôle peut le lire : un employé ne voit pas les blocs d'argent. Pour comparer deux périodes dans le temps, c'est l'onglet Analytics."
+      },
+      {
+        "titre": "Tous les chiffres viennent de la base",
+        "texte": "Aucun total n'est calculé par la page : la base compte et rend les chiffres. Une donnée que la base ne suit pas n'a pas de case plutôt qu'un zéro trompeur ; par exemple, les dépenses ne sont pas suivies ici, donc aucune marge n'est affichée. Une opération de scan échouée n'est jamais enregistrée, donc elle n'est jamais comptée."
+      },
+      {
+        "titre": "La période et le direct",
+        "texte": "Choisissez la période : aujourd'hui, 7 derniers jours, 30 derniers jours, ce mois-ci, mois précédent, cette année ou « Personnalisée… » (dates Du / Au, puis « Appliquer »). Les jours sont ceux de Santo Domingo. La vue se met à jour en direct ; « Suspendre le direct » la fige, « Actualiser » la relit sur demande."
+      },
+      {
+        "titre": "Les filtres",
+        "texte": "Pays (Haïti, Santo Domingo, USA), Destination (les villes que les colis vers ce pays portent vraiment), Mode (aérien, maritime, terrestre), Statut et Agence. L'agence USA, ce sont les colis au dépôt de Miami (reçus ou emballés) ; Haïti ou Santo Domingo, ceux arrivés dans le pays (distribution, succursale, disponible). Les filtres recalculent les parties qui se comptent en colis ; l'argent, les clients, le scanner et les alertes restent entiers. « Effacer les filtres » revient à la vue complète."
+      },
+      {
+        "titre": "Les colis à traiter",
+        "texte": "Ce bloc a deux listes : « Action requise » (les colis bloqués qui attendent une décision) et « Sans mouvement depuis » 3, 7, 14 ou 30 jours (aucun événement depuis ce délai). Une ligne s'ouvre d'un clic sur sa fiche, où l'on met à jour le statut. Traiter cette liste chaque jour évite qu'un colis soit oublié à l'entrepôt."
+      },
+      {
+        "titre": "Personnaliser la disposition",
+        "texte": "« Personnaliser » (ou le menu d'affichage) permet de montrer, cacher et ranger les blocs de la vue générale ; « Rétablir la disposition » revient à l'ordre d'origine. Cette disposition est gardée sur votre appareil et ne change rien pour vos collègues."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Vue générale » dans le menu.",
+        "pourquoi": "C'est l'onglet d'ouverture : il résume l'activité que votre rôle peut voir."
+      },
+      {
+        "texte": "Choisissez la période dans la liste « Période » ; pour des dates précises, prenez « Personnalisée… », remplissez Du et Au, puis cliquez sur « Appliquer ».",
+        "pourquoi": "Les chiffres changent avec la période ; vérifiez-la toujours avant de lire un chiffre ou de le répéter."
+      },
+      {
+        "texte": "Si besoin, filtrez par pays, destination, mode, statut ou agence.",
+        "pourquoi": "Les parties comptées en colis sont recalculées sur les colis filtrés : vous lisez la situation d'une route ou d'une agence précise."
+      },
+      {
+        "texte": "Lisez le bloc « À surveiller » et la cloche des alertes.",
+        "pourquoi": "Ils montrent ce qui demande une décision maintenant."
+      },
+      {
+        "texte": "Dans « Colis à traiter », ouvrez la liste « Action requise » puis « Sans mouvement depuis », et traitez chaque ligne depuis sa fiche.",
+        "pourquoi": "Un colis sans mouvement est souvent un colis oublié : la fiche dit son dernier événement et permet de le faire avancer."
+      },
+      {
+        "texte": "Cliquez sur « Effacer les filtres » quand vous avez fini.",
+        "pourquoi": "Sinon, la vue reste filtrée et vous pourriez lire un chiffre partiel la fois suivante."
+      },
+      {
+        "texte": "Si l'écran doit rester fixe pendant une lecture, cliquez sur « Suspendre le direct », puis sur « Actualiser » pour relire.",
+        "pourquoi": "Le direct fait bouger les chiffres pendant que vous les lisez."
+      }
+    ],
+    "scenario": {
+      "titre": "La réunion du matin",
+      "texte": "Le gérant demande combien de colis attendent à Miami et lesquels n'ont pas bougé depuis une semaine. Un employé lit « 0 » dans une case d'argent qu'il ne voit pas, et la vue est restée filtrée sur Haïti depuis la veille. Répondez comme vous le feriez."
+    },
+    "questions": [
+      {
+        "id": "totaux",
+        "question": "Qui calcule les chiffres de la vue générale ?",
+        "choix": [
+          "La page, en additionnant les lignes",
+          "La base de données",
+          "L'employé"
+        ],
+        "bonne": 1,
+        "explication": "Aucun total ne se fait dans la page : la base compte et rend chaque chiffre."
+      },
+      {
+        "id": "agence_us",
+        "question": "Le filtre Agence « USA » montre quels colis ?",
+        "choix": [
+          "Ceux livrés aux États-Unis",
+          "Ceux au dépôt de Miami, reçus ou emballés",
+          "Tous les colis venant des USA"
+        ],
+        "bonne": 1,
+        "explication": "L'agence USA, ce sont les colis encore au dépôt de Miami : statut reçu ou emballé."
+      },
+      {
+        "id": "filtre_argent",
+        "question": "Vous filtrez sur Haïti. Les blocs d'argent sont-ils filtrés ?",
+        "choix": [
+          "Oui, tout est filtré",
+          "Non : l'argent, les clients, le scanner et les alertes restent entiers",
+          "Seulement les paiements"
+        ],
+        "bonne": 1,
+        "explication": "Seules les parties qui se comptent en colis sont recalculées sur les colis filtrés."
+      },
+      {
+        "id": "sans_mouvement",
+        "question": "Que veut dire « Sans mouvement depuis 7 jours » ?",
+        "choix": [
+          "Le colis a été livré il y a 7 jours",
+          "Aucun événement n'a été enregistré pour ce colis depuis 7 jours",
+          "Le client ne s'est pas connecté depuis 7 jours"
+        ],
+        "bonne": 1,
+        "explication": "C'est un colis sans aucun événement depuis ce délai : à vérifier à l'entrepôt et à faire avancer."
+      },
+      {
+        "id": "marge",
+        "question": "Pourquoi la vue générale n'affiche-t-elle aucune marge ?",
+        "choix": [
+          "Parce qu'elle est secrète",
+          "Parce que les dépenses n'y sont pas suivies : la base ne l'invente pas",
+          "Parce que la marge est toujours nulle"
+        ],
+        "bonne": 1,
+        "explication": "Une donnée non suivie n'a pas de case plutôt qu'un chiffre faux."
+      },
+      {
+        "id": "disposition",
+        "question": "Vous cachez un bloc avec « Personnaliser ». Vos collègues le perdent-ils ?",
+        "choix": [
+          "Oui, pour toute l'équipe",
+          "Non : la disposition reste sur votre appareil",
+          "Oui, jusqu'au lendemain"
+        ],
+        "bonne": 1,
+        "explication": "La disposition est une préférence d'affichage gardée sur l'appareil."
+      }
+    ]
+  }
+}

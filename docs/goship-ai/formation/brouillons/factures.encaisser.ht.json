@@ -1,0 +1,109 @@
+{
+  "code": "factures.encaisser",
+  "langue": "ht",
+  "onglet": "factures",
+  "permission": "payments.create",
+  "titre": "Touche yon peman",
+  "resume": "Anrejistre yon peman sou yon fakti: frè sèvis la, avans lan, sa ki pa ka chanje ankò ak kijan pou korije yon erè.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (ht), non relu, de docs/goship-ai/formation/factures.encaisser.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Yon peman, yon liy",
+        "texte": "Chak fwa yo touche lajan, se yon liy peman, se baz done a sèl ki ekri l. Yon avans sifi: fakti a rete « pou peye » pou rès la. Yo refize yon peman ki depase. Estati fakti a, kantite lajan ki peye ak dat peman an swiv peman yo: pa gen okenn paj ki ekri yo."
+      },
+      {
+        "titre": "Frè sèvis la lè yo touche",
+        "texte": "Fenèt « Touche » a mande « Ajoute frè sèvis la? » (Wi / Non) anvan li konfime. Ak Wi, frè yo epi peman an anrejistre nan menm operasyon an. Si frè yo deja sou fakti a, fenèt la di sa: yo pa janm ajoute yon dezyèm fwa."
+      },
+      {
+        "titre": "Korije yon erè",
+        "texte": "Yon peman ki anrejistre pa ka chanje ni efase. Si gen yon erè, yo anile l ak yon rezon, epi yo antre bon an: tou de rete vizib. Yon fakti ki deja resevwa lajan pa ka anile."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Louvri fakti a (onglè Fakti, klike sou liy lan) epi klike sou « Touche ».",
+        "pourquoi": "Aksyon yon fakti yo nan fich li; fenèt la montre rezime li ajou."
+      },
+      {
+        "texte": "Reponn Wi oswa Non a « Ajoute frè sèvis la? ».",
+        "pourquoi": "Frè yo aplike yon sèl fwa pou chak fakti; rezime a montre total ki soti ladan l."
+      },
+      {
+        "texte": "Verifye rezime a: total, deja peye, rès pou peye.",
+        "pourquoi": "Kantite lajan sa yo soti nan baz la; rès pou peye a se limit peman an (pa gen peman ki depase)."
+      },
+      {
+        "texte": "Antre kantite lajan ou resevwa a, mwayen peman an ak dat ou resevwa l.",
+        "pourquoi": "Mwayen an ak dat la sèvi pou rapò yo ak kontablite a; yo aksepte yon avans."
+      },
+      {
+        "texte": "Ajoute referans lan (nimewo resi oswa tranzaksyon) si ou genyen l.",
+        "pourquoi": "Li pèmèt jwenn peman an nan bank lan oswa nan sèvis transfè a."
+      },
+      {
+        "texte": "Klike sou « Anrejistre peman an ».",
+        "pourquoi": "Apati la, peman an pa ka chanje ankò: yo ka sèlman anile l ak yon rezon."
+      }
+    ],
+    "scenario": {
+      "titre": "Yon peman pa MonCash",
+      "texte": "Yon kliyan peye yon pati nan fakti li pa MonCash epi li montre w referans tranzaksyon an. Fakti li poko gen frè sèvis. Yè, yon kòlèg te antre yon move kantite lajan sou yon lòt fakti. Reponn kesyon yo."
+    },
+    "questions": [
+      {
+        "id": "acompte",
+        "question": "Kliyan an peye yon pati nan fakti li sèlman. Kisa k ap pase?",
+        "choix": [
+          "Baz la refize peman an",
+          "Peman an anrejistre; fakti a rete pou peye pou rès la"
+        ],
+        "bonne": 1,
+        "explication": "Yon avans sifi: fakti a vin peye an pati."
+      },
+      {
+        "id": "trop",
+        "question": "Èske yo ka anrejistre plis pase rès pou peye a?",
+        "choix": [
+          "Wi, diferans lan tounen yon kredi",
+          "Non: yo refize peman ki depase a"
+        ],
+        "bonne": 1,
+        "explication": "Baz la refize nenpòt peman ki depase rès pou peye a."
+      },
+      {
+        "id": "erreur",
+        "question": "Yo antre yon peman ak yon move kantite lajan. Kijan pou korije l?",
+        "choix": [
+          "Chanje kantite lajan peman an",
+          "Efase peman an",
+          "Anile l ak yon rezon, epi antre bon kantite lajan an"
+        ],
+        "bonne": 2,
+        "explication": "Yon peman pa ka chanje ni efase; anilasyon an ak nouvo peman an rete vizib."
+      },
+      {
+        "id": "frais",
+        "question": "Frè sèvis yo deja sou fakti a. Èske reponn « Wi » ajoute yo yon dezyèm fwa?",
+        "choix": [
+          "Wi",
+          "Non: yo pa janm aplike de fwa"
+        ],
+        "bonne": 1,
+        "explication": "Baz la pa fè anyen si frè yo deja la; fenèt la montre « deja ladan l »."
+      },
+      {
+        "id": "annuler",
+        "question": "Èske yo ka anile yon fakti ki deja resevwa lajan?",
+        "choix": [
+          "Wi, ak yon rezon",
+          "Non"
+        ],
+        "bonne": 1,
+        "explication": "Yo refize anile yon fakti depi li resevwa lajan."
+      }
+    ]
+  }
+}

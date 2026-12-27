@@ -19,6 +19,20 @@
   function $$(sel, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(sel)); }
   function waUrl(message) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(message); }
 
+  /* ---- La mesure de l'usage (usage.js, App Intelligence) --------------------------------
+     Absente, ou éteinte (mesureUsage, navigateur, interrupteur du client), ces appels ne
+     font rien. Les noms et les propriétés sont ceux du catalogue de la base, rien d'autre :
+     jamais un numéro, un montant ou ce que le client a saisi. Un même écran n'est compté
+     qu'une fois par page (vuUsage). */
+  var USAGE = window.GoshipUsage || null;
+  var vusUsage = {};
+  function usage(nom, proprietes) { if (USAGE) USAGE.noter(nom, proprietes); }
+  function vuUsage(cle, nom, proprietes) {
+    if (vusUsage[cle]) return;
+    vusUsage[cle] = true;
+    usage(nom, proprietes);
+  }
+
   /* ---- Le code d'un parrain, gardé sur l'appareil (jamais une donnée sensible) ------------ */
   var CLE_PARRAIN = 'gse-parrain';
   function garderParrain(code) {
@@ -368,6 +382,7 @@
     $$('[data-action="connexion-sociale"]', social).forEach(function (bouton) {
       bouton.addEventListener('click', function () {
         erreurSociale.hidden = true;
+        if (USAGE) USAGE.departGoogle($('form[data-form="inscription"]') ? 'inscription' : 'connexion');
         bouton.disabled = true;
         bouton.setAttribute('aria-busy', 'true');
         API.connecterAvec(bouton.getAttribute('data-fournisseur'), retourSocial()).catch(function (err) {
@@ -412,6 +427,9 @@
     // Déjà connecté : direction l'espace client
     API.session().then(function (s) { if (s) location.replace('mon-compte.html'); }, function () {});
 
+    // L'écran d'inscription ouvert : un des trois événements permis sans compte
+    usage('registration_started');
+
     formInscription.addEventListener('submit', function (e) {
       e.preventDefault();
       if (formInscription.elements._gotcha.value) return;
@@ -452,6 +470,10 @@
           return;
         }
         annoncerSession();
+        // Noté ici, envoyé depuis « Mon compte » avec la session : la base n'attribue
+        // l'inscription qu'à un compte créé il y a moins de 24 heures. Avec une confirmation
+        // par e-mail, pas de session ici : l'inscription reste « Inconnue » (CONCEPTION §3.2).
+        usage('registration_completed', { methode: 'email' });
         // Le code est entré dans le compte par la base ; inutile de le rejouer ensuite
         if (donnees.code_parrainage) garderParrain('');
         compter('email', function () { location.href = 'mon-compte.html?bienvenue=1'; });
@@ -505,6 +527,8 @@
           annoncerSession();
           // Un compte de l'équipe (employé, gérant, administrateur) va au tableau de bord
           var admin = !!profil && API.regles.rolesEquipe.indexOf(profil.role) >= 0;
+          // L'équipe n'est jamais mesurée (la base l'ignorerait de toute façon)
+          if (!admin) usage('login_completed', { methode: 'email' });
           location.href = admin && !/[?&]retour=/.test(location.search) ? 'admin.html' : destination('mon-compte.html');
         })
         .catch(function (err) {
@@ -655,6 +679,10 @@
       var n = (c.historique || []).length;
       champ(article, 'nb-etapes').textContent = '(' + (n === 1 ? t('etape-une') : t('etapes', { n: n })) + ')';
       O.remplirHistorique(champ(article, 'historique'), c.historique, { notes: true });
+      // Le détail du parcours ouvert : « suivi consulté » (une fois par colis et par page)
+      article.querySelector('.gs-colis__historique').addEventListener('toggle', function (e) {
+        if (e.target.open) vuUsage('colis:' + c.id, 'tracking_viewed', { ecran: 'colis' });
+      });
       return article;
     };
 
@@ -819,6 +847,11 @@
         ['transporteur', 'lieu', 'livraison'].forEach(function (k) { ecrire(champ(article, k), ''); });
         champ(article, 'pied').hidden = true;
       }
+      // Ce qu'en dit le transporteur, ouvert : l'écran de suivi
+      var detailAchat = article.querySelector('.gs-colis__historique');
+      if (detailAchat) detailAchat.addEventListener('toggle', function (e) {
+        if (e.target.open) vuUsage('achat:' + a.id, 'tracking_viewed', { ecran: 'suivi' });
+      });
       return article;
     };
 
@@ -903,10 +936,17 @@
         cleAchat = cleAchat || cleEnvoi();
         var el = formAchat.elements;
         attente(formAchat, 'attente-enregistrement');
+        // La commande et un autre numéro (colis passé d'un transporteur à l'autre) : facultatifs
+        // (annoncer_achat, outils/supabase-suivis-associes.sql). Sans eux, l'envoi de toujours.
+        var autre = el.suivi2 ? el.suivi2.value.trim() : '';
         API.annoncerAchat({
           magasin: el.magasin.value, description: el.description.value, valeur_usd: el.valeur_usd.value,
-          service: el.service.value, suivi: el.suivi.value
-        }, cleAchat).then(function () {
+          service: el.service.value, suivi: el.suivi.value,
+          numero_commande: el.numero_commande ? el.numero_commande.value : '',
+          suivis_associes: autre ? [{ numero: autre, transporteur: el.transporteur2.value, type: el.type2.value }] : []
+        }, cleAchat).then(function (r) {
+          // L'identifiant seul : la base vérifie que la pré-alerte est bien à ce compte
+          if (r && r.id && !r.deja) usage('prealert_created', { prealerte_id: r.id });
           attente(formAchat);
           ouvrirFormAchat(false);
           var ok = $('[data-achat-ok]');
@@ -1003,6 +1043,19 @@
         });
         soldes.hidden = false;
       }
+      // La devise du client (outils/supabase-balance-devise.sql) : le reste à payer
+      // converti au taux FIGÉ sur la facture, le même que sur la facture imprimée
+      if (totaux.devise && totaux.balance > 0 && totaux.etat !== 'annulee') {
+        var enDevise = document.createElement('span');
+        enDevise.className = 'gs-facture__devise';
+        enDevise.textContent = t('facture-devise', {
+          montant: O.argentDevise(totaux.devise.reste, totaux.devise.code),
+          devise: totaux.devise.code,
+          taux: String(totaux.devise.taux).replace('.', ',')
+        });
+        soldes.appendChild(enDevise);
+        soldes.hidden = false;
+      }
 
       // L'historique des paiements reçus
       var liste = champ(article, 'paiements');
@@ -1037,6 +1090,7 @@
       }
       champ(article, 'imprimer').addEventListener('click', function () {
         if (!window.GoshipImpression) return;
+        usage('invoice_viewed', { ecran: 'detail' });
         window.GoshipImpression.imprimer(
           [window.GoshipImpression.facture(f, profil, { langue: API.langue })],
           { papier: 'A4', langue: API.langue, titre: (f.numero || '') + ' — Goship Express' }
@@ -1045,6 +1099,7 @@
       return article;
     };
 
+    var observeFactures = null;
     var afficherFactures = function () {
       listeFactures.textContent = '';
       listeFactures.removeAttribute('aria-busy');
@@ -1055,6 +1110,18 @@
       var total = $('[data-total-factures]');
       total.textContent = aPayer ? t('factures-total', { n: aPayer }) : '';
       total.hidden = !aPayer;
+      // La liste des factures vue (et pas seulement chargée) : quand elle paraît à l'écran
+      if (factures.length && USAGE && USAGE.actif() && !observeFactures) {
+        var panneauFactures = $('.gs-panneau--factures');
+        if (panneauFactures && window.IntersectionObserver) {
+          observeFactures = new IntersectionObserver(function (entrees) {
+            if (!entrees.some(function (x) { return x.isIntersecting; })) return;
+            observeFactures.disconnect();
+            vuUsage('factures', 'invoice_viewed', { ecran: 'liste' });
+          }, { threshold: 0.3 });
+          observeFactures.observe(panneauFactures);
+        }
+      }
     };
 
     var chargerFactures = function () {
@@ -1483,6 +1550,7 @@
           expirer: function () {
             var fin = function () {
               annoncerSession();
+              if (USAGE) USAGE.oublier();
               location.replace('connexion.html?raison=inactivite');
             };
             API.deconnecter().then(fin, fin);
@@ -1496,11 +1564,32 @@
       bandeauInactivite.hidden = true;
     });
 
+    /* L'interrupteur « Mesure de l'usage » (décision D9-a) : montré seulement quand le
+       site mesure vraiment (mesureUsage, siteUrl). Allumé d'office ; le choix vaut pour
+       ce navigateur. Un navigateur qui demande à ne pas être suivi : case éteinte et
+       bloquée, avec la raison. */
+    var panneauUsage = $('[data-panneau-usage]');
+    if (panneauUsage && USAGE && USAGE.disponible()) {
+      var caseUsage = $('[data-usage-choix]', panneauUsage);
+      var refusNavigateur = USAGE.navigateurRefuse();
+      caseUsage.checked = !refusNavigateur && USAGE.choix();
+      caseUsage.disabled = refusNavigateur;
+      $('[data-usage-refus]', panneauUsage).hidden = !refusNavigateur;
+      caseUsage.addEventListener('change', function () {
+        USAGE.choisir(caseUsage.checked);
+        var ok = $('[data-usage-ok]', panneauUsage);
+        ok.textContent = t(caseUsage.checked ? 'usage-allume' : 'usage-eteint');
+        ok.hidden = false;
+      });
+      panneauUsage.hidden = false;
+    }
+
     // Déconnexion
     $('[data-action="deconnexion"]').addEventListener('click', function () {
       veille.arreter();
       API.deconnecter().then(function () {
         annoncerSession();
+        if (USAGE) USAGE.oublier();
         location.href = 'connexion.html';
       });
     });
@@ -1510,6 +1599,14 @@
       if (!p) { location.replace('connexion.html?retour=mon-compte.html'); return; }
       profil = p;
       afficherProfil();
+      // « Mon compte » ouvert (et au retour sur l'onglet), puis le retour de Google
+      if (USAGE && API.regles.rolesEquipe.indexOf(p.role) < 0) {
+        USAGE.ouverture();
+        USAGE.retourGoogle();
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') USAGE.ouverture();
+        });
+      }
       // Profil incomplet (compte ouvert avec Google, le plus souvent) : le formulaire
       // s'ouvre de lui-même, sans attendre qu'on remarque le bandeau. Sans téléphone ni
       // ville, l'équipe ne peut pas remettre un colis, et la base refuse les pré-alertes.

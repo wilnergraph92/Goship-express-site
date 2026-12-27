@@ -120,6 +120,13 @@ case "$SITE" in
         *) tolerant "$f servi publiquement (code $code)" ;;
       esac
     done
+    # La seule exception aux .json refusés : version.json (deploy.yml), que le
+    # tableau de bord relit pour signaler une mise en ligne ou une nouvelle
+    # version de l'application de bureau. Absent : aucun bandeau, sans erreur.
+    code="$(curl -sS -o "$tmp/version" -w '%{http_code}' --max-time 20 "${SITE}version.json" 2>/dev/null || echo 000)"
+    if [ "$code" = 200 ] && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));sys.exit(0 if d.get('site') else 1)" "$tmp/version" 2>/dev/null; then
+      ok "version.json servi (mises à jour signalées)"
+    else averti "version.json non servi (code $code) : le tableau de bord ne signale plus les mises à jour"; fi
     # HTTP redirige vers HTTPS
     http="http://${SITE#https://}"
     entete="$(curl -sS -o /dev/null -D - --max-time 20 "$http" 2>/dev/null | tr -d '\r')"

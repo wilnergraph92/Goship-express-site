@@ -81,7 +81,13 @@ verifier "node_modules exclu de l'archive" "$(printf '%s\n' "$contenu" | grep -c
 verifier "une autre clé : refusée" "$(lancer x --verifier "$T/autre-cle.txt")" 1
 verifier "… et la clé n'apparaît nulle part dans la sortie ni le journal" "$(cat "$T/sortie.txt" "$SAUV/backup.log" | grep -c 'AGE-SECRET-KEY')" 0
 verifier "clé absente : refusé, message clair" "$(lancer x --verifier "$T/inexistante")" 1
-cp "$B2/$N1" "$T/copie"; printf 'X' | dd of="$B2/$N1" bs=1 seek=500 conv=notrunc 2> /dev/null
+# Un octet vraiment changé : l'archive chiffrée est aléatoire, et écrire « X » là où il y a
+# déjà un « X » (une fois sur 256) ne l'abîmait pas.
+cp "$B2/$N1" "$T/copie"
+octet="$(dd if="$B2/$N1" bs=1 skip=500 count=1 2> /dev/null | od -An -tu1 | tr -d ' ')"
+if [ "$octet" = 88 ]; then remplacant=Y; else remplacant=X; fi
+printf '%s' "$remplacant" | dd of="$B2/$N1" bs=1 seek=500 conv=notrunc 2> /dev/null
+verifier "… l'archive a bien changé" "$(cmp -s "$T/copie" "$B2/$N1" && echo pareille || echo changee)" changee
 verifier "archive abîmée sur B2 : refusée (SHA-256)" "$(lancer x --verifier "$T/cle.txt" "$N1")" 1
 verifier "… le journal dit pourquoi" "$(grep -c 'archive altérée' "$T/sortie.txt")" 1
 cp "$T/copie" "$B2/$N1"
@@ -126,8 +132,17 @@ verifier "sans fichier de destinataires : refusé avant toute archive" "$(lancer
 verifier "… aucune archive créée" "$(ls "$SAUV"/goship-express-site-2026-09-14* 2> /dev/null | wc -l | tr -d ' ')" 0
 cat "$T/cle.txt" > "$SAUV/config/age-recipients.txt"
 verifier "clé PRIVÉE dans les destinataires : refusé" "$(lancer 2026-09-14_05-00-00)" 1
-verifier "… et dit pourquoi, sans l'afficher" "$(grep -c 'contient une clé PRIVÉE' "$T/sortie.txt")/$(grep -c 'AGE-SECRET-KEY-1' "$T/sortie.txt")" "1/0"
+verifier "… et dit pourquoi, sans l'afficher" "$(grep -c 'contient une clé PRIVÉE' "$T/sortie.txt")/$(grep -c 'AGE-SECRET-KEY-' "$T/sortie.txt")" "1/0"
+# age-keygen crée des clés post-quantiques (age1pq1…) depuis age 1.4.0 ; la clé du Mac
+# est restée classique (X25519, age1 + 58 signes) : les deux doivent passer, une ligne
+# tronquée jamais. La clé classique est l'exemple public du LISEZ-MOI de age.
+echo 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p' > "$SAUV/config/age-recipients.txt"
+verifier "clé publique classique (X25519) : acceptée, sauvegarde faite" "$(lancer 2026-09-14_04-00-00)" 0
+echo 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3' > "$SAUV/config/age-recipients.txt"
+verifier "clé publique tronquée : refusée" "$(lancer 2026-09-14_04-30-00)" 1
+verifier "… avant toute archive" "$(ls "$SAUV"/goship-express-site-2026-09-14_04-30* 2> /dev/null | wc -l | tr -d ' ')" 0
 mv "$T/dest" "$SAUV/config/age-recipients.txt"
+echo "       (clé de l'essai : $(cut -c1-7 "$SAUV/config/age-recipients.txt")…, selon la version de age)"
 chmod 666 "$CONF"
 verifier "configuration modifiable par d'autres : refusée" "$(lancer 2026-09-14_05-00-00)" 1
 chmod 600 "$CONF"

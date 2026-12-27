@@ -43,6 +43,14 @@ yarn-error.log*
 *.key
 *.pem
 
+# --- Supabase CLI : état local d'une stack démarrée -----------------------
+#  « supabase start » y écrit des secrets de démarrage propres à la machine
+#  (dont un docker.env du runtime Edge) : ils ne doivent jamais partir sur
+#  GitHub. Le motif couvre tout projet Supabase local du dépôt, notamment
+#  outils/communication-center-edge/supabase/.
+**/supabase/.temp/
+**/supabase/.branches/
+
 # --- Sauvegardes de la base : jamais dans le dépôt ------------------------
 #  Elles vivent dans le stockage externe (outils/README-backup.md). Les
 #  migrations outils/*.sql, elles, sont versionnées : pas de « *.sql » ici,
@@ -83,6 +91,9 @@ finder-out/
 leads-out/
 /queue/
 
+# Graphe de graphify (/graphify) : carte du code, jamais publiée ni versionnée.
+graphify-out/
+
 # --- GEO, visibilité dans les moteurs d'IA (skills .claude/skills/geo, geo-*) :
 #     les rapports naissent dans le dossier courant, donc à la racine du site
 #     publié. On les fait dans geo-work/, et ceux qui tomberaient à la racine
@@ -92,10 +103,6 @@ geo-work/
 #  Leurs scripts Python laissent un cache compilé à côté d'eux en tournant.
 __pycache__/
 
-# --- Graphify (skill .claude/skills/graphify) : le graphe du code naît dans
-#     graphify-out/ à la racine, donc dans le site publié, et il contient de quoi
-#     reconstituer le code (config.js compris). Il reste sur la machine qui l'a fait.
-graphify-out/
 
 # --- Logo Design (skill .claude/skills/logo-design) : concepts SVG, rendus PNG,
 #     planches et kits d'export. Ils naîtraient à la racine, donc dans le site

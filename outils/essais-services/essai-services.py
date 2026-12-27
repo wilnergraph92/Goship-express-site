@@ -16,6 +16,7 @@ Voir LISEZ-MOI.md.
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,26 @@ create function vault.create_secret(v text, n text) returns uuid language sql as
   insert into vault.decrypted_secrets (name, decrypted_secret) values (n, v) returning id $$;
 create function vault.update_secret(i uuid, v text) returns void language sql as $$
   update vault.decrypted_secrets set decrypted_secret = v where id = i $$;
+-- Chez Supabase, vault.secrets est une table : le Communication Center y efface les codes
+-- de confirmation périmés. La vue de la doublure renvoie l'effacement vers la table.
+create rule doublure_vault_secrets_delete as on delete to vault.secrets
+  do instead delete from vault.decrypted_secrets where id = old.id;
+
+-- pgserver n'embarque pas pgcrypto (Supabase l'installe dans « extensions »). Ces fonctions
+-- factices ne servent qu'à exercer le contrôle de flux, les formats et les droits du
+-- Communication Center ; elles ne testent aucune propriété cryptographique.
+create function extensions.gen_random_bytes(p_taille integer)
+returns bytea language sql volatile set search_path = '' as $$
+  select substring(decode(replace(gen_random_uuid()::text, '-', ''), 'hex') from 1 for p_taille)
+$$;
+create function extensions.digest(p_texte text, p_type text)
+returns bytea language sql immutable set search_path = '' as $$
+  select decode(md5(p_texte) || md5('fixture:' || p_texte), 'hex')
+$$;
+create function extensions.hmac(p_texte text, p_cle text, p_type text)
+returns bytea language sql immutable set search_path = '' as $$
+  select decode(md5(p_cle || ':' || p_texte) || md5('fixture:' || p_cle || ':' || p_texte), 'hex')
+$$;
 
 create table net.envois (id bigint generated always as identity primary key, url text, headers jsonb, body jsonb);
 create table net._http_response (id bigint, status_code integer, content text, error_msg text,
@@ -134,9 +155,20 @@ class Base:
         raise SystemExit("Aucun superutilisateur trouvé sur la base d'essai.")
 
     def _psql(self, role, base, sql, echec_permis=False):
+        # Linux refuse un argument de plus de 128 Ko (« Argument list too long ») : une requête
+        # aussi longue (le lot des modules de formation, par exemple) passe par l'entrée standard.
+        # Les autres gardent « -c », qui les exécute d'un seul bloc, comme avant.
+        if len(sql.encode('utf-8')) > 100000:
+            source, entree = ['-f', '-'], sql
+        else:
+            source, entree = ['-c', sql], None
         r = subprocess.run([str(PSQL), '-U', role, '-h', self.socket, '-d', base,
-                            '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-c', sql],
-                           capture_output=True, text=True)
+                            '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A'] + source,
+                           input=entree, capture_output=True, text=True)
+        if entree is not None:
+            # Lue sur l'entrée standard, psql préfixe ses messages (« psql:<stdin>:3: ERROR: … ») :
+            # on retire ce préfixe pour que les bancs lisent l'erreur comme avec « -c ».
+            r.stderr = re.sub(r'(?m)^psql:<stdin>:\d+: ', '', r.stderr)
         if r.returncode and not echec_permis:
             raise SystemExit('ERREUR SQL (%s)\n%s\n--- requête ---\n%s' % (role, r.stderr.strip(), sql.strip()[:600]))
         return (r.stdout + r.stderr).strip()
@@ -165,6 +197,8 @@ class Base:
         texte = open(chemin, encoding='utf-8').read()
         # pg_net n'existe pas sur un PostgreSQL ordinaire : la doublure le remplace
         texte = texte.replace('create extension if not exists pg_net with schema extensions;', '')
+        # pgcrypto non plus : les doublures d'extensions.* (DOUBLURES) le remplacent
+        texte = texte.replace('create extension if not exists pgcrypto with schema extensions;', '')
         fichier = os.path.join(TRAVAIL, os.path.basename(chemin))
         open(fichier, 'w', encoding='utf-8').write(texte)
         r = subprocess.run([str(PSQL), '-U', self.su, '-h', self.socket, '-d', BASE,

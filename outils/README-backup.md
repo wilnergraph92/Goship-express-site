@@ -196,15 +196,59 @@ RESTORE_TARGET=staging CIBLE_DB_URL='postgresql://…projet-neuf…' \
   `GRANT` de chaque table, fonction et séquence à `anon`, `authenticated` et
   `service_role`, et les `ALTER DEFAULT PRIVILEGES [FOR ROLE …] IN SCHEMA public`.
   Dans un projet Supabase, on restaure en tant que `postgres`, qui n'est pas
-  superutilisateur. Si le dump contient un `ALTER DEFAULT PRIVILEGES FOR ROLE
-  supabase_admin` ou une ligne sur le schéma que `postgres` n'a pas le droit
-  d'écrire, `pg_restore` le refuse. Or `restaurer.sh` ne tolère que l'erreur
-  `schema "public" already exists` : la restauration s'arrêterait en échec, sans
-  rien laisser passer en silence. **NON PROUVÉ** : sur une base jetable ces lignes
-  passent (le restaurateur y est superutilisateur). Aucune correction préventive
-  n'est faite. Si le test staging échoue sur ces lignes, la correction envisagée
-  (sauter les entrées `DEFAULT ACL`, `COMMENT - SCHEMA public` et `ACL - SCHEMA
-  public`, qu'un projet neuf porte déjà) sera faite et éprouvée à ce moment-là.
+  superutilisateur. **Reproduit le 09/12/2026 sur l'image Supabase**
+  (`ghcr.io/supabase/postgres:17.4.1.054`, `outils/essais-supabase-reel/pannes-restauration.py`) :
+  `pg_restore` refuse exactement trois entrées, `ALTER DEFAULT PRIVILEGES FOR ROLE
+  supabase_admin IN SCHEMA public` pour les tables, les fonctions et les séquences
+  (« permission denied to change default privileges »), et l'ancien `restaurer.sh`
+  s'arrêtait dessus. Le reste passe, `COMMENT` et `ACL` du schéma compris.
+  **Corrigé le 09/12/2026 (autorisation de la CEO, base jetable)** : `restaurer.sh` saute
+  une de ces entrées seulement si la cible porte déjà, pour `supabase_admin`, des
+  privilèges par défaut du même type (un projet Supabase neuf les a tous les trois) ; il
+  le dit (« non reposés : FUNCTIONS, SEQUENCES, TABLES »). Sur une base d'épreuve
+  ordinaire, rien ne change. Éprouvé avec les vrais `sauvegarder.sh` et `restaurer.sh` :
+  restauration réussie, base identique (privilèges par défaut compris). **Restauration dans
+  le projet Supabase hébergé d'essai (A3b)**, autorisée par la CEO le 09/12/2026 (projet
+  `goship-repetition-essai` vidé, jamais la production) : workflow « Restauration hébergée »
+  (`.github/workflows/restauration-hebergee.yml`, à la main, phrase de confirmation ;
+  environnement GitHub `essai-heberge`, secret `ESSAI_HEBERGE_DB_URL` = adresse Session
+  pooler du projet d'essai) et `outils/essais-supabase-reel/restauration-hebergee.py`.
+  Données **synthétiques** seulement : une sauvegarde faite dans un conteneur de l'image
+  Supabase sans réseau, restaurée par le vrai `restaurer.sh`, puis la chaîne rejouée et la
+  base comparée à la source ; aucune requête sortante. Le résultat est dans
+  `docs/communication-center/COMMUNICATION_CENTER_ESSAIS_COMPLEMENTAIRES.md`.
+  Premier passage (09/12/2026) arrêté net à l'import des comptes, sans rien laisser dans le
+  projet (transaction unique) : « column "confirmed_at" is a generated column ». La source
+  d'essai avait le schéma `auth` de 2018 de l'image PostgreSQL seule, où `confirmed_at`
+  est une colonne ordinaire ; dans un projet hébergé, GoTrue l'a rendue calculée (comme
+  `auth.identities.email`). **Écart de la source d'essai, pas de la production** : sur
+  un vrai projet, `pg_dump` n'exporte jamais une colonne calculée. La source est
+  désormais migrée par les vraies migrations de GoTrue (binaire copié de l'image
+  `ghcr.io/supabase/gotrue`, conteneur toujours sans réseau), et l'essai compare les
+  colonnes de `auth.users` et `auth.identities` de la source et du projet **avant** de
+  vider celui-ci. Second passage arrêté par cette comparaison, sans rien vider :
+  `plateforme.sql` avait déjà ajouté `email_confirmed_at`, et GoTrue laissait alors
+  `confirmed_at` ordinaire ; ces colonnes sont retirées de la source avant GoTrue (la
+  simulation locale, refaite comme un vrai projet, l'a reproduit puis validé). À retenir pour une vraie restauration : la sauvegarde des comptes
+  dépend du schéma `auth` de GoTrue ; un projet de destination dont GoTrue aurait
+  retiré une colonne encore présente dans la sauvegarde refuserait l'import des comptes
+  (en entier, rien à moitié).
+  **La vraie sauvegarde de production dans le projet d'essai** (A3b, autorisée par la CEO
+  le 14/12/2026 : « restaurer une fois la vraie sauvegarde de production dans un projet
+  Supabase temporaire », projet d'essai « vidé avant et après ») : workflow « Restauration
+  de la production (essai) » (`.github/workflows/restauration-production-essai.yml`, à la
+  main, phrase de confirmation) et `outils/essais-supabase-reel/restauration-production-essai.py`.
+  Environnement `production` (celui des sauvegardes), qui doit porter aussi
+  `ESSAI_HEBERGE_DB_URL` (même valeur que dans `essai-heberge`) ; `SUPABASE_DB_URL` n'est
+  pas passée au job : la production n'est jamais jointe, seule la dernière sauvegarde de la
+  destination A est relue. Projet vidé (et ses comptes d'essai effacés), puis
+  `verifier-sauvegarde.sh`, `restaurer.sh` (`RESTORE_TARGET=staging`) et
+  `verifier-restauration.sh`, chacun chronométré ; **la chaîne n'est pas rejouée** (elle
+  recréerait les tâches pg_cron, qui, avec des données réelles, pourraient interroger un
+  fournisseur). Le projet est **toujours** vidé à la fin, même après un échec (et une étape
+  filet le revide si le job est interrompu). Le dépôt étant public, rien n'est écrit dans
+  les journaux qui vienne des données : des nombres et des durées, les messages de
+  PostgreSQL épurés de leurs valeurs.
 - *Comptes (m5).* `auth.users` et `auth.identities` se restaurent en données seules
   dans le schéma `auth` du projet. `verifier-restauration.sh` (lancé par le test de
   restauration) compare alors au manifeste : nombre de comptes, chaque profil client
@@ -301,6 +345,18 @@ Ce n'est **pas** une « sauvegarde complète de Supabase ».
 | Rôles et réglages du serveur, clés API du projet (`anon`, `service_role`) | non | propres au nouveau projet |
 | Secrets GitHub, variables `EXPO_PUBLIC_*`, configuration du tableau de bord Supabase | non | gestionnaire de mots de passe ; `docs/production/secrets.md` |
 | Le site, le bureau, l'application | dans Git | chaque version est un commit |
+
+### La comptabilité (centre comptable, `outils/supabase-compta*.sql`)
+
+Ses tables sont dans le schéma `public` : écritures et lignes, taux de change, périodes, factures et paiements
+fournisseurs, dépenses, données fiscales, relevés de banque et rapprochements. Elles partent dans la même sauvegarde
+quotidienne, chiffrée, avec la même rétention. Une écriture publiée ne peut pas être réinsérée une à une (déclencheur
+d'immuabilité) : la restauration n'en souffre pas, parce que `pg_restore` charge les données **avant** de recréer les
+déclencheurs. **Éprouvé** (`essai-production.py`, section F, 01/12/2026) : une base avec des écritures publiées, un
+relevé importé et un rapprochement est sauvegardée, restaurée dans une base neuve, la chaîne rejouée ; les écritures,
+leurs totaux et l'équilibre en DOP sont identiques, et après restauration une écriture publiée ou une ligne de relevé
+refuse toujours d'être modifiée. Après une restauration réelle, relancer `compta_controles()` (onglet Comptabilité >
+Contrôles) avant toute nouvelle écriture.
 
 ## K. Indépendance vis-à-vis du domaine du site
 

@@ -114,6 +114,32 @@
               <input id="ach-suivi" name="suivi" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ach-suivi-aide" translate="no" data-achat-suivi>
               <p class="gs-champ__aide gs-achats__alerte" data-achat-alerte role="status" hidden></p>
             </div>
+            <div class="gs-champ">
+              <label for="ach-commande">Numéro de commande du magasin <span class="gs-facultatif">(facultatif)</span></label>
+              <input id="ach-commande" name="numero_commande" maxlength="60" autocomplete="off" spellcheck="false" translate="no" placeholder="Ex. TMSC26111503190730">
+            </div>
+            <details class="gs-achats__ou gs-achats__autre" data-achat-autre>
+              <summary>Le transporteur a changé en route ? Ajoutez son numéro</summary>
+              <p>Par exemple, SHEIN expédie avec Yun Express, puis GOFO livre le dernier kilomètre jusqu'à Miami avec un autre numéro. Indiquez-le ici : nous retrouverons votre colis avec l'un ou l'autre.</p>
+              <div class="gs-achats__champs">
+                <div class="gs-champ">
+                  <label for="ach-suivi2">Autre numéro de suivi</label>
+                  <input id="ach-suivi2" name="suivi2" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" translate="no">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-transp2">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+                  <input id="ach-transp2" name="transporteur2" maxlength="40" autocomplete="off" translate="no" placeholder="Ex. GOFO">
+                </div>
+                <div class="gs-champ">
+                  <label for="ach-type2">Ce numéro est celui</label>
+                  <select id="ach-type2" name="type2">
+                    <option value="dernier_km">du dernier transporteur (livraison à Miami)</option>
+                    <option value="initial">du premier transporteur</option>
+                    <option value="intermediaire">d'un transporteur intermédiaire</option>
+                  </select>
+                </div>
+              </div>
+            </details>
             <details class="gs-achats__ou">
               <summary>Où trouver ce numéro ?</summary>
               <ul>
@@ -203,6 +229,40 @@
           </section>
         </div>
 
+        <div class="gs-panneau" data-offres hidden>
+          <div class="gs-panneau__tete">
+            <h2>Offres et nouvelles</h2>
+          </div>
+          <p class="gs-panneau__intro">Recevez nos promotions si vous le souhaitez. Vous pouvez arrêter à tout moment, ici ou depuis chaque message.</p>
+          <p class="gs-form__erreur" data-offres-erreur role="alert" hidden></p>
+          <p class="gs-copie-ok" data-offres-ok role="status" hidden></p>
+          <section class="gs-offres__canal" data-offre="email" hidden>
+            <h3>Par e-mail</h3>
+            <p class="gs-offres__etat" data-offre-etat></p>
+            <blockquote class="gs-offres__texte" data-offre-texte hidden></blockquote>
+            <div class="gs-form__boutons">
+              <button type="button" class="gs-bouton gs-bouton--plein" data-offre-accepter hidden>J'accepte de recevoir les offres par e-mail</button>
+              <button type="button" class="gs-lien-bouton" data-offre-retirer hidden>Ne plus recevoir les offres par e-mail</button>
+            </div>
+          </section>
+          <section class="gs-offres__canal" data-offre="whatsapp" hidden>
+            <h3>Par WhatsApp</h3>
+            <p class="gs-offres__etat" data-offre-etat></p>
+            <blockquote class="gs-offres__texte" data-offre-texte hidden></blockquote>
+            <div class="gs-form__boutons">
+              <button type="button" class="gs-bouton gs-bouton--plein" data-offre-accepter hidden>Recevoir un code sur WhatsApp</button>
+              <button type="button" class="gs-lien-bouton" data-offre-retirer hidden>Ne plus recevoir les offres par WhatsApp</button>
+            </div>
+            <form class="gs-form gs-form--compact" data-offre-code novalidate hidden>
+              <div class="gs-champ">
+                <label for="offre-code">Code reçu sur WhatsApp</label>
+                <input id="offre-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+              </div>
+              <button class="gs-bouton gs-bouton--plein" type="submit">Confirmer</button>
+            </form>
+          </section>
+        </div>
+
         <div class="gs-panneau" data-panneau-messages hidden>
           <div class="gs-panneau__tete">
             <h2>Mes messages</h2>
@@ -267,6 +327,17 @@
             </div>
           </form>
           <p class="gs-copie-ok" data-profil-ok hidden role="status"></p>
+        </div>
+
+        <div class="gs-panneau" data-panneau-usage hidden>
+          <div class="gs-panneau__tete">
+            <h2>Mesure de l'usage</h2>
+          </div>
+          <p class="gs-panneau__intro">Votre espace client envoie à GoShip Express de courts signaux d'usage (page ouverte, suivi ou factures consultés, pré-alerte créée), sans rien de ce que vous voyez ni de ce que vous saisissez, pour l'améliorer. Ils ne servent jamais à la publicité.</p>
+          <label class="gs-avt__case"><input type="checkbox" data-usage-choix> <span>Mesurer mon usage sur ce navigateur</span></label>
+          <p class="gs-panneau__intro" data-usage-refus hidden>Votre navigateur demande à ne pas être suivi : rien n'est envoyé.</p>
+          <p class="gs-copie-ok" data-usage-ok hidden role="status"></p>
+          <p class="gs-panneau__intro"><a href="confidentialite.html#usage">En savoir plus</a></p>
         </div>
 
         <div class="gs-panneau gs-panneau--aide">

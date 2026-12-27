@@ -169,6 +169,11 @@ Statuts, sans exagération :
   envisagée, si le test staging échoue sur ces lignes : sauter les entrées
   `DEFAULT ACL`, `COMMENT - SCHEMA public` et `ACL - SCHEMA public`, qu'un projet neuf
   porte déjà. Elle ne sera faite et éprouvée qu'à ce moment-là.
+- **Mise à jour du 09/12/2026.** Reproduit sur l'image Supabase (et non sur un projet
+  hébergé) : seules les trois entrées `DEFAULT ACL … supabase_admin` (tables, fonctions,
+  séquences) sont refusées ; `COMMENT` et `ACL` du schéma passent. Avec l'autorisation de la
+  CEO, `restaurer.sh` saute ces trois entrées quand la cible les porte déjà, et seulement
+  elles. Éprouvé sur l'image avec les vrais scripts. Détail : `outils/README-backup.md` (m2).
 
 ### 0.6 m5 — `auth.users` et `auth.identities` : NOT YET PROVEN sur Supabase
 

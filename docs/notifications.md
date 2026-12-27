@@ -288,6 +288,26 @@ propre colonne, `suivi_requete` : `lire_accuses_push` relit toute ligne qui a un
 assez d'e-mails, l'alerte « ECHECS_ANORMAUX » de l'onglet Notifications s'allume
 quand plus d'un sur cinq échoue en 24 heures.
 
+**Pourquoi une adresse est bloquée** (`outils/supabase-courriels-bloques.sql`,
+49e migration, 07/12/2026). L'événement « blocked » d'un e-mail ne dit pas
+pourquoi Brevo bloque l'adresse : la cause est un événement **plus ancien** de la
+même adresse (le 07/12/2026, un avis « Colis reçu » a été bloqué parce que l'e-mail
+de confirmation de l'inscription, le 02/12, avait été rejeté par Gmail : « cette
+adresse n'existe pas »). Toutes les 5 minutes (tâche `goship-causes-blocages`,
+deux minutes après le suivi), `lire_causes_blocages` demande à Brevo les
+événements de l'**adresse** de la fiche du client sur 90 jours
+(`GET /v3/smtp/statistics/events?email=…`), pour chaque e-mail « ADRESSE_BLOQUEE »
+des 30 derniers jours, et garde la cause du dernier événement définitif d'avant le
+blocage, avec sa date (`notification_envois.blocage_cause`, `blocage_le`) :
+`inexistante` (rejet définitif), `invalide`, `plainte` (signalé comme
+indésirable), `desinscription`, ou `inconnue` (rien sur 90 jours, ou blocage posé
+à la main dans Brevo). Le code et le statut ne changent pas ; `envois_colis`
+rend la cause, et le tableau de bord dit quoi faire (« adresse e-mail
+inexistante, refusée définitivement le 2 déc. 2026 : demandez au client sa bonne
+adresse »). **Rien n'est débloqué chez Brevo** : écrire de nouveau à une boîte qui
+n'existe pas abîme la réputation de l'expéditeur. Banc :
+`essai-courriels-bloques.py`.
+
 ## 10. Plateformes
 
 - **Site** (« Mon compte ») : liste, badge des non lues, filtres, « tout

@@ -1667,3 +1667,1268 @@ Sans activité, vous serez déconnecté dans une minute.
 Vous avez été déconnecté après un moment sans activité, pour protéger les données. Reconnectez-vous pour continuer.
 Déconnecté
 Vous avez été déconnecté après un moment sans activité.
+Tarif du transport :
+(tarif normal)
+Aucune promotion
+Promotion
+jusqu’au
+inclus
+sans date de fin
+Allumer ou changer la promotion
+Éteindre la promotion
+Promotion en cours :
+Promotion sur le transport
+Tarif normal : 5 $/lb
+Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.
+Tarif de la promotion (US $ / lb)
+Dernier jour
+Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.
+Allumer la promotion
+Les nouveaux colis reprendront le tarif normal. Les colis déjà enregistrés gardent leur prix.
+Promotion allumée : les nouveaux colis prennent ce tarif.
+Promotion éteinte : tarif normal pour les nouveaux colis.
+Indiquez le tarif de la promotion, en dollars la livre (par exemple 4,90).
+Aucune promotion n’est allumée.
+Publiée
+Saisie
+Automatique
+Ouverture
+Extourne
+Actif
+Passif
+Capitaux
+Produit
+Charge
+À vérifier
+Retiré
+Manuel
+Banque centrale
+Banque
+Soumise
+Approuvée
+Rejetée
+Ouverte
+Clôturée
+La comptabilité ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.
+La base n’a pas encore le centre comptable : installez les migrations supabase-compta (outils/migrations.txt).
+Action réservée : votre rôle ne le permet pas, ou la session a expiré.
+Remplissez tous les champs obligatoires.
+Au moins 5 caractères, gardé au journal.
+Vide : aujourd’hui.
+Écriture introuvable.
+Écriture n°
+Motif :
+Extourne d’une écriture précédente.
+Cette écriture a été extournée.
+Libellé
+Devise
+Débit
+Crédit
+Débit DOP
+Crédit DOP
+Un brouillon n’entre dans aucun total. Il se publie quand son taux de change vérifié existe et que sa période est ouverte.
+Écriture publiée.
+Extourner
+Extourner l’écriture n°
+Une écriture publiée ne se modifie pas : son extourne passe l’écriture inverse, aux mêmes taux. Corrigez ensuite par une nouvelle écriture.
+Écriture extournée.
+La comptabilité n’est pas démarrée
+Démarrer la comptabilité
+À partir de cette date, chaque facture et chaque paiement passent leurs écritures d’eux-mêmes. Les factures encore dues à cette date entrent pour leur reste dû. La date se fixe une fois pour toutes.
+Démarrer
+Date de démarrage
+Comptabilité démarrée.
+Tant qu’elle n’est pas démarrée, aucune écriture automatique n’est passée : factures et paiements continuent sans rien changer.
+Publier ce qui attend
+Publication terminée.
+Rattraper
+Rattrapage terminé.
+Démarrée le
+Devise de la comptabilité :
+Écritures en brouillon (taux de change ou période)
+Anomalies notées
+Rien n’a bloqué une facture ni un paiement
+Écritures publiées.
+Revenu compté à l’encaissement, coût du transporteur au paiement.
+Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.
+Produits
+Transport
+Coût du transporteur
+Marge brute
+Change réalisé
+Gains
+Pertes
+Estimation par colis facturés
+Une estimation, pas une écriture : produit des colis facturés sur la période, converti au taux du jour de leur facture, moins leur coût calculé chez le transporteur.
+Coûts à saisir (maritime…) :
+Sans taux :
+Coût calculé
+Marge brute estimée
+Argent et dettes
+Trésorerie disponible
+Caisse, banques, portefeuilles (publié). Les créances n’en font pas partie.
+Les clients doivent
+Concorde avec le compte Clients
+Ne concorde pas avec le compte Clients
+Dû aux fournisseurs
+Publiées
+Brouillons
+Libellé ou numéro
+Écritures
+CSV / Excel
+Total DOP
+Devise :
+Cliquez une écriture pour voir ses lignes dans leur devise et en DOP.
+Aucune écriture pour ces critères.
+Extournée
+Balance de vérification
+Intitulé
+Classe
+Solde DOP
+Équilibrée
+Déséquilibrée
+Écritures publiées seulement.
+Aucune écriture publiée sur cette période.
+Compte du client
+Reste dû (factures)
+Solde du compte Clients
+Concorde avec les factures
+Ne concorde pas avec les factures
+Un paiement MonCash, NatCash ou Azul reçu en gourdes ou en pesos : notez la devise réellement reçue, l’écriture est refaite (gain ou perte de change à part).
+Devise reçue
+Ce qui est vraiment entré en caisse. Une seule fois par paiement ; pour corriger, annulez le paiement et enregistrez-le de nouveau.
+HTG — gourde
+DOP — peso
+Montant reçu
+Devise reçue notée.
+Aucun paiement.
+Ce que doivent les clients
+Par ancienneté de la facture.
+Total :
+Compte Clients :
+Plus de 90 j
+Aucune créance.
+Le compte d’un client
+Code GSE, nom, téléphone…
+Aucun client trouvé.
+Nouvelle facture fournisseur
+La dette est notée maintenant ; la charge le sera au paiement. Le même numéro chez le même fournisseur est refusé (doublon).
+Enregistrer la facture
+Numéro de la facture du fournisseur
+Date de la facture
+Échéance
+Celle du fournisseur
+Compte de charge
+Celui du fournisseur
+Pièce jointe (lien ou nom du fichier)
+Facture enregistrée.
+Fournisseurs
+Nouveau fournisseur
+Créer
+Devise de ses factures
+RNC ou identifiant fiscal
+Tel qu’il figure sur ses factures : jamais inventé.
+Compte de charge par défaut
+Automatique (transporteur : 5100)
+Fournisseur créé.
+Factures à payer
+Aucun fournisseur.
+Factures fournisseurs
+Reste
+Payer
+Payer la facture
+Reste :
+La charge est comptée au paiement. Jamais plus que le reste dû.
+Payé depuis
+Date du paiement
+Référence (virement, chèque…)
+Paiement enregistré.
+Sa dette est extournée. Une facture qui a reçu un paiement ne s’annule pas.
+Facture annulée.
+Aucune facture fournisseur.
+Dettes par ancienneté
+Total dû :
+Aucune dette.
+Soumises
+Approuvées
+Rejetées
+Dépenses
+Nouvelle dépense
+Une dépense déjà payée. Elle est comptée quand l’administrateur l’approuve. La même dépense (bénéficiaire, référence, montant, date) n’entre pas deux fois.
+Soumettre
+Bénéficiaire
+Catégorie
+Payée depuis
+Référence (NCF, reçu…)
+Dépense soumise.
+Approuver
+Dépense approuvée.
+Rejeter
+Rejeter la dépense
+Dépense rejetée.
+Annuler la dépense
+Une dépense approuvée est extournée.
+Dépense annulée.
+Aucune dépense.
+Dépenses approuvées par catégorie
+Aucune dépense approuvée.
+Trésorerie
+Chaque compte dans ses devises et en DOP.
+Ce que doivent les clients n’est pas de la trésorerie.
+Soldes
+Aucun compte de trésorerie.
+Taux de change
+Nouveau taux
+Nouveau taux de change
+Combien de pesos vaut une unité de la devise. Un taux « à vérifier » ne sert jamais : vérifié, il cite sa source. Un taux ne se modifie pas : on le retire (s’il n’a jamais servi) et on en saisit un autre.
+DOP pour 1 unité
+En vigueur à partir du
+Référence de la source
+Obligatoire pour un taux vérifié (par exemple « BCRD, taux du jour »).
+Je l’ai vérifié contre cette source
+Taux enregistré.
+En vigueur le
+A servi
+Vérifier le taux
+Source qui confirme ce taux
+Taux vérifié.
+Retirer le taux
+Un taux qui a servi ne se retire pas.
+Taux retiré.
+Aucun taux de change : les écritures en dollars ou en gourdes attendront en brouillon.
+Année
+Un mois clôturé ne reçoit plus aucune écriture. Clôturez vers le 30 de chaque mois, une fois les écritures du mois vérifiées.
+Clôturer
+Rouvrir
+Brouillons de ce mois qui ne pourront plus être publiés :
+Plus aucune écriture ne pourra être datée de ce mois.
+Le mois rouvert reçoit de nouveau des écritures.
+Mois clôturé.
+Mois rouvert.
+Plan comptable
+Nouveau compte
+Un compte qui a servi garde son numéro, sa classe et sa devise. Un compte ne s’efface pas : on le désactive.
+Numéro (3 à 8 chiffres)
+Réservé à une devise
+Toute devise
+Compte parent (numéro)
+Compte créé.
+Plan de départ à faire valider par le comptable. Soldes en DOP, écritures publiées.
+Comptabilité
+Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.
+Vue d'ensemble
+Balance
+Rubriques de la comptabilité
+Marge brute (pas le bénéfice net)
+Taux (DOP pour 1)
+Formulaire 606 — achats
+Formulaire 607 — ventes
+Formulaire 608 — NCF annulés
+Formulaire 609 — paiements à l’étranger
+RNC ou cédula
+RNC ou cédula du client
+Type d’identifiant
+Type de bien ou service
+NCF modifié
+Date du comprobante
+Date d’annulation
+Type d’annulation
+Services (DOP)
+Biens (DOP)
+Total (DOP)
+Montant facturé (DOP)
+ITBIS facturé (DOP)
+ITBIS retenu (DOP)
+Type de retenue ISR
+ISR retenu (DOP)
+Forme de paiement
+Total (USD)
+Classement
+Taxable
+Exonéré
+Non assujetti
+Données fiscales pas encore notées
+Pas de taux de change vérifié : montants en DOP vides
+NCF non noté
+NCF de forme inattendue
+RNC ou cédula manquant
+RNC ou cédula de forme inattendue
+Type de bien ou service non noté
+Services + biens + ITBIS ne font pas le total du document
+ITBIS différent de la règle vérifiée
+Pays du fournisseur étranger non noté
+NCF hors de toute séquence autorisée enregistrée
+NCF émis après l’échéance de sa séquence
+Facture taxable sans ITBIS noté
+Numéros de la séquence sautés (ni vendus ni annulés)
+Facture annulée : l’annulation de son NCF n’est pas notée
+Aucune règle « ITBIS » vérifiée pour ce mois : l’ITBIS n’est pas contrôlé
+Ce mois n’a pas encore été revu par le comptable
+À corriger
+Information
+Vérifiée
+Retirée
+Revu par le comptable
+Brouillon — préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Préparation pour le comptable, non transmise à la DGII. Ce n’est pas une déclaration officielle.
+Revu par
+NCF du fournisseur
+Tel qu’il figure sur le document : jamais inventé.
+Pour une note de crédit ou de débit.
+RNC ou cédula du fournisseur
+Code à 2 chiffres du formulaire, à confirmer avec le comptable.
+Services
+Biens
+ITBIS facturé
+ITBIS retenu
+ISR retenu
+Code à 2 chiffres du formulaire.
+Fournisseur à l’étranger (609, pas 606)
+Pays du fournisseur
+Données fiscales de l’achat
+Montants dans la devise du document
+La base les convertit en DOP au taux vérifié du jour du document.
+Données fiscales enregistrées.
+NCF émis pour cette facture
+Celui qui a vraiment été émis : la page n’en attribue jamais.
+Type d’identifiant du client
+Obligatoire pour un NCF de crédit fiscal.
+ITBIS facturé (USD)
+Données fiscales de la facture
+Formulaire
+Exporter (CSV)
+Avertissements
+Export enregistré au journal.
+Revue du comptable
+Noter la revue du comptable
+Notez ici que le comptable a revu ce mois. Le mois ne reçoit plus de données fiscales ; rien n’est transmis à la DGII.
+Noter la revue
+Nom du comptable
+Date de la revue
+Revue notée.
+Le mois redevient un brouillon et reçoit de nouveau des données fiscales.
+Statut du mois
+Règles vérifiées
+Séquences NCF actives
+Noter un NCF annulé
+Un NCF annulé ne se modifie ni ne s’efface. Un NCF encore porté par une facture active ne s’annule pas.
+Code à 2 chiffres du formulaire 608.
+NCF annulé noté.
+Lignes
+Et
+autres : l’export les contient tous.
+Compléter
+Rien pour ce mois.
+Règles fiscales
+Nouvelle règle
+Nouvelle règle fiscale
+Aucun taux n’est écrit dans le logiciel : chaque règle est saisie avec sa source et sa période, puis vérifiée. Une règle ne se modifie pas : on la retire et on en saisit une autre.
+Nature
+Montant en DOP
+Jusqu’au
+Source (loi, norme, avis de la DGII…)
+Où elle a été vérifiée
+Obligatoire pour une règle vérifiée.
+Je l’ai vérifiée contre cette source
+Seule la règle « ITBIS » sert aux contrôles des formulaires. Sans règle vérifiée, le contrôle le dit au lieu de deviner.
+Vérifier la règle
+Règle vérifiée.
+Retirer la règle
+Retirée, elle reste lisible mais ne sert plus aux contrôles.
+Règle retirée.
+Aucune règle fiscale : l’ITBIS n’est pas contrôlé tant qu’aucune n’est saisie et vérifiée.
+Séquences NCF autorisées
+Nouvelle séquence
+Nouvelle séquence NCF
+Telle que l’autorisation de la DGII la donne. Elle sert à contrôler les NCF notés ; la page n’en tire jamais.
+Type (par exemple B01)
+Premier numéro
+Dernier numéro
+Référence de l’autorisation
+Séquence enregistrée.
+Premier NCF
+Dernier NCF
+Employés
+Restants
+Sautés
+Dernier employé
+Autorisation
+Retirer la séquence
+Retirée, elle ne sert plus aux contrôles.
+Séquence retirée.
+Aucune séquence enregistrée.
+Non préparés
+contenu et applicabilité à confirmer par le comptable. Rien n’est préparé.
+Fiscalité
+Brouillons :
+Lignes de banque non rapprochées :
+Dépenses en attente :
+Anomalies :
+Écritures déséquilibrées :
+Non rapprochée
+Rapprochée
+Écartée
+Le fichier doit avoir une ligne d’en-tête et au moins une opération.
+Colonnes introuvables : il faut au moins « date » et « montant » (ou « débit » et « crédit »).
+Lignes illisibles (date ou montant) :
+Importer un relevé
+opérations
+Une ligne déjà importée est reconnue et écartée.
+Importer
+Compte de trésorerie
+Devise du relevé
+Solde de fin du relevé
+Tel que la banque le donne : il sert à mesurer l’écart.
+Relevé importé.
+Rapprocher une ligne du relevé
+Cochez les lignes comptables qui font ensemble exactement ce montant. Un écart est refusé : corrigez-le d’abord par une écriture (frais bancaires…).
+Aucune ligne comptable libre sur ce compte : passez d’abord l’écriture qui manque (frais bancaires…).
+Rapprocher
+Choisissez au moins une ligne comptable.
+Ligne rapprochée.
+Importer un relevé (CSV)
+Rapprocher automatiquement
+Rapprochement automatique terminé.
+Rien d’évident à rapprocher automatiquement.
+État du rapprochement
+Solde comptable
+Solde du relevé
+Aucun relevé avec son solde de fin.
+En comptabilité, pas encore à la banque
+À la banque, pas encore en comptabilité
+Écart inexpliqué
+À mesurer avec le solde du relevé du jour.
+Rapproché.
+À rapprocher.
+Solde du relevé = solde comptable − ce qui n’est pas encore à la banque + ce que la banque a passé et que la comptabilité n’a pas encore. Ce qui reste est l’écart : il se corrige par une écriture, jamais tout seul.
+Dernier import :
+doublons écartés :
+Non rapprochées
+Rapprochées
+Écartées
+Lignes du relevé
+Rapprochée avec
+Écarter
+Écarter la ligne du relevé
+Une opération qui ne concerne pas la comptabilité de Goship. Elle reste au relevé et au journal.
+Ligne écartée.
+Défaire
+Le lien est annulé (il reste au journal) ; la ligne redevient à rapprocher.
+Rapprochement défait.
+Doublon possible
+Aucune ligne de relevé : importez un relevé de la banque (CSV).
+Tout ce qui est en comptabilité sur ce compte est rapproché.
+Compte de résultat
+Bilan
+Flux de trésorerie
+Grand livre
+Encaissements des clients
+Paiements aux fournisseurs
+Virements entre comptes
+Apports et retraits de capital
+Autres mouvements
+Écritures publiées
+Brouillons non comptés :
+Montant DOP
+État financier
+Charges
+Bénéfice de la période
+Perte de la période
+Revenu compté à l’encaissement (décision du propriétaire). Le résultat n’est ni la marge brute ni l’argent disponible. À faire valider par le comptable.
+Total des produits
+Total des charges
+Passif et capitaux
+Équilibre
+Équilibré
+Total de l’actif
+Total du passif
+Résultat non affecté
+Total des capitaux
+Les créances des clients sont à l’actif, pas dans la trésorerie. Plan de départ à faire valider par le comptable.
+Total du passif et des capitaux
+Trésorerie au début
+Variation
+Trésorerie à la fin
+Vérifié : début + variation = fin.
+Ne concorde pas.
+Caisse, banques et portefeuilles seulement. Un bénéfice ne veut pas dire de l’argent disponible ; les créances ne sont pas de la trésorerie.
+Entrées
+Sorties
+Net
+Aucun mouvement de trésorerie sur la période.
+Solde au début
+Débits
+Crédits
+Solde à la fin
+Aucune écriture publiée sur ce compte pendant la période.
+Page précédente
+Page suivante
+Écritures publiées déséquilibrées en DOP
+Brouillons de plus de 30 jours
+Anomalies notées ces 30 derniers jours
+Paiements de clients sans écriture depuis le démarrage
+Le compte Clients ne concorde pas avec le reste dû des factures
+Mois passés pas encore clôturés
+Dépenses approuvées par la personne qui les a soumises
+Colis facturés par le transporteur à un autre montant que le coût calculé
+Colis facturés aux clients depuis plus de 30 jours sans facture du transporteur
+Lignes de relevé de plus de 30 jours non rapprochées
+Lignes de relevé de même date et même montant (doublons possibles)
+Rien à signaler
+Contrôles
+Ce que la comptabilité doit vérifier régulièrement. Rien n’est corrigé tout seul : chaque correction passe par une écriture, une extourne ou un rapprochement, au journal.
+Contrôle
+États financiers
+Rapprochement
+Déséquilibré
+Nouvelle écriture
+Ligne
+Publier tout de suite (sinon : brouillon)
+Chaque ligne a un débit OU un crédit. Le total des débits doit égaler celui des crédits en DOP, au taux vérifié du jour. Une écriture publiée ne se modifie plus : on l’extourne.
+Brouillon enregistré.
+Le numéro principal : celui qu'on lit sur le carton à la réception.
+N° de commande du commerçant
+Ex. TMSC26111503190730
+La commande SHEIN, Amazon… : ce n'est pas un numéro de suivi.
+Autres numéros de suivi
+Quand le colis a changé de transporteur en route (par exemple Yun Express, puis GOFO pour le dernier kilomètre). Le numéro ci-dessus reste le numéro principal. Les numéros déjà associés se gèrent depuis la fiche du colis.
+Ajouter un numéro
+Ajouter un numéro de suivi
+Initial
+Intermédiaire
+Dernier kilomètre
+Retirer cette ligne
+Type de numéro
+Numéro illisible : lettres, chiffres et tirets seulement, de 4 à 60.
+Ajouté par l’équipe
+Annoncé par le client
+Ancien numéro principal
+Numéros de suivi
+Numéro principal (lu à la réception)
+Aucun numéro de suivi.
+Motif (facultatif, gardé au journal)
+Le numéro reste celui du même colis : il ne crée jamais un autre colis. Un numéro déjà porté par un autre colis est refusé.
+Le numéro lui-même ne change pas : pour une faute de frappe, retirez-le et ajoutez le bon.
+Le numéro ne trouvera plus ce colis. Il reste dans l’historique du colis, barré, avec votre motif.
+Indiquez le numéro de suivi.
+Indiquez pourquoi ce numéro est retiré (5 caractères au moins).
+Rien à changer : ce numéro est déjà ainsi.
+Le numéro de commande n’est pas un numéro de suivi : ce sont deux références distinctes.
+Cinq autres numéros de suivi au plus.
+Type de numéro inconnu.
+Numéro de commande trop long (60 signes au plus).
+Devise de paiement du client
+Dollars US (USD)
+Gourdes (HTG)
+Pesos dominicains (DOP)
+La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.
+Saisir le taux à la main
+Taux (unités pour 1 USD)
+Balance ajoutée
+À payer en devise
+Soit, en devise
+Balance (US $)
+Un montant que le client doit payer en plus (ancien solde…) : il s’ajoute au total de la facture.
+Motif de la balance
+Obligatoire dès que la balance est inscrite ou changée : gardé au journal.
+Ex. solde impayé de novembre
+Ex. 132,50
+Devise du client
+Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.
+La balance est un montant en dollars, de 0 à 100 000 (ex. 25,50).
+Changez le montant ou la balance, pas les deux à la fois : enregistrez l’un, puis l’autre.
+Le tableau de bord a été mis à jour.
+Actualisez la page pour utiliser la nouvelle version.
+Une nouvelle version de l'application GoShip Express est disponible.
+Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée.
+Télécharger
+Enregistrez ou fermez la fenêtre ouverte, puis actualisez.
+Communications
+Centre de communication
+Supervision opérationnelle
+Chargement de la supervision…
+Données actualisées.
+Mode démo : aucune donnée de communication n’est simulée.
+Le service de supervision n’est pas encore installé dans cette base.
+Impossible de charger la supervision. Réessayez.
+Événements reçus
+En échec
+Échecs prioritaires
+État du Kill Switch
+Planification du travailleur
+Dernière exécution
+Non mesurable
+Arrêt inactif
+Arrêt demandé
+Arrêt confirmé
+État inconnu
+État indisponible
+Non configuré
+Actif (planifié)
+Inactif
+Démarrage
+Aucune exécution enregistrée.
+Voir le Centre de communication
+Activité opérationnelle
+Appliquer les filtres
+Aucun changement enregistré.
+Aucun consentement enregistré.
+Aucun modèle transactionnel disponible.
+Aucun événement dans la file.
+Aucune alerte nécessitant une intervention.
+Aucune communication pour ces filtres.
+Aucune donnée mesurable n’est disponible.
+Aucune donnée réelle disponible en mode démo.
+Aucune donnée.
+Aucune reprise sûre disponible.
+Aucune transmission dans la file.
+Bloqué
+Canal
+Canaux
+Canaux autorisés pour ce type
+Choisir une notification récente
+Colis / facture
+Compte Web
+Confirmation WhatsApp
+Confirmé
+Consentements
+Consentements marketing par canal
+Consultation uniquement. Un retrait ne peut pas être réactivé depuis cet écran.
+Créer une nouvelle version
+Demandé
+En attente · expiration
+Enregistrer la nouvelle version
+File de traitement et erreurs
+File et erreurs
+Historique des communications
+Historique des consentements
+Incertain
+Invalidé
+La consultation est disponible ; la création de versions est réservée à l’Admin.
+Langue de l’aperçu
+Le service du Communication Center n’est pas installé dans cette base.
+Les quatre traductions sont requises.
+Les versions existantes sont conservées. Les aperçus utilisent une notification GoShip réelle et les variables disponibles.
+Message entrant
+Message entrant sans action automatique
+Modèle
+Modèles transactionnels
+Nom du modèle WhatsApp fournisseur
+Notification réelle pour l’aperçu
+Nouvel essai
+Nouvel essai planifié
+Nouvelle version enregistrée
+Nouvelle version enregistrée :
+Numéro de facture
+Numéro du colis
+Page de résultats
+Plainte de livraison
+Prévisualiser
+Rapprochement requis
+Refus
+Rejet définitif
+Rejet temporaire
+Retrait
+Référence client, colis ou facture
+Résultat(s).
+Service indisponible. Vérifiez la connexion et réessayez.
+Statuts
+Tentative(s)
+Tentatives
+Tous les canaux
+Tous les types
+Traité
+Traité sans autre effet
+Transmissions
+Transmissions en échec
+Transmissions envoyées
+Transmissions incertaines
+Transmissions incertaines à réconcilier
+Retours en attente depuis plus de 10 minutes
+Arrêt demandé, non confirmé depuis plus de 2 minutes
+Transmissions livrées
+Transmissions préparées
+Type de communication
+Une transmission incertaine peut déjà avoir été remise au fournisseur ; elle n’est jamais relancée depuis cette interface.
+Une variable requise manque dans cette notification réelle.
+Ce canal n’est pas autorisé pour ce type de communication.
+Les mêmes variables doivent être présentes dans les quatre langues.
+La notification réelle sélectionnée est introuvable.
+La notification réelle sélectionnée est d’un autre type.
+Le modèle contient un balisage interdit.
+Le modèle contient une variable inconnue ou incomplète.
+Le nom du modèle WhatsApp n’est pas utilisé par le canal sélectionné.
+Le nom du modèle WhatsApp est obligatoire pour ce canal.
+Les données du modèle sont invalides.
+Reprendre le STOP
+Événement ajouté à la file de reprise. Le worker conserve son propre rythme.
+Dernière activité connue
+Supervision et opérations transactionnelles
+Transitions
+Variables requises
+Recherche
+Ancienneté
+Verífier
+Version
+Éléments de communication
+État du worker
+Événement ajouté à la file de reprise. Le worker conserve son propre rythme.
+Événement en échec
+Événements en attente
+Événements en traitement
+Événements en échec
+Événements fournisseurs
+Événements prioritaires en échec
+Événements réussis
+Planification seulement — aucun message marketing ne sera envoyé pendant C6.
+Les canaux sans consentement marketing vérifiable restent exclus. Les budgets, quotas et coûts ne sont jamais estimés automatiquement.
+Révision
+Planification
+Limites
+Campagnes marketing
+Créer une campagne
+Nouvelle
+Objectif
+Langue du contenu
+Choisir une langue
+Modèle marketing versionné par canal
+Modèle e-mail
+Modèle WhatsApp
+Modèle push
+Choisir une version
+Segment dynamique
+Segment enregistré
+Définir ou choisir un segment
+Nom du segment à enregistrer
+Combiner les critères
+Tous (AND)
+Au moins un (OR)
+Langue du client
+Inscription depuis (jours)
+Opérateur d’ancienneté
+Au moins
+Au plus
+A déjà reçu un colis
+Sans filtre
+A utilisé les pré-alertes
+Activité colis dans les jours
+Enregistrer le segment
+Budget et quotas — aucun défaut n’est appliqué
+Budget prévu (USD)
+Plafond de dépenses (USD)
+Volume cible
+Coût estimé saisi (USD)
+Quota e-mail
+Quota WhatsApp
+Quota push
+Sans plafond et quotas explicites, les limites restent « non configurées ». C6 ne comporte aucun chemin d’envoi.
+Planification à préparer
+Date et heure locales
+Fuseau IANA explicite
+Enregistrer la révision
+Prévisualiser l’audience
+Créer une version de modèle marketing
+Les versions sont immuables et exigent les quatre langues. Le contenu est statique en C6; aucun fournisseur n’est appelé.
+Clé du modèle
+Canal du modèle
+Choisir
+English
+Español
+Kreyòl ayisyen
+Enregistrer une nouvelle version
+Approbation, planification et audit
+Choisissez une campagne dans la liste. Le Manager prépare et soumet; seul l’Admin approuve, planifie ou annule.
+Soumettre pour approbation
+Enregistrer la planification
+Annuler la campagne
+Afficher l’audit
+Aucune campagne enregistrée.
+En attente d’approbation
+Planifiée — sans envoi
+Configurées
+Non configurées
+Prévisualisation agrégée — aucun contact n’est affiché
+Clients correspondant au segment : 
+Éligibles : 
+ · Exclus : 
+Limites configurées.
+Budget et quotas : non configurés. Aucune transmission ne peut être préparée.
+Coût réel : non disponible. Transmission active : non.
+Journal de la campagne
+Aucune entrée d’audit.
+Motif de refus : 
+Enregistrez la révision avant de prévisualiser, soumettre, approuver ou planifier.
+Enregistrez la révision avant de prévisualiser son audience.
+Révision enregistrée en brouillon. Une nouvelle approbation sera requise.
+Segment enregistré.
+Nouvelle version de modèle enregistrée : v
+Planification enregistrée. Aucun message ne sera envoyé pendant C6.
+Action enregistrée.
+Push
+Prévisualisation agrégée
+Éligibles
+Exclus
+Brouillon · 
+Créer une campagne · 
+Révision 
+ ·
+Alertes de limites
+Quota dépassé
+Coût estimé supérieur au budget prévu.
+Coût estimé supérieur au plafond de dépenses.
+Une campagne approuvée et planifiée part à son heure, sous l’arrêt d’urgence.
+Seuls les clients qui ont accepté les offres sur le canal la reçoivent. Les budgets, quotas et coûts ne sont jamais estimés automatiquement.
+Envoi des campagnes
+Suivi d’une campagne
+Campagne
+Choisir une campagne
+Arrêt d’urgence
+Envois autorisés
+Arrêt demandé : confirmation en cours
+Arrêt confirmé : plus rien ne part
+Confirmation en attente : des envois sont en train de partir. Nouvelle tentative automatique.
+Confirmation en attente : des envois déjà partis attendent la réponse du fournisseur.
+Confirmation en attente : des envois au résultat incertain doivent être réconciliés.
+Confirmation en attente : nouvelle tentative automatique.
+Indiquez un motif d’au moins 10 caractères.
+L’état a changé depuis l’affichage. Vérifiez-le avant de lever l’arrêt.
+Vous n’avez pas le droit de gérer l’arrêt d’urgence.
+Connexion impossible. Réessayez.
+L’arrêt d’urgence n’est pas encore installé sur cette base.
+La confirmation attend toujours. Relancez-la quand les envois en cours sont terminés.
+Arrêt confirmé : plus aucun message ne part.
+Arrêt demandé : la demande est enregistrée. Confirmation…
+L’arrêt n’a pas été enregistré. Réessayez.
+Arrêt levé : les envois reprennent.
+Motif (au moins 10 caractères)
+Demandé le
+Confirmé le
+Dernière levée
+Seul l’administrateur peut demander ou lever l’arrêt.
+Arrêter tous les envois
+Confirmer l’arrêt maintenant
+Lever l’arrêt
+Sans accord pour ce canal
+Accord retiré
+Accord expiré
+Accord non confirmé
+Accord invalide
+Canal sans accord possible
+Contact modifié depuis l’accord
+Contact absent ou illisible
+Contact partagé entre plusieurs comptes
+STOP ou désinscription
+Déjà atteint par cette campagne
+Limite de fréquence atteinte
+Quota du canal atteint
+Compte introuvable
+Envoyés
+Incertains
+Planifiée
+Envoi en cours
+Fréquence entre 1 et 50 messages, fenêtre entre 1 et 2160 heures.
+Vous n’avez pas le droit de modifier ce réglage.
+L’envoi des campagnes n’est pas encore installé sur cette base.
+Fréquence par client
+Messages marketing au plus, par client et par canal
+Sur une fenêtre de (heures)
+Non réglée : aucune campagne ne part tant que l’administrateur ne l’a pas fixée.
+Messages au plus
+Sur combien d’heures
+Enregistrer la fréquence
+Fréquence enregistrée.
+Aucun.
+Annulés avant de partir
+Campagne annulée
+Canal non configuré
+Sans destinataire
+Mis en file
+Coût réel : non disponible.
+E-mails marketing au plus par 24 heures
+E-mails marketing au plus par 24 heures (facultatif)
+E-mails marketing mis en file sur 24 heures
+Sans plafond
+Plafond d’e-mails sur 24 heures atteint
+Fréquence entre 1 et 50 messages, fenêtre entre 1 et 2160 heures, plafond d’e-mails entre 1 et 100 000.
+Offres et nouvelles
+Le client refuse les offres de vive voix ? Enregistrez-le : il ne recevra plus d’offres sur ce canal. Seul le client pourra redonner son accord, depuis son compte.
+Canaux refusés
+Demande reçue
+Par téléphone
+Au comptoir
+Autrement
+Enregistrer le refus des offres
+Choisissez au moins un canal.
+Refus enregistré : plus aucune offre sur ces canaux.
+Refus enregistré : plus aucune offre sur ce canal.
+# App Intelligence (app-intelligence.js, admin.html) et les phrases que ses lectures ai_* renvoient
+App Intelligence
+L'application et le site vus par les affaires : inscriptions, commandes, pré-alertes, activité et stores. Chaque chiffre dit sa source, sa mise à jour et sa fiabilité.
+Plateforme
+Android
+iOS
+Web
+Inconnue
+Installations
+Stores
+Inscriptions
+Commandes
+Funnel
+Santé
+App Intelligence ne fonctionne qu’avec la vraie base de données : le mode démonstration n’en a pas de copie, pour ne jamais montrer de chiffres inventés.
+La base n’a pas encore App Intelligence : la migration supabase-app-intelligence.sql n’y est pas installée.
+Vue réservée au propriétaire, en session avec code de vérification. Reconnectez-vous si la session a expiré.
+Alertes marquées comme vues.
+Lu à
+Base GoShip
+Événements de l’application
+Google Play Console
+App Store Connect
+Google Play
+App Store
+Temps réel
+Toutes les 15 minutes
+En constitution (moins de 30 jours de données)
+Indisponible
+Réussie
+Partielle
+Gestes de l’équipe (jamais mesurés)
+Plafond de l’installation atteint
+Plafond global des visiteurs atteint
+Événement illisible
+Événement inconnu
+Événement refusé sans compte
+Heure de l’appareil invraisemblable
+Baisse des comptes actifs dans l’app
+Baisse des inscriptions
+Baisse des commandes
+Baisse de la conversion en commande
+Rapports des stores en retard
+Événements ignorés
+Baisse de
+Hausse de
+Sous
+Au-dessus de
+Événements bruts (90 jours)
+Activité agrégée (25 mois)
+Base entière
+Non suivi
+Masqué
+Moins de 5 comptes : le taux n’est pas montré.
+contre la période précédente
+Mise à jour
+Fiabilité
+Rapport du jour
+Rapport d’il y a
+jour(s)
+Aucune donnée sur la période.
+Premières ouvertures de l’app
+Vues par GoShip : ce ne sont pas les installations des stores.
+Actifs dans l’app (30 jours)
+Voir la rubrique Activité.
+Clients actifs dans l’app
+Activité dans les 30 derniers jours.
+Clients inactifs
+Aucune activité depuis 30 jours.
+Conversion inscription → commande
+Clients inscrits sur la période qui ont au moins une commande.
+Téléphones connus
+Actifs le dernier jour
+Actifs sur 7 jours
+Actifs sur 30 jours
+Installations ouvertes
+Sessions
+Activité dans les 30 jours qui finissent la période.
+Déjà vus dans l’app, sans activité depuis 30 jours.
+Clients jamais vus dans l’app
+Activité dans l’app
+Premier événement reçu le
+Avant, l’application n’envoyait rien : aucune activité n’existe pour cette époque.
+Rétention par mois de première ouverture
+Aucune première ouverture sur la période.
+Revenus le lendemain
+Revenus à 7 jours
+Revenus à 30 jours
+Un taux sur moins de 5 installations est masqué.
+Aucun store pour cette plateforme.
+Rapports importés
+Aucun rapport du store n’est encore importé.
+Dernier jour couvert
+Aucune ligne sur la période.
+Métrique (nom du store)
+Dimension
+Comptes supprimés
+Clients inscrits (cumul)
+Profils incomplets
+Nom, téléphone, pays ou ville manquant : pas de pré-alerte possible.
+Par plateforme d’inscription
+« Inconnue » : inscription faite avant que l’application ne l’annonce.
+Premières commandes
+Clients ayant commandé
+Clients sans commande
+Clients récurrents
+Deux commandes ou plus.
+Délai médian avant la 1re commande (jours)
+Une commande est un colis rattaché à un client, compté au jour de sa réception.
+Clients avec une pré-alerte
+Devenues des colis
+Créées dans l’app puis supprimées
+Par plateforme
+Funnel de l’application
+Première ouverture
+Début d’inscription
+Inscription
+Première pré-alerte
+Première commande
+Installations ouvertes pour la première fois sur la période, suivies étape par étape.
+rapports importés
+Santé du module
+Dernier événement reçu
+Dernière agrégation
+Événements ignorés (7 jours)
+Aucun événement ignoré.
+Synchronisation des stores
+Aucune synchronisation : les stores ne sont pas encore branchés.
+Store
+Terminée le
+Règles des alertes
+Aucune règle.
+Règle
+Seuil
+Fenêtre
+Allumée
+Éteinte
+Aucun seuil
+Les règles naissent éteintes et sans seuil : elles attendent une décision du propriétaire.
+Chiffres des stores
+Installations des stores
+Aucune métrique des stores n’est encore rattachée à une famille (installations, désinstallations…) : rien n’est additionné sans elle.
+Famille
+Dernières synchronisations
+Marquer comme vues
+Aucune alerte non vue.
+Levée le
+aucun événement reçu
+sans objet pour « Inconnue »
+plateforme d'inscription du client : une commande est créée par l'équipe
+les pré-alertes supprimées par le client avant l'instrumentation ne sont plus en base
+premières ouvertures vues par GoShip, pas les installations des stores
+téléphones ayant accepté les notifications : une borne basse, jamais des installations
+événements limités à 90 jours : une période plus ancienne est incomplète
+les deux parties ne comptent pas les mêmes personnes : aucun taux entre elles
+Inscriptions et commandes par jour
+Clients actifs dans l’app par jour
+Calendrier des commandes
+Les cinq dernières semaines de la période.
+Ouvertures de l’app par jour
+Ouvertures
+Inscriptions par jour
+Commandes par jour
+Pré-alertes par jour
+Voir les chiffres
+Moins
+Plus
+lun.
+mar.
+mer.
+jeu.
+ven.
+sam.
+dim.
+Produits moins charges, écritures publiées : ce n’est pas encore le bénéfice net.
+Produits et charges, jour par jour
+Produits du transport
+Aucun produit du transport sur la période.
+Part du produit du transport qui reste après le coût du transporteur. Ni loyers, ni salaires, ni taxes : ce n’est pas le bénéfice net.
+En devise d’origine :
+Produits par compte
+Aucun produit sur la période.
+Entrées et sorties de trésorerie
+Débits et crédits des comptes de caisse, de banque et de portefeuille (virements entre eux compris).
+Trésorerie, jour par jour
+Solde en fin de journée, puis par compte au
+Échéances des fournisseurs
+Aucune facture fournisseur à payer d’ici 45 jours.
+En retard, puis jusqu’à 45 jours après le
+Reste dû dans la devise de la facture.
+Dernières écritures
+Aucune écriture publiée sur la période.
+Toutes les écritures
+Période précédente :
+Rien sur la période.
+Janvier
+Février
+Mars
+Avril
+Mai
+Juin
+Juillet
+Août
+Septembre
+Octobre
+Novembre
+Décembre
+# GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assistant.js, admin.html)
+Assistant de l'équipe
+Module ouvert :
+Fermer l'assistant
+Démonstration.
+Ces modules de formation ne sont pas encore validés par le propriétaire.
+Façon d'aider
+Demander
+Apprendre
+Guider
+S'entraîner
+Votre question
+Par exemple : comment encaisser un acompte ?
+L'assistant explique ; il ne crée, ne modifie et n'envoie rien.
+Envoyer
+Aucun modèle d'IA n'est branché pour l'instant : l'assistant ne répond pas encore aux questions libres. Utilisez Apprendre, Guider ou S'entraîner, ou demandez à un gérant ou à l'administrateur.
+Trop de questions d'affilée : réessayez dans un moment.
+L'assistant est éteint par l'administration.
+Écrivez votre question.
+La question est trop longue.
+Votre rôle ne donne pas accès à cela.
+Votre session a expiré : reconnectez-vous.
+La formation n'est pas installée sur cette base.
+Connexion impossible : vérifiez le réseau.
+Ce module de formation n'est plus disponible.
+Répondez à toutes les questions avant de corriger.
+Trente tentatives par jour pour ce module : reprenez demain.
+Pas disponible en démonstration.
+Aucun module de formation vérifié pour votre rôle.
+Aucun module de formation pour cet onglet : voici les autres.
+Posez une question sur ce module : comment faire, pourquoi la base refuse, quelle règle s'applique.
+Si aucune fiche vérifiée ne couvre votre question, l'assistant vous le dira : demandez alors à un gérant ou à l'administrateur.
+Module de formation
+Étapes :
+Meilleure note :
+Réussi
+Contenu en français : pas encore traduit.
+Source :
+vérifié le
+Pourquoi :
+Note :
+Pas encore : relisez les explications et recommencez.
+Juste.
+Faux.
+L'assistant réfléchit…
+Fiches utilisées :
+Fiches de l'assistant
+Ce que l'assistant a le droit de dire aux clients et à l'équipe. Une fiche n'est servie qu'une fois approuvée ici. Lisez-la en entier avant de l'approuver : elle sera répétée telle quelle.
+Fiche
+Pour qui
+Soumise le
+Fiche de l'assistant
+Texte de la fiche
+Référence de la décision écrite (obligatoire, gardée au journal)
+Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.
+Visiteurs
+Clients connectés
+Guide
+Procédure
+Données du client
+Sensible
+Refusée
+décision requise
+Contrôle en échec
+approuvée(s)
+refusée(s)
+fiche(s) en tout
+Aucune fiche n’attend votre décision.
+Motif obligatoire (5 caractères au moins).
+Cette fiche n’existe plus : actualisez la liste.
+Cette version n’est plus en attente : actualisez la liste.
+Votre rôle ne permet pas de relire les fiches de l’assistant.
+La base de connaissances de l’assistant n’est pas installée sur cette base.
+Les fiches de l’assistant n’ont pas pu être lues.
+Lecture de la fiche…
+Fiche sensible : seul le propriétaire l’approuve. La base refusera toute autre session.
+Motif (facultatif pour approuver, obligatoire pour refuser)
+Approbation…
+Refus…
+Fiche approuvée : l’assistant peut la servir.
+Fiche refusée.
+Réservé à l'administration de la base de connaissances.
+Une fiche sensible ne s'approuve que par le propriétaire, avec son code.
+Seule une version soumise (PENDING_VALIDATION) s'approuve.
+Seule une version soumise se refuse.
+Version introuvable.
+Fiche introuvable.
+Référence d'une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).
+L'auteur d'une version ne l'approuve pas.
+Qui soumet une fiche de cette classe ne l'approuve pas.
+Les contrôles automatiques ne passent plus : renvoyez une nouvelle version.
+Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.
+Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.
+Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.
+Annuler la modification
+Enregistrer et soumettre
+Titre de 3 à 200 signes, texte de 20 à 20 000 signes.
+Référence : 5 à 200 signes, lettres sans accents, chiffres, espaces et . / _ - : # seulement.
+Rien n’a changé : modifiez le titre ou le texte avant d’enregistrer.
+les contrôles automatiques n’ont pas passé.
+Modules de formation
+Les leçons, les étapes guidées et les questionnaires de l'assistant de l'équipe (Apprendre, Guider, S'entraîner). Un module importé attend votre approbation : lisez-le en entier, bonnes réponses comprises, avant de l'approuver.
+Importer les modules
+Module
+Onglet
+Importé le
+Importer les modules de formation
+Ils arrivent en brouillon : rien n'est montré à l'équipe avant votre approbation.
+Contenu du module
+Toute l’équipe
+Qui enregistre les colis
+Qui encaisse les paiements
+Qui met à jour les statuts
+Qui modifie les colis
+Qui travaille au poste de scan
+Qui suit les transporteurs
+Qui consulte les clients
+Qui crée les factures
+Qui corrige les factures
+Qui lit les rapports
+Qui consulte la comptabilité
+Qui suit les programmes
+Qui voit l’équipe
+L’administration
+Ce module n’est plus en brouillon : actualisez la liste.
+Ce module n’existe plus : actualisez la liste.
+Le fichier des modules n’a pas la forme attendue : rien n’a été importé.
+Pas disponible en démonstration : les modules s’importent et s’approuvent sur la vraie base.
+Votre rôle ne permet pas de gérer les modules de formation.
+La formation de l’assistant n’est pas installée sur cette base.
+Les modules de formation n’ont pas pu être lus.
+module(s) servis à l’équipe
+en attente de votre décision
+Aucun module n’attend votre décision.
+Résumé
+Leçons
+Étapes guidées
+Cas pratique
+Questions
+Bonne réponse
+Explication :
+Seuil de réussite
+Module approuvé : l’équipe le voit dans l’assistant.
+Module refusé : il ne sera pas servi.
+Lecture…
+Import…
+Le fichier des modules n’a pas pu être lu : actualisez la page, puis réessayez.
+module(s) importé(s) en brouillon
+déjà à jour
+Versions approuvées
+L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.
+Une fiche manque ? Son identifiant
+Afficher ses versions
+Approuvée le
+Retirer cette version
+Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.
+Servie par l’assistant
+Remplacée : plus servie
+C’est la version que l’assistant sert aujourd’hui. Retirée, elle laisse la place à la version approuvée précédente de cette langue s’il y en a une ; sinon, l’assistant ne sert plus cette fiche dans cette langue. Elle reste dans l’historique.
+Une version plus récente la remplace déjà : l’assistant ne la sert plus. La retirer l’empêche de revenir si la version récente était retirée. Elle reste dans l’historique.
+Aucune version approuvée à afficher.
+Version retirée : elle reste dans l’historique.
+Cette version n’est plus approuvée : actualisez la liste.
+Aucune fiche ne porte cet identifiant.

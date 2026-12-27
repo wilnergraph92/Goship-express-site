@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy — Goship Express</title>
@@ -26,6 +26,8 @@
 <script src="../assets/js/config.js" defer></script>
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
+<script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/assistant-client.js" defer></script>
 <script src="../assets/js/mesure.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/confidentialite">
@@ -38,6 +40,9 @@
 <link rel="canonical" href="https://goshipexpress.net/en/confidentialite">
 <meta property="og:url" content="https://goshipexpress.net/en/confidentialite">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -45,7 +50,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Mon–Sat · 8am–6pm</span>
@@ -267,11 +272,94 @@
         </div>
         <div style="display:flex;gap:14px;align-items:flex-start">
           <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
-          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What the app does not do:</strong> no advertising, no tracking, no audience measurement, no location, no access to your contacts or photos.</p>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What the app does not do:</strong> no advertising, no advertising tracking, no location, no access to your contacts or photos. It only measures how it is used, without any third-party tool, as explained in the “Usage measurement” section below.</p>
         </div>
       </div>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">This information is hosted by Supabase (database and sign-in) and always travels encrypted (HTTPS). Notifications go through Expo's service and then Firebase Cloud Messaging (Google) on Android, or Apple's notification service on iPhone: they only receive the notification identifier and the text of the message. An online payment is made on PayPal's website, under its own policy.</p>
         <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Deleting your account: in the app, open <strong style="color:var(--ink);font-weight:700">Account &gt; Delete my account</strong>; without the app, use the <a href="fermer-un-compte.html" style="font-weight:700">Close an account</a> page. Your name, email address, phone number and address are erased, sign-in is blocked and notification identifiers are deleted. Invoices and package history are kept without your contact details, for our accounting obligations.</p>
+      </div>
+      <div id="usage" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Usage measurement in the app and your online account</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">To know whether the app and your online account are useful to you (how many people open them, track their parcels, view their invoices, create pre-alerts) and to improve them, they send short usage signals to GoShip Express. These go straight into our own database: no third-party analytics tool is used.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What is sent:</strong> the name of the action (opening, sign-in, tracking viewed, invoices viewed, pre-alert created, scanner opened, notification tapped…), its time, the platform (Android, iPhone or website) and the app version, with an installation number drawn at random on first launch. This number is neither the advertising identifier nor an identifier of your phone, and reinstalling the app creates a new one.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What is never sent:</strong> what is on your screens (tracking numbers, amounts, descriptions, addresses), what you type, your location, your contacts or your photos. We do not record your IP address with these signals.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">With or without an account:</strong> before you sign in, only the app being opened and the start of a sign-up are sent, linked to no one. Once you are signed in, signals are linked to your account.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Who sees them:</strong> only GoShip Express management, as totals: no report shows an individual. They are not sold, not shared, and not used for advertising or to send you offers.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">How long:</strong> signals are deleted after 90 days; daily totals are kept for 25 months.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Stopping the measurement:</strong> at any time, in the app (<strong style="color:var(--ink);font-weight:700">Account &gt; Usage measurement</strong>) or in your online account. On the website, nothing is sent if your browser turns on “Global Privacy Control” or “Do Not Track”.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Deleting your account</strong> also deletes your usage signals; only daily totals remain, not linked to you.</p>
+        </div>
+      </div>
+      </div>
+      <div id="offres" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Offers and news by email and WhatsApp</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">We only send you offers or news if you have agreed to it yourself, channel by channel, in your account (the “Offers and news” section). Creating an account, giving us your email address or your number, or shipping a package does not count as consent.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What we keep:</strong> the text you accepted and its version, the language, the date and the channel, along with an encrypted fingerprint of your address or number, which proves your consent without storing them in plain text; then, if you withdraw it, the date and how you did so.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Withdrawing your consent:</strong> at any time and free of charge: through the unsubscribe link at the bottom of every email, by replying “STOP” to a WhatsApp message, in your account, or by asking our team, by phone or at the counter. It stops immediately for that channel.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Package notifications:</strong> they are separate from offers. Withdrawing your consent does not stop them, and they never contain advertising.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Shared number or address:</strong> if several accounts use the same number or the same email address, we send no offers to it.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Service providers:</strong> emails are sent through Brevo and WhatsApp messages through Meta (WhatsApp Business). They only receive what is needed to deliver them: your address or number, your first name and the message.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">How long:</strong> proof of your consent is kept while it is valid, then for five years after you withdraw it, so it can be shown in case of a dispute. Your refusal, reduced to an encrypted fingerprint, is kept for as long as we send offers, so that we never write to you about them again.</p>
+        </div>
+      </div>
+      </div>
+      <div id="anti-robot" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
+        <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Site assistant and anti-robot check</h3>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Without signing in, you can ask the site assistant a question (the “A question?” button at the bottom of every page). To keep a robot from tying it up instead of our customers, the assistant window has your browser complete a Cloudflare Turnstile check (Cloudflare, Inc.) before your first question. It is usually invisible; a checkbox only appears when in doubt.</p>
+        <div style="margin-top:22px;padding:clamp(20px,2.4vw,26px);background:#f4f6fa;border-radius:14px;display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">What Cloudflare receives:</strong> during the check, technical information about your browser and device, and your IP address. Cloudflare receives neither your question, nor your name, nor anything you write to the assistant.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">When:</strong> only if you open the assistant window without being signed in. As long as you do not open it, no page loads it; your customer area and the app never load it.</p>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <span style="flex:none;width:9px;height:9px;margin-top:9px;border-radius:50%;background:var(--accent);display:block"></span>
+          <p style="font-size:16px;line-height:1.7;color:#4a5878"><strong style="color:var(--ink);font-weight:700">Your questions:</strong> assistant conversations held without an account are deleted after 30 days.</p>
+        </div>
+      </div>
+        <p style="margin-top:16px;font-size:16.5px;line-height:1.8;color:#4a5878">Cloudflare processes this information to perform the check, under its own privacy policy.</p>
       </div>
       <div id="mesure" style="margin-top:clamp(26px,3vw,36px);padding:clamp(22px,3vw,34px);border:1px solid #e7edf9;border-radius:20px;background:#fff;box-shadow:0 18px 40px -34px rgba(6,26,63,.4)">
         <h3 style="font-size:clamp(20px,2.1vw,25px);line-height:1.2;font-weight:800">Website audience measurement</h3>
@@ -308,6 +396,61 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">A question?</p>
+  <p data-t="assistant-titre">GoShip assistant</p>
+  <p data-t="assistant-intro">Ask about our services, your packages or your invoices. The assistant only answers with verified information and changes nothing in your account.</p>
+  <p data-t="assistant-intro-visiteur">Without an account, the assistant answers about our services and tracking a package number. Sign in to talk about your packages and invoices.</p>
+  <p data-t="assistant-voir-suivi">See the parcel tracking</p>
+  <p data-t="assistant-demo">Demo: no AI model is connected here. The answers come from demo knowledge sheets, not all of which are approved.</p>
+  <p data-t="assistant-question">Your question</p>
+  <p data-t="assistant-envoyer">Send</p>
+  <p data-t="assistant-fermer">Close the assistant</p>
+  <p data-t="assistant-vous">You</p>
+  <p data-t="assistant-reponse">Assistant</p>
+  <p data-t="assistant-humain">Talk to a person</p>
+  <p data-t="assistant-humain-intro">Describe your request: it is passed on to the GoShip team, who will reply. Nothing is promised until a person has taken it on.</p>
+  <p data-t="assistant-motif">Subject</p>
+  <p data-t="assistant-motif-colis">A package</p>
+  <p data-t="assistant-motif-livraison">A delivery</p>
+  <p data-t="assistant-motif-facture">An invoice</p>
+  <p data-t="assistant-motif-paiement">A payment</p>
+  <p data-t="assistant-motif-compte">My account</p>
+  <p data-t="assistant-motif-pre_alerte">A pre-alert</p>
+  <p data-t="assistant-motif-reclamation">A complaint</p>
+  <p data-t="assistant-motif-autre">Something else</p>
+  <p data-t="assistant-reference">Package or invoice number (optional)</p>
+  <p data-t="assistant-resume">Your request</p>
+  <p data-t="assistant-transmettre">Send to the team</p>
+  <p data-t="assistant-annuler">Cancel</p>
+  <p data-t="assistant-dossier-ouvert">Request {numero} recorded. Status: open — no one has taken it on yet; the team will reply.</p>
+  <p data-t="assistant-dossier-deja">This request is already recorded as number {numero}.</p>
+  <p data-t="assistant-connexion">Sign in</p>
+  <p data-t="assistant-contact">Contact page</p>
+  <p data-t="assistant-mes-demandes">My help requests</p>
+  <p data-t="assistant-aucune-demande">No requests yet.</p>
+  <p data-t="assistant-statut-ouvert">Open — waiting for the team</p>
+  <p data-t="assistant-statut-pris_en_charge">Taken on by the team</p>
+  <p data-t="assistant-statut-resolu">Resolved</p>
+  <p data-t="assistant-statut-ferme">Closed</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">The assistant does not answer questions yet: no AI model is connected. You can talk to a person.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Too many questions in a row: try again in a moment.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">The assistant is switched off for now.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Write your question.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Your message is too long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">To talk to a person, sign in to your account, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">No package or invoice with this number in your account.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Describe your request in 5 to 1,000 characters.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">You already have several requests in progress: the team will reply. Try again later.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">This account cannot request help here.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Your session has expired: sign in again.</p>
+  <p data-t="assistant-verification">Anti-robot check in progress…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">A quick check is needed: please wait a moment, then send your question again.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">The anti-robot check did not succeed. Please try again, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">The anti-robot check is temporarily unavailable. Please try again in a few minutes, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-reseau">Cannot connect: check the network.</p>
+  <p data-t="assistant-erreur-inconnu">An error occurred. Try again.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">
@@ -354,19 +497,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Mon–Sat · 8:00 am–6:00 pm</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Get a quote<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · All rights reserved</span>
+    <span>© 2026 Goship Express SRL · All rights reserved</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Terms &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Dangerous goods</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Support</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Close an account</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Privacy</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Legal information</a>
     </span>
   </div>
   

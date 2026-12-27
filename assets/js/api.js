@@ -69,9 +69,15 @@
   // ses colonnes, son client et le colis qui l'a rapprochée. Lecture seule — la
   // règle prealertes_lecture (outils/supabase.sql, partie 9) l'ouvre à
   // shipments.view ; rien ici n'écrit dans prealertes.
+  // Une liste exacte (jamais « * » : cle_envoi, suivi_externe_id… ne regardent pas la page),
+  // commande et autres numéros annoncés compris (supabase-suivis-associes.sql). Une base
+  // d'avant ce fichier n'a pas ces deux colonnes : la page relit alors avec l'ancienne liste.
   var CHAMPS_PREALERTE = 'id, client_id, magasin, description, suivi_transporteur, valeur_usd, service, statut, ' +
-                         'colis_id, cree_le, client:clients(id, code, nom_complet, telephone), ' +
-                         'colis:colis(id, numero, statut)';
+                         'colis_id, cree_le, numero_commande, suivis_associes, ' +
+                         'client:clients(id, code, nom_complet, telephone), colis:colis(id, numero, statut)';
+  var CHAMPS_PREALERTE_AVANT = CHAMPS_PREALERTE.replace('numero_commande, suivis_associes, ', '');
+  // Une colonne inconnue de la base (42703) : elle n'a pas encore supabase-suivis-associes.sql
+  function colonneAbsente(res) { return !!(res && res.error && ['42703', 'PGRST100'].indexOf(res.error.code) >= 0); }
   var STATUTS_PREALERTE = ['attente', 'recu', 'annulee'];
 
   // La ligne de la base (client et colis imbriqués) → une ligne à plat, la même
@@ -84,8 +90,38 @@
       telephone_client: client.telephone || null, magasin: p.magasin || '', description: p.description || '',
       suivi_transporteur: p.suivi_transporteur || '', valeur_usd: p.valeur_usd == null ? null : Number(p.valeur_usd),
       service: p.service || 'aerien', statut: p.statut, colis_id: p.colis_id || null,
-      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le
+      numero_colis: colis.numero || null, statut_colis: colis.statut || null, cree_le: p.cree_le,
+      numero_commande: p.numero_commande || '', suivis_associes: (p.suivis_associes || []).map(function (x) {
+        return { numero: x.numero || '', transporteur: x.transporteur || '', type: x.type || 'intermediaire' };
+      })
     };
+  }
+
+  /* ---- Plusieurs numéros de suivi pour un colis -------------------------------
+     outils/supabase-suivis-associes.sql : le numéro principal reste
+     colis.suivi_transporteur ; les autres (initial, intermédiaire, dernier
+     kilomètre) sont des lignes à part, jamais effacées (retirées, avec motif). La
+     commande du commerçant est un champ distinct, jamais un numéro de suivi. */
+  var TYPES_SUIVI = ['initial', 'intermediaire', 'dernier_km'];
+  // Transporteurs proposés dans les formulaires (on peut en écrire un autre)
+  var TRANSPORTEURS_CONNUS = ['Yun Express', 'GOFO', 'UPS', 'USPS', 'FedEx', 'DHL', 'Amazon Logistics', 'OnTrac',
+                              'LaserShip', 'Cainiao', '4PX', 'YunExpress', 'J&T Express', 'Uni Uni', 'Veho'];
+  // Une liste de numéros annoncés, telle que la base la range : 5 au plus, sans doublon
+  function suivisAnnonces(liste, principal) {
+    var vus = [suiviNormalise(principal)], res = [];
+    (liste || []).forEach(function (x) {
+      var n = suiviNormalise(x && typeof x === 'object' ? x.numero : x);
+      if (!n || vus.indexOf(n) >= 0) return;
+      if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+        throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : ' + n.slice(0, 60) + ' (lettres, chiffres et tirets, de 4 à 60).');
+      }
+      var type = (x && x.type) || 'intermediaire';
+      if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+      vus.push(n);
+      res.push({ numero: n, type: type, transporteur: String((x && x.transporteur) || '').trim().slice(0, 40) });
+    });
+    if (res.length > 5) throw Erreur('TOO_MANY_TRACKINGS', 'Cinq autres numéros de suivi au plus.');
+    return res;
   }
 
   // Un numéro de suivi tel que la base le range (creer_prealerte, regles_colis) :
@@ -120,7 +156,14 @@
             'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
             'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
             'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-            'tracking.view', 'tracking.manage'],
+            'tracking.view', 'tracking.manage',
+            'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+            'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+            'support.view', 'support.manage',
+            'communications.view',
+            'communications.templates.manage', 'communications.consents.view', 'communications.queue.retry',
+            'communications.campaigns.view', 'communications.campaigns.manage', 'communications.campaigns.approve',
+            'communications.emergency_stop'],
     gerant: ['clients.view', 'clients.create', 'clients.edit',
              'shipments.view', 'shipments.create', 'shipments.edit',
              'shipments.scan', 'shipments.change_status', 'shipments.correct', 'shipments.view_history',
@@ -129,12 +172,16 @@
              'reports.view', 'reports.create',
              'users.view',
              'birthdays.view', 'programs.view',
-             'tracking.view'],
+             'tracking.view',
+             'accounting.view', 'expenses.create',
+             'support.view', 'support.manage',
+             'communications.view',
+             'communications.campaigns.view', 'communications.campaigns.manage'],
     employe: ['clients.view', 'clients.create',
               'shipments.view', 'shipments.create', 'shipments.edit',
               'shipments.scan', 'shipments.change_status', 'shipments.view_history',
               'invoices.view', 'payments.view',
-              'tracking.view'],
+              'tracking.view', 'support.view'],
     client: ['clients.view:own', 'clients.edit:own',
              'shipments.view:own', 'shipments.view_history:own',
              'invoices.view:own', 'payments.view:own']
@@ -166,6 +213,1061 @@
     if (brut == null || brut === '') return TARIF_LB_DEFAUT;
     var t = Number(brut);
     return isFinite(t) && t >= 0 ? t : TARIF_LB_DEFAUT;
+  }
+
+  /* ---- Le centre comptable (outils/supabase-compta*.sql) ----------------------
+     Chaque méthode de API.admin.compta est une fonction de la base, ses paramètres
+     dans l'ordre : la base contrôle, calcule et journalise tout ; la page ne fait que
+     lire et transmettre. Le mode démonstration n'a PAS de copie de la comptabilité :
+     des chiffres comptables inventés dans un navigateur seraient trompeurs (cahier des
+     charges : « no fabricated financial data »). Ses méthodes existent quand même
+     (règle des deux implémentations) : etat() dit { demo: true }, les autres refusent
+     avec DEMO_COMPTA, et l'onglet l'explique. */
+  var COMPTA_FONCTIONS = {
+    etat: ['compta_etat', []],
+    demarrer: ['compta_demarrer', ['p_date', 'p_motif']],
+    publierEnAttente: ['compta_publier_en_attente', []],
+    rattraper: ['compta_rattraper', []],
+    anomalies: ['compta_anomalies_liste', ['p_limite']],
+    margeBrute: ['compta_marge_brute', ['p_du', 'p_au']],
+    tableau: ['compta_tableau', ['p_du', 'p_au']],
+    changeRealise: ['compta_change_realise', ['p_du', 'p_au']],
+    ecritures: ['compta_ecritures', ['p_filtres', 'p_page']],
+    ecriture: ['compta_ecriture', ['p_ecriture']],
+    publier: ['compta_publier_ecriture', ['p_ecriture']],
+    creerEcriture: ['compta_creer_ecriture', ['p_ecriture', 'p_publier', 'p_cle']],
+    extourner: ['compta_extourner_ecriture', ['p_ecriture', 'p_motif', 'p_date']],
+    balance: ['compta_balance', ['p_du', 'p_au']],
+    plan: ['compta_plan_comptable', []],
+    creerCompte: ['compta_creer_compte', ['p_compte']],
+    taux: ['compta_taux_change', ['p_devise', 'p_limite']],
+    saisirTaux: ['compta_saisir_taux', ['p_devise', 'p_dop_par_unite', 'p_effectif_le', 'p_source', 'p_reference', 'p_verifie', 'p_cle']],
+    verifierTaux: ['compta_verifier_taux', ['p_taux', 'p_reference']],
+    retirerTaux: ['compta_retirer_taux', ['p_taux', 'p_motif']],
+    periodes: ['compta_periodes', ['p_annee']],
+    changerPeriode: ['compta_changer_periode', ['p_mois', 'p_statut', 'p_motif']],
+    creances: ['compta_creances_agees', []],
+    compteClient: ['compta_compte_client', ['p_client']],
+    noterDeviseRecue: ['noter_devise_recue', ['p_paiement', 'p_devise', 'p_montant', 'p_note']],
+    dettes: ['compta_dettes_agees', []],
+    fournisseurs: ['fournisseurs_liste', []],
+    creerFournisseur: ['creer_fournisseur', ['p_fournisseur']],
+    facturesFournisseurs: ['factures_fournisseurs_liste', ['p_filtres', 'p_page']],
+    enregistrerFactureFournisseur: ['enregistrer_facture_fournisseur', ['p_facture', 'p_cle']],
+    payerFactureFournisseur: ['payer_facture_fournisseur', ['p_facture', 'p_paiement', 'p_cle']],
+    annulerFactureFournisseur: ['annuler_facture_fournisseur', ['p_facture', 'p_motif']],
+    depenses: ['depenses_liste', ['p_filtres', 'p_page']],
+    soumettreDepense: ['soumettre_depense', ['p_depense', 'p_cle']],
+    deciderDepense: ['decider_depense', ['p_depense', 'p_approuver', 'p_motif']],
+    annulerDepense: ['annuler_depense', ['p_depense', 'p_motif']],
+    tresorerie: ['compta_tresorerie', []],
+    // Le centre fiscal (supabase-compta-fiscal.sql) : préparation pour le comptable, rien n'est transmis
+    fiscalEtat: ['fiscal_etat', []],
+    fiscalRegles: ['fiscal_regles_liste', []],
+    fiscalSaisirRegle: ['fiscal_saisir_regle', ['p_regle']],
+    fiscalVerifierRegle: ['fiscal_verifier_regle', ['p_regle', 'p_reference']],
+    fiscalRetirerRegle: ['fiscal_retirer_regle', ['p_regle', 'p_motif']],
+    fiscalSequences: ['fiscal_sequences', []],
+    fiscalAjouterSequence: ['fiscal_ajouter_sequence', ['p_sequence']],
+    fiscalRetirerSequence: ['fiscal_retirer_sequence', ['p_sequence', 'p_motif']],
+    fiscalNoterAchat: ['fiscal_noter_achat', ['p_source_type', 'p_source_id', 'p_champs', 'p_motif']],
+    fiscalNoterVente: ['fiscal_noter_vente', ['p_facture', 'p_champs', 'p_motif']],
+    fiscalAnnulerNcf: ['fiscal_annuler_ncf', ['p_annulation']],
+    fiscalMois: ['fiscal_mois_liste', ['p_annee']],
+    fiscalMarquerRevu: ['fiscal_marquer_revu', ['p_mois', 'p_comptable', 'p_revu_le', 'p_note']],
+    fiscalRouvrirMois: ['fiscal_rouvrir_mois', ['p_mois', 'p_motif']],
+    fiscalRapport: ['fiscal_rapport', ['p_format', 'p_mois']],
+    fiscalExporter: ['fiscal_exporter', ['p_format', 'p_mois']],
+    // Rapprochement bancaire, états financiers, contrôles (supabase-compta-rapprochement.sql)
+    banqueImporter: ['banque_importer', ['p_compte', 'p_releve', 'p_cle']],
+    banqueRapprocher: ['banque_rapprocher', ['p_ligne', 'p_lignes_compta', 'p_note']],
+    banqueRapprocherAuto: ['banque_rapprocher_auto', ['p_compte', 'p_devise', 'p_jours']],
+    banqueIgnorer: ['banque_ignorer', ['p_ligne', 'p_motif']],
+    banqueDefaire: ['banque_defaire', ['p_ligne', 'p_motif']],
+    banqueLignes: ['banque_lignes_liste', ['p_filtres', 'p_page']],
+    banqueCandidats: ['banque_candidats', ['p_compte', 'p_devise', 'p_ligne', 'p_limite']],
+    banqueEtat: ['banque_etat', ['p_compte', 'p_devise', 'p_au']],
+    tresorerieRapprochee: ['compta_tresorerie_rapprochee', []],
+    resultat: ['compta_resultat', ['p_du', 'p_au']],
+    bilan: ['compta_bilan', ['p_au']],
+    flux: ['compta_flux_tresorerie', ['p_du', 'p_au']],
+    grandLivre: ['compta_grand_livre', ['p_compte', 'p_du', 'p_au', 'p_page']],
+    controles: ['compta_controles', []],
+    avantCloture: ['compta_avant_cloture', ['p_mois']]
+  };
+
+  // La version « base réelle » : un argument omis (undefined) n'est pas envoyé, la base
+  // prend alors sa valeur par défaut
+  function comptaBase(appeler) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      var def = COMPTA_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  // La version « démonstration » : aucune donnée comptable inventée
+  function comptaDemo(plusTardDemo, echecDemo) {
+    var o = {};
+    Object.keys(COMPTA_FONCTIONS).forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_COMPTA'); };
+    });
+    o.etat = function () { return plusTardDemo({ demo: true }); };
+    return o;
+  }
+
+  /* ---- App Intelligence (outils/supabase-app-intelligence.sql) -------------------
+     La vue d'affaires et d'usage de l'application, réservée au propriétaire : la base le
+     vérifie à chaque lecture (exiger_proprietaire : titulaire de app_proprietaires ET
+     session en double authentification, aal2). Aucune permission de rôle ne l'ouvre.
+     estProprietaire() ne fait que dire oui ou non, sans erreur, pour montrer l'onglet ;
+     une base sans ce fichier répond « absent », lu comme non. Chaque lecture prend des
+     filtres { du, au, plateforme } (plateforme : toutes, android, ios, web, inconnue).
+     Le mode démonstration n'a PAS de copie (aucun chiffre inventé) : il n'a pas de
+     propriétaire, et chaque lecture refuse avec DEMO_APP_INTELLIGENCE. */
+  var AI_FONCTIONS = {
+    synthese: ['ai_synthese', ['p_filtres']],
+    inscriptions: ['ai_inscriptions', ['p_filtres']],
+    commandes: ['ai_commandes', ['p_filtres']],
+    prealertes: ['ai_prealertes', ['p_filtres']],
+    activite: ['ai_activite', ['p_filtres']],
+    installations: ['ai_installations', ['p_filtres']],
+    store: ['ai_store', ['p_filtres']],
+    funnel: ['ai_funnel', ['p_filtres']],
+    sante: ['ai_sante', []],
+    alertes: ['ai_alertes', []],
+    marquerAlertesVues: ['marquer_alertes_ai_vues', ['p_ids']]
+  };
+
+  function appIntelligenceBase(appeler) {
+    var o = {};
+    Object.keys(AI_FONCTIONS).forEach(function (cle) {
+      var def = AI_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    o.estProprietaire = function () {
+      return appeler('ai_est_proprietaire', {}).then(function (v) { return v === true; }, function () { return false; });
+    };
+    return o;
+  }
+
+  function appIntelligenceDemo(plusTardDemo, echecDemo) {
+    var o = {};
+    Object.keys(AI_FONCTIONS).forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_APP_INTELLIGENCE'); };
+    });
+    o.estProprietaire = function () { return plusTardDemo(false); };
+    return o;
+  }
+
+  /* ---- GoShip AI, Phase 4 : la formation de l'équipe -----------------------------
+     outils/goship-ai/sql/goship-ai-formation.sql : des modules VÉRIFIÉS par
+     l'administration (leçons, étapes du mode « Guider », cas et questions du mode
+     « S'entraîner »), servis selon la permission de chaque module ; la base corrige
+     les questionnaires (les bonnes réponses ne quittent jamais la base) et garde la
+     progression de chacun. Rien n'y touche un colis, une facture ni un paiement.
+     La copie démo lit outils/goship-ai/formation-demo.js (généré par
+     outils/goship-ai/formation.py, jamais publié) : mêmes formes, mêmes refus, la
+     progression dans ce navigateur ; la gouvernance (importer, approuver, retirer,
+     suivi de l'équipe) n'y est pas simulée et refuse avec DEMO_FORMATION. */
+  var FORMATION_FONCTIONS = {
+    catalogue: ['formation_catalogue', ['p_onglet', 'p_langue']],
+    module: ['formation_module', ['p_code', 'p_langue']],
+    noterEtape: ['formation_noter_etape', ['p_code', 'p_etape', 'p_faite', 'p_langue']],
+    repondre: ['formation_repondre', ['p_code', 'p_reponses', 'p_langue']],
+    suivi: ['formation_suivi', []],
+    importer: ['formation_importer', ['p_lot', 'p_motif']],
+    aValider: ['formation_a_valider', []],
+    approuver: ['formation_approuver', ['p_id', 'p_motif']],
+    retirer: ['formation_retirer', ['p_id', 'p_motif']]
+  };
+  var FORMATION_GOUVERNANCE = ['suivi', 'importer', 'aValider', 'approuver', 'retirer'];
+
+  function formationBase(appeler) {
+    var o = {};
+    Object.keys(FORMATION_FONCTIONS).forEach(function (cle) {
+      var def = FORMATION_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  /* ---- GoShip AI, Phase 2 : relire et approuver les fiches de connaissance -------
+     outils/goship-ai/sql/goship-ai-connaissances.sql garde les fiches et leurs versions. Une
+     version importée du dépôt attend (PENDING_VALIDATION) qu'une personne habilitée l'approuve
+     (VERIFIED : l'assistant peut la servir) ou la refuse (REJECTED, gardée pour l'audit).
+     Voir et approuver une fiche ordinaire : l'administration (settings.manage) ou le titulaire
+     propriétaire ; une fiche SENSIBLE (tarifs, marchandises interdites…) : le titulaire
+     propriétaire seul (sans code en plus depuis le 26/12/2026 : celui de sa session suffit,
+     demandé seulement s'il a vérifié un appareil). Une fiche sensible ou qui porte une règle
+     métier (decision_requise) demande la référence d'une décision écrite. La base vérifie tout,
+     au nom de la vraie session, et journalise ; l'écran (connaissances.js) montre et transmet.
+     La copie démo lit outils/goship-ai/connaissances-demo.js (jamais publié) : mêmes formes,
+     mêmes refus, mêmes phrases ; elle n'a pas de propriétaire, donc une fiche sensible y est
+     toujours refusée, comme dans une base sans session vérifiée. Ses décisions restent dans ce
+     navigateur. Comparée par essai-connaissances-navigateur.mjs.
+     Modifier une fiche = rédiger une NOUVELLE version (connaissance_rediger : la personne
+     connectée en est l'auteur) puis la soumettre (connaissance_soumettre : contrôles
+     automatiques, PENDING_VALIDATION s'ils passent, sinon elle reste DRAFT). L'auteur ne
+     l'approuve pas (SELF_APPROVAL), sauf le titulaire propriétaire (décision du 26/12/2026) ;
+     la copie démo, sans propriétaire, garde le refus. La copie démo garde ses versions dans ce navigateur et
+     ne rejoue pas les contrôles automatiques de la base (elle soumet toujours). */
+  var CONNAISSANCES_FONCTIONS = {
+    aRevoir: ['connaissances_a_revoir', []],
+    fiche: ['connaissance_fiche', ['p_fiche']],
+    sante: ['connaissances_sante', []],
+    approuver: ['connaissance_approuver', ['p_version', 'p_motif', 'p_reference_decision']],
+    refuser: ['connaissance_refuser', ['p_version', 'p_motif']],
+    rediger: ['connaissance_rediger', ['p_fiche', 'p_version']],
+    soumettre: ['connaissance_soumettre', ['p_version']],
+    // Retirer une version approuvée (VERIFIED → DEPRECATED), motif obligatoire : la base vérifie le
+    // droit (fiche sensible : titulaire propriétaire) et journalise « connaissance.depreciation »
+    deprecier: ['connaissance_deprecier', ['p_version', 'p_motif']]
+  };
+
+  function connaissancesBase(appeler) {
+    var o = {};
+    Object.keys(CONNAISSANCES_FONCTIONS).forEach(function (cle) {
+      var def = CONNAISSANCES_FONCTIONS[cle];
+      o[cle] = function () {
+        var p = {};
+        for (var i = 0; i < def[1].length; i++) if (arguments[i] !== undefined) p[def[1][i]] = arguments[i];
+        return appeler(def[0], p);
+      };
+    });
+    return o;
+  }
+
+  function connaissancesDemo(plusTardDemo, rejeterDemo) {
+    var CLE_DECISIONS = 'gse-connaissances-demo';
+    var CLE_VERSIONS = 'gse-connaissances-demo-versions';
+    var PREMIERE_NOUVELLE = 1000;
+    var IMPORTEE_LE = '2026-12-26T08:30:00.000Z';
+    var promesse = null;
+
+    function fichesDemo() {
+      if (window.GoshipConnaissancesDemo) return Promise.resolve(window.GoshipConnaissancesDemo.fiches || []);
+      if (!promesse) {
+        promesse = chargerScript(CONNAISSANCES_DEMO).then(function () {
+          if (!window.GoshipConnaissancesDemo) throw Erreur('absent');
+          return window.GoshipConnaissancesDemo.fiches || [];
+        });
+        promesse.catch(function () { promesse = null; });
+      }
+      return promesse;
+    }
+    function decisions() {
+      try { return JSON.parse(stockage('lire', CLE_DECISIONS)) || {}; } catch (e) { return {}; }
+    }
+    // Les versions rédigées dans ce navigateur (« Modifier »), à la suite des versions importées
+    function redigees() {
+      try { return JSON.parse(stockage('lire', CLE_VERSIONS)) || []; } catch (e) { return []; }
+    }
+    // Une version par fiche et par langue, numérotée dans l'ordre du dépôt ; son statut vient des
+    // décisions prises dans ce navigateur (une version importée attend : PENDING_VALIDATION)
+    function versions(fiches) {
+      var dec = decisions();
+      return importees(fiches, dec).concat(redigees().map(function (r) {
+        var d = dec[r.id] || {};
+        return copier(r, { statut: d.statut || r.statut, motif: d.motif || null,
+                           reference_decision: d.reference || null,
+                           verifie_le: d.statut === 'VERIFIED' ? d.le : null });
+      }));
+    }
+    function copier(a, b) {
+      var o = {}, k;
+      for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) o[k] = a[k];
+      for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) o[k] = b[k];
+      return o;
+    }
+    function importees(fiches, dec) {
+      return fiches.slice().sort(function (a, b) {
+        var x = a.id + ' ' + a.langue, y = b.id + ' ' + b.langue;
+        return x < y ? -1 : (x > y ? 1 : 0);
+      }).map(function (f, i) {
+        var d = dec[i + 1] || {};
+        return { id: i + 1, fiche: f.id, langue: f.langue, numero: 1, titre: f.titre, contenu: f.contenu,
+                 audience: f.audience, sensibilite: f.sensibilite || 'guide', decision_requise: !!f.decision_requise,
+                 statut: d.statut || 'PENDING_VALIDATION', motif: d.motif || null,
+                 reference_decision: d.reference || null, verifie_le: d.statut === 'VERIFIED' ? d.le : null,
+                 origine: 'depot', auteur: null, soumis_par: null, version_source: null,
+                 cree_le: IMPORTEE_LE, soumis_le: IMPORTEE_LE };
+      });
+    }
+    // connaissance_droit('voir' / 'approuver') : l'administration ; aucun titulaire propriétaire ici.
+    // Le refus a la forme que le site reçoit en ligne (erreurSupabase : PERMISSION_DENIED devient
+    // « non-autorise », la phrase de la base en détail)
+    function voir() {
+      var moi = compteConnecte(lireDonnees());
+      if (!moi) throw Erreur('non-autorise');
+      if (!peutCompte(moi, 'settings.manage')) {
+        throw Erreur('non-autorise', 'Réservé à l\'administration de la base de connaissances.');
+      }
+      return moi;
+    }
+    function droitSur(v) {
+      if (v.sensibilite === 'sensible') {
+        throw Erreur('non-autorise', 'Une fiche sensible ne s\'approuve que par le propriétaire, avec son code.');
+      }
+      return voir();
+    }
+    function motifDe(m, obligatoire) {
+      var v = String(m == null ? '' : m).trim();
+      if (!v && !obligatoire) return null;
+      if (v.length < 5) throw Erreur('REASON_REQUIRED', 'Motif obligatoire (5 caractères au moins).');
+      return v.slice(0, 300);
+    }
+    function lire(liste, id) {
+      for (var i = 0; i < liste.length; i++) if (liste[i].id === Number(id)) return liste[i];
+      throw Erreur('KNOWLEDGE_NOT_FOUND', 'Version introuvable.');
+    }
+    function noter(v, champs) {
+      var dec = decisions();
+      dec[v.id] = champs;
+      stockage('ecrire', CLE_DECISIONS, JSON.stringify(dec));
+    }
+    function essayer(f) {
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        return fichesDemo().then(function (fiches) {
+          try { return plusTardDemo(f.apply(null, [versions(fiches)].concat(args))); }
+          catch (e) { return rejeterDemo(e); }
+        }, function (e) { return rejeterDemo(e); });
+      };
+    }
+
+    return {
+      aRevoir: essayer(function (liste) {
+        voir();
+        var a = liste.filter(function (v) { return v.statut === 'PENDING_VALIDATION' || v.statut === 'DRAFT'; });
+        a.sort(function (x, y) {
+          var sx = x.sensibilite === 'sensible' ? 0 : 1, sy = y.sensibilite === 'sensible' ? 0 : 1;
+          return sx !== sy ? sx - sy : x.id - y.id;
+        });
+        return {
+          versions: a.map(function (v) {
+            return { version: v.id, fiche: v.fiche, langue: v.langue, numero: v.numero, titre: v.titre,
+                     statut: v.statut, sensibilite: v.sensibilite, audience: v.audience, origine: v.origine,
+                     decision_requise: v.decision_requise, soumis_le: v.soumis_le, cree_le: v.cree_le, echecs: [] };
+          }),
+          lu_le: maintenant(), demo: true
+        };
+      }),
+
+      fiche: essayer(function (liste, id) {
+        voir();
+        var siennes = liste.filter(function (v) { return v.fiche === String(id == null ? '' : id); });
+        if (!siennes.length) throw Erreur('KNOWLEDGE_NOT_FOUND', 'Fiche introuvable.');
+        var f = siennes[0];
+        return {
+          fiche: { id: f.fiche, audience: f.audience, sensibilite: f.sensibilite },
+          servable_ici: true, dependances: [],
+          versions: siennes.map(function (v) {
+            return { id: v.id, fiche: v.fiche, langue: v.langue, numero: v.numero, titre: v.titre, contenu: v.contenu,
+                     statut: v.statut, decision_requise: v.decision_requise, motif: v.motif,
+                     reference_decision: v.reference_decision, verifie_le: v.verifie_le, origine: v.origine,
+                     auteur: v.auteur, version_source: v.version_source,
+                     cree_le: v.cree_le, soumis_le: v.soumis_le,
+                     source: { type: 'demo', reference: 'outils/goship-ai/connaissances-demo.js', rang: null },
+                     validations: [] };
+          }),
+          lu_le: maintenant(), demo: true
+        };
+      }),
+
+      sante: essayer(function (liste) {
+        voir();
+        var par = {}, ids = {};
+        liste.forEach(function (v) { par[v.statut] = (par[v.statut] || 0) + 1; ids[v.fiche] = true; });
+        var sans = [];
+        Object.keys(ids).sort().forEach(function (id) {
+          var verifiees = liste.filter(function (v) { return v.fiche === id && v.statut === 'VERIFIED'; });
+          if (!verifiees.some(function (v) { return v.langue === 'fr'; })) return;
+          var manque = ['en', 'es', 'ht'].filter(function (l) {
+            return !verifiees.some(function (v) { return v.langue === l; });
+          });
+          if (manque.length) sans.push({ fiche: id, manque: manque });
+        });
+        return { par_statut: par, fiches: Object.keys(ids).length, suspendues_ici: [], sans_traduction: sans,
+                 lu_le: maintenant(), demo: true };
+      }),
+
+      approuver: essayer(function (liste, id, motif, reference) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'PENDING_VALIDATION') {
+          throw Erreur('INVALID_TRANSITION', 'Seule une version soumise (PENDING_VALIDATION) s\'approuve.');
+        }
+        var m = motifDe(motif, v.sensibilite === 'sensible');
+        var ref = String(reference == null ? '' : reference).trim() || null;
+        if ((v.sensibilite === 'sensible' || v.decision_requise) && !ref) {
+          throw Erreur('DECISION_REQUIRED',
+            'Référence d\'une décision écrite du propriétaire obligatoire (fiche sensible ou règle métier).');
+        }
+        if (v.auteur && v.auteur === moi.id) {
+          throw Erreur('SELF_APPROVAL', 'L\'auteur d\'une version ne l\'approuve pas.');
+        }
+        // La contrainte de la colonne reference_decision : la base la refuse par son refus général
+        if (ref && !/^[A-Za-z0-9_./#: -]{5,200}$/.test(ref)) {
+          throw Erreur('INVALID_TRANSITION',
+            'Approbation refusée par les règles de la base (auteur, décision, relecture ou motif).');
+        }
+        noter(v, { statut: 'VERIFIED', motif: m, reference: ref, le: maintenant(), par: moi.id });
+        // Comme connaissance_approuver : les versions approuvées plus anciennes de la même fiche,
+        // dans la même langue, sont retirées (une seule version servie)
+        liste.forEach(function (x) {
+          if (x.fiche === v.fiche && x.langue === v.langue && x.statut === 'VERIFIED' && x.numero < v.numero) {
+            noter(x, { statut: 'DEPRECATED', motif: x.motif, reference: x.reference_decision, le: x.verifie_le,
+                       par: moi.id });
+          }
+        });
+        return { ok: true, statut: 'VERIFIED', version: v.id };
+      }),
+
+      // connaissance_deprecier : une version approuvée se retire, motif obligatoire ; même droit
+      // que pour l'approuver (fiche sensible : le propriétaire, qui n'existe pas en démonstration)
+      deprecier: essayer(function (liste, id, motif) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'VERIFIED') throw Erreur('INVALID_TRANSITION', 'Seule une version vérifiée se déprécie.');
+        var m = motifDe(motif, true);
+        noter(v, { statut: 'DEPRECATED', motif: m, reference: v.reference_decision, le: v.verifie_le, par: moi.id });
+        return { ok: true, statut: 'DEPRECATED', version: v.id };
+      }),
+
+      refuser: essayer(function (liste, id, motif) {
+        var v = lire(liste, id), moi = droitSur(v);
+        if (v.statut !== 'PENDING_VALIDATION') {
+          throw Erreur('INVALID_TRANSITION', 'Seule une version soumise se refuse.');
+        }
+        noter(v, { statut: 'REJECTED', motif: motifDe(motif, true), le: maintenant(), par: moi.id });
+        return { ok: true, statut: 'REJECTED', version: v.id };
+      }),
+
+      // connaissance_rediger : une nouvelle version brouillon d'une fiche existante, dont la
+      // personne connectée est l'auteur (connaissance_exiger('rediger') : l'administration)
+      rediger: essayer(function (liste, fiche, version) {
+        var moi = voir();
+        var p = version || {}, cles = ['langue', 'titre', 'contenu', 'en_vigueur_le', 'fin_le', 'source',
+                                       'decision_requise', 'version_source'];
+        if (typeof p !== 'object' || Object.keys(p).some(function (k) { return cles.indexOf(k) < 0; })) {
+          throw Erreur('INVALID_KNOWLEDGE',
+            'Version : langue, titre, contenu, en_vigueur_le, fin_le, source, decision_requise, version_source.');
+        }
+        var id = fiche && fiche.id, siennes = liste.filter(function (v) { return v.fiche === id; });
+        if (!siennes.length) {
+          throw Erreur('INVALID_KNOWLEDGE', 'Fiche incomplète ou incohérente (identifiant, catégorie, audience, permission, classe).');
+        }
+        if (!p.source || !p.source.type || !p.source.reference) {
+          throw Erreur('INVALID_SOURCE', 'Source : type, reference, empreinte (facultative).');
+        }
+        var titre = String(p.titre || '').trim(), contenu = String(p.contenu || '').trim();
+        if (['fr', 'en', 'es', 'ht'].indexOf(p.langue) < 0 || titre.length < 3 || titre.length > 200
+            || contenu.length < 20 || contenu.length > 20000) {
+          throw Erreur('INVALID_KNOWLEDGE',
+            'Version incomplète : langue (fr, en, es, ht), titre (3 à 200), contenu (20 à 20 000), date d\'effet lisible.');
+        }
+        var numero = 0;
+        liste.forEach(function (v) { if (v.fiche === id && v.langue === p.langue) numero = Math.max(numero, v.numero); });
+        var deja = redigees(), modele = siennes[0];
+        var nouvelle = { id: PREMIERE_NOUVELLE + deja.length, fiche: id, langue: p.langue, numero: numero + 1,
+                         titre: titre, contenu: contenu, audience: modele.audience, sensibilite: modele.sensibilite,
+                         decision_requise: !!p.decision_requise, statut: 'DRAFT', origine: 'humain',
+                         auteur: moi.id, soumis_par: null, version_source: p.version_source || null,
+                         cree_le: maintenant(), soumis_le: null };
+        deja.push(nouvelle);
+        stockage('ecrire', CLE_VERSIONS, JSON.stringify(deja));
+        return { fiche: id, version: nouvelle.id, numero: nouvelle.numero, statut: 'DRAFT' };
+      }),
+
+      // connaissance_soumettre : un brouillon passe en attente (la copie démo n'a pas les contrôles)
+      soumettre: essayer(function (liste, id) {
+        var moi = voir(), v = lire(liste, id);
+        if (v.statut !== 'DRAFT') throw Erreur('INVALID_TRANSITION', 'Seul un brouillon se soumet.');
+        var deja = redigees();
+        deja.forEach(function (r) {
+          if (r.id === v.id) { r.statut = 'PENDING_VALIDATION'; r.soumis_le = maintenant(); r.soumis_par = moi.id; }
+        });
+        stockage('ecrire', CLE_VERSIONS, JSON.stringify(deja));
+        return { ok: true, statut: 'PENDING_VALIDATION', version: v.id };
+      })
+    };
+  }
+
+  /* ---- GoShip AI : l'assistant de l'équipe (fonction Edge assistant-equipe) ---------
+     Le contrat est docs/goship-ai/GOSHIP-AI-API-SPECIFICATION.md : seuls ces champs
+     partent, avec le jeton de la session (jamais une autre clé) ; une erreur garde son
+     code (MODEL_UNAVAILABLE, RATE_LIMITED…) et sa phrase dans la langue demandée. Sans
+     fournisseur d'IA, la fonction répond MODEL_UNAVAILABLE, et c'est ce que l'écran dit. */
+  var CHAMPS_ASSISTANT = ['message', 'conversation', 'langue', 'module', 'cle', 'mode'];
+
+  function assistantBase() {
+    return {
+      demander: function (corps) {
+        var envoi = choisir(corps || {}, CHAMPS_ASSISTANT);
+        return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+          var s = res.data && res.data.session;
+          if (!s) throw Erreur('non-autorise');
+          return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-equipe', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + s.access_token, apikey: CFG.supabaseKey,
+                       'content-type': 'application/json' },
+            body: JSON.stringify(envoi)
+          });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (r.ok && j) return j;
+            var e = j && j.erreur;
+            throw Erreur(e && /^[A-Z_]+$/.test(String(e.code)) ? e.code : 'inconnu', e && e.message ? String(e.message) : '');
+          });
+        }, function (e) {
+          throw e && e.code ? e : Erreur('reseau');
+        });
+      }
+    };
+  }
+
+  // La copie démo de la formation : celle de la base, règle par règle (essai-assistant-navigateur.mjs)
+  function formationDemo(plusTardDemo, echecDemo, rejeterDemo) {
+    var CLE_PROGRES = 'gse-formation-demo';
+    var LANGUES_FORMATION = ['fr', 'en', 'es', 'ht'];
+    var promesse = null;
+
+    function charger() {
+      if (window.GoshipFormationDemo) return Promise.resolve(window.GoshipFormationDemo.modules || []);
+      if (!promesse) {
+        promesse = chargerScript('outils/goship-ai/formation-demo.js').then(function () {
+          if (!window.GoshipFormationDemo) throw Erreur('absent');
+          return window.GoshipFormationDemo.modules || [];
+        });
+        promesse.catch(function () { promesse = null; });
+      }
+      return promesse;
+    }
+    function equipe() {
+      var moi = compteConnecte(lireDonnees());
+      if (!moi) throw Erreur('non-autorise');
+      if (!peutCompte(moi, 'shipments.view')) throw Erreur('non-autorise');
+      return moi;
+    }
+    function langueDe(l) {
+      var v = String(l == null || String(l).trim() === '' ? 'fr' : l).trim().toLowerCase();
+      if (LANGUES_FORMATION.indexOf(v) < 0) throw Erreur('INVALID_LANGUAGE', 'Langue : fr, en, es ou ht.');
+      return v;
+    }
+    // Le module en service : la langue demandée, sinon le français
+    function enService(modules, code, langue) {
+      var trouve = null;
+      modules.forEach(function (m) {
+        if (m.code !== code || (m.langue !== langue && m.langue !== 'fr')) return;
+        if (!trouve || m.langue === langue) trouve = m;
+      });
+      return trouve;
+    }
+    function ouvrir(modules, moi, code, langue) {
+      var m = enService(modules, String(code == null ? '' : code).slice(0, 100), langue);
+      if (!m) throw Erreur('TRAINING_NOT_FOUND', 'Aucun module de formation vérifié sous ce nom.');
+      if (!peutCompte(moi, m.permission)) throw Erreur('non-autorise', 'Ce module demande une permission que votre rôle n\'a pas.');
+      return m;
+    }
+    function progres() {
+      try { return JSON.parse(stockage('lire', CLE_PROGRES)) || {}; } catch (e) { return {}; }
+    }
+    function garder(p) { stockage('ecrire', CLE_PROGRES, JSON.stringify(p)); }
+    function ligne(p, moi, code, creer) {
+      if (!p[moi.id]) { if (!creer) return null; p[moi.id] = {}; }
+      if (!p[moi.id][code]) { if (!creer) return null; p[moi.id][code] = { etapes: [], tentatives: [] }; }
+      return p[moi.id][code];
+    }
+    function etat(moi, m) {
+      var l = ligne(progres(), moi, m.code, false) || { etapes: [], tentatives: [] };
+      var t = l.tentatives;
+      return {
+        etapes_faites: l.etapes.slice(),
+        etapes_total: (m.contenu.etapes || []).length,
+        tentatives: t.length,
+        meilleur_score: t.length ? Math.max.apply(null, t.map(function (x) { return x.score; })) : null,
+        reussie: t.some(function (x) { return x.reussie; }),
+        derniere: t.length ? t[t.length - 1].le : null
+      };
+    }
+    function contenuPublic(c) {
+      var o = {};
+      Object.keys(c).forEach(function (k) { if (k !== 'questions') o[k] = c[k]; });
+      o.questions = (c.questions || []).map(function (q) { return { id: q.id, question: q.question, choix: q.choix }; });
+      return o;
+    }
+    function essayer(f) {
+      return function () {
+        var args = arguments;
+        return charger().then(function (modules) {
+          try { return plusTardDemo(f.apply(null, [modules].concat(Array.prototype.slice.call(args)))); }
+          catch (e) { return rejeterDemo(e); }
+        }, function (e) { return rejeterDemo(e); });
+      };
+    }
+
+    var o = {
+      catalogue: essayer(function (modules, onglet, langue) {
+        var moi = equipe(), v = langueDe(langue);
+        var o2 = onglet == null || String(onglet).trim() === '' ? null : String(onglet).trim();
+        if (o2 !== null && !/^[a-z][a-z0-9_-]{0,39}$/.test(o2)) throw Erreur('INVALID_MODULE', 'Onglet inconnu.');
+        var codes = [];
+        modules.forEach(function (m) { if (codes.indexOf(m.code) < 0) codes.push(m.code); });
+        var liste = codes.map(function (c) { return enService(modules, c, v); })
+          .filter(function (m) { return m && peutCompte(moi, m.permission); });
+        liste.sort(function (a, b) {
+          var pa = a.onglet === o2 ? 0 : 1, pb = b.onglet === o2 ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          if (a.onglet !== b.onglet) return a.onglet < b.onglet ? -1 : 1;
+          return a.code < b.code ? -1 : (a.code > b.code ? 1 : 0);
+        });
+        return {
+          modules: liste.map(function (m) {
+            return { code: m.code, onglet: m.onglet, titre: m.titre, resume: m.resume, langue: m.langue,
+                     langue_de_repli: m.langue !== v, version: 1, verifie_le: null, seuil: m.seuil,
+                     questions: (m.contenu.questions || []).length, etat: etat(moi, m) };
+          }),
+          onglet: o2, langue: v, lu_le: new Date().toISOString(),
+          source: 'copie de démonstration (outils/goship-ai/formation-demo.js), modules non validés',
+          demo: true
+        };
+      }),
+
+      module: essayer(function (modules, code, langue) {
+        var moi = equipe(), v = langueDe(langue), m = ouvrir(modules, moi, code, v);
+        var p = progres();
+        ligne(p, moi, m.code, true);
+        garder(p);
+        return { code: m.code, onglet: m.onglet, titre: m.titre, resume: m.resume, langue: m.langue,
+                 langue_de_repli: m.langue !== v, version: 1, verifie_le: null, seuil: m.seuil, source: m.source,
+                 contenu: contenuPublic(m.contenu), etat: etat(moi, m), demo: true };
+      }),
+
+      noterEtape: essayer(function (modules, code, etape, faite, langue) {
+        var moi = equipe(), m = ouvrir(modules, moi, code, langueDe(langue));
+        var total = (m.contenu.etapes || []).length;
+        if (typeof etape !== 'number' || etape % 1 !== 0 || etape < 1 || etape > total) {
+          throw Erreur('INVALID_INPUT', 'Étape de 1 à ' + total + '.');
+        }
+        var p = progres(), l = ligne(p, moi, m.code, true);
+        var avec = faite !== false;
+        l.etapes = l.etapes.filter(function (e) { return e !== etape; });
+        if (avec) l.etapes.push(etape);
+        l.etapes.sort(function (a, b) { return a - b; });
+        garder(p);
+        return etat(moi, m);
+      }),
+
+      repondre: essayer(function (modules, code, reponses, langue) {
+        var moi = equipe(), m = ouvrir(modules, moi, code, langueDe(langue));
+        var questions = m.contenu.questions || [];
+        if (!reponses || typeof reponses !== 'object' || Array.isArray(reponses)) {
+          throw Erreur('INVALID_INPUT', 'Réponses : un objet { identifiant de question : indice du choix }.');
+        }
+        var cles = Object.keys(reponses);
+        if (cles.some(function (k) { return !questions.some(function (q) { return q.id === k; }); })) {
+          throw Erreur('INVALID_INPUT', 'Une réponse désigne une question inconnue.');
+        }
+        if (cles.length !== questions.length) throw Erreur('ANSWERS_INCOMPLETE', 'Répondez à toutes les questions.');
+        var p = progres(), l = ligne(p, moi, m.code, true), jour = Date.now() - 86400000;
+        if (l.tentatives.filter(function (t) { return Date.parse(t.le) > jour; }).length >= 30) {
+          throw Erreur('TOO_MANY_ATTEMPTS', 'Trente tentatives par jour pour ce module : reprenez demain.');
+        }
+        var bonnes = 0;
+        var corrections = questions.map(function (q) {
+          var r = reponses[q.id];
+          if (typeof r !== 'number' || r % 1 !== 0 || r < 0 || r > q.choix.length - 1) {
+            throw Erreur('INVALID_INPUT', 'Chaque réponse est l\'indice d\'un des choix.');
+          }
+          var juste = r === q.bonne;
+          if (juste) bonnes += 1;
+          return { id: q.id, juste: juste, choisie: r, bonne: q.bonne, explication: q.explication };
+        });
+        var score = Math.round(100 * bonnes / questions.length);
+        var reussie = score >= m.seuil;
+        l.tentatives.push({ score: score, reussie: reussie, le: new Date().toISOString() });
+        garder(p);
+        return { code: m.code, version: 1, bonnes: bonnes, total: questions.length, score: score, seuil: m.seuil,
+                 reussie: reussie, corrections: corrections, etat: etat(moi, m) };
+      })
+    };
+    FORMATION_GOUVERNANCE.forEach(function (cle) {
+      o[cle] = function () { return echecDemo('DEMO_FORMATION'); };
+    });
+    return o;
+  }
+
+  // Le mode démonstration n'a aucun modèle d'IA : il le dit, comme la fonction sans fournisseur
+  function assistantDemo(echecDemo) {
+    return {
+      demander: function (corps) {
+        var moi = compteConnecte(lireDonnees());
+        if (!moi || !peutCompte(moi, 'shipments.view')) return echecDemo('non-autorise');
+        if (!corps || typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
+        return echecDemo('MODEL_UNAVAILABLE');
+      }
+    };
+  }
+
+  /* ---- GoShip AI, Phase 5 : l'assistant des clients (fonction Edge assistant-client) -----
+     Même contrat que celui de l'équipe (GOSHIP-AI-API-SPECIFICATION.md), avec trois champs
+     de plus pour la demande d'aide humaine (action « dossier », motif, référence). Un client
+     connecté envoie le jeton de sa session ; un visiteur n'envoie que la clé publique et
+     l'identifiant de son installation (gardé dans ce navigateur, rien d'autre) : la fonction
+     lui ouvre le canal des visiteurs, qui ne lit que les fiches publiques et le suivi public.
+     Inerte (ASSISTANT_DISABLED) tant que assistantClient n'est pas true dans config.js, sauf
+     en démonstration. Une erreur garde son code et sa phrase dans la langue demandée. */
+  var CHAMPS_ASSISTANT_CLIENT = ['message', 'conversation', 'langue', 'cle', 'action', 'motif', 'reference', 'verification'];
+  var MOTIFS_DOSSIER = ['colis', 'livraison', 'facture', 'paiement', 'compte', 'pre_alerte', 'reclamation', 'autre'];
+  var CLE_VISITEUR = 'gse-assistant-visiteur';
+  var UUID_VISITEUR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var ASSISTANT_CLIENT_ACTIF = CFG.assistantClient === true || MODE === 'demo';
+  // Les visiteurs NON connectés ne voient le chat que si leur canal est ouvert : assistantVisiteurs
+  // dans config.js, décision prise avec l'anti-robot. Sans lui, seul un client connecté le voit.
+  var ASSISTANT_VISITEURS = ASSISTANT_CLIENT_ACTIF && (CFG.assistantVisiteurs === true || MODE === 'demo');
+  // L'anti-robot du canal des visiteurs (Cloudflare Turnstile, décision du propriétaire du 26/12/2026) :
+  // la clé PUBLIQUE du widget (turnstileSiteKey dans config.js ; la clé secrète vit dans les secrets de la
+  // fonction, jamais ici). Vide : la fenêtre ne charge rien de Cloudflare. Jamais en démonstration (pas de
+  // fonction Edge à qui envoyer le jeton).
+  var ANTI_ROBOT = ASSISTANT_VISITEURS && MODE === 'supabase'
+    && /^[0-3]x[A-Za-z0-9_-]{10,80}$/.test(String(CFG.turnstileSiteKey || '')) ? String(CFG.turnstileSiteKey) : '';
+
+  // L'identifiant de l'installation : tiré au hasard une fois, jamais lié à une personne
+  function identifiantVisiteur() {
+    var v = stockage('lire', CLE_VISITEUR);
+    if (v && UUID_VISITEUR.test(v)) return v;
+    var o = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(o);
+    o[6] = (o[6] & 15) | 64;
+    o[8] = (o[8] & 63) | 128;
+    var h = Array.prototype.map.call(o, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    v = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    stockage('ecrire', CLE_VISITEUR, v);
+    return v;
+  }
+
+  function assistantClientBase() {
+    return {
+      actif: ASSISTANT_CLIENT_ACTIF,
+      visiteurs: ASSISTANT_VISITEURS,
+      antiRobot: ANTI_ROBOT,
+      demander: function (corps) {
+        if (!ASSISTANT_CLIENT_ACTIF) return Promise.reject(Erreur('ASSISTANT_DISABLED'));
+        var envoi = choisir(corps || {}, CHAMPS_ASSISTANT_CLIENT);
+        return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+          var s = res.data && res.data.session;
+          if (!s) envoi.visiteur = identifiantVisiteur();
+          // Le jeton de l'anti-robot ne sert qu'au canal des visiteurs : un client connecté ne l'envoie pas
+          else delete envoi.verification;
+          return fetch(String(CFG.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/assistant-client', {
+            method: 'POST',
+            headers: { authorization: 'Bearer ' + (s ? s.access_token : CFG.supabaseKey), apikey: CFG.supabaseKey,
+                       'content-type': 'application/json' },
+            body: JSON.stringify(envoi)
+          });
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (j) {
+            if (r.ok && j) return j;
+            var e = j && j.erreur;
+            throw Erreur(e && /^[A-Z_]+$/.test(String(e.code)) ? e.code : 'inconnu', e && e.message ? String(e.message) : '');
+          });
+        }, function (e) {
+          throw e && e.code ? e : Erreur('reseau');
+        });
+      },
+      // « Mon compte » : ses demandes d'aide et leur statut, tel que la base le dit
+      mesDossiers: function () { return appelBase('mes_dossiers_support'); }
+    };
+  }
+
+  /* ---- Le répondeur sans IA, copie démo (demande du propriétaire du 26/12/2026) ------------
+     Copie de outils/goship-ai/supabase/functions/_shared/repondeur.mjs : mêmes mots vides, mêmes
+     seuils, même décision (une réponse, des choix, aucune, le suivi d'un numéro de colis), mêmes
+     phrases. essai-goship-ai-repondeur.mjs compare les deux, cas par cas. Une règle changée là
+     se change ici. Il ne fait que choisir parmi les fiches qu'on lui donne et rendre leur texte. */
+  var REPONDEUR = (function () {
+    var ENTETES = ['questions types', 'typical questions', 'preguntas tipicas', 'kesyon tip'];
+    var SEUIL = 0.3, NET = 0.5, ECART = 0.15, CHOIX_MAX = 3, POIDS_CORPS = 0.6, POIDS_PROXIMITE = 0.25;
+    var VIDES = {};
+    ('les des une est que qui quoi pour dans avec sur par pas plus mon mes vos votre notre nos ' +
+     'comment quand quel quelle quels quelles faire peut peux puis sont ces cette the and how what where when can ' +
+     'does for with you your are los las una uno como para con por del cual donde cuando kijan mwen yon pou nan sou ' +
+     'kote kisa eske gen konn kapab ton tes son ses aux une mais elle ils nous vous leur fait avoir etre suis ' +
+     'much many cela ceci dois doit veux voudrais aimerais savoir bonjour merci svp please hello hola ' +
+     'gracias mesi bonjou have has will would could should there this that from about is my me la le du de en un ' +
+     'et ou il je tu yo li nou ki sa ak se te pa wi non').split(' ').forEach(function (m) { VIDES[m] = true; });
+    var NUMERO_COLIS = /\bGSE-?(\d{4,12})-?(HT|DO|US)\b/i;
+    var PHRASES = {
+      choix: {
+        fr: 'Votre question peut correspondre à plusieurs sujets. Lequel vous intéresse ?',
+        en: 'Your question may match several topics. Which one do you mean?',
+        es: 'Su pregunta puede corresponder a varios temas. ¿Cuál le interesa?',
+        ht: 'Kesyon ou an ka koresponn ak plizyè sijè. Kiyès ki enterese w ?'
+      },
+      aucune: {
+        fr: 'Je n\'ai pas encore de réponse à cette question. Essayez avec d\'autres mots, ou demandez à parler à une ' +
+          'personne de l\'équipe GoShip Express.',
+        en: 'I don\'t have an answer to this question yet. Try other words, or ask to talk to a person from the ' +
+          'GoShip Express team.',
+        es: 'Todavía no tengo respuesta a esta pregunta. Pruebe con otras palabras o pida hablar con una persona del ' +
+          'equipo de GoShip Express.',
+        ht: 'Mwen poko gen repons pou kesyon sa a. Eseye ak lòt mo, oswa mande pou w pale ak yon moun nan ekip ' +
+          'GoShip Express la.'
+      },
+      suivi: {
+        fr: 'Ce numéro ressemble à un numéro de colis GoShip. Vous pouvez le suivre sur la page de suivi du site :',
+        en: 'This looks like a GoShip parcel number. You can follow it on the site\'s tracking page:',
+        es: 'Este número parece un número de paquete de GoShip. Puede seguirlo en la página de seguimiento del sitio:',
+        ht: 'Nimewo sa a sanble ak yon nimewo koli GoShip. Ou ka swiv li nan paj swivi sit la :'
+      }
+    };
+    function phrase(cle, langue) {
+      return PHRASES[cle][['fr', 'en', 'es', 'ht'].indexOf(langue) >= 0 ? langue : 'fr'];
+    }
+    function normaliser(texte) {
+      return String(texte == null ? '' : texte).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function motsUtiles(texte) {
+      var vus = [];
+      normaliser(texte).split(' ').forEach(function (m) {
+        if (m.length >= 3 && !VIDES[m] && vus.indexOf(m) < 0) vus.push(m);
+      });
+      return vus;
+    }
+    function separerQuestions(texte) {
+      var brut = String(texte == null ? '' : texte);
+      var lignes = brut.replace(/\r\n/g, '\n').split('\n');
+      var debut = -1;
+      for (var i = 0; i < lignes.length; i++) {
+        if (/:\s*$/.test(lignes[i].trim()) && ENTETES.indexOf(normaliser(lignes[i])) >= 0) { debut = i; break; }
+      }
+      if (debut < 0) return { texte: brut.trim(), questions: [] };
+      var questions = lignes.slice(debut + 1).map(function (l) { return l.trim(); })
+        .filter(function (l) { return l.indexOf('- ') === 0; })
+        .map(function (l) { return l.slice(2).trim(); }).filter(Boolean);
+      return { texte: lignes.slice(0, debut).join('\n').trim(), questions: questions };
+    }
+    function semblables(a, b) {
+      if (a === b) return true;
+      var court = a.length <= b.length ? a : b, long = a.length <= b.length ? b : a;
+      return court.length >= 4 && long.indexOf(court) === 0;
+    }
+    function trouve(mot, liste) { return liste.some(function (m) { return semblables(mot, m); }); }
+    function ressemblance(mots, autres) {
+      if (!mots.length || !autres.length) return 0;
+      var communs = mots.filter(function (m) { return trouve(m, autres); }).length;
+      return communs / (mots.length + autres.length - communs);
+    }
+    function scorer(question, fiche) {
+      var mots = motsUtiles(question);
+      if (!mots.length) return 0;
+      var s = separerQuestions(fiche && (fiche.extrait != null ? fiche.extrait : fiche.contenu));
+      var forts = motsUtiles(((fiche && fiche.titre) || '') + ' ' + s.questions.join(' '));
+      var corps = motsUtiles(s.texte);
+      var total = 0;
+      mots.forEach(function (m) {
+        if (trouve(m, forts)) total += 1;
+        else if (trouve(m, corps)) total += POIDS_CORPS;
+      });
+      var proximite = [(fiche && fiche.titre) || ''].concat(s.questions).reduce(function (max, q) {
+        return Math.max(max, ressemblance(mots, motsUtiles(q)));
+      }, 0);
+      return Math.round((total / mots.length + POIDS_PROXIMITE * proximite) * 1000) / 1000;
+    }
+    function choisir(question, fiches) {
+      var n = NUMERO_COLIS.exec(String(question == null ? '' : question));
+      if (n) return { genre: 'suivi', numero: 'GSE-' + n[1] + '-' + n[2].toUpperCase() };
+      var notees = (fiches || []).filter(function (f) { return f && typeof f.id === 'string' && typeof f.titre === 'string'; })
+        .map(function (f, rang) { return { f: f, rang: rang, score: scorer(question, f) }; })
+        .filter(function (x) { return x.score >= SEUIL; })
+        .sort(function (a, b) { return b.score - a.score || a.rang - b.rang; });
+      if (!notees.length) return { genre: 'aucune' };
+      var premier = notees[0], second = notees[1];
+      if (premier.score >= NET && (!second || Math.round((premier.score - second.score) * 1000) >= ECART * 1000)) {
+        return { genre: 'reponse', fiche: premier.f, score: premier.score };
+      }
+      return { genre: 'choix', choix: notees.slice(0, CHOIX_MAX).map(function (x) { return x.f; }) };
+    }
+    function rediger(decision, langue) {
+      if (decision.genre === 'reponse') {
+        var f = decision.fiche;
+        return { texte: separerQuestions(f.extrait != null ? f.extrait : f.contenu).texte,
+                 repondeur: { genre: 'reponse', fiche: f.id, titre: f.titre } };
+      }
+      if (decision.genre === 'choix') {
+        return { texte: [phrase('choix', langue)].concat(decision.choix.map(function (x, i) { return (i + 1) + '. ' + x.titre; }))
+                   .join('\n'),
+                 repondeur: { genre: 'choix', choix: decision.choix.map(function (x) { return { id: x.id, titre: x.titre }; }) } };
+      }
+      if (decision.genre === 'suivi') {
+        return { texte: phrase('suivi', langue) + ' ' + decision.numero, repondeur: { genre: 'suivi', numero: decision.numero } };
+      }
+      return { texte: phrase('aucune', langue), repondeur: { genre: 'aucune' } };
+    }
+    return { normaliser: normaliser, motsUtiles: motsUtiles, separerQuestions: separerQuestions, scorer: scorer,
+             choisir: choisir, rediger: rediger, phrase: phrase };
+  })();
+
+  // Les fiches de la démonstration : outils/goship-ai/connaissances-demo.js (généré par
+  // outils/goship-ai/connaissances.py demo, jamais publié), à côté de assets/ quelle que soit la langue de la page
+  var CONNAISSANCES_DEMO = SUPABASE_JS.replace(/assets\/js\/vendor\/[^\/]*$/, 'outils/goship-ai/connaissances-demo.js');
+
+  /* La copie démo de la demande d'aide (assistant_demander_dossier, goship-ai-client.sql) :
+     mêmes refus, mêmes plafonds, même statut honnête (« ouvert » ; personne ne le prend en
+     démonstration). Une question reçoit la réponse du répondeur sans IA (ci-dessus), sur les
+     fiches de démonstration que la personne pourrait lire : publiques pour un visiteur, publiques
+     et clients pour un compte connecté, dans sa langue ou en français. La recherche plein texte
+     de la base n'est pas simulée : le répondeur trie lui-même toutes ces fiches. Comparée par
+     essai-assistant-client-navigateur.mjs et essai-goship-ai-repondeur.mjs. */
+  function assistantClientDemo(echecDemo, rejeterDemo) {
+    var promesseFiches = null;
+    function fichesDemo() {
+      if (window.GoshipConnaissancesDemo) return Promise.resolve(window.GoshipConnaissancesDemo.fiches || []);
+      if (!promesseFiches) {
+        promesseFiches = chargerScript(CONNAISSANCES_DEMO).then(function () {
+          if (!window.GoshipConnaissancesDemo) throw Erreur('MODEL_UNAVAILABLE');
+          return window.GoshipConnaissancesDemo.fiches || [];
+        });
+        promesseFiches.catch(function () { promesseFiches = null; });
+      }
+      return promesseFiches;
+    }
+    // Les repères {{…}} remplis comme connaissance_resoudre : la valeur et son unité, sinon une marque
+    function resoudre(texte, d) {
+      var faits = { tarif_par_livre: tarifEnVigueurDemo(d).par_livre, tarif_normal: TARIF_LB_DEFAUT,
+                    frais_service: FRAIS_SERVICE };
+      return String(texte).replace(/\{\{([a-z][a-z0-9_]{2,39})\}\}/g, function (tout, repere) {
+        return faits[repere] != null ? faits[repere] + ' USD' : '[information non disponible]';
+      });
+    }
+    function repondre(corps, moi) {
+      var langue = ['fr', 'en', 'es', 'ht'].indexOf(corps.langue) >= 0 ? corps.langue : LANGUE;
+      var audiences = moi ? ['public', 'client'] : ['public'];
+      return fichesDemo().then(function (toutes) {
+        var d = lireDonnees();
+        var parId = {};
+        toutes.forEach(function (f) {
+          if (audiences.indexOf(f.audience) < 0 || (f.langue !== langue && f.langue !== 'fr')) return;
+          if (!parId[f.id] || f.langue === langue) parId[f.id] = f;
+        });
+        var fiches = Object.keys(parId).sort().map(function (id) {
+          var f = parId[id];
+          return { id: f.id, titre: f.titre, extrait: resoudre(f.contenu, d), langue: f.langue,
+                   langue_de_repli: f.langue !== langue, source: { type: 'demo', reference: CONNAISSANCES_DEMO } };
+        });
+        var r = REPONDEUR.rediger(REPONDEUR.choisir(corps.message, fiches), langue);
+        var ids = r.repondeur.genre === 'reponse' ? [r.repondeur.fiche]
+          : r.repondeur.genre === 'choix' ? r.repondeur.choix.map(function (c) { return c.id; }) : [];
+        var reponse = { conversation: null, message: null, langue: langue, reponse: r.texte,
+                        outils: ['rechercher_connaissances'], repondeur: r.repondeur,
+                        sources: ids.map(function (id) { return fiches.filter(function (f) { return f.id === id; })[0]; })
+                          .map(function (f) {
+                            return { id: f.id, titre: f.titre, source: f.source, langue: f.langue, langue_de_repli: f.langue_de_repli };
+                          }), lu_le: maintenant() };
+        if (!moi) reponse.visiteur = true;
+        return reponse;
+      });
+    }
+    var CLE_DOSSIERS = 'gse-assistant-dossiers-demo';
+    function tous() { try { return JSON.parse(stockage('lire', CLE_DOSSIERS)) || []; } catch (e) { return []; } }
+    function publicDossier(x) {
+      return { numero: x.numero, motif: x.motif, statut: x.statut, pris_en_charge: x.statut === 'pris_en_charge',
+               resume: x.resume, reference: x.reference || null, cree_le: x.cree_le, maj_le: x.maj_le };
+    }
+    function demanderDossier(corps, moi) {
+      var d = lireDonnees();
+      if (MOTIFS_DOSSIER.indexOf(corps.motif) < 0) throw Erreur('INVALID_REQUEST');
+      var cle = corps.cle == null ? null : String(corps.cle);
+      if (cle !== null && !/^[A-Za-z0-9_-]{8,80}$/.test(cle)) throw Erreur('INVALID_REQUEST');
+      var ref = corps.reference == null ? '' : String(corps.reference).trim().toUpperCase();
+      if (ref && !/^[A-Z0-9-]{3,60}$/.test(ref)) throw Erreur('INVALID_REQUEST');
+      if (!moi) throw Erreur('ESCALATION_REQUIRES_ACCOUNT');
+      // Comme la base (peut('clients.view') sur son propre compte) : tout compte connecté, l'équipe
+      // comprise, sur son propre compte — à trancher par le propriétaire (GOSHIP-AI-CUSTOMER-SECURITY.md)
+      var resume = String(corps.message).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+      if (resume.length < 5 || resume.length > 1000) throw Erreur('INVALID_SUMMARY');
+      var liste = tous();
+      var siens = liste.filter(function (x) { return x.demandeur_id === moi.id; });
+      if (cle) {
+        var meme = siens.filter(function (x) { return x.cle === cle; })[0];
+        if (meme) return { dossier: publicDossier(meme), deja: true, langue: corps.langue || LANGUE, conversation: null };
+      }
+      if (siens.filter(function (x) { return x.statut === 'ouvert' || x.statut === 'pris_en_charge'; }).length >= 3 ||
+          siens.filter(function (x) { return Date.now() - new Date(x.cree_le).getTime() < 864e5; }).length >= 5) {
+        throw Erreur('SUPPORT_LIMIT');
+      }
+      var reference = null;
+      if (ref) {
+        if (d.colis.some(function (c) { return c.numero === ref && c.client_id === moi.id; })) reference = { type: 'colis', numero: ref };
+        else if ((d.factures || []).some(function (f) { return f.numero === ref && f.client_id === moi.id; })) {
+          reference = { type: 'facture', numero: ref };
+        } else throw Erreur('REFERENCE_NOT_FOUND');
+      }
+      var n = liste.length + 1;
+      var x = { numero: 'AS-' + ('00000' + n).slice(-6), demandeur_id: moi.id, motif: corps.motif, statut: 'ouvert',
+                resume: resume, reference: reference, cle: cle, cree_le: maintenant(), maj_le: maintenant() };
+      liste.push(x);
+      stockage('ecrire', CLE_DOSSIERS, JSON.stringify(liste));
+      return { dossier: publicDossier(x), deja: false, langue: corps.langue || LANGUE, conversation: null };
+    }
+    return {
+      actif: true,
+      visiteurs: true,
+      antiRobot: '', // la démonstration ne charge rien de Cloudflare
+      demander: function (corps) {
+        corps = corps || {};
+        if (typeof corps.message !== 'string' || !corps.message.trim()) return echecDemo('MESSAGE_REQUIRED');
+        var moi = compteConnecte(lireDonnees());
+        if (corps.action === 'dossier') {
+          try { return plusTard(demanderDossier(corps, moi)); } catch (e) { return rejeterDemo(e); }
+        }
+        if (corps.action != null) return echecDemo('INVALID_REQUEST');
+        if (corps.message.length > 2000) return echecDemo('MESSAGE_TOO_LONG');
+        return repondre(corps, moi).then(null, function () { throw Erreur('MODEL_UNAVAILABLE'); });
+      },
+      // Pour les bancs seulement : les fonctions pures du répondeur (aucune donnée)
+      repondeur: REPONDEUR,
+      mesDossiers: function () {
+        var moi = compteConnecte(lireDonnees());
+        if (!moi) return echecDemo('PERMISSION_DENIED');
+        return plusTard(tous().filter(function (x) { return x.demandeur_id === moi.id; })
+          .sort(function (a, b) { return a.cree_le < b.cree_le ? 1 : -1; }).slice(0, 50).map(publicDossier));
+      }
+    };
+  }
+
+  // La promotion sur le transport (outils/supabase-compta-tarifs.sql) : l'administrateur
+  // l'allume, la change ou l'éteint ; tant qu'elle est allumée, chaque nouveau colis prend
+  // son tarif au lieu de TARIF_LB_DEFAUT. Copie démo de promotion_en_vigueur et de
+  // tarif_client_en_vigueur (début inclus, fin exclue, dernier jour en jours de Santo Domingo).
+  function promotionDemo(d, moment) {
+    var t = (moment ? new Date(moment) : new Date()).getTime();
+    return ((d && d.promotions) || []).filter(function (p) {
+      return new Date(p.debut).getTime() <= t && (!p.fin || new Date(p.fin).getTime() > t);
+    }).sort(function (a, b) { return new Date(b.debut) - new Date(a.debut); })[0] || null;
+  }
+
+  function tarifEnVigueurDemo(d, moment) {
+    var p = promotionDemo(d, moment);
+    return {
+      par_livre: p ? p.par_livre : TARIF_LB_DEFAUT,
+      normal: TARIF_LB_DEFAUT,
+      promotion: p ? { id: p.id, par_livre: p.par_livre, debut: p.debut, fin: p.fin || null,
+                       dernier_jour: p.fin ? jourSD(new Date(new Date(p.fin).getTime() - 1).toISOString()) : null } : null
+    };
   }
 
   // Poids × tarif. Même calcul que public.prix_transport dans la base, qui
@@ -402,20 +1504,43 @@
     return payeDe(f) > 0 ? 'partielle' : 'a_payer';
   }
 
+  // L'équivalent d'un montant en dollars dans une autre devise, au taux donné
+  // (unités pour 1 USD), arrondi au centime
+  function enDevise(montantUsd, taux) {
+    return arrondi(arrondi(montantUsd) * (Number(taux) || 0));
+  }
+
+  // La devise de paiement d'une facture (outils/supabase-balance-devise.sql) : la
+  // facture reste en dollars ; elle montre en plus son total et son reste dans la
+  // devise choisie, au taux FIGÉ sur elle. null : dollars seulement.
+  function deviseFacture(f, grandTotal, reste) {
+    var taux = Number(f.taux_paiement);
+    if (!f.devise_paiement || !(taux > 0)) return null;
+    return { code: f.devise_paiement, taux: taux, source: f.taux_source || '', le: f.taux_le || null,
+             total: enDevise(grandTotal, taux), reste: enDevise(reste, taux) };
+  }
+
   // Les montants d'une facture, pour l'écran et le papier. Le grand total est
   // « montant_usd », arrêté à la création : on ne le refait pas à partir des
-  // lignes. Les colis valent le total moins les frais de service.
+  // lignes. Les colis valent le total moins les frais de service et la balance
+  // inscrite (balance_usd, comprise dans le total). Attention : « balance » est le
+  // reste à payer (le mot imprimé depuis toujours) ; la balance INSCRITE sur la
+  // facture est « balanceAjoutee ».
   function totauxFacture(facture) {
     var f = facture || {};
     var frais = arrondi(f.frais_service_usd);
+    var ajoutee = arrondi(f.balance_usd);
     var grandTotal = arrondi(f.montant_usd);
+    var reste = soldeDe(f);
     return {
-      colis: arrondi(Math.max(grandTotal - frais, 0)),
+      colis: arrondi(Math.max(grandTotal - frais - ajoutee, 0)),
       frais: frais,
+      balanceAjoutee: ajoutee,
       grandTotal: grandTotal,
       paye: payeDe(f),
-      balance: soldeDe(f),
-      etat: etatFacture(f)
+      balance: reste,
+      etat: etatFacture(f),
+      devise: deviseFacture(f, grandTotal, reste)
     };
   }
 
@@ -429,6 +1554,8 @@
     var paye = payeDe(f);
     var montant = arrondi((Number(f.montant_usd) || 0) + FRAIS_SERVICE);
     return totauxFacture({ frais_service_usd: FRAIS_SERVICE, montant_usd: montant, paye_usd: paye,
+                           balance_usd: f.balance_usd, devise_paiement: f.devise_paiement,
+                           taux_paiement: f.taux_paiement, taux_source: f.taux_source, taux_le: f.taux_le,
                            solde_usd: arrondi(Math.max(montant - paye, 0)),
                            etat_paiement: montant - paye > 0 ? (paye > 0 ? 'partielle' : 'a_payer') : 'payee' });
   }
@@ -606,6 +1733,11 @@
   }
 
   var supabaseAPI = {
+    // GoShip AI : l'assistant de l'équipe (voir assistantBase)
+    assistant: assistantBase(),
+    // GoShip AI, Phase 5 : l'assistant des clients et des visiteurs (voir assistantClientBase)
+    assistantClient: assistantClientBase(),
+
     session: function () {
       return sb().then(function (c) { return c.auth.getSession(); }).then(function (res) {
         nettoyerAdresse();
@@ -694,6 +1826,28 @@
     utiliserCodeParrainage: function (code) { return appelBase('utiliser_code_parrainage', { p_code: String(code || '') }); },
     preferencesProgrammes: function () { return appelBase('mes_preferences_programmes'); },
     reglerAnniversaire: function (actif) { return appelBase('regler_ma_preference_anniversaire', { p_actif: !!actif }); },
+    // Offres GoShip (Centre de communication, candidates 003 et 012) : le client lit le texte
+    // d'accord en vigueur, accepte ou retire, canal par canal. Les règles sont dans la base.
+    marketingTexte: function (canal, langue) {
+      return appelBase('communication_consentement_texte_actuel', { p_canal: String(canal), p_langue: String(langue) });
+    },
+    marketingWhatsapp: function () { return appelBase('communication_consentement_etat_whatsapp'); },
+    marketingWhatsappDemander: function (version, langue) {
+      return appelBase('communication_consentement_demander_whatsapp', { p_version: String(version), p_langue: String(langue) });
+    },
+    marketingWhatsappConfirmer: function (code) {
+      return appelBase('communication_consentement_confirmer_whatsapp', { p_code: String(code || '') });
+    },
+    marketingWhatsappRetirer: function () { return appelBase('communication_consentement_retirer_whatsapp'); },
+    marketingCourriel: function () { return appelBase('communication_consentement_courriel_etat'); },
+    marketingCourrielAccorder: function (version, langue) {
+      return appelBase('communication_consentement_courriel_accorder', { p_texte_version: String(version), p_langue: String(langue) });
+    },
+    marketingCourrielRetirer: function () { return appelBase('communication_consentement_courriel_retirer'); },
+    // Le lien de désinscription d'un e-mail marketing : sans connexion, jeton HMAC.
+    desabonnerCourriel: function (destinataire, jeton) {
+      return appelBase('communication_desabonner_courriel', { p_destinataire: Number(destinataire), p_jeton: String(jeton || '') });
+    },
 
     connecter: function (email, motDePasse) {
       return sb().then(function (c) {
@@ -886,6 +2040,15 @@
       }).then(resultat);
     },
 
+    /* ---- Mesure de l'usage (App Intelligence, Phase C) ------------------------
+       Un lot d'événements d'usage, envoyé par usage.js, seulement si mesureUsage est
+       allumé (config.js). La base décide de tout (enregistrer_evenements_app,
+       outils/supabase-app-intelligence.sql) : identité tirée du jeton, liste blanche,
+       plafonds, équipe jamais mesurée. Réponse : { recus, ignores, doublons }. */
+    envoyerUsage: function (lot) {
+      return appelBase('enregistrer_evenements_app', { p_lot: lot });
+    },
+
     /* ---- Mes colis en route (suivi universel, Phase 4) ------------------------
        Les achats que le client a annoncés et, pour chacun, ce qu'en dit son
        transporteur. Tout vient de la base (outils/supabase-mes-suivis.sql) : la page
@@ -902,13 +2065,20 @@
     // inchangée). cle : tirée une fois par formulaire (un double envoi n'en crée qu'un).
     annoncerAchat: function (champs, cle) {
       champs = champs || {};
+      var commande = String(champs.numero_commande || '').trim();
+      var autres = champs.suivis_associes || [];
       return supabaseAPI.session().then(function (s) {
         if (!s) throw Erreur('non-autorise');
-        return appelBase('creer_prealerte', {
+        var base = {
           p_cle: cle || null, p_magasin: champs.magasin || '', p_description: champs.description || '',
           p_suivi: champs.suivi || '', p_valeur: champs.valeur_usd == null || champs.valeur_usd === '' ? null : Number(champs.valeur_usd),
           p_service: champs.service || 'aerien'
-        });
+        };
+        // Sans commande ni autre numéro : la fonction de toujours (celle de l'application mobile)
+        if (!commande && !autres.length) return appelBase('creer_prealerte', base);
+        base.p_commande = commande;
+        base.p_suivis = autres;
+        return appelBase('annoncer_achat', base);
       });
     },
 
@@ -962,6 +2132,191 @@
     },
 
     admin: {
+      // Santé agrégée du Communication Center ; la fonction revérifie la permission en base.
+      santeCommunications: function () {
+        return sb().then(function (c) { return c.rpc('sante_communications'); }).then(resultat);
+      },
+
+      // RPC de l'interface C5 : les permissions sont revérifiées par chaque fonction serveur.
+      communicationC5Sante: function () {
+        return sb().then(function (c) { return c.rpc('communication_c5_sante'); }).then(resultat);
+      },
+      communicationHistorique: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_c5_historique', {
+          p_debut: o.debut || null, p_fin: o.fin || null, p_canal: o.canal || null,
+          p_statut: o.statut || null, p_type: o.type || null, p_recherche: o.recherche || '',
+          p_page: o.page || 0, p_par_page: o.parPage || 50
+        }); }).then(resultat);
+      },
+      communicationModeles: function () {
+        return sb().then(function (c) { return c.rpc('communication_c5_modeles_lister'); }).then(resultat);
+      },
+      communicationPrevisualiser: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_c5_previsualiser_brouillon', {
+          p_notification: Number(o.notification), p_type: o.type, p_langue: o.langue,
+          p_titre: o.titre, p_message: o.message
+        }); }).then(resultat);
+      },
+      communicationNouvelleVersion: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_c5_modele_nouvelle_version', {
+          p_type: o.type, p_traductions: o.traductions, p_variables: o.variables,
+          p_canaux: o.canaux, p_modele_whatsapp: o.modeleWhatsapp || null
+        }); }).then(resultat);
+      },
+      communicationConsentements: function (limite) {
+        return sb().then(function (c) { return c.rpc('communication_c5_consentements_lister', {
+          p_limite: limite || 200
+        }); }).then(resultat);
+      },
+      communicationFile: function (limite) {
+        return sb().then(function (c) { return c.rpc('communication_c5_file_lister', {
+          p_limite: limite || 100
+        }); }).then(resultat);
+      },
+      communicationReprendreEvenement: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_c5_evenement_reprendre', {
+          p_evenement: Number(id)
+        }); }).then(resultat);
+      },
+      // Audit F-01 : décision de l'équipe sur un message entrant ambigu (« retrait » ou « ecarter »).
+      communicationDeciderAmbigu: function (id, decision) {
+        return sb().then(function (c) { return c.rpc('communication_c5_entrant_ambigu_decider', {
+          p_evenement: Number(id), p_decision: String(decision || '')
+        }); }).then(resultat);
+      },
+      // Audit F-04 : clôture motivée d'un retour du fournisseur non rattaché.
+      communicationCloreRetour: function (id, motif) {
+        return sb().then(function (c) { return c.rpc('communication_c5_retour_clore', {
+          p_evenement: Number(id), p_motif: String(motif || '')
+        }); }).then(resultat);
+      },
+
+      // C6 — les RPC marketing administrent des révisions et des aperçus agrégés.
+      // Aucun de ces appels ne crée une transmission ni ne contacte un fournisseur.
+      communicationCampagnes: function (limite) {
+        return sb().then(function (c) { return c.rpc('communication_campagnes_lister', {
+          p_limite: limite || 100
+        }); }).then(resultat);
+      },
+      communicationCampagneSegments: function () {
+        return sb().then(function (c) { return c.rpc('communication_campagne_segments_lister'); }).then(resultat);
+      },
+      communicationCampagneSegmentEnregistrer: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_campagne_segment_enregistrer', {
+          p_id: o.id == null ? null : Number(o.id), p_nom: o.nom,
+          p_description: o.description || '', p_criteres: o.criteres
+        }); }).then(resultat);
+      },
+      communicationCampagneModeles: function (canal) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_modeles_lister', {
+          p_canal: canal || null
+        }); }).then(resultat);
+      },
+      communicationCampagneModeleVersion: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_campagne_modele_version_creer', {
+          p_cle: o.cle, p_canal: o.canal, p_traductions: o.traductions
+        }); }).then(resultat);
+      },
+      communicationCampagneEnregistrer: function (o) {
+        o = o || {};
+        return sb().then(function (c) { return c.rpc('communication_campagne_enregistrer', {
+          p_campagne: o.id == null ? null : Number(o.id), p_nom: o.nom,
+          p_description: o.description || '', p_objectif: o.objectif,
+          p_canaux: o.canaux || [], p_langue: o.langue, p_segment: o.segmentId == null ? null : Number(o.segmentId),
+          p_criteres: o.criteres || null, p_modeles: o.modeles || [],
+          p_budget_prevu_usd: o.budgetPrevuUsd == null || o.budgetPrevuUsd === '' ? null : Number(o.budgetPrevuUsd),
+          p_plafond_depenses_usd: o.plafondDepensesUsd == null || o.plafondDepensesUsd === '' ? null : Number(o.plafondDepensesUsd),
+          p_quotas_par_canal: o.quotasParCanal || null,
+          p_volume_cible: o.volumeCible == null || o.volumeCible === '' ? null : Number(o.volumeCible),
+          p_cout_estime_usd: o.coutEstimeUsd == null || o.coutEstimeUsd === '' ? null : Number(o.coutEstimeUsd),
+          p_planifie_local: o.planifieLocal || null, p_fuseau_horaire: o.fuseauHoraire || null
+        }); }).then(resultat);
+      },
+      communicationCampagneDupliquer: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_dupliquer', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneApercu: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_apercu', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneSoumettre: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_soumettre', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneApprouver: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_approuver', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneRefuser: function (id, motif) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_refuser', {
+          p_campagne: Number(id), p_motif: String(motif || '')
+        }); }).then(resultat);
+      },
+      communicationCampagnePlanifier: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_planifier', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneAnnuler: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_annuler', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      communicationCampagneJournal: function (id, limite) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_journal', {
+          p_campagne: Number(id), p_limite: limite || 100
+        }); }).then(resultat);
+      },
+      // Arrêt d'urgence (candidate 010) : la version affichée est exigée pour lever l'arrêt.
+      communicationArretEtat: function () {
+        return sb().then(function (c) { return c.rpc('communication_c10_arret_etat'); }).then(resultat);
+      },
+      communicationArretDemander: function (motif) {
+        return sb().then(function (c) { return c.rpc('communication_c10_arret_demander', {
+          p_motif: String(motif || '')
+        }); }).then(resultat);
+      },
+      communicationArretConfirmer: function () {
+        return sb().then(function (c) { return c.rpc('communication_c10_arret_confirmer'); }).then(resultat);
+      },
+      communicationArretLever: function (motif, version) {
+        return sb().then(function (c) { return c.rpc('communication_c10_arret_lever', {
+          p_motif: String(motif || ''), p_version_attendue: Number(version)
+        }); }).then(resultat);
+      },
+      // Envoi des campagnes (candidate 012)
+      communicationMarketingReglages: function () {
+        return sb().then(function (c) { return c.rpc('communication_marketing_reglages_lire'); }).then(resultat);
+      },
+      communicationMarketingReglagesDefinir: function (frequenceMax, fenetreHeures, emailMaxJour) {
+        return sb().then(function (c) { return c.rpc('communication_marketing_reglages_definir', {
+          p_frequence_max: Number(frequenceMax), p_fenetre_heures: Number(fenetreHeures),
+          p_email_max_jour: emailMaxJour ? Number(emailMaxJour) : null
+        }); }).then(resultat);
+      },
+      communicationCampagneSuivi: function (id) {
+        return sb().then(function (c) { return c.rpc('communication_campagne_suivi', {
+          p_campagne: Number(id)
+        }); }).then(resultat);
+      },
+      // Le client refuse les offres, de vive voix (téléphone, comptoir) : l'équipe l'enregistre.
+      // Seul le client peut ensuite redonner son accord (candidate 012, avis juridique du 25/11/2026).
+      communicationOpposition: function (clientId, canaux, source) {
+        return sb().then(function (c) { return c.rpc('communication_opposition_enregistrer', {
+          p_client: clientId, p_canaux: canaux, p_source: String(source || '')
+        }); }).then(resultat);
+      },
+
       statistiques: function () {
         return sb().then(function (c) { return c.rpc('statistiques_admin'); }).then(resultat);
       },
@@ -1132,6 +2487,39 @@
           .then(resultat);
       },
 
+      /* ---- Les numéros de suivi d'un colis (supabase-suivis-associes.sql) ----
+         Lire : shipments.view ; écrire : shipments.edit. Une base sans ce fichier
+         répond « absent » : la fiche n'affiche pas la section. */
+      suivisColis: function (colisId) {
+        return appelBase('suivis_du_colis', { p_colis: colisId });
+      },
+      // Qui porte déjà ce numéro ? { numero, lisible, colis: { id, numero, client } | null }
+      controlerSuivi: function (numero, colisId) {
+        return appelBase('controler_suivi', { p_numero: String(numero || ''), p_colis: colisId || null });
+      },
+      ajouterSuiviColis: function (colisId, s) {
+        s = s || {};
+        return appelBase('ajouter_suivi_colis', { p_colis: colisId, p_numero: String(s.numero || ''),
+                                                  p_transporteur: String(s.transporteur || ''),
+                                                  p_type: s.type || 'intermediaire', p_note: String(s.note || '') });
+      },
+      modifierSuiviColis: function (id, s, motif) {
+        s = s || {};
+        return appelBase('modifier_suivi_colis', { p_suivi: id, p_transporteur: String(s.transporteur || ''),
+                                                   p_type: s.type || 'intermediaire', p_motif: String(motif || '') });
+      },
+      retirerSuiviColis: function (id, motif) {
+        return appelBase('retirer_suivi_colis', { p_suivi: id, p_motif: String(motif || '') });
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        return appelBase('regler_commande_colis', { p_colis: colisId, p_commande: String(commande || '') });
+      },
+      // La commande et les autres numéros d'une pré-alerte en attente (liste entière)
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        return appelBase('regler_suivis_prealerte', { p_prealerte: id, p_commande: String(commande || ''),
+                                                      p_suivis: suivis || [], p_motif: String(motif || '') });
+      },
+
       /* ---- Les pré-alertes : ce que les clients ont annoncé ----------------
          Elles naissent dans l'application mobile (creer_prealerte) et passent
          à « reçue » toutes seules quand un colis du même client porte leur
@@ -1154,18 +2542,23 @@
             : Promise.resolve({ data: [] });
           return parClient.then(function (rc) {
             if (rc.error) throw erreurSupabase(rc.error);
-            var q = c.from('prealertes').select(CHAMPS_PREALERTE, { count: 'exact' })
-              .order('cree_le', { ascending: false })
-              .range(page * parPage, page * parPage + parPage - 1);
-            if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
-            if (t) {
-              var ou = ['suivi_transporteur', 'magasin', 'description']
-                .map(function (k) { return k + '.ilike."*' + t + '*"'; });
-              var ids = (rc.data || []).map(function (x) { return x.id; });
-              if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
-              q = q.or(ou.join(','));
-            }
-            return q;
+            var lire = function (champs) {
+              var q = c.from('prealertes').select(champs, { count: 'exact' })
+                .order('cree_le', { ascending: false })
+                .range(page * parPage, page * parPage + parPage - 1);
+              if (STATUTS_PREALERTE.indexOf(o.statut) >= 0) q = q.eq('statut', o.statut);
+              if (t) {
+                var ou = ['suivi_transporteur', 'magasin', 'description']
+                  .map(function (k) { return k + '.ilike."*' + t + '*"'; });
+                var ids = (rc.data || []).map(function (x) { return x.id; });
+                if (ids.length) ou.push('client_id.in.(' + ids.join(',') + ')');
+                q = q.or(ou.join(','));
+              }
+              return q;
+            };
+            return lire(CHAMPS_PREALERTE).then(function (res) {
+              return colonneAbsente(res) ? lire(CHAMPS_PREALERTE_AVANT) : res;
+            });
           });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
@@ -1181,9 +2574,14 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return Promise.resolve([]);
         return sb().then(function (c) {
-          return c.from('prealertes').select(CHAMPS_PREALERTE)
-            .eq('statut', 'attente').eq('suivi_transporteur', r)
-            .order('cree_le', { ascending: true }).limit(20);
+          var lire = function (associes) {
+            var q = c.from('prealertes').select(associes ? CHAMPS_PREALERTE : CHAMPS_PREALERTE_AVANT).eq('statut', 'attente');
+            q = associes ? q.or('suivi_transporteur.eq.' + r + ',suivis_associes.cs.' + JSON.stringify([{ numero: r }]))
+                         : q.eq('suivi_transporteur', r);
+            return q.order('cree_le', { ascending: true }).limit(20);
+          };
+          // Une base d'avant les numéros associés n'a pas les colonnes : on relit sans elles
+          return lire(true).then(function (res) { return colonneAbsente(res) ? lire(false) : res; });
         }).then(function (res) {
           if (res.error) throw erreurSupabase(res.error);
           return (res.data || []).map(function (p) { return prealerteAPlat(p, p.client, p.colis); });
@@ -1203,6 +2601,42 @@
       supprimerPrealerte: function (id, motif) {
         return appelBase('supprimer_prealerte', { p_prealerte: id, p_motif: String(motif || '') });
       },
+
+      // Le tarif du transport en vigueur (tarifs(), outils/supabase-compta-tarifs.sql) :
+      // { par_livre, normal, promotion: { par_livre, debut, fin, dernier_jour } | null }.
+      // Une base d'avant ce fichier ne dit que par_livre : ni promotion, ni réglage.
+      tarifEnVigueur: function () {
+        return appelBase('tarifs', {}).then(function (t) {
+          t = t || {};
+          return { par_livre: Number(t.par_livre != null ? t.par_livre : TARIF_LB_DEFAUT),
+                   normal: Number(t.normal != null ? t.normal : TARIF_LB_DEFAUT),
+                   promotion: t.promotion || null, reglable: 'normal' in t };
+        });
+      },
+
+      // Allumer (ou changer) la promotion à partir de maintenant ; dernierJour 'AAAA-MM-JJ'
+      // facultatif, inclus. L'éteindre : le tarif normal revient. Administrateur
+      // (settings.manage), journalisé. Les colis déjà enregistrés gardent leur prix.
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        return appelBase('regler_promotion', { p_par_livre: Number(parLivre), p_dernier_jour: dernierJour || null,
+                                               p_motif: String(motif || '') });
+      },
+
+      arreterPromotion: function (motif) {
+        return appelBase('arreter_promotion', { p_motif: String(motif || '') });
+      },
+
+      // Le centre comptable : voir COMPTA_FONCTIONS
+      compta: comptaBase(appelBase),
+
+      // App Intelligence, réservée au propriétaire : voir AI_FONCTIONS
+      appIntelligence: appIntelligenceBase(appelBase),
+
+      // GoShip AI, formation de l'équipe : voir FORMATION_FONCTIONS
+      formation: formationBase(appelBase),
+
+      // GoShip AI, relecture des fiches de connaissance : voir CONNAISSANCES_FONCTIONS
+      connaissances: connaissancesBase(appelBase),
 
       /* ---- La supervision du suivi externe (suivi universel, Phase 6) ----------
          L'onglet « Suivi transporteurs » (supervision.js) et la fiche d'un suivi. Tout
@@ -1473,6 +2907,34 @@
         return sb().then(function (c) {
           return c.rpc('changer_frais_service', { p_facture: id, p_appliquer: !!appliquer });
         }).then(resultat).then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+
+      /* ---- Balance et devise de paiement (outils/supabase-balance-devise.sql) ----
+         Une base sans ce fichier répond « absent » : la page n'affiche ni l'un ni l'autre. */
+
+      // La balance inscrite sur une facture (0 la retire), motif obligatoire ; elle
+      // s'ajoute au total. invoices.edit. Réponse : { facture, deja }.
+      changerBalance: function (id, montant, motif) {
+        return appelBase('changer_balance_facture', { p_facture: id, p_montant: montant,
+                                                      p_motif: String(motif || '') })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // La devise de paiement d'une facture : 'HTG', 'DOP', ou 'USD' (dollars seulement) ;
+      // taux null = le taux du jour de la comptabilité, sinon le taux saisi (unités pour
+      // 1 USD). Réponse : { facture, deja }.
+      reglerDevise: function (id, devise, taux, motif) {
+        return appelBase('regler_devise_facture', { p_facture: id, p_devise: devise || 'USD',
+                                                    p_taux: taux == null || taux === '' ? null : Number(taux),
+                                                    p_motif: motif ? String(motif) : null })
+          .then(function (r) { if (r && r.facture) trierPaiements(r.facture); return r; });
+      },
+      // Les taux proposés : { HTG: { taux, effectif_le, calcul } | null, DOP: … | null }.
+      // null : la base n'a pas cette fonction (aucune devise à proposer).
+      tauxDuJour: function () {
+        return appelBase('taux_du_jour', {}).catch(function (err) {
+          if (err && err.code === 'absent') return null;
+          throw err;
+        });
       },
 
       // « Encaisser » : les frais (oui / non) et le paiement, dans la même
@@ -1939,7 +3401,99 @@
     var r = String(reference || '').trim().toUpperCase();
     return d.colis.filter(function (x) { return x.numero === r; })[0] ||
       d.colis.filter(function (x) { return x.suivi_transporteur && x.suivi_transporteur === r; })
-        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || null;
+        .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] ||
+      colisAssocieDemo(d, r);
+  }
+
+  /* ---- Plusieurs numéros de suivi, version démonstration ---------------------
+     La copie de supabase-suivis-associes.sql : d.colis_suivis tient les numéros
+     associés (jamais effacés, retirés avec motif), colis.numero_commande et les
+     prealertes.numero_commande / suivis_associes les mêmes champs que la base. */
+  function associesDemo(d) { d.colis_suivis = d.colis_suivis || []; return d.colis_suivis; }
+  // Le colis dont ce numéro est un numéro associé actif
+  function colisAssocieDemo(d, reference) {
+    var n = suiviNormalise(reference);
+    var s = associesDemo(d).filter(function (x) { return !x.retire_le && x.numero === n; })[0];
+    return s ? trouverColisDemo(d, s.colis_id) : null;
+  }
+  // Le colis (autre que sauf) qui porte déjà ce numéro, principal ou associé actif
+  function suiviDejaPorteDemo(d, n, sauf) {
+    var principal = d.colis.filter(function (c) {
+      return c.id !== sauf && c.suivi_transporteur && suiviNormalise(c.suivi_transporteur) === n;
+    })[0];
+    if (principal) return principal;
+    var x = associesDemo(d).filter(function (y) { return !y.retire_le && y.numero === n && y.colis_id !== sauf; })[0];
+    return x ? trouverColisDemo(d, x.colis_id) : null;
+  }
+  // commande_lisible : bornée, jamais un numéro de suivi de la même pré-alerte
+  function commandeDemo(texte) {
+    var v = String(texte == null ? '' : texte).trim();
+    if (v.length > 60) throw Erreur('INVALID_ORDER_NUMBER', 'Numéro de commande trop long (60 signes au plus).');
+    return v;
+  }
+  function commandeDistincteDemo(commande, principal, autres) {
+    var n = suiviNormalise(commande);
+    if (n && (n === suiviNormalise(principal) || (autres || []).some(function (x) { return x.numero === n; }))) {
+      throw Erreur('ORDER_NUMBER_IS_TRACKING',
+        'Le numéro de commande ne peut pas être un numéro de suivi : ce sont deux références distinctes.');
+    }
+  }
+  function auteurSuiviDemo(d, id) {
+    var c = id ? d.comptes.filter(function (x) { return x.id === id; })[0] : null;
+    return c ? (c.nom_complet || null) : null;
+  }
+  function suiviJsonDemo(d, x) {
+    return { id: x.id, colis_id: x.colis_id, numero: x.numero, transporteur: x.transporteur || '', type: x.type,
+             note: x.note || '', source: x.source, actif: !x.retire_le, ajoute_le: x.ajoute_le,
+             ajoute_par: auteurSuiviDemo(d, x.ajoute_par), modifie_le: x.modifie_le || null,
+             modifie_par: auteurSuiviDemo(d, x.modifie_par), retire_le: x.retire_le || null,
+             retire_par: auteurSuiviDemo(d, x.retire_par), motif_retrait: x.motif_retrait || '' };
+  }
+  // colis_suivi_ajouter_interne : ajoute, ou rend { deja } ; lève TRACKING_ALREADY_LINKED
+  function ajouterSuiviDemo(d, moi, c, numero, transporteur, type, note, source) {
+    var n = suiviNormalise(numero);
+    type = type || 'intermediaire';
+    if (!/^[A-Z0-9-]{4,60}$/.test(n)) {
+      throw Erreur('INVALID_TRACKING', 'Numéro de suivi illisible : lettres, chiffres et tirets seulement, de 4 à 60.');
+    }
+    if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu : ' + type + '.');
+    if (suiviNormalise(c.suivi_transporteur) === n) return { suivi: null, deja: true, principal: true };
+    var deja = associesDemo(d).filter(function (x) { return x.colis_id === c.id && x.numero === n && !x.retire_le; })[0];
+    if (deja) return { suivi: suiviJsonDemo(d, deja), deja: true };
+    var autre = suiviDejaPorteDemo(d, n, c.id);
+    if (autre) {
+      throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + n + ' est déjà celui du colis ' + autre.numero +
+                   ' : retirez-le de ce colis d’abord s’il s’agit d’une erreur.');
+    }
+    var x = { id: identifiant(), colis_id: c.id, numero: n, transporteur: String(transporteur || '').trim().slice(0, 40),
+              type: type, note: String(note || '').trim().slice(0, 200), source: source, ajoute_par: moi ? moi.id : null,
+              ajoute_le: maintenant(), modifie_par: null, modifie_le: null, retire_par: null, retire_le: null, motif_retrait: '' };
+    associesDemo(d).push(x);
+    journaliser(d, moi, 'colis.suivi.ajout', 'colis', c.id, null,
+                { numero: x.numero, transporteur: x.transporteur, type: x.type, source: x.source });
+    return { suivi: suiviJsonDemo(d, x), deja: false };
+  }
+  // Tous les numéros d'un colis : le principal et les associés actifs
+  function numerosDuColisDemo(d, c) {
+    var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+    if (c.suivi_transporteur) l.unshift(suiviNormalise(c.suivi_transporteur));
+    return l;
+  }
+  // garder_ancien_suivi : l'ancien numéro principal devient un numéro associé ; un
+  // numéro associé devenu principal quitte la liste
+  function garderAncienSuiviDemo(d, moi, c, ancien) {
+    var a = suiviNormalise(ancien), n = suiviNormalise(c.suivi_transporteur);
+    if (a === n) return;
+    associesDemo(d).forEach(function (x) {
+      if (n && x.colis_id === c.id && x.numero === n && !x.retire_le) {
+        x.retire_le = maintenant(); x.retire_par = moi ? moi.id : null; x.motif_retrait = 'Devenu le numéro principal du colis';
+        journaliser(d, moi, 'colis.suivi.retrait', 'colis', c.id, { numero: n }, { raison: x.motif_retrait });
+      }
+    });
+    if (/^[A-Z0-9-]{4,60}$/.test(a) && !associesDemo(d).some(function (x) { return x.numero === a && !x.retire_le; })) {
+      var initial = associesDemo(d).some(function (x) { return x.colis_id === c.id && x.type === 'initial' && !x.retire_le; });
+      ajouterSuiviDemo(d, moi, c, a, '', initial ? 'intermediaire' : 'initial', 'Ancien numéro principal', 'ancien_principal');
+    }
   }
 
   /* ---- Les pré-alertes, version démonstration --------------------------------
@@ -1956,19 +3510,51 @@
     return prealerteAPlat(p, cl, c);
   }
 
+  // rapprocher_prealertes_colis (supabase-suivis-associes.sql) : tous les numéros du
+  // colis, tous ceux de la pré-alerte ; ses numéros et sa commande recopiés sur le colis
   function rapprocherPrealertesDemo(d, c) {
-    var suivi = String(c.suivi_transporteur || '').trim().toLowerCase();
-    if (!suivi || !c.client_id) return 0;
-    var n = 0;
+    if (!c.client_id) return 0;
+    var nums = numerosDuColisDemo(d, c);
+    if (!nums.length) return 0;
+    var n = 0, moi = compteConnecte(d);
     (d.prealertes || []).forEach(function (p) {
-      if (p.client_id === c.client_id && p.statut === 'attente' &&
-          String(p.suivi_transporteur || '').trim().toLowerCase() === suivi) {
-        p.statut = 'recu';
-        p.colis_id = c.id;
-        n++;
-      }
+      if (p.client_id !== c.client_id || p.statut !== 'attente') return;
+      var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+      if (p.suivi_transporteur) siens.unshift(suiviNormalise(p.suivi_transporteur));
+      if (!siens.some(function (x) { return nums.indexOf(x) >= 0; })) return;
+      p.statut = 'recu';
+      p.colis_id = c.id;
+      n++;
+      var aRecopier = (p.suivi_transporteur ? [{ numero: suiviNormalise(p.suivi_transporteur), type: 'initial', transporteur: '' }] : [])
+        .concat(p.suivis_associes || []);
+      aRecopier.forEach(function (x) {
+        if (!/^[A-Z0-9-]{4,60}$/.test(x.numero || '') || x.numero === suiviNormalise(c.suivi_transporteur)) return;
+        if (associesDemo(d).some(function (y) { return y.colis_id === c.id && y.numero === x.numero && !y.retire_le; })) return;
+        if (suiviDejaPorteDemo(d, x.numero, c.id)) {
+          journaliser(d, moi, 'prealerte.suivi_non_recopie', 'prealerte', p.id, null,
+                      { numero: x.numero, colis: c.numero, raison: 'Numéro déjà porté par un autre colis' });
+          return;
+        }
+        ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type || 'intermediaire', 'Annoncé par la pré-alerte du client', 'prealerte');
+      });
+      if (!c.numero_commande && p.numero_commande) c.numero_commande = p.numero_commande;
     });
     return n;
+  }
+  // rapprocher_prealerte_annoncee : une pré-alerte annoncée APRÈS l'arrivée, dont un numéro
+  // est un numéro associé d'un colis de ce client (ou dont un numéro annoncé « en plus »
+  // est le numéro principal d'un de ses colis)
+  function rapprocherPrealerteAnnonceeDemo(d, p) {
+    if (p.statut !== 'attente' || !p.client_id) return;
+    var siens = (p.suivis_associes || []).map(function (x) { return x.numero; });
+    var principal = suiviNormalise(p.suivi_transporteur);
+    var c = d.colis.filter(function (c) {
+      if (c.client_id !== p.client_id) return false;
+      var assoc = associesDemo(d).filter(function (x) { return x.colis_id === c.id && !x.retire_le; }).map(function (x) { return x.numero; });
+      return assoc.some(function (x) { return x === principal || siens.indexOf(x) >= 0; }) ||
+             (c.suivi_transporteur && siens.indexOf(suiviNormalise(c.suivi_transporteur)) >= 0);
+    })[0];
+    if (c) rapprocherPrealertesDemo(d, c);
   }
 
   /* ---- Mes colis en route, version démonstration -----------------------------
@@ -2347,6 +3933,13 @@
     return moi;
   }
 
+  // Aucune file, aucun consentement et aucun modèle n'est simulé dans le mode démo.
+  function communicationDemoNonDisponible(permission) {
+    var d = lireDonnees();
+    try { exiger(d, permission); } catch (e) { return echec(e.code); }
+    return echec('absent');
+  }
+
   /* ---- Les règles métier, version démonstration ---------------------------
      La copie, dans le navigateur, de regles_colis et des fonctions de service
      de outils/supabase-services.sql : mêmes contrôles, mêmes codes d'erreur,
@@ -2465,6 +4058,15 @@
         throw Erreur('TRACKING_ALREADY_EXISTS', 'Le numéro de suivi ' + c.suivi_transporteur +
                      ' est déjà celui du colis ' + autre.numero + '.');
       }
+      // garder_suivi_unique (supabase-suivis-associes.sql)
+      var lie = associesDemo(d).filter(function (x) {
+        return !x.retire_le && x.colis_id !== c.id && x.numero === suiviNormalise(c.suivi_transporteur);
+      })[0];
+      if (lie) {
+        throw Erreur('TRACKING_ALREADY_LINKED', 'Le numéro ' + suiviNormalise(c.suivi_transporteur) + ' est déjà associé au colis ' +
+                     ((trouverColisDemo(d, lie.colis_id) || {}).numero || '?') +
+                     ' : ce n’est pas un nouveau colis. Cherchez ce numéro pour l’ouvrir.');
+      }
     }
 
     var auteur = compteConnecte(d);
@@ -2489,13 +4091,14 @@
       if (etaitFixe && !factureur) {
         throw Erreur('non-autorise', 'Un prix fixé à la main est réservé à qui peut modifier les factures.');
       }
-      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? TARIF_LB_DEFAUT : avant.tarif_lb_usd;
+      var tarifMaison = tarifEnVigueurDemo(d).par_livre;   // 5 $, ou la promotion allumée
+      if (c.tarif_lb_usd == null) c.tarif_lb_usd = nouveau || avant.tarif_lb_usd == null ? tarifMaison : avant.tarif_lb_usd;
       if (change('tarif_lb_usd') && (c.tarif_lb_usd < 0 || c.tarif_lb_usd > 1000)) {
         throw Erreur('INVALID_RATE', 'Le tarif doit être compris entre 0 et 1 000 $ la livre.');
       }
       // Un tarif autre que celui de la maison est un geste de facturation
       if (!factureur &&
-          ((nouveau && c.tarif_lb_usd !== TARIF_LB_DEFAUT) ||
+          ((nouveau && c.tarif_lb_usd !== tarifMaison) ||
            (!nouveau && !etaitFixe && c.tarif_lb_usd !== avant.tarif_lb_usd))) {
         throw Erreur('non-autorise', 'Un tarif particulier est réservé à qui peut modifier les factures.');
       }
@@ -2629,7 +4232,8 @@
       id: 'fac-' + d.numeroFacture,
       statut: 'a_payer', note: '', lien_paiement: '', moyen: '', echeance_le: null,
       frais_service_usd: 0, cle_idempotence: null, cree_le: maintenant(), payee_le: null,
-      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null
+      annulee_le: null, annulee_par: null, motif_annulation: '', remplacee_par: null,
+      balance_usd: 0, devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null
     }, choisir(champs, ['client_id', 'montant_usd', 'frais_service_usd', 'echeance_le', 'lien_paiement', 'note',
                         'cle_idempotence']));
     f.numero = numeroFactureDemo(d);
@@ -2755,6 +4359,110 @@
     return { facture: factureComplete(d, f), deja: false };
   }
 
+  /* ---- Balance et devise de paiement : la copie démo de supabase-balance-devise.sql ----
+     Mêmes refus, mêmes codes, mêmes phrases. La démo n'a pas de comptabilité : aucun
+     taux vérifié, donc pas de taux du jour ; une devise s'y choisit au taux manuel. */
+
+  // changer_balance_facture
+  function balanceDemo(d, moi, f, montant, motif) {
+    var v = Number(montant);
+    if (montant === null || montant === '' || !isFinite(v) || v < 0 || v > 100000) {
+      throw Erreur('INVALID_AMOUNT', 'La balance est un montant en dollars, de 0 à 100 000.');
+    }
+    v = arrondi(v);
+    motif = String(motif || '').trim().slice(0, 300);
+    var ancienne = arrondi(f.balance_usd);
+    if (ancienne === v) return { facture: factureComplete(d, f), deja: true };
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa balance ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero +
+                   ' est déjà entièrement payée : inscrivez la balance sur une autre facture.');
+    }
+    if (motif.length < 5) {
+      throw Erreur('REASON_REQUIRED', 'Indiquez le motif de la balance (5 caractères au moins) : il est gardé au journal.');
+    }
+    var nouveau = arrondi(f.montant_usd - ancienne + v);
+    var paye = payeDe({ paiements: f.paiements || [] });
+    if (nouveau < paye) {
+      throw Erreur('INVALID_AMOUNT', 'La facture ' + f.numero + ' a déjà reçu ' + montantTexte(paye) +
+                   ' $ : avec cette balance, son total serait inférieur à ce qui est payé.');
+    }
+    var avant = { numero: f.numero, balance_usd: ancienne, montant_usd: f.montant_usd };
+    f.balance_usd = v;
+    f.montant_usd = nouveau;
+    recalculerFactureDemo(d, f);
+    journaliser(d, moi, 'facture.balance', 'facture', f.id, avant, { balance_usd: v, montant_usd: nouveau }, motif);
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // regler_devise_facture (sans taux du jour en démo : le taux se saisit)
+  function deviseDemo(d, moi, f, devise, taux, motif) {
+    var dev = String(devise || '').trim().toUpperCase();
+    if (dev === 'USD') dev = '';
+    if (dev && dev !== 'HTG' && dev !== 'DOP') throw Erreur('INVALID_CURRENCY', 'Devise de paiement inconnue : USD, HTG ou DOP.');
+    if (!peutCompte(moi, 'invoices.edit')) {
+      if (!(peutCompte(moi, 'shipments.create') && !f.devise_paiement && f.statut === 'a_payer' &&
+            !paiementsValides(f).length)) {
+        throw Erreur('non-autorise');
+      }
+    }
+    if (f.statut === 'annulee') {
+      throw Erreur('INVOICE_CANCELLED', 'La facture ' + f.numero + ' est annulée : sa devise ne change plus.');
+    }
+    if (f.statut === 'payee') {
+      throw Erreur('INVOICE_ALREADY_PAID', 'La facture ' + f.numero + ' est déjà entièrement payée : sa devise ne change plus.');
+    }
+    var t = null, source = null;
+    if (dev) {
+      if (taux === null || taux === undefined || taux === '') {
+        throw Erreur('RATE_MISSING', 'Aucun taux vérifié pour ' + dev + ' dans Comptabilité > Taux : saisissez le taux à la main.');
+      }
+      t = Math.round(Number(taux) * 10000) / 10000;
+      if (!isFinite(t) || t <= 0 || t > 1000000) {
+        throw Erreur('INVALID_RATE', 'Le taux est un nombre supérieur à zéro (unités pour 1 USD).');
+      }
+      source = 'manuel';
+    }
+    if ((f.devise_paiement || '') === dev && (f.taux_paiement == null ? null : Number(f.taux_paiement)) === t &&
+        (f.taux_source || null) === source) {
+      return { facture: factureComplete(d, f), deja: true };
+    }
+    var avant = { numero: f.numero, devise: f.devise_paiement || null, taux: f.taux_paiement == null ? null : Number(f.taux_paiement),
+                  source: f.taux_source || null };
+    Object.assign(f, { devise_paiement: dev || null, taux_paiement: t, taux_source: source,
+                       taux_le: dev ? maintenant() : null, taux_par: dev ? moi.id : null });
+    journaliser(d, moi, 'facture.devise', 'facture', f.id, avant, { devise: dev || null, taux: t, source: source },
+                String(motif || '').trim().slice(0, 300));
+    return { facture: factureComplete(d, f), deja: false };
+  }
+
+  // heriter_balance_devise : les factures remplacées passent leur balance à la nouvelle
+  // (dans son total), et leur devise si elles ont toutes la même
+  function heriterBalanceDeviseDemo(d, moi, anciennes, n) {
+    if (!n || n.statut !== 'a_payer') return;
+    var ajout = arrondi(anciennes.reduce(function (s, f) { return s + (Number(f.balance_usd) || 0); }, 0));
+    if (ajout > 0) {
+      var avant = { numero: n.numero, balance_usd: arrondi(n.balance_usd) };
+      n.balance_usd = arrondi((Number(n.balance_usd) || 0) + ajout);
+      n.montant_usd = arrondi(n.montant_usd + ajout);
+      recalculerFactureDemo(d, n);
+      journaliser(d, moi, 'facture.balance', 'facture', n.id, avant,
+                  { balance_usd: n.balance_usd, reprise_de: anciennes.filter(function (f) { return f.balance_usd > 0; })
+                    .map(function (f) { return f.numero; }).join(', ') });
+    }
+    var cle = function (f) { return f.devise_paiement ? f.devise_paiement + '|' + Number(f.taux_paiement) + '|' + f.taux_source : ''; };
+    var cles = anciennes.map(cle).filter(function (k, i, t) { return t.indexOf(k) === i; });
+    if (anciennes.length && cles.length === 1 && cles[0]) {
+      var a = anciennes.slice().sort(function (x, y) { return String(y.taux_le).localeCompare(String(x.taux_le)); })[0];
+      Object.assign(n, { devise_paiement: a.devise_paiement, taux_paiement: a.taux_paiement, taux_source: a.taux_source,
+                         taux_le: a.taux_le, taux_par: a.taux_par });
+    } else {
+      Object.assign(n, { devise_paiement: null, taux_paiement: null, taux_source: null, taux_le: null, taux_par: null });
+    }
+  }
+
   // regrouper : des factures et des colis d'un client, avec ou sans frais (mêmes
   // refus, même ordre que la base)
   function regrouperDemo(d, moi, factureIds, colisIds, frais, cle) {
@@ -2834,6 +4542,7 @@
       frais_service_usd: fs, echeance_le: echeance, cle_idempotence: cle || null
     }, colis.sort(function (a, b) { return new Date(a.recu_le) - new Date(b.recu_le); }));
     choisies.forEach(function (f) { f.remplacee_par = n.id; });
+    heriterBalanceDeviseDemo(d, moi, choisies, n);
     journaliser(d, moi, 'facture.regroupement', 'facture', n.id,
                 { factures: numeros, colis_ajoutes: libres.map(function (c) { return c.numero; }).sort() },
                 { numero: n.numero, montant_usd: n.montant_usd, frais_service_usd: n.frais_service_usd });
@@ -4656,6 +6365,10 @@
   }
 
   var demoAPI = {
+    // GoShip AI : aucun modèle d'IA en démonstration (voir assistantDemo)
+    assistant: assistantDemo(echec),
+    assistantClient: assistantClientDemo(echec, rejeter),
+
     identifiantsAdmin: ADMIN_DEMO,
 
     session: function () {
@@ -4863,6 +6576,18 @@
       });
     },
 
+    // Démonstration : aucun texte d'accord n'est attesté, l'écran des offres n'offre donc
+    // pas d'accepter ; aucun consentement n'est simulé.
+    marketingTexte: function () { return Promise.resolve(null); },
+    marketingWhatsapp: function () { return Promise.resolve({ etat: 'aucun', actif: false }); },
+    marketingWhatsappDemander: function () { return echec('absent'); },
+    marketingWhatsappConfirmer: function () { return echec('absent'); },
+    marketingWhatsappRetirer: function () { return echec('absent'); },
+    marketingCourriel: function () { return Promise.resolve({ etat: 'aucun', actif: false, adresse_valide: true }); },
+    marketingCourrielAccorder: function () { return echec('absent'); },
+    marketingCourrielRetirer: function () { return echec('absent'); },
+    desabonnerCourriel: function () { return echec('absent'); },
+
     connecter: function (email, motDePasse) {
       var compte = trouverCompte(lireDonnees(), email);
       if (!compte || compte.mdp !== empreinte(motDePasse)) return echec('identifiants');
@@ -5036,6 +6761,13 @@
       return plusTard(r);
     },
 
+    // La mesure de l'usage n'a pas de copie démo : rien n'est gardé, le lot est
+    // seulement compté comme ignoré (usage.js ne s'allume d'ailleurs jamais en local).
+    envoyerUsage: function (lot) {
+      var n = lot && lot.evenements ? lot.evenements.length : 0;
+      return plusTard({ recus: 0, ignores: n, doublons: 0 });
+    },
+
     // La copie démo de mes_suivis_externes : même forme, mêmes règles de tri et de
     // durée ; le suivi du transporteur vient de SUIVIS_DEMO (aucun moteur en démo).
     mesSuivis: function () {
@@ -5089,16 +6821,26 @@
         if (d.prealertes.filter(function (p) { return p.client_id === moi.id && p.statut === 'attente'; }).length >= 60) {
           return echec('TOO_MANY_PREALERTS');
         }
+        // La commande et les autres numéros (annoncer_achat, supabase-suivis-associes.sql)
+        var commande, autres;
+        try {
+          commande = commandeDemo(champs.numero_commande);
+          autres = suivisAnnonces(champs.suivis_associes, suivi);
+          commandeDistincteDemo(commande, suivi, autres);
+        } catch (e) { return rejeter(e); }
         deja = { id: identifiant(), client_id: moi.id, magasin: magasin, description: desc, suivi_transporteur: suivi,
                  valeur_usd: valeur == null ? null : arrondi(valeur), service: service, statut: 'attente', colis_id: null,
-                 cle_envoi: cle || null, cree_le: new Date().toISOString(), nouvelle: true };
+                 cle_envoi: cle || null, cree_le: new Date().toISOString(), numero_commande: commande,
+                 suivis_associes: autres, nouvelle: true };
         d.prealertes.push(deja);
+        rapprocherPrealerteAnnonceeDemo(d, deja);
         ecrireDonnees(d);
         prevenir('colis');
       }
       var reponse = { id: deja.id, magasin: deja.magasin, description: deja.description,
                       suivi_transporteur: deja.suivi_transporteur, valeur_usd: deja.valeur_usd, service: deja.service,
-                      statut: deja.statut, cree_le: deja.cree_le, deja: !deja.nouvelle };
+                      statut: deja.statut, cree_le: deja.cree_le, numero_commande: deja.numero_commande || '',
+                      suivis_associes: deja.suivis_associes || [], deja: !deja.nouvelle };
       delete deja.nouvelle;
       return plusTard(reponse);
     },
@@ -5114,7 +6856,8 @@
       var d = lireDonnees();
       var n = String(numero || '').trim().toUpperCase();
       if (n.length < 4) return plusTard(null);
-      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0];
+      var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })[0] ||
+              colisAssocieDemo(d, n);
       if (!c) return plusTard(null);
       var x = avecHistorique(d, c);
       return plusTard({
@@ -5137,6 +6880,49 @@
     },
 
     admin: {
+      // Le mode démo ne simule pas les événements ni les métriques du Communication Center.
+      santeCommunications: function () {
+        var d = lireDonnees();
+        try { exiger(d, 'communications.view'); } catch (e) { return echec(e.code); }
+        return plusTard({ mode: 'demo', disponible: false });
+      },
+      communicationC5Sante: function () {
+        var d = lireDonnees();
+        try { exiger(d, 'communications.view'); } catch (e) { return echec(e.code); }
+        return plusTard({ mode: 'demo', disponible: false });
+      },
+      communicationHistorique: function () { return communicationDemoNonDisponible('communications.view'); },
+      communicationModeles: function () { return communicationDemoNonDisponible('communications.view'); },
+      communicationPrevisualiser: function () { return communicationDemoNonDisponible('communications.view'); },
+      communicationNouvelleVersion: function () { return communicationDemoNonDisponible('communications.templates.manage'); },
+      communicationConsentements: function () { return communicationDemoNonDisponible('communications.consents.view'); },
+      communicationFile: function () { return communicationDemoNonDisponible('communications.view'); },
+      communicationReprendreEvenement: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
+      communicationDeciderAmbigu: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
+      communicationCloreRetour: function () { return communicationDemoNonDisponible('communications.queue.retry'); },
+      communicationCampagnes: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
+      communicationCampagneSegments: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneSegmentEnregistrer: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneModeles: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneModeleVersion: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneEnregistrer: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneDupliquer: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneApercu: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneSoumettre: function () { return communicationDemoNonDisponible('communications.campaigns.manage'); },
+      communicationCampagneApprouver: function () { return communicationDemoNonDisponible('communications.campaigns.approve'); },
+      communicationCampagneRefuser: function () { return communicationDemoNonDisponible('communications.campaigns.approve'); },
+      communicationCampagnePlanifier: function () { return communicationDemoNonDisponible('communications.campaigns.approve'); },
+      communicationArretEtat: function () { return communicationDemoNonDisponible('communications.view'); },
+      communicationArretDemander: function () { return communicationDemoNonDisponible('communications.emergency_stop'); },
+      communicationArretConfirmer: function () { return communicationDemoNonDisponible('communications.emergency_stop'); },
+      communicationArretLever: function () { return communicationDemoNonDisponible('communications.emergency_stop'); },
+      communicationMarketingReglages: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
+      communicationMarketingReglagesDefinir: function () { return communicationDemoNonDisponible('settings.manage'); },
+      communicationCampagneSuivi: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
+      communicationOpposition: function () { return communicationDemoNonDisponible('clients.view'); },
+      communicationCampagneAnnuler: function () { return communicationDemoNonDisponible('communications.campaigns.approve'); },
+      communicationCampagneJournal: function () { return communicationDemoNonDisponible('communications.campaigns.view'); },
+
       statistiques: function () {
         var d = lireDonnees();
         try { exiger(d, 'shipments.view'); } catch (e) { return echec(e.code); }
@@ -5278,7 +7064,10 @@
           }
           reglesColis(d, nouveau, c);
           var diff = difference(c, nouveau, RESUME_COLIS);
+          var ancienSuivi = c.suivi_transporteur;
           Object.assign(c, nouveau, { maj_le: maintenant() });
+          // L'ancien numéro principal n'est jamais perdu (garder_ancien_suivi)
+          garderAncienSuiviDemo(d, moi, c, ancienSuivi);
           // rapprocher_prealerte se déclenche aussi quand le numéro ou le client d'un colis change
           if ('suivi_transporteur' in champs || 'client_id' in champs) rapprocherPrealertesDemo(d, c);
           if (diff) journaliser(d, moi, 'colis.modification', 'colis', c.id, diff.avant, diff.apres, champs.motif);
@@ -5407,9 +7196,131 @@
         var n = String(reference || '').trim().toUpperCase();
         if (n.length < 4) return plusTard(null);
         var c = d.colis.filter(function (x) { return x.numero === n || (x.suivi_transporteur && x.suivi_transporteur === n); })
-          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0];
+          .sort(function (a, b) { return new Date(b.maj_le) - new Date(a.maj_le); })[0] || colisAssocieDemo(d, n);
         if (!c) return plusTard(null);
         return plusTard(Object.assign(detailsColis(d, c), { historique: avecHistorique(d, c, true).historique }));
+      },
+
+      // Les numéros de suivi d'un colis : la copie de supabase-suivis-associes.sql
+      suivisColis: function (colisId) {
+        var d = lireDonnees();
+        try {
+          exiger(d, 'shipments.view');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var l = associesDemo(d).filter(function (x) { return x.colis_id === c.id; }).sort(function (a, b) {
+            return (!!a.retire_le - !!b.retire_le) || (a.ajoute_le < b.ajoute_le ? -1 : a.ajoute_le > b.ajoute_le ? 1 : 0) ||
+                   (a.numero < b.numero ? -1 : 1);
+          });
+          return plusTard({ colis_id: c.id, numero: c.numero, suivi_transporteur: c.suivi_transporteur || '',
+                            numero_commande: c.numero_commande || '', suivis: l.map(function (x) { return suiviJsonDemo(d, x); }) });
+        } catch (e) { return rejeter(e); }
+      },
+      controlerSuivi: function (numero, colisId) {
+        var d = lireDonnees();
+        try { exiger(d, 'shipments.view'); } catch (e) { return rejeter(e); }
+        var n = suiviNormalise(numero);
+        if (!/^[A-Z0-9-]{4,60}$/.test(n)) return plusTard({ numero: n, lisible: false, colis: null });
+        var autre = suiviDejaPorteDemo(d, n, colisId || null);
+        if (!autre) return plusTard({ numero: n, lisible: true, colis: null });
+        var cl = d.comptes.filter(function (x) { return x.id === autre.client_id; })[0];
+        return plusTard({ numero: n, lisible: true, principal: suiviNormalise(autre.suivi_transporteur) === n,
+                          colis: { id: autre.id, numero: autre.numero, statut: autre.statut,
+                                   client: peutCompte(compteConnecte(d), 'clients.view') && cl
+                                     ? { code: cl.code, nom_complet: cl.nom_complet } : null } });
+      },
+      ajouterSuiviColis: function (colisId, x) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          x = x || {};
+          var r = ajouterSuiviDemo(d, moi, c, x.numero, x.transporteur, x.type, x.note, 'equipe');
+          if (!r.deja) rapprocherPrealertesDemo(d, c);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+      modifierSuiviColis: function (id, x, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) throw Erreur('RECORD_LOCKED', 'Ce numéro est retiré : ajoutez-le de nouveau.');
+          x = x || {};
+          var transp = String(x.transporteur || '').trim().slice(0, 40), type = x.type || '';
+          if (TYPES_SUIVI.indexOf(type) < 0) throw Erreur('INVALID_TRACKING_TYPE', 'Type de numéro inconnu.');
+          if (transp === s.transporteur && type === s.type) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          var avant = { numero: s.numero, transporteur: s.transporteur, type: s.type };
+          s.transporteur = transp; s.type = type; s.modifie_par = moi ? moi.id : null; s.modifie_le = maintenant();
+          journaliser(d, moi, 'colis.suivi.modification', 'colis', s.colis_id, avant,
+                      { numero: s.numero, transporteur: transp, type: type }, motif);
+          ecrireDonnees(d);
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      retirerSuiviColis: function (id, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var m = String(motif || '').trim().slice(0, 300);
+          if (m.length < 5) throw Erreur('REASON_REQUIRED', 'Indiquez pourquoi ce numéro est retiré (5 caractères au moins).');
+          var s = associesDemo(d).filter(function (y) { return y.id === id; })[0];
+          if (!s) throw Erreur('TRACKING_NOT_FOUND', 'Numéro associé introuvable.');
+          if (s.retire_le) return plusTard({ suivi: suiviJsonDemo(d, s), deja: true });
+          s.retire_le = maintenant(); s.retire_par = moi ? moi.id : null; s.motif_retrait = m;
+          journaliser(d, moi, 'colis.suivi.retrait', 'colis', s.colis_id,
+                      { numero: s.numero, transporteur: s.transporteur, type: s.type }, null, m);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ suivi: suiviJsonDemo(d, s), deja: false });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerCommandeColis: function (colisId, commande) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'shipments.edit');
+          var c = trouverColisDemo(d, colisId);
+          if (!c) throw Erreur('SHIPMENT_NOT_FOUND', 'Colis introuvable.');
+          var v = commandeDemo(commande), deja = (c.numero_commande || '') === v;
+          if (!deja) {
+            journaliser(d, moi, 'colis.modification', 'colis', c.id, { numero_commande: c.numero_commande || '' },
+                        { numero_commande: v });
+            c.numero_commande = v;
+            ecrireDonnees(d);
+          }
+          return plusTard({ colis_id: c.id, numero_commande: v, deja: deja });
+        } catch (e) { return rejeter(e); }
+      },
+      reglerSuivisPrealerte: function (id, commande, suivis, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var p = (d.prealertes || []).filter(function (x) { return x.id === id; })[0];
+          if (!p) throw Erreur('PREALERT_NOT_FOUND', 'Pré-alerte introuvable.');
+          if (p.client_id !== moi.id) exiger(d, 'shipments.edit');
+          if (p.statut !== 'attente') {
+            throw Erreur('PREALERT_NOT_PENDING', 'Cette pré-alerte n’est plus en attente : complétez plutôt le colis qui l’a reçue.');
+          }
+          var v = commandeDemo(commande), l = suivisAnnonces(suivis, p.suivi_transporteur);
+          commandeDistincteDemo(v, p.suivi_transporteur, l);
+          if (v === (p.numero_commande || '') && JSON.stringify(l) === JSON.stringify(p.suivis_associes || [])) {
+            return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: true });
+          }
+          journaliser(d, moi, 'prealerte.suivis', 'prealerte', p.id,
+                      { numero_commande: p.numero_commande || '', suivis_associes: p.suivis_associes || [] },
+                      { numero_commande: v, suivis_associes: l }, motif);
+          p.numero_commande = v;
+          p.suivis_associes = l;
+          rapprocherPrealerteAnnonceeDemo(d, p);
+          ecrireDonnees(d);
+          prevenir('colis');
+          return plusTard({ id: p.id, numero_commande: v, suivis_associes: l, deja: false });
+        } catch (e) { return rejeter(e); }
       },
 
       // Même contrat que la lecture en ligne : { lignes, total }, à plat
@@ -5436,7 +7347,8 @@
         var r = suiviNormalise(reference);
         if (r.length < 4 || r.length > 60) return plusTard([]);
         return plusTard((d.prealertes || []).filter(function (p) {
-          return p.statut === 'attente' && p.suivi_transporteur === r;
+          return p.statut === 'attente' && (p.suivi_transporteur === r ||
+                 (p.suivis_associes || []).some(function (x) { return x.numero === r; }));
         }).sort(function (a, b) { return new Date(a.cree_le) - new Date(b.cree_le); })
           .slice(0, 20).map(function (p) { return prealerteDemo(d, p); }));
       },
@@ -5504,6 +7416,63 @@
         prevenir('colis');
         return plusTard({ id: p.id, supprimee: true });
       },
+
+      // Les copies démo de tarifs(), regler_promotion et arreter_promotion
+      // (outils/supabase-compta-tarifs.sql) : mêmes refus, même journal, même réponse
+      tarifEnVigueur: function () {
+        var t = tarifEnVigueurDemo(lireDonnees());
+        t.reglable = true;
+        return plusTard(t);
+      },
+
+      reglerPromotion: function (parLivre, dernierJour, motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var tarif = Number(parLivre);
+        if (!isFinite(tarif) || tarif <= 0 || tarif > 1000 || arrondi(tarif) !== tarif) return echec('INVALID_RATE');
+        var maintenant = new Date(), fin = null;
+        if (dernierJour) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dernierJour)) || String(dernierJour) < jourSD(maintenant.toISOString())) {
+            return echec('INVALID_DATE');
+          }
+          fin = new Date(new Date(dernierJour + 'T00:00:00-04:00').getTime() + 864e5).toISOString();
+        }
+        d.promotions = d.promotions || [];
+        var avant = promotionDemo(d, maintenant);
+        if (avant) avant.fin = maintenant.toISOString();
+        var p = { id: identifiant(), par_livre: tarif, debut: maintenant.toISOString(), fin: fin,
+                  motif: String(motif || '').trim().slice(0, 300) };
+        d.promotions.push(p);
+        journaliser(d, moi, 'tarif.promotion', 'tarif', p.id, avant ? JSON.parse(JSON.stringify(avant)) : null,
+                    JSON.parse(JSON.stringify(p)), p.motif);
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      arreterPromotion: function (motif) {
+        var d = lireDonnees(), moi;
+        try { moi = exiger(d, 'settings.manage'); } catch (e) { return echec(e.code); }
+        var avant = promotionDemo(d);
+        if (!avant) return echec('NO_PROMOTION');
+        var copie = JSON.parse(JSON.stringify(avant));
+        avant.fin = new Date().toISOString();
+        journaliser(d, moi, 'tarif.promotion_arret', 'tarif', avant.id, copie, JSON.parse(JSON.stringify(avant)),
+                    String(motif || '').trim().slice(0, 300));
+        ecrireDonnees(d);
+        return plusTard(tarifEnVigueurDemo(d));
+      },
+
+      // Le centre comptable n'a pas de copie démo (voir COMPTA_FONCTIONS) : il le dit
+      compta: comptaDemo(plusTard, echec),
+
+      // App Intelligence n'a pas de copie démo (voir AI_FONCTIONS) : pas de propriétaire, tout refuse
+      appIntelligence: appIntelligenceDemo(plusTard, echec),
+
+      // GoShip AI, formation de l'équipe : la copie démo (voir formationDemo)
+      formation: formationDemo(plusTard, echec, rejeter),
+
+      // GoShip AI, relecture des fiches : la copie démo (voir connaissancesDemo)
+      connaissances: connaissancesDemo(plusTard, rejeter),
 
       // Les copies démo de supervision_suivi, fiche_suivi_externe, suivi_externe,
       // piloter_suivi_externe et demander_suivi_externe : mêmes formes, mêmes refus
@@ -5922,6 +7891,10 @@
               throw Erreur('INVALID_AMOUNT', 'Le nouveau total est inférieur à ce qui est déjà payé (' +
                            montantTexte(f.montant_paye_usd) + ' $).');
             }
+            if (n.montant_usd < arrondi(f.balance_usd)) {
+              throw Erreur('INVALID_AMOUNT', 'Le total de la facture ne peut pas être inférieur à sa balance (' +
+                           montantTexte(f.balance_usd) + ' $).');
+            }
             if (motif.length < 5) {
               throw Erreur('REASON_REQUIRED',
                            'Indiquez le motif de la correction du montant (5 caractères au moins) : il est gardé au journal.');
@@ -6095,6 +8068,39 @@
         } catch (e) { return rejeter(e); }
       },
 
+      changerBalance: function (id, montant, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = exiger(d, 'invoices.edit');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = balanceDemo(d, moi, f, montant, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      reglerDevise: function (id, devise, taux, motif) {
+        var d = lireDonnees();
+        try {
+          var moi = compteConnecte(d);
+          if (!moi) throw Erreur('non-autorise');
+          var f = (d.factures || []).filter(function (x) { return x.id === id; })[0];
+          if (!f) throw Erreur('INVOICE_NOT_FOUND', 'Aucune facture avec cet identifiant.');
+          var r = deviseDemo(d, moi, f, devise, taux, motif);
+          if (!r.deja) ecrireDonnees(d, 'factures');
+          return plusTard(r);
+        } catch (e) { return rejeter(e); }
+      },
+
+      // La démo n'a pas de comptabilité, donc aucun taux vérifié à proposer
+      tauxDuJour: function () {
+        var d = lireDonnees();
+        var moi = compteConnecte(d);
+        if (!moi || !(peutCompte(moi, 'shipments.create') || peutCompte(moi, 'invoices.view'))) return echec('non-autorise');
+        return plusTard({ HTG: null, DOP: null, lu_le: maintenant() });
+      },
+
       // encaisser_facture : les frais (oui / non) puis le paiement ; si le paiement
       // est refusé, les frais ne restent pas ajoutés (rien n'est écrit)
       encaisserFacture: function (id, v, frais, cle) {
@@ -6191,6 +8197,7 @@
           var s = nouvelle(colisDe(sortis), cle, false);
           var r = nouvelle(colisDe(reste), cle ? cle + ':reste' : null, f.frais_service_usd > 0);
           f.remplacee_par = r.id;
+          heriterBalanceDeviseDemo(d, moi, [f], r);
           journaliser(d, moi, 'facture.sortie_regroupement', 'facture', f.id,
                       { numero: f.numero, montant_usd: f.montant_usd },
                       { colis: numeros, facture: s.numero, reste: r.numero });
@@ -6277,9 +8284,12 @@
             }
           });
           var totalLignes = arrondi(lignes.reduce(function (s, l) { return s + l.montant_usd; }, 0));
-          if (f.statut !== 'annulee' && avecColis && arrondi(totalLignes + f.frais_service_usd) !== arrondi(f.montant_usd)) {
+          var balanceF = arrondi(f.balance_usd);
+          if (f.statut !== 'annulee' && avecColis &&
+              arrondi(totalLignes + f.frais_service_usd + balanceF) !== arrondi(f.montant_usd)) {
             signaler('total_incoherent', 'erreur', f, 'Total ' + montantTexte(f.montant_usd) + ' $ ; lignes ' +
-                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $.');
+                     montantTexte(totalLignes) + ' $ + frais ' + montantTexte(f.frais_service_usd) + ' $' +
+                     (balanceF > 0 ? ' + balance ' + montantTexte(balanceF) + ' $' : '') + '.');
           }
           if (paye > f.montant_usd || f.montant_paye_usd > f.montant_usd) {
             signaler('paye_depasse_total', 'erreur', f, 'Payé ' + montantTexte(paye) + ' $ pour un total de ' +
@@ -6432,8 +8442,10 @@
           var lettres = /[a-zÀ-ɏ]/i.test(ref);
           var mots = lettres ? ref.toLowerCase().split(/[^0-9a-zÀ-ɏ]+/).filter(Boolean) : [];
 
+          var associe = colisAssocieDemo(d, ref);
           r.colis = d.colis.map(function (c) {
-            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj));
+            var exact = c.numero === maj || (c.suivi_transporteur && (c.suivi_transporteur === ref || c.suivi_transporteur === maj)) ||
+                        (associe && associe.id === c.id);
             var trouve = exact || String(c.numero || '').indexOf(maj) === 0 ||
                          (code && String(c.numero || '').indexOf(code + '-') === 0);
             return trouve ? { c: c, exact: !!exact } : null;
@@ -7303,16 +9315,21 @@
     inscrire: ferme, naissance: ferme, definirNaissance: ferme, portefeuille: ferme, utiliserPoints: ferme, mesAvantages: ferme,
     maBienvenue: ferme, monParrainage: ferme, noterInvitation: ferme, utiliserCodeParrainage: ferme, preferencesProgrammes: ferme,
     reglerAnniversaire: ferme, connecter: ferme, deconnecter: function () { return Promise.resolve(true); },
+    marketingTexte: ferme, marketingWhatsapp: ferme, marketingWhatsappDemander: ferme, marketingWhatsappConfirmer: ferme,
+    marketingWhatsappRetirer: ferme, marketingCourriel: ferme, marketingCourrielAccorder: ferme, marketingCourrielRetirer: ferme,
+    desabonnerCourriel: ferme,
     doubleAuth: { etat: function () { return Promise.resolve(null); }, inscrire: ferme, confirmer: ferme, verifier: ferme,
                   equipe: function () { return Promise.resolve(null); }, regler: ferme },
     surSessionPerdue: function () { return function () {}; },
     envoyerLienMotDePasse: ferme, attendreRecuperation: function () { return Promise.resolve(false); },
     fournisseursConnexion: function () { return Promise.resolve([]); }, connecterAvec: ferme,
     changerMotDePasse: ferme, modifierProfil: ferme, mesColis: ferme, mesFactures: ferme, monResume: ferme,
-    mesSuivis: ferme, annoncerAchat: ferme,
+    mesSuivis: ferme, annoncerAchat: ferme, envoyerUsage: ferme,
     surveiller: function () { return function () {}; },
     suivre: ferme, estAdmin: function () { return Promise.resolve(false); },
     permissions: function () { return Promise.resolve({ role: null, equipe: false, permissions: [] }); },
+    assistant: { demander: ferme },
+    assistantClient: { actif: false, visiteurs: false, antiRobot: '', demander: ferme, mesDossiers: ferme },
     admin: {}
   };
 
@@ -7324,16 +9341,17 @@
   var MOIS_HT = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
   var ETAPE = { recu: 1, emballe: 2, embarque: 3, distribution: 4, succursale: 5, disponible: 6, livre: 7 };
 
-  // Textes de la page (balise <template data-textes>), traduits avec elle
+  // Textes de la page (balises <template data-textes>), traduits avec elle. Une page peut en porter
+  // plusieurs (le suivi de l'accueil, puis ceux de l'assistant des clients, posés sur toutes les pages) :
+  // on les lit toutes.
   function texte(cle, valeurs) {
     if (!textes) {
       textes = {};
-      var modele = document.querySelector('template[data-textes]');
-      if (modele) {
+      Array.prototype.forEach.call(document.querySelectorAll('template[data-textes]'), function (modele) {
         Array.prototype.forEach.call(modele.content.querySelectorAll('[data-t]'), function (el) {
           textes[el.getAttribute('data-t')] = el.textContent.trim();
         });
-      }
+      });
     }
     var t = textes[cle] || '';
     Object.keys(valeurs || {}).forEach(function (k) { t = t.split('{' + k + '}').join(valeurs[k]); });
@@ -7366,6 +9384,18 @@
                                    { style: 'currency', currency: 'USD' }).format(v);
     } catch (e) {
       return v.toFixed(2) + ' USD';
+    }
+  }
+
+  // Un montant dans une autre devise (HTG, DOP), écrit selon la langue de la page :
+  // « 6 641,31 HTG » en français
+  function argentDevise(n, code) {
+    var v = Number(n) || 0;
+    try {
+      return new Intl.NumberFormat(LOCALES[LANGUE] || 'fr-FR',
+                                   { style: 'currency', currency: code, currencyDisplay: 'code' }).format(v);
+    } catch (e) {
+      return v.toFixed(2) + ' ' + code;
     }
   }
 
@@ -7447,6 +9477,7 @@
     texte: texte, date: date, nombre: nombre, argent: argent, etapeDe: etapeDe,
     remplirEtapes: remplirEtapes, remplirHistorique: remplirHistorique, copier: copier,
     prixColis: prixColis, totauxFacture: totauxFacture, totauxAvecFrais: totauxAvecFrais, tarifDe: tarifDe, arrondi: arrondi,
+    enDevise: enDevise, argentDevise: argentDevise,
     etatFacture: etatFacture, soldeDe: soldeDe, payeDe: payeDe,
     // Les jours d'une période de rapport (aperçu du formulaire) : la base refait le
     // calcul (rapport_bornes) et c'est le sien qui compte
@@ -7467,6 +9498,12 @@
     libellesStatut: Object.freeze(LIBELLES), operationsScanner: Object.freeze(OPERATIONS_SCANNER.slice()),
     moyensPaiement: Object.freeze(MOYENS_PAIEMENT.slice()),
     permissionsDesRoles: Object.freeze(PERMISSIONS_DES_ROLES), rolesEquipe: Object.freeze(ROLES_EQUIPE.slice())
+  });
+  // Les numéros de suivi d'un colis : leurs types, les transporteurs proposés, et la
+  // mise en forme d'une liste annoncée (la base refait les mêmes contrôles)
+  api.suivis = Object.freeze({
+    types: Object.freeze(TYPES_SUIVI.slice()), transporteurs: Object.freeze(TRANSPORTEURS_CONNUS.slice()),
+    normaliser: suiviNormalise, annonces: suivisAnnonces
   });
   window.GoshipAPI = api;
 })();

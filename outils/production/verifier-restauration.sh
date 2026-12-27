@@ -106,10 +106,15 @@ if [ -n "$manifeste" ]; then
   [ -f "$manifeste" ] || { rate "DATA CHECK" "manifeste introuvable"; manifeste=""; }
 fi
 if [ -n "$manifeste" ]; then
+  # Une table absente de la sauvegarde et vide après la restauration n'est pas un écart :
+  # c'est une migration plus récente que la sauvegarde (la chaîne du dépôt rejouée par
+  # dessus, avant que la production ne l'ait reçue). Une telle table qui aurait des lignes,
+  # elle, en serait un.
   ecarts="$(python3 -c "
 import json, sys
 a = json.load(open(sys.argv[1]))['lignes_par_table']; b = json.loads(sys.argv[2])
-print(', '.join(sorted(t for t in set(a) | set(b) if a.get(t) != b.get(t))))" "$manifeste" "$obtenu" 2> /dev/null)" \
+print(', '.join(sorted(t for t in set(a) | set(b)
+                       if a.get(t) != b.get(t) and not (t not in a and b.get(t) == 0))))" "$manifeste" "$obtenu" 2> /dev/null)" \
     || ecarts="comparaison impossible"
 else
   ecarts=""

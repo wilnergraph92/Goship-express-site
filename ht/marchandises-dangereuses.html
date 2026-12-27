@@ -2,7 +2,7 @@
 <html lang="ht">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machandiz danjere — Goship Express</title>
@@ -26,6 +26,8 @@
 <script src="../assets/js/config.js" defer></script>
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
+<script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/assistant-client.js" defer></script>
 <script src="../assets/js/mesure.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/marchandises-dangereuses">
@@ -38,6 +40,9 @@
 <link rel="canonical" href="https://goshipexpress.net/ht/marchandises-dangereuses">
 <meta property="og:url" content="https://goshipexpress.net/ht/marchandises-dangereuses">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -45,7 +50,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Lendi–Samdi · 8h–18h</span>
@@ -269,6 +274,61 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">Ou gen yon kesyon?</p>
+  <p data-t="assistant-titre">Asistan GoShip</p>
+  <p data-t="assistant-intro">Poze kesyon w sou sèvis nou yo, koli w yo oswa fakti w yo. Asistan an reponn sèlman ak enfòmasyon ki verifye, li pa chanje anyen nan kont ou.</p>
+  <p data-t="assistant-intro-visiteur">San kont, asistan an reponn sou sèvis nou yo ak swivi yon nimewo koli. Konekte pou w pale de koli w yo ak fakti w yo.</p>
+  <p data-t="assistant-voir-suivi">Wè swivi koli a</p>
+  <p data-t="assistant-demo">Demonstrasyon: pa gen okenn modèl IA ki konekte isit la. Repons yo soti nan fich demonstrasyon yo, se pa tout ki valide.</p>
+  <p data-t="assistant-question">Kesyon ou</p>
+  <p data-t="assistant-envoyer">Voye</p>
+  <p data-t="assistant-fermer">Fèmen asistan an</p>
+  <p data-t="assistant-vous">Ou</p>
+  <p data-t="assistant-reponse">Asistan</p>
+  <p data-t="assistant-humain">Pale ak yon moun</p>
+  <p data-t="assistant-humain-intro">Dekri demann ou: li ale bay ekip GoShip la, k ap reponn ou. Pa gen anyen ki pwomèt toutotan yon moun pa pran l an chaj.</p>
+  <p data-t="assistant-motif">Sijè</p>
+  <p data-t="assistant-motif-colis">Yon koli</p>
+  <p data-t="assistant-motif-livraison">Yon livrezon</p>
+  <p data-t="assistant-motif-facture">Yon fakti</p>
+  <p data-t="assistant-motif-paiement">Yon peman</p>
+  <p data-t="assistant-motif-compte">Kont mwen</p>
+  <p data-t="assistant-motif-pre_alerte">Yon pre-alèt</p>
+  <p data-t="assistant-motif-reclamation">Yon plent</p>
+  <p data-t="assistant-motif-autre">Lòt bagay</p>
+  <p data-t="assistant-reference">Nimewo koli oswa fakti (si ou vle)</p>
+  <p data-t="assistant-resume">Demann ou</p>
+  <p data-t="assistant-transmettre">Voye bay ekip la</p>
+  <p data-t="assistant-annuler">Anile</p>
+  <p data-t="assistant-dossier-ouvert">Demann {numero} anrejistre. Estati: ouvè — pèsonn poko pran l an chaj; ekip la ap reponn ou.</p>
+  <p data-t="assistant-dossier-deja">Demann sa a deja anrejistre sou nimewo {numero}.</p>
+  <p data-t="assistant-connexion">Konekte</p>
+  <p data-t="assistant-contact">Paj Kontak</p>
+  <p data-t="assistant-mes-demandes">Demann èd mwen yo</p>
+  <p data-t="assistant-aucune-demande">Pa gen demann pou kounye a.</p>
+  <p data-t="assistant-statut-ouvert">Ouvè — ap tann ekip la</p>
+  <p data-t="assistant-statut-pris_en_charge">Ekip la pran l an chaj</p>
+  <p data-t="assistant-statut-resolu">Rezoud</p>
+  <p data-t="assistant-statut-ferme">Fèmen</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">Asistan an poko reponn kesyon: pa gen okenn modèl IA ki konekte. Ou ka pale ak yon moun.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Twòp kesyon youn dèyè lòt : eseye ankò nan yon ti moman.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">Asistan an etenn pou kounye a.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Ekri kesyon ou.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Mesaj ou a twò long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Pou w pale ak yon moun, konekte nan kont ou, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Pa gen okenn koli ni fakti ak nimewo sa a nan kont ou.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Dekri demann ou nan 5 a 1 000 karaktè.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Ou deja gen plizyè demann k ap tann: ekip la ap reponn. Eseye ankò pita.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Kont sa a pa ka mande èd isit la.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Sesyon ou ekspire : konekte ankò.</p>
+  <p data-t="assistant-verification">Verifikasyon anti-wobo ap fèt…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">Gen yon ti verifikasyon ki nesesè : tann yon ti moman, epi voye kesyon ou a ankò.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">Verifikasyon anti-wobo a pa mache. Eseye ankò, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">Verifikasyon anti-wobo a pa disponib kounye a. Eseye ankò nan kèk minit, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-reseau">Pa ka konekte : verifye rezo a.</p>
+  <p data-t="assistant-erreur-inconnu">Yon erè rive. Eseye ankò.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">
@@ -315,19 +375,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Lendi–Samdi · 8h00–18h00</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Mande yon devi<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · Tout dwa rezève</span>
+    <span>© 2026 Goship Express SRL · Tout dwa rezève</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Tèm ak kondisyon</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Machandiz danjere</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Sipò</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Fèmen yon kont</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Konfidansyalite</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Enfòmasyon legal</a>
     </span>
   </div>
   

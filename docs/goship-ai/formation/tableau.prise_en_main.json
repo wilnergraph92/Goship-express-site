@@ -1,0 +1,174 @@
+{
+  "code": "tableau.prise_en_main",
+  "langue": "fr",
+  "onglet": "apercu",
+  "permission": "shipments.view",
+  "titre": "Se repérer dans le tableau de bord",
+  "resume": "Le menu, la barre du haut, la recherche rapide, les alertes, la langue, les réglages, la double authentification, l'assistant et les règles de sécurité qui valent pour tous les onglets.",
+  "seuil": 80,
+  "source": "admin.html (menu, barre du haut, réglages, fenêtres) ; admin.js, tableau-langue.js, inactivite.js, assistant.js ; CLAUDE.md (Le tableau de bord ; Rôles et permissions)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Le menu de gauche",
+        "texte": "Le menu est rangé en trois groupes. Opérations : Vue générale, Colis, Scanner, Pré-alertes, Suivi transporteurs, Clients. Finance : Factures, Comptabilité, Encaissements. Gestion : Analytics, Rapport, Programmes, Équipe, Fiches de l'assistant. Vous ne voyez que les onglets que votre rôle peut ouvrir ; un groupe vide disparaît. Le chiffre à droite d'un onglet (Colis, Pré-alertes, Clients, Factures) est un compte lu dans la base. Le bouton en haut du menu le replie pour ne garder que les icônes. En bas : « Voir le site » et « Déconnexion »."
+      },
+      {
+        "titre": "La barre du haut",
+        "texte": "Elle montre le titre de l'onglet ouvert, la date et l'heure de votre appareil, la recherche rapide, le bouton « Enregistrer un colis » (si votre rôle peut créer des colis), le bouton de l'assistant, le choix de la langue (FR, EN, ES, HT), la cloche des alertes, le menu d'affichage et votre compte (e-mail et rôle). La recherche rapide accepte un numéro de colis, de facture, un numéro de suivi, un code-barres, un nom ou un téléphone : elle cherche partout où votre rôle a le droit de lire."
+      },
+      {
+        "titre": "Un bouton masqué n'est pas la protection",
+        "texte": "Chaque compte a un seul rôle (employé, gérant, administrateur), et chaque rôle une liste de permissions. La base de données vérifie la permission à chaque action, quelle que soit la page : un bouton caché n'est qu'un confort d'affichage. Si la base refuse, le message « non autorisé » s'affiche : ce n'est pas une panne, c'est que votre rôle n'a pas ce droit. Demandez alors à un gérant ou à l'administrateur, ne cherchez pas un autre chemin."
+      },
+      {
+        "titre": "Les fenêtres et la saisie",
+        "texte": "Une fenêtre (enregistrer un colis, une facture, un paiement…) ne se ferme jamais toute seule par un clic à côté. Si vous avez commencé à saisir, Échap, la croix ou « Annuler » demandent « Fermer sans enregistrer ? » : choisissez « Continuer la saisie » pour ne rien perdre. Après un enregistrement réussi, la fenêtre se ferme d'elle-même. Si le bandeau « Connexion perdue » apparaît, rien n'est enregistré tant que la connexion n'est pas revenue : attendez, puis recommencez."
+      },
+      {
+        "titre": "Déconnexion après inactivité",
+        "texte": "Sans activité pendant le délai réglé par l'administration, le tableau de bord vous déconnecte. Une minute avant, la fenêtre « Toujours là ? » propose « Rester connecté ». L'heure du dernier geste est partagée entre vos onglets, et un ordinateur sorti de veille après le délai se déconnecte aussitôt. Ne laissez jamais un poste ouvert sans surveillance : quelqu'un d'autre agirait en votre nom."
+      },
+      {
+        "titre": "La double authentification",
+        "texte": "Elle ajoute au mot de passe un code à 6 chiffres affiché par une application de votre téléphone (Google Authenticator, Microsoft Authenticator…). Le bandeau « Protégez votre compte » ou Réglages > Mon compte > « Inscrire un appareil » ouvre la fenêtre : installez l'application, scannez le QR code (ou tapez la clé affichée), puis tapez le code à 6 chiffres et cliquez sur « Activer ». Ensuite, chaque connexion demande le code. L'administration peut la rendre obligatoire pour toute l'équipe."
+      },
+      {
+        "titre": "La langue et les réglages",
+        "texte": "Le tableau de bord s'écrit en français ; le choix FR, EN, ES ou HT traduit ce qui est à l'écran. Les noms, notes et adresses restent tels qu'ils ont été saisis, et les factures et étiquettes imprimées gardent la langue du client. Réglages a quatre rubriques : Affichage (apparence claire, sombre ou système, animations, période de la vue générale à l'ouverture, lignes par page, seuil « sans mouvement », menu réduit, secondes dans l'horloge), Mon compte (rôle, permissions, double authentification), Poste de scan et Système. Ces préférences restent sur cet appareil seulement."
+      },
+      {
+        "titre": "L'assistant de l'équipe",
+        "texte": "Le bouton de l'assistant ouvre un panneau à quatre façons d'aider, sur l'onglet que vous regardez : Demander (une question), Apprendre (les leçons d'un module), Guider (les étapes à suivre, une à une) et S'entraîner (un questionnaire corrigé par la base). Il ne sert que des modules approuvés par l'administration, et seulement ceux que votre rôle concerne. L'assistant explique ; il ne fait jamais une opération à votre place."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Connectez-vous avec votre propre compte, jamais celui d'un collègue.",
+        "pourquoi": "Chaque opération est notée au journal avec le nom de la personne connectée : un compte partagé rend le journal faux."
+      },
+      {
+        "texte": "Si le bandeau « Protégez votre compte » apparaît, cliquez sur « Activer » et inscrivez votre téléphone.",
+        "pourquoi": "Le code à 6 chiffres empêche qu'un mot de passe volé suffise à entrer dans le tableau de bord."
+      },
+      {
+        "texte": "Repérez dans le menu les onglets que votre rôle vous ouvre.",
+        "pourquoi": "Vous ne voyez que ce que vous pouvez utiliser : inutile de chercher un onglet absent, la base le refuserait."
+      },
+      {
+        "texte": "Pour retrouver quelque chose vite, tapez un numéro, un nom ou un téléphone dans la recherche rapide, puis « Chercher ».",
+        "pourquoi": "Elle cherche dans les colis, les factures et les clients que votre rôle peut lire, sans changer d'onglet."
+      },
+      {
+        "texte": "Ouvrez la cloche pour lire les alertes (action requise, facture en retard…).",
+        "pourquoi": "Ce sont les points qui attendent une décision de l'équipe : les lire chaque jour évite les oublis."
+      },
+      {
+        "texte": "Cliquez sur une ligne de n'importe quel tableau pour ouvrir sa fiche.",
+        "pourquoi": "La fiche réunit tout ce que la base sait de la ligne, et les boutons d'action que votre rôle permet."
+      },
+      {
+        "texte": "Ouvrez Réglages et choisissez l'apparence, la période d'ouverture et le nombre de lignes par page.",
+        "pourquoi": "Ces préférences ne touchent aucune donnée et restent sur votre appareil : chacun règle le sien."
+      },
+      {
+        "texte": "Avant de quitter votre poste, cliquez sur « Déconnexion ».",
+        "pourquoi": "Un poste resté ouvert permet à n'importe qui d'agir en votre nom ; la déconnexion automatique n'est qu'un filet."
+      }
+    ],
+    "scenario": {
+      "titre": "Premier jour au comptoir",
+      "texte": "Un nouvel employé ne trouve pas l'onglet « Comptabilité » dans son menu. Il voudrait utiliser le compte d'un collègue gérant pour regarder un chiffre, et il a laissé son poste ouvert pendant la pause. Expliquez-lui ce qu'il doit faire."
+    },
+    "questions": [
+      {
+        "id": "bouton",
+        "question": "Un bouton absent de votre écran : la base laisserait-elle faire l'opération par un autre chemin ?",
+        "choix": [
+          "Oui, le bouton caché est la seule barrière",
+          "Non : la base vérifie la permission à chaque action",
+          "Oui, si l'on passe par la recherche rapide"
+        ],
+        "bonne": 1,
+        "explication": "Le masquage n'est qu'un confort ; la base refuse d'elle-même ce que votre rôle ne permet pas."
+      },
+      {
+        "id": "compte",
+        "question": "Peut-on utiliser le compte d'un collègue pour aller plus vite ?",
+        "choix": [
+          "Oui, si le collègue est d'accord",
+          "Non : chaque opération est notée au nom de la personne connectée",
+          "Oui, pour une simple lecture"
+        ],
+        "bonne": 1,
+        "explication": "Le journal d'audit nomme l'auteur de chaque geste : un compte partagé le rend faux et engage le collègue."
+      },
+      {
+        "id": "abandon",
+        "question": "Vous avez commencé à remplir une fenêtre et appuyez sur Échap. Que se passe-t-il ?",
+        "choix": [
+          "La fenêtre se ferme et la saisie est perdue sans question",
+          "La question « Fermer sans enregistrer ? » s'affiche",
+          "La saisie est enregistrée automatiquement"
+        ],
+        "bonne": 1,
+        "explication": "Une saisie commencée est protégée : vous choisissez « Continuer la saisie » ou « Fermer sans enregistrer »."
+      },
+      {
+        "id": "hors_ligne",
+        "question": "Le bandeau « Connexion perdue » est affiché. Votre opération est-elle enregistrée ?",
+        "choix": [
+          "Oui, elle part dès le retour de la connexion",
+          "Non : rien n'est enregistré tant que la connexion n'est pas revenue",
+          "Oui, dans le navigateur"
+        ],
+        "bonne": 1,
+        "explication": "Le bandeau le dit : aucune opération n'est enregistrée hors ligne. Recommencez une fois la connexion revenue."
+      },
+      {
+        "id": "langue",
+        "question": "Vous passez le tableau de bord en anglais. Dans quelle langue s'imprime la facture du client ?",
+        "choix": [
+          "En anglais",
+          "Dans la langue du client",
+          "Toujours en français"
+        ],
+        "bonne": 1,
+        "explication": "La langue choisie ne change que l'écran ; factures et étiquettes gardent la langue du client."
+      },
+      {
+        "id": "reglages",
+        "question": "Où sont gardées vos préférences d'affichage (apparence, lignes par page) ?",
+        "choix": [
+          "Dans la base, pour toute l'équipe",
+          "Sur cet appareil seulement",
+          "Dans votre fiche client"
+        ],
+        "bonne": 1,
+        "explication": "Ce sont des préférences d'affichage, gardées sur l'appareil : chaque membre de l'équipe règle le sien."
+      },
+      {
+        "id": "assistant",
+        "question": "L'assistant de l'équipe peut-il enregistrer une opération à votre place ?",
+        "choix": [
+          "Oui, s'il comprend la demande",
+          "Non : il explique et guide, il ne fait aucune opération",
+          "Oui, pour les colis seulement"
+        ],
+        "bonne": 1,
+        "explication": "L'assistant n'explique et n'exécute rien d'autre que ses leçons, ses étapes et ses questionnaires."
+      },
+      {
+        "id": "double_auth",
+        "question": "À quoi sert la double authentification ?",
+        "choix": [
+          "À remplacer le mot de passe",
+          "À exiger, en plus du mot de passe, un code à 6 chiffres de votre téléphone",
+          "À accélérer la connexion"
+        ],
+        "bonne": 1,
+        "explication": "Avec elle, un mot de passe volé ne suffit plus pour entrer dans le tableau de bord."
+      }
+    ]
+  }
+}

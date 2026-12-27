@@ -1,0 +1,132 @@
+{
+  "code": "analytics.lire",
+  "langue": "fr",
+  "onglet": "analytics",
+  "permission": "reports.view",
+  "titre": "Lire les Analytics et les encaissements",
+  "resume": "Comparer une période à la précédente : la période, le découpage, les huit modules (dont Finances, ouvert par « Encaissements »), l'export CSV et l'impression, et comment lire une variation.",
+  "seuil": 80,
+  "source": "admin.html (vue « analytics », menu « Encaissements ») ; admin.js (lireAnalytics) ; supabase-analytics.sql ; CLAUDE.md (Analytics)",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Ce que répond cet onglet",
+        "texte": "La vue générale dit ce qui se passe maintenant ; Analytics dit ce qui s'est passé sur une période, comparé à la période précédente de même longueur. Tous les chiffres sont calculés par la base, avec les mêmes définitions que la vue générale pour les mêmes chiffres. Il faut la permission de voir les rapports (administration et gérance)."
+      },
+      {
+        "titre": "La période et le découpage",
+        "texte": "Période : aujourd'hui, 7, 30 derniers jours, ce mois-ci, mois précédent, 3, 6 ou 12 derniers mois, cette année, ou « Personnalisée… » (Du, Au, puis « Appliquer »). Les jours sont ceux de Santo Domingo. Découpage des courbes : par jour, par semaine ou par mois. « Actualiser » relit la base ; la page garde une réponse une minute, ce n'est pas du temps réel."
+      },
+      {
+        "titre": "Les huit modules",
+        "texte": "Synthèse (les chiffres clés), Expéditions, Opérations (délais et étapes), Clients, Finances (facturé, encaissé, créances), Routes (destinations), Scanner (opérations du poste) et Qualité des données (ce qui manque ou paraît incohérent dans les saisies). Le bouton « Encaissements » du menu Finance ouvre directement le module Finances : encaissements et créances."
+      },
+      {
+        "titre": "Lire une variation",
+        "texte": "Chaque chiffre est comparé à la période précédente. Une variation contre zéro n'a pas de pourcentage, jamais l'infini : la case dit « nouveau » (rien avant, quelque chose maintenant) ou « stable ». Une donnée que la base ne suit pas (dépenses, résultat, scans échoués, origine d'un colis, cause d'une action requise) est dite « Non suivis par le système » plutôt que mise à zéro. Il n'y a ni prévision, ni classement du personnel : ces chiffres décrivent l'activité, pas les personnes."
+      },
+      {
+        "titre": "Exporter et imprimer",
+        "texte": "« CSV / Excel » télécharge les données du module ouvert ; « Imprimer / PDF » ouvre l'impression (choisissez « Enregistrer en PDF » dans la fenêtre d'impression). Un fichier exporté contient des données de l'entreprise : ne l'envoyez qu'aux personnes autorisées et ne le laissez pas sur un poste partagé."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Analytics » (ou « Encaissements » pour aller droit aux finances).",
+        "pourquoi": "Encaissements ouvre le module Finances : encaissé et créances."
+      },
+      {
+        "texte": "Choisissez la période ; pour des dates précises, « Personnalisée… », puis « Appliquer ».",
+        "pourquoi": "Toute comparaison se fait contre la période précédente de même longueur."
+      },
+      {
+        "texte": "Choisissez le découpage (jour, semaine, mois) adapté à la longueur de la période.",
+        "pourquoi": "Sur douze mois, un découpage par jour rendrait la courbe illisible."
+      },
+      {
+        "texte": "Ouvrez le module voulu (Synthèse, Expéditions, Finances…).",
+        "pourquoi": "Chaque module répond à une question précise ; la Synthèse donne la vue d'ensemble."
+      },
+      {
+        "texte": "Lisez chaque chiffre avec sa variation, et repérez les mentions « Non suivis par le système ».",
+        "pourquoi": "Une donnée non suivie n'est pas un zéro : ne la présentez jamais comme telle."
+      },
+      {
+        "texte": "Si besoin, exportez avec « CSV / Excel » ou imprimez avec « Imprimer / PDF ».",
+        "pourquoi": "Le fichier reprend les chiffres de la base ; gardez-le parmi les personnes autorisées."
+      }
+    ],
+    "scenario": {
+      "titre": "Le bilan du trimestre",
+      "texte": "Le propriétaire demande combien a été encaissé ce trimestre par rapport au précédent, et si les dépenses ont baissé. Une case de variation affiche « nouveau ». Dites ce que vous lisez et ce que vous répondez."
+    },
+    "questions": [
+      {
+        "id": "comparaison",
+        "question": "Contre quoi chaque chiffre d'Analytics est-il comparé ?",
+        "choix": [
+          "Contre l'année dernière",
+          "Contre la période précédente de même longueur",
+          "Contre un objectif"
+        ],
+        "bonne": 1,
+        "explication": "La comparaison se fait toujours contre la période précédente de même longueur."
+      },
+      {
+        "id": "zero",
+        "question": "Une variation contre zéro s'affiche comment ?",
+        "choix": [
+          "Comme +100 %",
+          "Sans pourcentage : « nouveau » ou « stable », jamais l'infini",
+          "Comme une erreur"
+        ],
+        "bonne": 1,
+        "explication": "Contre zéro, il n'y a pas de pourcentage : la case dit « nouveau » ou « stable »."
+      },
+      {
+        "id": "depenses",
+        "question": "Les dépenses sont « Non suivis par le système ». Peut-on dire qu'elles valent zéro ?",
+        "choix": [
+          "Oui",
+          "Non : non suivie n'est pas zéro",
+          "Oui, si rien n'est affiché"
+        ],
+        "bonne": 1,
+        "explication": "Une donnée non suivie est marquée comme telle, jamais remplacée par un zéro."
+      },
+      {
+        "id": "encaissements",
+        "question": "Le bouton « Encaissements » du menu ouvre quoi ?",
+        "choix": [
+          "Un onglet de saisie des paiements",
+          "Le module Finances d'Analytics",
+          "La comptabilité"
+        ],
+        "bonne": 1,
+        "explication": "Encaissements ouvre directement le module Finances : encaissements et créances."
+      },
+      {
+        "id": "temps_reel",
+        "question": "Analytics est-il en temps réel ?",
+        "choix": [
+          "Oui",
+          "Non : la réponse est gardée une minute ; « Actualiser » relit",
+          "Oui, à la seconde"
+        ],
+        "bonne": 1,
+        "explication": "Pour l'état présent, c'est la vue générale ; Analytics décrit une période passée."
+      },
+      {
+        "id": "personnel",
+        "question": "Analytics classe-t-il les employés ?",
+        "choix": [
+          "Oui, par nombre de colis",
+          "Non : aucun classement du personnel",
+          "Oui, pour l'administration"
+        ],
+        "bonne": 1,
+        "explication": "Les chiffres décrivent l'activité, pas les personnes : aucune prévision, aucun classement."
+      }
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+# ==========================================================================
+#  Répétition générale du Centre de communication dans le PROJET SUPABASE D'ESSAI — jamais la production
+# ==========================================================================
+#  Autorisée par la CEO le 07/12/2026 (« J'autorise la répétition générale ») et, par ce
+#  workflow, le 10/12/2026 (« j'autorise le workflow et la répétition générale sur le projet
+#  d'essai »). Actions > Répétition générale > Run workflow, en retapant la phrase de
+#  confirmation. Jamais automatique.
+#
+#  Lance tel quel outils/essais-supabase-reel/repetition-generale.sh, prévu pour le Mac de la
+#  CEO : la chaîne officielle (outils/migrations.txt) EN ENTIER, candidates comprises, par
+#  postgres, puis son rejeu, puis verifier.py en mode hébergé. La référence du projet, que le
+#  script demande de retaper, lui est donnée ici par son entrée standard. Aucune clé de
+#  fournisseur, aucune donnée de client : verifier.py n'appelle jamais pg_net.
+#
+#  Environnement GitHub « essai-heberge » (le même que la restauration hébergée) :
+#    secret  ESSAI_HEBERGE_DB_URL   adresse « Session pooler » (port 5432) du projet d'ESSAI
+#  Le projet de production est refusé par son identifiant ici, puis par le script, puis par
+#  appliquer-chaine.sh (qui refuse aussi les candidates sur la production dans tous les cas).
+# ==========================================================================
+
+name: Répétition générale
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmer:
+        description: "Retapez : REPETITION goship-repetition-essai"
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  # Même groupe que la restauration hébergée : jamais les deux à la fois sur le projet d'essai.
+  group: restauration-hebergee
+  cancel-in-progress: false
+
+jobs:
+  repeter:
+    name: Répétition générale dans le projet d'essai hébergé
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: essai-heberge
+    env:
+      ESSAI_HEBERGE_DB_URL: ${{ secrets.ESSAI_HEBERGE_DB_URL }}
+      ESSAI_HEBERGE_REF: omrtsyfmnswdpvlmvkmr
+      CONFIRMER: ${{ inputs.confirmer }}
+    steps:
+      - name: Confirmation, secret, et jamais la production
+        run: |
+          [ "$CONFIRMER" = "REPETITION goship-repetition-essai" ] || { echo "::error::Phrase de confirmation différente : rien n'est fait."; exit 1; }
+          [ -n "$ESSAI_HEBERGE_DB_URL" ] || { echo "::error::Secret ESSAI_HEBERGE_DB_URL absent (environnement « essai-heberge »)."; exit 1; }
+          case "$ESSAI_HEBERGE_DB_URL" in
+            *gpfdyslysqjmojgzggib*) echo "::error::L'adresse est celle de la PRODUCTION : arrêt."; exit 1 ;;
+            *"$ESSAI_HEBERGE_REF"*) ;;
+            *) echo "::error::L'adresse ne porte pas la référence du projet d'essai : arrêt."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: L'adresse est une adresse Session pooler (jamais affichée)
+        run: bash outils/production/verifier-adresse.sh ESSAI_HEBERGE_DB_URL
+
+      - name: Outils (psql 17)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Chaîne complète (candidates comprises), rejeu, vérifications
+        run: |
+          printf '%s\n' "$ESSAI_HEBERGE_REF" \
+            | REPETITION_DB_URL="$ESSAI_HEBERGE_DB_URL" bash outils/essais-supabase-reel/repetition-generale.sh

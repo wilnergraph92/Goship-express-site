@@ -318,6 +318,29 @@ $$;
 --                      (supabase-suivi-externe.sql)
 --   tracking.manage    régler un fournisseur de suivi : conformité, activation,
 --                      plafond (supabase-suivi-externe.sql)
+--   accounting.view    lire la comptabilité : plan comptable, écritures, balance,
+--                      taux de change, périodes (supabase-compta.sql)
+--   accounting.post    saisir, publier, extourner une écriture
+--   accounting.manage  plan comptable, taux de change (saisie et vérification)
+--   accounting.close   clôturer ou rouvrir une période comptable
+--   expenses.create    saisir une dépense ; expenses.approve : l'approuver et la
+--                      publier (Phase 3 du centre comptable)
+--   bank.reconcile     rapprochement bancaire (Phase 7)
+--   tax.view, tax.manage  centre fiscal, brouillons pour le comptable (Phase 6)
+--   support.view       la file des demandes d'aide des clients (GoShip AI, Phase 7,
+--                      décision P7-D1 du propriétaire du 24/12/2026) : voir la file
+--                      et une fiche, prendre une demande pour soi, la noter, résoudre
+--                      la sienne (employé, gérant, admin)
+--   support.manage     fermer, rouvrir, changer la priorité, affecter à un collègue
+--                      (gérant, admin). N'ouvrent rien tant que
+--                      outils/goship-ai/sql/goship-ai-support.sql n'est pas installé.
+--   communications.*   Communication Center (outils/migrations-candidates/, Phase 2) :
+--                      view (supervision, admin et gérant) ; templates.manage,
+--                      consents.view, queue.retry (admin) ; campaigns.view et
+--                      campaigns.manage (admin et gérant) ; campaigns.approve et
+--                      emergency_stop, l'arrêt d'urgence des sorties (admin seulement).
+--                      Ces permissions n'ouvrent rien tant que les fonctions du
+--                      Centre ne sont pas installées : chaque RPC les revérifie.
 --
 -- assets/js/api.js en garde une copie (PERMISSIONS_DES_ROLES) pour le mode
 -- démonstration ; outils/essais-services/essai-permissions.py vérifie que les
@@ -338,7 +361,15 @@ as $$
       'reports.view', 'reports.create', 'reports.edit', 'reports.delete',
       'users.view', 'roles.manage', 'settings.manage', 'audit_logs.view',
       'birthdays.view', 'birthdays.manage', 'programs.view', 'programs.manage', 'points.adjust',
-      'tracking.view', 'tracking.manage']
+      'tracking.view', 'tracking.manage',
+      'accounting.view', 'accounting.post', 'accounting.manage', 'accounting.close',
+      'expenses.create', 'expenses.approve', 'bank.reconcile', 'tax.view', 'tax.manage',
+      'support.view', 'support.manage',
+      'communications.view',
+      'communications.templates.manage', 'communications.consents.view',
+      'communications.queue.retry', 'communications.campaigns.view',
+      'communications.campaigns.manage', 'communications.campaigns.approve',
+      'communications.emergency_stop']
     when 'gerant' then array[
       'clients.view', 'clients.create', 'clients.edit',
       'shipments.view', 'shipments.create', 'shipments.edit',
@@ -348,13 +379,17 @@ as $$
       'reports.view', 'reports.create',
       'users.view',
       'birthdays.view', 'programs.view',
-      'tracking.view']
+      'tracking.view',
+      'accounting.view', 'expenses.create',
+      'support.view', 'support.manage',
+      'communications.view',
+      'communications.campaigns.view', 'communications.campaigns.manage']
     when 'employe' then array[
       'clients.view', 'clients.create',
       'shipments.view', 'shipments.create', 'shipments.edit',
       'shipments.scan', 'shipments.change_status', 'shipments.view_history',
       'invoices.view', 'payments.view',
-      'tracking.view']
+      'tracking.view', 'support.view']
     when 'client' then array[
       'clients.view:own', 'clients.edit:own',
       'shipments.view:own', 'shipments.view_history:own',

@@ -1,0 +1,94 @@
+{
+  "code": "prealertes.traiter",
+  "langue": "ht",
+  "onglet": "prealertes",
+  "permission": "shipments.view",
+  "titre": "Resevwa yon pakè yon pre-alèt te anonse",
+  "resume": "Kisa yon pre-alèt ye, kijan li tounen yon pakè lè l rive, ak sa ekip la ka modifye oswa efase.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (ht), non relu, de docs/goship-ai/formation/prealertes.traiter.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Yon anons kliyan an fè",
+        "texte": "Yon pre-alèt se anons yon acha kliyan an fè: magazen an, sa ki ladan l ak nimewo swivi vandè a. Se pa yon pakè: toutotan yo poko resevwa pakè a, li rete « an atant ». Onglè Pre-alèt la montre yo pou li sèlman."
+      },
+      {
+        "titre": "Depi pre-alèt la rive nan pakè a",
+        "texte": "Lè pakè a rive, eskane nimewo swivi vandè a. Si poko gen yon pakè, pòs eskan an montre pre-alèt an atant ki gen nimewo sa a; ou chwazi bon an, epi fòmilè pakè a louvri deja ranpli. Se anrejistreman pakè a ki kreye pakè a epi ki fè pre-alèt la pase « resevwa »."
+      },
+      {
+        "titre": "« Livre » pa vle di « resevwa »",
+        "texte": "Lè transpòtè a di « livre », sa vle di li livre nan depo nou an dapre li: sa pa janm yon estati GoShip. Se sèlman resepsyon ekip la anrejistre ki fè yon acha tounen yon pakè resevwa."
+      },
+      {
+        "titre": "Modifye oswa efase",
+        "texte": "Se sèlman yon pre-alèt an atant ki ka modifye (pèmisyon pou modifye pakè). Pou efase l, fòk ou gen pèmisyon pou efase ak yon rezon obligatwa; yo pa janm efase yon pre-alèt ki resevwa. Jounal la kenbe tras la."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Eskane oswa tape nimewo swivi vandè a nan pòs eskan an.",
+        "pourquoi": "Nimewo a konekte pakè a ak anons kliyan an."
+      },
+      {
+        "texte": "Si plizyè pre-alèt an atant gen nimewo sa a, chwazi sa ki pou bon kliyan an.",
+        "pourquoi": "Pakè a ak fakti li pral bay kliyan sa a; yon move chwa voye fakti a bay yon lòt moun."
+      },
+      {
+        "texte": "Verifye fòmilè pakè a ki ranpli a: pwa, destinasyon, kote yo resevwa l.",
+        "pourquoi": "Pre-alèt la pa konnen ni pwa a ni kote yo resevwa pakè a: se ou ki antre yo."
+      },
+      {
+        "texte": "Anrejistre pakè a.",
+        "pourquoi": "Anrejistreman an kreye pakè a epi fè pre-alèt la pase « resevwa » nan menm operasyon an."
+      }
+    ],
+    "scenario": {
+      "titre": "De anons pou yon sèl nimewo",
+      "texte": "Ou eskane yon pakè Amazon. Pòs la montre de pre-alèt an atant ak nimewo swivi sa a, pou de kliyan diferan. Transpòtè a te di « livre » depi de jou. Reponn kesyon yo."
+    },
+    "questions": [
+      {
+        "id": "nature",
+        "question": "Èske yon pre-alèt an atant se yon pakè?",
+        "choix": [
+          "Wi",
+          "Non: se anons yon acha; pakè a fèt lè l rive"
+        ],
+        "bonne": 1,
+        "explication": "Pakè a egziste sèlman lè ekip la anrejistre l lè l rive."
+      },
+      {
+        "id": "livre",
+        "question": "Transpòtè a di « livre ». Èske pakè a « resevwa » pou GoShip?",
+        "choix": [
+          "Wi, otomatikman",
+          "Non: se sèlman resepsyon ekip la anrejistre ki konte"
+        ],
+        "bonne": 1,
+        "explication": "Yon « livre » transpòtè a pa janm yon estati GoShip."
+      },
+      {
+        "id": "deux",
+        "question": "De pre-alèt an atant gen menm nimewo. Kisa pou fè?",
+        "choix": [
+          "Pran premye a nan lis la",
+          "Chwazi sa ki pou bon kliyan an anvan ou anrejistre"
+        ],
+        "bonne": 1,
+        "explication": "Pòs la montre pre-alèt yo; se anplwaye a ki chwazi, epi pakè a pral bay kliyan sa a."
+      },
+      {
+        "id": "supprimer",
+        "question": "Èske yo ka efase yon pre-alèt ki deja resevwa?",
+        "choix": [
+          "Wi, ak yon rezon",
+          "Non, janm"
+        ],
+        "bonne": 1,
+        "explication": "Se sèlman yon pre-alèt ki poko resevwa ki ka efase, ak yon rezon obligatwa."
+      }
+    ]
+  }
+}

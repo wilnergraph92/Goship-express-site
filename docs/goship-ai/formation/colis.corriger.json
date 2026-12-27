@@ -1,0 +1,155 @@
+{
+  "code": "colis.corriger",
+  "langue": "fr",
+  "onglet": "colis",
+  "permission": "shipments.edit",
+  "titre": "Modifier un colis, ses numéros de suivi et son étiquette",
+  "resume": "Corriger les informations d'un colis avec un motif, gérer ses numéros de suivi associés, imprimer l'étiquette et savoir pourquoi on ne supprime presque jamais.",
+  "seuil": 80,
+  "source": "admin.html (fenêtres « colis », « suivi-colis ») ; admin.js ; supabase-corrections.sql, -suivis-associes.sql ; impression.js (CHAMPS_ETIQUETTE) ; CLAUDE.md",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Modifier, c'est passer par la même porte",
+        "texte": "« Modifier » (fiche du colis ou bouton « Modifier les informations du colis ») rouvre le formulaire du colis. À l'enregistrement, la base refait tous ses contrôles : le prix est recalculé par elle à partir du poids et du tarif, la ville reste obligatoire, un poids saisi est toujours supérieur à 0 et au plus 10 000 lb. Le champ « Motif de la modification » est facultatif mais gardé au journal : écrivez-le dès que vous corrigez une erreur (par exemple « poids corrigé à la pesée »)."
+      },
+      {
+        "titre": "Ce qui demande plus de droits",
+        "texte": "Fixer le prix à la main ou appliquer un tarif particulier demande la permission de modifier les factures. Quitter un prix fixé à la main, changer le tarif ou effacer le poids demandent un poids. Le statut ne se change jamais par « Modifier » : il a sa propre fenêtre « Mettre à jour »."
+      },
+      {
+        "titre": "Le numéro principal et les numéros associés",
+        "texte": "Le « N° de suivi du vendeur » est le numéro principal, celui qu'on lit sur le carton à la réception. Quand le colis a changé de transporteur en route (par exemple un transporteur international, puis un autre pour le dernier kilomètre), on ajoute les autres numéros dans la section « Numéros de suivi » de la fiche : numéro, transporteur (facultatif), type (initial, intermédiaire, dernier kilomètre) et note. Un numéro n'appartient qu'à un seul colis : la base refuse un numéro déjà lié ailleurs. Si le numéro principal change, l'ancien devient un numéro associé : rien n'est perdu."
+      },
+      {
+        "titre": "Retirer un numéro, jamais l'effacer",
+        "texte": "Un numéro associé ne s'efface pas : il se retire, avec un motif, et reste visible dans l'historique. Le « N° de commande du commerçant » (commande SHEIN, Amazon…) est un champ distinct : ce n'est pas un numéro de suivi, et la base refuse une commande égale à un numéro de suivi."
+      },
+      {
+        "titre": "L'étiquette",
+        "texte": "« Étiquette » (ou « Imprimer l'étiquette d'expédition ») imprime l'étiquette 4×6 : code-barres du numéro, QR code du suivi, destination, adresse de livraison du colis si elle est saisie, et la date d'enregistrement du colis (jamais la date d'impression). L'adresse personnelle du profil du client n'y figure jamais. Le poste de scan relit ce code-barres et ce QR à chaque étape : une étiquette abîmée se réimprime."
+      },
+      {
+        "titre": "Supprimer : presque jamais",
+        "texte": "Supprimer un colis (« Supprimer ce colis ») est réservé à l'administration et efface le colis et son historique ; le journal d'audit en garde la trace. Une erreur de saisie se corrige par « Modifier », une mauvaise étape par une correction motivée. Ne demandez une suppression que pour un doublon ou un colis enregistré par erreur, jamais pour cacher une erreur."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez la fiche du colis et cliquez sur « Modifier ».",
+        "pourquoi": "Le formulaire s'ouvre rempli avec ce que la base sait du colis."
+      },
+      {
+        "texte": "Corrigez le champ faux (poids, contenu, destination, adresse de livraison…).",
+        "pourquoi": "La base recalculera le prix et refera ses contrôles : ne calculez rien vous-même."
+      },
+      {
+        "texte": "Écrivez le motif de la modification.",
+        "pourquoi": "Il est gardé au journal : il dira plus tard pourquoi le colis a changé, et qui l'a changé."
+      },
+      {
+        "texte": "Cliquez sur « Enregistrer le colis » et lisez le message de la base.",
+        "pourquoi": "Si la base refuse, sa phrase dit pourquoi (ville manquante, poids hors limites…)."
+      },
+      {
+        "texte": "Pour un autre numéro de suivi, ouvrez la section « Numéros de suivi » de la fiche et cliquez sur l'ajout.",
+        "pourquoi": "Le numéro associé permet de retrouver le colis au scanner et de rapprocher la pré-alerte du client."
+      },
+      {
+        "texte": "Saisissez le numéro, le transporteur si vous le connaissez, le type et une note, puis « Enregistrer ».",
+        "pourquoi": "La base vérifie que ce numéro n'est lié à aucun autre colis."
+      },
+      {
+        "texte": "Pour un numéro associé faux, choisissez de le retirer et écrivez le motif.",
+        "pourquoi": "Un numéro ne s'efface jamais : retiré, il reste visible avec son motif."
+      },
+      {
+        "texte": "Réimprimez l'étiquette depuis la fiche si une information imprimée a changé.",
+        "pourquoi": "L'étiquette doit dire la même chose que la base : c'est elle qu'on scanne à chaque étape."
+      }
+    ],
+    "scenario": {
+      "titre": "La pesée corrigée",
+      "texte": "Un colis enregistré à 4 lb pèse en réalité 6 lb. Le client a aussi un deuxième numéro de suivi : son colis a changé de transporteur pour le dernier kilomètre. Un collègue propose de supprimer le colis et d'en créer un autre. Dites ce que vous faites."
+    },
+    "questions": [
+      {
+        "id": "poids",
+        "question": "Le poids était faux. Faut-il recalculer le prix à la main ?",
+        "choix": [
+          "Oui, avant d'enregistrer",
+          "Non : la base recalcule le prix à partir du poids et du tarif",
+          "Oui, sur la facture"
+        ],
+        "bonne": 1,
+        "explication": "Le prix est calculé par la base ; un prix envoyé par la page est ignoré."
+      },
+      {
+        "id": "motif",
+        "question": "Le motif de la modification sert à quoi ?",
+        "choix": [
+          "À rien, il est facultatif",
+          "À expliquer la correction dans le journal, avec votre nom",
+          "À prévenir le client"
+        ],
+        "bonne": 1,
+        "explication": "Facultatif mais gardé au journal : il dit pourquoi le colis a changé."
+      },
+      {
+        "id": "doublon",
+        "question": "Un numéro de suivi est déjà lié à un autre colis. Peut-on l'ajouter ici aussi ?",
+        "choix": [
+          "Oui",
+          "Non : un numéro n'appartient qu'à un seul colis",
+          "Oui, comme numéro principal"
+        ],
+        "bonne": 1,
+        "explication": "La base refuse un numéro déjà lié ailleurs, pour qu'un scan ne trouve jamais deux colis."
+      },
+      {
+        "id": "retirer",
+        "question": "Comment enlève-t-on un numéro associé faux ?",
+        "choix": [
+          "On l'efface",
+          "On le retire avec un motif ; il reste visible",
+          "On supprime le colis"
+        ],
+        "bonne": 1,
+        "explication": "Un numéro associé ne s'efface jamais : il se retire, avec son motif."
+      },
+      {
+        "id": "etiquette",
+        "question": "Quelle adresse imprime l'étiquette ?",
+        "choix": [
+          "L'adresse du profil du client",
+          "L'adresse de livraison du colis, si elle est saisie",
+          "L'adresse de l'entrepôt"
+        ],
+        "bonne": 1,
+        "explication": "L'étiquette ne lit que les champs du colis ; l'adresse personnelle du profil n'y figure jamais."
+      },
+      {
+        "id": "supprimer",
+        "question": "Faut-il supprimer un colis pour corriger une erreur de poids ?",
+        "choix": [
+          "Oui, c'est plus simple",
+          "Non : on le modifie avec un motif ; la suppression est réservée à l'administration, pour un doublon",
+          "Oui, puis on le recrée"
+        ],
+        "bonne": 1,
+        "explication": "Supprimer efface le colis et son historique ; une erreur se corrige par « Modifier »."
+      },
+      {
+        "id": "commande",
+        "question": "Le numéro de commande SHEIN va dans quel champ ?",
+        "choix": [
+          "N° de suivi du vendeur",
+          "N° de commande du commerçant",
+          "Message pour le client"
+        ],
+        "bonne": 1,
+        "explication": "La commande du magasin est un champ distinct : ce n'est pas un numéro de suivi."
+      }
+    ]
+  }
+}

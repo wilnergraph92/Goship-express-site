@@ -57,6 +57,18 @@
                  du site partagent le même compteur, et un ordinateur rouvert
                  après une longue veille se déconnecte aussitôt. Rien à
                  relancer : la page lit le réglage à son ouverture.
+
+   mesureUsage   Mesure de l'usage de l'espace client (App Intelligence,
+                 docs/app-intelligence/CONCEPTION.md §17) : false, rien ne part
+                 et l'interrupteur de « Mon compte » est caché ; true, « Mon
+                 compte », la connexion et l'inscription envoient de courts
+                 événements d'usage à la base (assets/js/usage.js), seulement sur
+                 siteUrl, jamais si le navigateur demande à ne pas être suivi, ni
+                 si le client a éteint l'interrupteur. À allumer le jour où la
+                 nouvelle version de l'application est publiée, et pas avant que
+                 outils/supabase-app-intelligence.sql soit passé en production ;
+                 puis relancer build.py et traduire.py : la politique de
+                 confidentialité gagne alors sa section « Mesure de l'usage ».
    ========================================================================== */
 window.GOSHIP_CONFIG = {
   whatsapp: '18495386262',
@@ -71,5 +83,19 @@ window.GOSHIP_CONFIG = {
   siteUrl: 'https://goshipexpress.net',
   googleAnalytics: 'G-KLV2HSF91C',
   deconnexionTableauMinutes: 5,
-  deconnexionCompteMinutes: 5
+  deconnexionCompteMinutes: 5,
+  mesureUsage: true,
+  // GoShip AI, Phase 5 : le chat des clients connectés (assistant-client.js).
+  // Les visiteurs ne le voient pas tant que assistantVisiteurs n'est pas posé.
+  assistantClient: true,
+  // Les visiteurs non connectés voient aussi le chat (décision du propriétaire du 26/12/2026,
+  // canal des visiteurs allumé dans la base).
+  assistantVisiteurs: true,
+  // L'anti-robot du chat des visiteurs (Cloudflare Turnstile, décision du 26/12/2026,
+  // docs/goship-ai/GOSHIP-AI-ANTI-ROBOT.md). Clé PUBLIQUE du widget : elle n'a rien de secret.
+  // La clé secrète vit dans les secrets de la fonction Edge (GOSHIP_TURNSTILE_SECRET), jamais ici.
+  turnstileSiteKey: '0x4AAAAAAHC9bL7xemfDnyL3',
+  // GoShip AI, Phase 4 : l'assistant de l'équipe dans le tableau de bord (assistant.js), décision du
+  // propriétaire du 26/12/2026. Bouton visible pour les comptes de l'équipe seulement ; la base revérifie.
+  assistantEquipe: true
 };

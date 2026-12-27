@@ -27,12 +27,22 @@
 <script src="assets/js/lieux.js" defer></script>
 <script src="assets/js/inactivite.js" defer></script>
 <script src="assets/js/admin.js" defer></script>
+<script src="assets/js/communications.js" defer></script>
+<script src="assets/js/communications-campagnes.js" defer></script>
+<script src="assets/js/communications-arret.js" defer></script>
+<script src="assets/js/communications-envoi.js" defer></script>
 <script src="assets/js/scan-parser.js" defer></script>
 <script src="assets/js/transporteur.js" defer></script>
 <script src="assets/js/scanner.js" defer></script>
 <script src="assets/js/programmes.js" defer></script>
 <script src="assets/js/prealertes.js" defer></script>
 <script src="assets/js/supervision.js" defer></script>
+<script src="assets/js/graphiques.js" defer></script>
+<script src="assets/js/compta.js" defer></script>
+<script src="assets/js/app-intelligence.js" defer></script>
+<script src="assets/js/assistant.js" defer></script>
+<script src="assets/js/connaissances.js" defer></script>
+<script src="assets/js/formation-modules.js" defer></script>
 </head>
 <body class="gs-admin-body">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
@@ -65,6 +75,7 @@
       <p class="gs-td__rubrique" id="menu-finance">Finance</p>
       <div class="gs-td__nav" role="tablist" aria-labelledby="menu-finance" aria-orientation="vertical">
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="factures" data-permission="invoices.view" tabindex="-1" title="Factures"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg><span class="gs-td__libelle">Factures</span><span class="gs-admin-onglets__total" data-total="factures"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="comptabilite" data-permission="accounting.view" tabindex="-1" title="Comptabilité"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg><span class="gs-td__libelle">Comptabilité</span></button>
       </div>
       <!-- Encaissements et créances : le module « Finances » des Analytics, ouvert directement -->
       <div class="gs-td__nav">
@@ -78,6 +89,11 @@
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="rapports" data-permission="reports.view" tabindex="-1" title="Rapport"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 18v-3M12 18v-6M16 18v-4"/></svg><span class="gs-td__libelle">Rapport</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="programmes" data-permission="programs.view" tabindex="-1" title="Programmes"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8.2 9 8 12 8Zm0 0c1.5-3 5-3.5 5-1.2C17 8.2 15 8 12 8Z"/></svg><span class="gs-td__libelle">Programmes</span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet-vue="equipe" data-permission="users.view" tabindex="-1" title="Équipe"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span class="gs-td__libelle">Équipe</span></button>
+        <!-- GoShip AI : relire et approuver les fiches de l'assistant (assets/js/connaissances.js) -->
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="connaissances" data-permission="settings.manage" tabindex="-1" title="Fiches de l'assistant"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span class="gs-td__libelle">Fiches de l'assistant</span></button>
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="communications" data-permission="communications.view" tabindex="-1" title="Communications"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.5l1-1.2 2 .8c-.2 1.2-1.1 1.9-2.3 1.7-2.7-.4-4.9-2.6-5.3-5.3-.2-1.2.5-2.1 1.7-2.3l.8 2Z"/></svg><span class="gs-td__libelle">Communications</span></button>
+        <!-- Réservé au propriétaire : caché tant que la base n'a pas dit oui (ai_est_proprietaire, admin.js) -->
+        <button type="button" role="tab" aria-selected="false" data-onglet-vue="app-intelligence" data-proprietaire data-interdit tabindex="-1" title="App Intelligence"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><path d="M9 13l2-3 2 2 2-4"/></svg><span class="gs-td__libelle">App Intelligence</span></button>
       </div>
       <div class="gs-td__nav">
         <button type="button" class="gs-td__lien" data-action="ouvrir-reglages" title="Réglages"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span class="gs-td__libelle">Réglages</span></button>
@@ -108,6 +124,9 @@
       <div class="gs-td__outils" data-barre-connecte hidden>
         <span class="gs-direct" data-direct hidden><span class="gs-direct__point" aria-hidden="true"></span><span class="gs-direct__texte">En direct</span></span>
         <button type="button" class="gs-bouton gs-bouton--plein gs-td__nouveau" data-action="nouveau-colis" data-permission="shipments.create" title="Enregistrer un colis"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Enregistrer un colis</span></button>
+        <!-- GoShip AI, assistant de l'équipe et formation (assets/js/assistant.js) : caché tant que
+             le panneau n'est pas autorisé sur ce site (mode démo, ou assistantEquipe dans config.js) -->
+        <button type="button" class="gs-td__icone gs-td__assistant" data-action="assistant" aria-expanded="false" aria-controls="panneau-assistant" aria-label="Assistant de l'équipe" title="Assistant de l'équipe" hidden><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.5l1-1.2 2 .8c-.2 1.2-1.1 1.9-2.3 1.7-2.7-.4-4.9-2.6-5.3-5.3-.2-1.2.5-2.1 1.7-2.3l.8 2Z"/></svg></button>
         <!-- La langue du tableau de bord (assets/js/tableau-langue.js) : une préférence de cet
              appareil. Le code de la langue dans la barre, son nom dans la liste. -->
         <label class="gs-td__langue" title="Langue du tableau de bord"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg><select data-langue-tableau aria-label="Langue du tableau de bord" translate="no">
@@ -162,6 +181,9 @@
     <!-- Un compte de l'équipe sans double authentification (ma_double_auth, outils/supabase-double-auth.sql) -->
     <p class="gs-td__bandeau gs-td__bandeau--double-auth" data-double-auth-bandeau role="status" hidden><strong>Protégez votre compte.</strong> Activez la double authentification : un code à 6 chiffres de votre téléphone, en plus du mot de passe. <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--plein" data-action="double-auth-activer">Activer</button></p>
     <p class="gs-td__bandeau" data-bureau-ancien role="status" hidden><strong>Mettez à jour l'application GoShip Express.</strong> Cette version du poste de travail est trop ancienne pour certaines fonctions du tableau de bord.</p>
+    <!-- Les mises à jour (version.json, publié à chaque mise en ligne : admin.js, « Les mises à jour ») -->
+    <p class="gs-td__bandeau gs-td__bandeau--maj" data-site-nouveau role="status" hidden><strong>Le tableau de bord a été mis à jour.</strong> Actualisez la page pour utiliser la nouvelle version. <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--plein" data-action="site-actualiser">Actualiser</button></p>
+    <p class="gs-td__bandeau gs-td__bandeau--maj" data-bureau-nouveau role="status" hidden><strong>Une nouvelle version de l'application GoShip Express est disponible.</strong> Téléchargez-la, puis installez-la à la place de l'actuelle : votre session est gardée. <a class="gs-bouton gs-bouton--petit gs-bouton--plein" data-bureau-telecharger href="#" target="_blank" rel="noopener">Télécharger <span data-bureau-nouveau-version></span></a></p>
     <section class="gs-rapide__resultats" data-rapide-resultats aria-label="Résultats de la recherche rapide" aria-live="polite" hidden></section>
 
 <main id="contenu-principal" tabindex="-1" class="gs-admin">
@@ -839,6 +861,182 @@
       <div class="gs-analytics__corps" data-analytics-corps aria-live="polite"></div>
     </div>
 
+    <!-- Le centre comptable (assets/js/compta.js, docs/accounting-center/) : partie double en DOP,
+         créances et revenu à l'encaissement, fournisseurs, dépenses, trésorerie, taux, périodes.
+         Tout vient des fonctions de la base (outils/supabase-compta*.sql) ; cette page ne calcule
+         aucun total. Lecture : accounting.view ; les gestes demandent chacun leur permission. -->
+    <div class="gs-admin-vue gs-cpt gs-ai" data-vue="comptabilite" data-permission="accounting.view" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Comptabilité</h2>
+          <p class="gs-rapports__intro">Partie double en pesos (DOP). Les montants gardent leur devise d'origine ; chaque écriture publiée est équilibrée et ne se modifie plus.</p>
+        </div>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques de la comptabilité">
+        <button type="button" role="tab" aria-selected="true" data-cpt-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="ecritures">Écritures</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="balance">Balance</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="etats">États financiers</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="clients">Clients</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fournisseurs">Fournisseurs</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="depenses">Dépenses</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="tresorerie">Trésorerie</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="rapprochement">Rapprochement</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="taux">Taux de change</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="periodes">Périodes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="controles">Contrôles</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="plan">Plan comptable</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cpt-onglet="fiscal" data-permission="tax.view">Fiscalité</button>
+      </div>
+      <p class="gs-apercu__message" data-cpt-message role="alert" hidden></p>
+      <div class="gs-sv" data-cpt-corps aria-live="polite"></div>
+    </div>
+
+    <!-- GoShip AI : les fiches de l'assistant (assets/js/connaissances.js, outils/goship-ai/sql/
+         goship-ai-connaissances.sql). Une fiche importée du dépôt attend qu'une personne habilitée
+         la lise et l'approuve avant que l'assistant puisse la servir. La base décide de tout : qui
+         voit (administration ou titulaire propriétaire), qui approuve, quelles fiches demandent un
+         motif, une référence de décision ou le code du propriétaire (fiche sensible, session aal2).
+         Cette vue ne fait que montrer et transmettre. -->
+    <div class="gs-admin-vue" data-vue="connaissances" data-permission="settings.manage" role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">Fiches de l'assistant</h2>
+          <p class="gs-rapports__intro">Ce que l'assistant a le droit de dire aux clients et à l'équipe. Une fiche n'est servie qu'une fois approuvée ici. Lisez-la en entier avant de l'approuver : elle sera répétée telle quelle.</p>
+        </div>
+        <button type="button" class="gs-bouton gs-bouton--contour" data-connaissances-relire>Actualiser</button>
+      </div>
+      <p class="gs-champ__aide" data-connaissances-sante></p>
+      <div class="gs-tableau-cadre" data-connaissances-zone>
+        <table class="gs-tableau gs-tableau--connaissances">
+          <thead>
+            <tr>
+              <th scope="col">Fiche</th>
+              <th scope="col">Pour qui</th>
+              <th scope="col">Classe</th>
+              <th scope="col">Langue</th>
+              <th scope="col">Soumise le</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody data-lignes="connaissances"></tbody>
+        </table>
+      </div>
+      <p class="gs-admin-vide" data-vide="connaissances" hidden></p>
+
+      <!-- Les versions approuvées (connaissances.js) : l'assistant sert la plus récente de chaque fiche
+           dans chaque langue. « Retirer » appelle connaissance_deprecier (motif obligatoire, journalisé) ;
+           la base vérifie le droit (fiche sensible : le titulaire propriétaire). La liste vient des fiches
+           que la base nomme (santé, attente) et de celles qu'on ouvre par leur identifiant. -->
+      <section class="gs-connaissances-approuvees" data-connaissances-approuvees aria-labelledby="connaissances-approuvees-titre">
+        <h2 class="gs-rapports__titre" id="connaissances-approuvees-titre">Versions approuvées</h2>
+        <p class="gs-rapports__intro">L'assistant sert la version approuvée la plus récente de chaque fiche, dans chaque langue. Une version remplacée n'est plus servie : retirez-la pour qu'elle ne puisse plus revenir. Retirer la version servie fait revenir la précédente s'il y en a une ; sinon, l'assistant ne sert plus cette fiche.</p>
+        <form class="gs-connaissances-ouvrir" data-connaissances-ouvrir novalidate>
+          <label for="cn-ouvrir">Une fiche manque ? Son identifiant</label>
+          <input id="cn-ouvrir" name="fiche" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="public.tarifs.prix">
+          <button type="submit" class="gs-bouton gs-bouton--contour gs-bouton--petit">Afficher ses versions</button>
+        </form>
+        <div class="gs-tableau-cadre" data-approuvees-zone hidden>
+          <table class="gs-tableau gs-tableau--connaissances">
+            <thead>
+              <tr>
+                <th scope="col">Fiche</th>
+                <th scope="col">Langue</th>
+                <th scope="col">Approuvée le</th>
+                <th scope="col">État</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody data-lignes="approuvees"></tbody>
+          </table>
+        </div>
+        <p class="gs-admin-vide" data-vide="approuvees" hidden></p>
+      </section>
+
+      <!-- GoShip AI, formation de l'équipe (assets/js/formation-modules.js, outils/goship-ai/sql/
+           goship-ai-formation.sql) : importer les modules publiés avec le site (assets/js/formation-lot.js)
+           en brouillon, les lire en entier, puis les approuver ou les refuser. La base vérifie le droit
+           (settings.manage) et le motif, et journalise ; rien n'est servi à l'équipe avant l'approbation. -->
+      <section class="gs-formation-gouv" data-formation-gouvernance aria-labelledby="formation-gouv-titre">
+        <div class="gs-rapports__tete">
+          <div>
+            <h2 class="gs-rapports__titre" id="formation-gouv-titre">Modules de formation</h2>
+            <p class="gs-rapports__intro">Les leçons, les étapes guidées et les questionnaires de l'assistant de l'équipe (Apprendre, Guider, S'entraîner). Un module importé attend votre approbation : lisez-le en entier, bonnes réponses comprises, avant de l'approuver.</p>
+          </div>
+          <div class="gs-formation-gouv__actions">
+            <button type="button" class="gs-bouton gs-bouton--contour" data-formation-relire>Actualiser</button>
+            <button type="button" class="gs-bouton gs-bouton--plein" data-formation-importer>Importer les modules</button>
+          </div>
+        </div>
+        <p class="gs-champ__aide" data-formation-etat></p>
+        <div class="gs-tableau-cadre" data-formation-zone hidden>
+          <table class="gs-tableau gs-tableau--connaissances">
+            <thead>
+              <tr>
+                <th scope="col">Module</th>
+                <th scope="col">Onglet</th>
+                <th scope="col">Pour qui</th>
+                <th scope="col">Importé le</th>
+                <th scope="col">État</th>
+              </tr>
+            </thead>
+            <tbody data-lignes="formation-brouillons"></tbody>
+          </table>
+        </div>
+        <p class="gs-admin-vide" data-vide="formation" hidden></p>
+      </section>
+    </div>
+
+    <!-- App Intelligence (assets/js/app-intelligence.js, docs/app-intelligence/) : la vue d'affaires
+         et d'usage de l'application, réservée au propriétaire. Tout vient des lectures ai_* de la base
+         (outils/supabase-app-intelligence.sql), qui vérifient elles-mêmes le titulaire et la double
+         authentification ; cette page ne calcule aucun chiffre. Une donnée que la base ne suit pas
+         dit « Non suivi », jamais zéro. -->
+    <div class="gs-admin-vue gs-ai" data-vue="app-intelligence" data-proprietaire data-interdit role="tabpanel" hidden>
+      <div class="gs-rapports__tete">
+        <div>
+          <h2 class="gs-rapports__titre">App Intelligence</h2>
+          <p class="gs-rapports__intro">L'application et le site vus par les affaires : inscriptions, commandes, pré-alertes, activité et stores. Chaque chiffre dit sa source, sa mise à jour et sa fiabilité.</p>
+        </div>
+      </div>
+      <div class="gs-apercu__barre gs-ai__barre">
+        <label class="gs-apercu__choix">
+          <span>Plateforme</span>
+          <select class="gs-admin-filtre" data-ai-plateforme>
+            <option value="toutes">Consolidé</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+            <option value="web">Web</option>
+            <option value="inconnue">Inconnue</option>
+          </select>
+        </label>
+        <label class="gs-apercu__choix">
+          <span>Période</span>
+          <select class="gs-admin-filtre" data-ai-periode>
+            <option value="7">7 derniers jours</option>
+            <option value="30" selected>30 derniers jours</option>
+            <option value="90">3 derniers mois</option>
+            <option value="365">12 derniers mois</option>
+          </select>
+        </label>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-ai-actualiser><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg><span>Actualiser</span></button>
+        <p class="gs-ai__maj" data-ai-maj aria-live="polite"></p>
+      </div>
+      <div class="gs-analytics__onglets" role="tablist" aria-label="Rubriques d'App Intelligence">
+        <button type="button" role="tab" aria-selected="true" data-ai-onglet="synthese">Vue d'ensemble</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="installations">Installations</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="activite">Activité</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="store">Stores</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="inscriptions">Inscriptions</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="commandes">Commandes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="prealertes">Pré-alertes</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="funnel">Funnel</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1" data-ai-onglet="sante">Santé</button>
+      </div>
+      <p class="gs-apercu__message" data-ai-message role="alert" hidden></p>
+      <div class="gs-sv" data-ai-corps aria-live="polite"></div>
+    </div>
+
     <!-- Les programmes (assets/js/programmes.js) : anniversaires, offre de bienvenue, parrainage,
          GOPOINTS et avantages accordés. Tout est lu et réglé par les fonctions de la base
          (outils/supabase-fidelite.sql, -anniversaires.sql, -campagnes.sql) ; cette page n'en calcule rien. -->
@@ -1108,6 +1306,16 @@
         <p><strong>Double authentification obligatoire :</strong> <span data-double-auth-obligatoire-etat></span></p>
         <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="double-auth-obligatoire"></button>
       </div>
+      <!-- Le tarif du transport et sa promotion (regler_promotion, arreter_promotion, settings.manage,
+           outils/supabase-compta-tarifs.sql) : montré seulement quand la base la connaît -->
+      <div class="gs-equipe__double-auth" data-promotion data-permission="settings.manage" hidden>
+        <p><strong>Tarif du transport :</strong> <span data-promotion-normal></span> <span>(tarif normal)</span> ·
+          <span data-promotion-aucune>Aucune promotion</span>
+          <span data-promotion-allumee hidden><strong>Promotion</strong> <span data-promotion-valeur></span>
+            <span data-promotion-jusqua><span>jusqu’au</span> <span data-promotion-dernier-jour></span> <span>inclus</span></span><span data-promotion-sans-fin>sans date de fin</span></span></p>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-regler">Allumer ou changer la promotion</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-action="promotion-arreter" hidden>Éteindre la promotion</button>
+      </div>
       <div class="gs-tableau-cadre">
         <table class="gs-tableau gs-tableau--equipe">
           <thead>
@@ -1125,6 +1333,232 @@
         <summary>Ce que chaque rôle peut faire</summary>
         <div class="gs-tableau-cadre"><table class="gs-tableau gs-tableau--roles" data-matrice-roles></table></div>
       </details>
+    </div>
+
+    <div class="gs-admin-vue gs-communications" data-vue="communications" data-permission="communications.view" role="tabpanel" hidden>
+      <div class="gs-vg__tete">
+        <div class="gs-vg__intro">
+          <h2 class="gs-vg__titre">Centre de communication</h2>
+          <p class="gs-vg__etat">Supervision et opérations transactionnelles</p>
+        </div>
+        <button type="button" class="gs-bouton gs-bouton--contour" data-cc-refresh>Actualiser</button>
+      </div>
+      <p class="gs-equipe__intro" data-cc-status role="status" aria-live="polite">Chargement…</p>
+      <p class="gs-form__erreur" data-cc-error role="alert" hidden></p>
+      <div class="gs-communications__tabs" role="tablist" aria-label="Sections du Centre de communication">
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="true" data-cc-tab="overview">Vue générale</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="false" data-cc-tab="history" tabindex="-1">Historique</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="false" data-cc-tab="templates" tabindex="-1">Modèles transactionnels</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="false" data-cc-tab="consents" data-permission="communications.consents.view" tabindex="-1">Consentements</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="false" data-cc-tab="queue" tabindex="-1">File et erreurs</button>
+        <button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" role="tab" aria-selected="false" data-cc-tab="campaigns" data-permission="communications.campaigns.view" tabindex="-1">Campagnes marketing</button>
+      </div>
+
+      <section class="gs-communications__pane" data-cc-pane="overview" role="tabpanel">
+        <h3 class="gs-sous-titre">Activité opérationnelle</h3>
+        <div class="gs-stats gs-communications__stats" data-cc-metrics hidden>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="events_received">—</span><span class="gs-stat__libelle">Événements reçus</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="events_waiting">—</span><span class="gs-stat__libelle">Événements en attente</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="events_processing">—</span><span class="gs-stat__libelle">Événements en traitement</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="events_done">—</span><span class="gs-stat__libelle">Événements réussis</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="events_failed">—</span><span class="gs-stat__libelle">Événements en échec</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="sends_waiting">—</span><span class="gs-stat__libelle">Transmissions préparées</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="sends_sent">—</span><span class="gs-stat__libelle">Transmissions envoyées</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="sends_delivered">—</span><span class="gs-stat__libelle">Transmissions livrées</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="sends_failed">—</span><span class="gs-stat__libelle">Transmissions en échec</span></article>
+          <article class="gs-stat"><span class="gs-stat__nombre" data-cc-metric="sends_uncertain">—</span><span class="gs-stat__libelle">Transmissions incertaines</span></article>
+        </div>
+        <p class="gs-communications__empty" data-cc-overview-empty hidden>Aucune donnée mesurable n’est disponible.</p>
+        <div class="gs-tableau-cadre">
+          <table class="gs-tableau"><tbody>
+            <tr><th scope="row">État du Kill Switch</th><td data-cc-kill-switch>État inconnu</td></tr>
+            <tr><th scope="row">État du worker</th><td data-cc-worker>État indisponible</td></tr>
+            <tr><th scope="row">Dernière activité connue</th><td data-cc-activity>Non mesurable</td></tr>
+          </tbody></table>
+        </div>
+        <div class="gs-communications__alerts" data-cc-alerts aria-live="polite"></div>
+        <div class="gs-communications__arret" data-cc-arret hidden></div>
+      </section>
+
+      <section class="gs-communications__pane" data-cc-pane="history" role="tabpanel" hidden>
+        <h3 class="gs-sous-titre">Historique des communications</h3>
+        <form class="gs-form gs-communications__filters" data-cc-history-form>
+          <label class="gs-champ"><span>Recherche</span><input type="search" maxlength="100" name="recherche" placeholder="Référence client, colis ou facture"></label>
+          <label class="gs-champ"><span>Canal</span><select name="canal"><option value="">Tous les canaux</option><option value="push">Push</option><option value="email">E-mail</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option></select></label>
+          <label class="gs-champ"><span>Statut</span><select name="statut"><option value="">Tous les statuts</option><option value="attente">En attente</option><option value="envoi">En cours</option><option value="envoye">Envoyé</option><option value="livre">Livré</option><option value="echec">En échec</option><option value="annule">Annulé</option><option value="incertain">Incertain</option></select></label>
+          <label class="gs-champ"><span>Type de communication</span><select name="type" data-cc-type-filter><option value="">Tous les types</option></select></label>
+          <label class="gs-champ"><span>Du</span><input type="datetime-local" name="debut"></label>
+          <label class="gs-champ"><span>Au</span><input type="datetime-local" name="fin"></label>
+          <button type="submit" class="gs-bouton gs-bouton--plein">Appliquer les filtres</button>
+        </form>
+        <p class="gs-communications__message" data-cc-history-status role="status" aria-live="polite"></p>
+        <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table">
+          <thead><tr><th>Date</th><th>Canal</th><th>Statut</th><th>Type</th><th>Client</th><th>Colis / facture</th><th>Modèle</th><th>Transitions</th></tr></thead>
+          <tbody data-cc-history-rows></tbody>
+        </table></div>
+        <div class="gs-communications__pagination"><button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-cc-history-prev>Précédent</button><span data-cc-history-page></span><button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-cc-history-next>Suivant</button></div>
+      </section>
+
+      <section class="gs-communications__pane" data-cc-pane="templates" role="tabpanel" hidden>
+        <h3 class="gs-sous-titre">Modèles transactionnels</h3>
+        <p class="gs-communications__message" data-cc-template-status role="status" aria-live="polite"></p>
+        <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table">
+          <thead><tr><th>Type</th><th>Version</th><th>Langue</th><th>Canaux</th><th>Titre</th></tr></thead>
+          <tbody data-cc-template-rows></tbody>
+        </table></div>
+        <form class="gs-form gs-communications__editor" data-cc-template-form data-permission="communications.templates.manage" hidden>
+          <h4>Créer une nouvelle version</h4>
+          <p>Les versions existantes sont conservées. Les aperçus utilisent une notification GoShip réelle et les variables disponibles.</p>
+          <label class="gs-champ"><span>Type de communication</span><select name="type" data-cc-template-type required></select></label>
+          <fieldset class="gs-communications__fieldset"><legend>Canaux autorisés pour ce type</legend>
+            <label><input type="checkbox" name="canaux" value="push"> Push</label>
+            <label><input type="checkbox" name="canaux" value="email"> E-mail</label>
+            <label><input type="checkbox" name="canaux" value="whatsapp"> WhatsApp</label>
+            <label><input type="checkbox" name="canaux" value="sms"> SMS</label>
+          </fieldset>
+          <fieldset class="gs-communications__fieldset"><legend>Variables requises</legend>
+            <label><input type="checkbox" name="variables" value="numero"> Numéro du colis</label>
+            <label><input type="checkbox" name="variables" value="facture"> Numéro de facture</label>
+            <label><input type="checkbox" name="variables" value="montant"> Montant</label>
+          </fieldset>
+          <label class="gs-champ" data-cc-whatsapp-field hidden><span>Nom du modèle WhatsApp fournisseur</span><input name="modele_whatsapp" maxlength="100" autocomplete="off"></label>
+          <label class="gs-champ"><span>Langue de l’aperçu</span><select name="langue" data-cc-preview-language><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ht">Kreyòl ayisyen</option></select></label>
+          <label class="gs-champ"><span>Notification réelle pour l’aperçu</span><select name="notification" data-cc-preview-source required><option value="">Choisir une notification récente</option></select></label>
+          <div class="gs-communications__locales">
+            <fieldset class="gs-communications__locale" data-langue-modele="fr"><legend>Français</legend><label class="gs-champ"><span>Titre</span><input name="titre_fr" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_fr" maxlength="3000" rows="4" required></textarea></label></fieldset>
+            <fieldset class="gs-communications__locale" data-langue-modele="en"><legend>English</legend><label class="gs-champ"><span>Titre</span><input name="titre_en" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_en" maxlength="3000" rows="4" required></textarea></label></fieldset>
+            <fieldset class="gs-communications__locale" data-langue-modele="es"><legend>Español</legend><label class="gs-champ"><span>Titre</span><input name="titre_es" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_es" maxlength="3000" rows="4" required></textarea></label></fieldset>
+            <fieldset class="gs-communications__locale" data-langue-modele="ht"><legend>Kreyòl ayisyen</legend><label class="gs-champ"><span>Titre</span><input name="titre_ht" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_ht" maxlength="3000" rows="4" required></textarea></label></fieldset>
+          </div>
+          <div class="gs-communications__actions"><button type="button" class="gs-bouton gs-bouton--contour" data-cc-preview>Prévisualiser</button><button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer la nouvelle version</button></div>
+          <div class="gs-communications__preview" data-cc-preview-output hidden aria-live="polite"><strong data-cc-preview-title></strong><p data-cc-preview-message></p></div>
+        </form>
+        <p class="gs-communications__empty" data-cc-template-readonly hidden>La consultation est disponible ; la création de versions est réservée à l’Admin.</p>
+      </section>
+
+      <section class="gs-communications__pane" data-cc-pane="consents" data-permission="communications.consents.view" role="tabpanel" hidden>
+        <h3 class="gs-sous-titre">Consentements marketing par canal</h3>
+        <p>Consultation uniquement. Un retrait ne peut pas être réactivé depuis cet écran.</p>
+        <p class="gs-communications__message" data-cc-consent-status role="status" aria-live="polite"></p>
+        <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table">
+          <thead><tr><th>Client</th><th>Canal</th><th>Statut</th><th>Source</th><th>Demandé</th><th>Confirmé</th><th>Expiration</th><th>Retiré</th><th>Historique</th></tr></thead>
+          <tbody data-cc-consent-rows></tbody>
+        </table></div>
+      </section>
+
+      <section class="gs-communications__pane" data-cc-pane="queue" role="tabpanel" hidden>
+        <h3 class="gs-sous-titre">File de traitement et erreurs</h3>
+        <p>Une transmission incertaine peut déjà avoir été remise au fournisseur ; elle n’est jamais relancée depuis cette interface.</p>
+        <p class="gs-communications__message" data-cc-queue-status role="status" aria-live="polite"></p>
+        <h4>Événements fournisseurs</h4>
+        <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table"><thead><tr><th>Reçu</th><th>Ancienneté</th><th>Fournisseur</th><th>Type</th><th>État</th><th>Tentatives</th><th>Code</th><th>Résultat</th><th>Action</th></tr></thead><tbody data-cc-event-rows></tbody></table></div>
+        <h4>Transmissions</h4>
+        <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table"><thead><tr><th>Préparé</th><th>Ancienneté</th><th>Canal</th><th>Type</th><th>Statut</th><th>Tentatives</th><th>Code</th><th>Modèle</th></tr></thead><tbody data-cc-outbox-rows></tbody></table></div>
+      </section>
+
+      <section class="gs-communications__pane gs-campagnes" data-cc-pane="campaigns" data-permission="communications.campaigns.view" role="tabpanel" hidden>
+        <div class="gs-campagnes__banniere" role="note">
+          <strong>Une campagne approuvée et planifiée part à son heure, sous l’arrêt d’urgence.</strong>
+          <span>Seuls les clients qui ont accepté les offres sur le canal la reçoivent. Les budgets, quotas et coûts ne sont jamais estimés automatiquement.</span>
+        </div>
+        <section class="gs-campagnes__carte gs-ce" data-ce-envoi hidden>
+          <h3>Envoi des campagnes</h3>
+          <p class="gs-communications__message" data-ce-message role="status" aria-live="polite" hidden></p>
+          <div data-ce-reglages></div>
+          <h4>Suivi d’une campagne</h4>
+          <label class="gs-champ"><span>Campagne</span><select data-ce-campagne><option value="">Choisir une campagne</option></select></label>
+          <div data-ce-suivi-resultat aria-live="polite"></div>
+        </section>
+        <p class="gs-communications__message" data-cm-status role="status" aria-live="polite"></p>
+        <p class="gs-form__erreur" data-cm-error role="alert" hidden></p>
+        <div class="gs-campagnes__grille">
+          <section class="gs-campagnes__carte">
+            <div class="gs-campagnes__entete"><h3>Campagnes</h3><button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-cm-refresh>Actualiser</button></div>
+            <div class="gs-tableau-cadre"><table class="gs-tableau gs-communications__table"><thead><tr><th>Nom</th><th>État</th><th>Révision</th><th>Planification</th><th>Limites</th><th>Canaux</th><th>Actions</th></tr></thead><tbody data-cm-campaign-rows></tbody></table></div>
+          </section>
+
+          <form class="gs-campagnes__carte gs-form" data-cm-campaign-form data-permission="communications.campaigns.manage" hidden>
+            <div class="gs-campagnes__entete"><h3 data-cm-form-title>Créer une campagne</h3><button type="button" class="gs-bouton gs-bouton--petit gs-bouton--contour" data-cm-new>Nouvelle</button></div>
+            <input type="hidden" name="id">
+            <label class="gs-champ"><span>Nom de la campagne</span><input name="nom" maxlength="160" required></label>
+            <label class="gs-champ"><span>Description</span><textarea name="description" maxlength="1200" rows="2"></textarea></label>
+            <label class="gs-champ"><span>Objectif</span><input name="objectif" maxlength="240" required></label>
+            <fieldset class="gs-communications__fieldset"><legend>Canaux</legend>
+              <label><input type="checkbox" name="canaux" value="email"> E-mail</label>
+              <label><input type="checkbox" name="canaux" value="whatsapp"> WhatsApp</label>
+              <label><input type="checkbox" name="canaux" value="push"> Push</label>
+            </fieldset>
+            <label class="gs-champ"><span>Langue du contenu</span><select name="langue" required><option value="">Choisir une langue</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ht">Kreyòl ayisyen</option></select></label>
+            <fieldset class="gs-communications__fieldset"><legend>Modèle marketing versionné par canal</legend>
+              <label class="gs-champ" data-cm-model-wrap="email" hidden><span>Modèle e-mail</span><select name="modele_email" data-cm-model="email"><option value="">Choisir une version</option></select></label>
+              <label class="gs-champ" data-cm-model-wrap="whatsapp" hidden><span>Modèle WhatsApp</span><select name="modele_whatsapp" data-cm-model="whatsapp"><option value="">Choisir une version</option></select></label>
+              <label class="gs-champ" data-cm-model-wrap="push" hidden><span>Modèle push</span><select name="modele_push" data-cm-model="push"><option value="">Choisir une version</option></select></label>
+            </fieldset>
+            <fieldset class="gs-communications__fieldset">
+              <legend>Segment dynamique</legend>
+              <label class="gs-champ"><span>Segment enregistré</span><select name="segment"><option value="">Définir ou choisir un segment</option></select></label>
+              <label class="gs-champ"><span>Nom du segment à enregistrer</span><input name="segment_nom" maxlength="120"></label>
+              <label class="gs-champ"><span>Combiner les critères</span><select name="mode"><option value="and">Tous (AND)</option><option value="or">Au moins un (OR)</option></select></label>
+              <label class="gs-champ"><span>Pays</span><select name="pays"><option value="">Tous</option><option value="US">États-Unis</option><option value="DO">République dominicaine</option><option value="HT">Haïti</option></select></label>
+              <label class="gs-champ"><span>Langue du client</span><select name="langue_client"><option value="">Toutes</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ht">Kreyòl ayisyen</option></select></label>
+              <label class="gs-champ"><span>Inscription depuis (jours)</span><input name="inscription_jours" type="number" min="0" max="3650" inputmode="numeric"></label>
+              <label class="gs-champ"><span>Opérateur d’ancienneté</span><select name="inscription_operateur"><option value="au_moins">Au moins</option><option value="au_plus">Au plus</option></select></label>
+              <label class="gs-champ"><span>A déjà reçu un colis</span><select name="a_des_colis"><option value="">Sans filtre</option><option value="true">Oui</option><option value="false">Non</option></select></label>
+              <label class="gs-champ"><span>A utilisé les pré-alertes</span><select name="a_des_prealertes"><option value="">Sans filtre</option><option value="true">Oui</option><option value="false">Non</option></select></label>
+              <label class="gs-champ"><span>Activité colis dans les jours</span><input name="activite_jours" type="number" min="1" max="3650" inputmode="numeric"></label>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-save-segment>Enregistrer le segment</button>
+            </fieldset>
+            <fieldset class="gs-communications__fieldset">
+              <legend>Budget et quotas — aucun défaut n’est appliqué</legend>
+              <label class="gs-champ"><span>Budget prévu (USD)</span><input name="budget_prevu" type="number" min="0" step="0.01" inputmode="decimal"></label>
+              <label class="gs-champ"><span>Plafond de dépenses (USD)</span><input name="plafond" type="number" min="0" step="0.01" inputmode="decimal"></label>
+              <label class="gs-champ"><span>Volume cible</span><input name="volume_cible" type="number" min="1" step="1" inputmode="numeric"></label>
+              <label class="gs-champ"><span>Coût estimé saisi (USD)</span><input name="cout_estime" type="number" min="0" step="0.0001" inputmode="decimal"></label>
+              <label class="gs-champ"><span>Quota e-mail</span><input name="quota_email" type="number" min="1" step="1" inputmode="numeric"></label>
+              <label class="gs-champ"><span>Quota WhatsApp</span><input name="quota_whatsapp" type="number" min="1" step="1" inputmode="numeric"></label>
+              <label class="gs-champ"><span>Quota push</span><input name="quota_push" type="number" min="1" step="1" inputmode="numeric"></label>
+              <p>Sans plafond et quotas explicites, les limites restent « non configurées ». C6 ne comporte aucun chemin d’envoi.</p>
+            </fieldset>
+            <fieldset class="gs-communications__fieldset">
+              <legend>Planification à préparer</legend>
+              <label class="gs-champ"><span>Date et heure locales</span><input name="planifie_local" type="datetime-local"></label>
+              <label class="gs-champ"><span>Fuseau IANA explicite</span><input name="fuseau" maxlength="80" placeholder="America/Santo_Domingo"></label>
+            </fieldset>
+            <div class="gs-communications__actions"><button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer la révision</button><button type="button" class="gs-bouton gs-bouton--contour" data-cm-preview>Prévisualiser l’audience</button></div>
+            <div class="gs-campagnes__apercu" data-cm-message-preview hidden aria-live="polite"></div>
+            <div class="gs-campagnes__apercu" data-cm-preview-output hidden aria-live="polite"></div>
+          </form>
+
+          <form class="gs-campagnes__carte gs-form" data-cm-model-form data-permission="communications.campaigns.manage" hidden>
+            <h3>Créer une version de modèle marketing</h3>
+            <p>Les versions sont immuables et exigent les quatre langues. Le contenu est statique en C6; aucun fournisseur n’est appelé.</p>
+            <label class="gs-champ"><span>Clé du modèle</span><input name="cle" maxlength="80" pattern="[a-z][a-z0-9_-]+" required></label>
+            <label class="gs-champ"><span>Canal du modèle</span><select name="canal" required><option value="">Choisir</option><option value="email">E-mail</option><option value="whatsapp">WhatsApp</option><option value="push">Push</option></select></label>
+            <div class="gs-communications__locales">
+              <fieldset class="gs-communications__locale" data-cm-locale="fr"><legend>Français</legend><label class="gs-champ"><span>Titre</span><input name="titre_fr" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_fr" maxlength="3000" rows="3" required></textarea></label></fieldset>
+              <fieldset class="gs-communications__locale" data-cm-locale="en"><legend>English</legend><label class="gs-champ"><span>Titre</span><input name="titre_en" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_en" maxlength="3000" rows="3" required></textarea></label></fieldset>
+              <fieldset class="gs-communications__locale" data-cm-locale="es"><legend>Español</legend><label class="gs-champ"><span>Titre</span><input name="titre_es" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_es" maxlength="3000" rows="3" required></textarea></label></fieldset>
+              <fieldset class="gs-communications__locale" data-cm-locale="ht"><legend>Kreyòl ayisyen</legend><label class="gs-champ"><span>Titre</span><input name="titre_ht" maxlength="300" required></label><label class="gs-champ"><span>Message</span><textarea name="message_ht" maxlength="3000" rows="3" required></textarea></label></fieldset>
+            </div>
+            <button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer une nouvelle version</button>
+          </form>
+
+          <section class="gs-campagnes__carte">
+            <h3>Approbation, planification et audit</h3>
+            <p>Choisissez une campagne dans la liste. Le Manager prépare et soumet; seul l’Admin approuve, planifie ou annule.</p>
+            <div class="gs-communications__actions" data-cm-actions hidden>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-submit data-permission="communications.campaigns.manage">Soumettre pour approbation</button>
+              <button type="button" class="gs-bouton gs-bouton--plein" data-cm-approve data-permission="communications.campaigns.approve">Approuver</button>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-reject data-permission="communications.campaigns.approve">Refuser</button>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-schedule data-permission="communications.campaigns.approve">Enregistrer la planification</button>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-cancel data-permission="communications.campaigns.approve">Annuler la campagne</button>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-duplicate data-permission="communications.campaigns.manage">Dupliquer</button>
+              <button type="button" class="gs-bouton gs-bouton--contour" data-cm-journal>Afficher l’audit</button>
+            </div>
+            <div class="gs-campagnes__journal" data-cm-journal-output hidden></div>
+          </section>
+        </div>
+      </section>
     </div>
   </section>
 </main>
@@ -1166,6 +1600,20 @@
         <div class="gs-champ">
           <label for="col-suivi">N° de suivi du vendeur <span class="gs-facultatif">(facultatif)</span></label>
           <input id="col-suivi" name="suivi_transporteur" maxlength="60" placeholder="Ex. TBA304918577000" autocomplete="off" spellcheck="false">
+          <p class="gs-champ__aide">Le numéro principal : celui qu'on lit sur le carton à la réception.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="col-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="col-commande" name="numero_commande" maxlength="60" placeholder="Ex. TMSC26111503190730" autocomplete="off" spellcheck="false" data-numero-commande>
+          <p class="gs-champ__aide">La commande SHEIN, Amazon… : ce n'est pas un numéro de suivi.</p>
+        </div>
+        <!-- Les autres numéros de suivi du colis (supabase-suivis-associes.sql) : facultatifs ;
+             ajoutés après l'enregistrement, chacun contrôlé par la base -->
+        <div class="gs-champ gs-champ--large gs-suivis-autres" data-suivis-autres hidden>
+          <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+          <p class="gs-champ__aide">Quand le colis a changé de transporteur en route (par exemple Yun Express, puis GOFO pour le dernier kilomètre). Le numéro ci-dessus reste le numéro principal. Les numéros déjà associés se gèrent depuis la fiche du colis.</p>
+          <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+          <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
         </div>
         <div class="gs-champ">
           <label for="col-poids">Poids (lb)</label>
@@ -1176,6 +1624,9 @@
           <label for="col-tarif">Tarif (US $ / lb)</label>
           <input id="col-tarif" name="tarif_lb_usd" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="5" data-tarif-lb>
           <p class="gs-champ__aide">Tarif de la maison : 5 $/lb. À ne changer que pour un accord particulier.</p>
+          <!-- La promotion allumée par l'administrateur (tarifs(), outils/supabase-compta-tarifs.sql) :
+               le champ est déjà prérempli avec son tarif -->
+          <p class="gs-champ__aide gs-champ__aide--promotion" data-aide-promotion hidden><strong>Promotion en cours :</strong> <span data-promotion-tarif></span> <span data-promotion-fin><span>jusqu’au</span> <span data-promotion-jour></span> <span>inclus</span></span></p>
         </div>
         <div class="gs-champ">
           <label for="col-prix">Prix du colis (US $)</label>
@@ -1186,6 +1637,26 @@
           <input type="checkbox" name="prix_manuel" data-prix-manuel>
           <span><strong>Fixer le prix à la main</strong> au lieu du calcul poids × tarif (forfait, accord particulier)</span>
         </label>
+        <!-- La devise dans laquelle le client veut payer (supabase-balance-devise.sql) : la
+             facture reste en dollars, elle montre en plus l'équivalent au taux figé ce jour-là -->
+        <div class="gs-champ gs-champ--large gs-devise" data-bloc-devise="colis" hidden>
+          <label for="col-devise">Devise de paiement du client</label>
+          <select id="col-devise" name="devise_paiement" data-devise-choix>
+            <option value="USD">Dollars US (USD)</option>
+            <option value="HTG">Gourdes (HTG)</option>
+            <option value="DOP">Pesos dominicains (DOP)</option>
+          </select>
+          <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+          <label class="gs-case" data-devise-manuel-case hidden>
+            <input type="checkbox" data-devise-manuel>
+            <span>Saisir le taux à la main</span>
+          </label>
+          <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+            <label for="col-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+            <input id="col-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+          </div>
+          <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
+        </div>
         <div class="gs-champ">
           <label for="col-service">Service</label>
           <select id="col-service" name="service">
@@ -1265,9 +1736,11 @@
       <div class="gs-recap" data-recap-facture hidden>
         <div class="gs-recap__ligne"><span>Total colis</span><strong data-recap="colis">0,00 $</strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-recap="frais">10,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-ajoutee hidden><span>Balance ajoutée</span><strong data-recap="ajoutee">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Grand total</span><strong data-recap="grand">0,00 $</strong></div>
         <div class="gs-recap__ligne" data-recap-emise><span>Déjà payé</span><strong data-recap="paye">0,00 $</strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance" data-recap-emise><span>Reste à payer</span><strong data-recap="balance">0,00 $</strong></div>
+        <div class="gs-recap__ligne" data-recap-devise hidden><span data-recap-devise-libelle>À payer en devise</span><strong data-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
@@ -1279,6 +1752,38 @@
           <label for="fac-echeance">À payer avant le</label>
           <input id="fac-echeance" name="echeance_le" type="date">
         </div>
+      </div>
+      <!-- La Balance (supabase-balance-devise.sql) : un montant que le client doit payer en
+           plus, ajouté au total ; la base exige le motif et le garde au journal -->
+      <div class="gs-form__grille" data-bloc-balance hidden>
+        <div class="gs-champ">
+          <label for="fac-balance">Balance (US $) <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="fac-balance" name="balance_usd" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="0,00" data-balance>
+          <p class="gs-champ__aide">Un montant que le client doit payer en plus (ancien solde…) : il s’ajoute au total de la facture.</p>
+        </div>
+        <div class="gs-champ">
+          <label for="fac-balance-motif">Motif de la balance</label>
+          <input id="fac-balance-motif" name="balance_motif" maxlength="300" autocomplete="off" placeholder="Ex. solde impayé de novembre" data-balance-motif>
+          <p class="gs-champ__aide">Obligatoire dès que la balance est inscrite ou changée : gardé au journal.</p>
+        </div>
+      </div>
+      <div class="gs-champ gs-devise" data-bloc-devise="facture" hidden>
+        <label for="fac-devise">Devise de paiement du client</label>
+        <select id="fac-devise" name="devise_paiement" data-devise-choix>
+          <option value="USD">Dollars US (USD)</option>
+          <option value="HTG">Gourdes (HTG)</option>
+          <option value="DOP">Pesos dominicains (DOP)</option>
+        </select>
+        <p class="gs-champ__aide" data-devise-aide aria-live="polite">La facture reste en dollars. Choisissez HTG ou DOP pour qu’elle montre aussi le montant dans cette devise.</p>
+        <label class="gs-case" data-devise-manuel-case hidden>
+          <input type="checkbox" data-devise-manuel>
+          <span>Saisir le taux à la main</span>
+        </label>
+        <div class="gs-devise__taux" data-devise-manuel-champ hidden>
+          <label for="fac-taux"><span data-devise-taux-libelle>Taux (unités pour 1 USD)</span></label>
+          <input id="fac-taux" name="taux_paiement" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex. 132,50" data-devise-taux-saisi>
+        </div>
+        <p class="gs-champ__aide gs-devise__equivalent" data-devise-equivalent aria-live="polite" hidden></p>
       </div>
       <div class="gs-champ">
         <label for="fac-lien">Lien de paiement (facultatif)</label>
@@ -1341,9 +1846,11 @@
       <div class="gs-recap">
         <div class="gs-recap__ligne"><span>Montant initial</span><strong data-paiement-recap="initial"></strong></div>
         <div class="gs-recap__ligne"><span>Frais de service</span><strong data-paiement-recap="frais"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-ajoutee hidden><span>Balance ajoutée</span><strong data-paiement-recap="ajoutee"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--fort"><span>Total de la facture</span><strong data-paiement-recap="total"></strong></div>
         <div class="gs-recap__ligne"><span>Déjà payé</span><strong data-paiement-recap="paye"></strong></div>
         <div class="gs-recap__ligne gs-recap__ligne--balance"><span>Reste à payer</span><strong data-paiement-recap="solde"></strong></div>
+        <div class="gs-recap__ligne" data-paiement-devise hidden><span data-paiement-devise-libelle>Soit, en devise</span><strong data-paiement-recap="devise"></strong></div>
       </div>
       <div class="gs-form__grille">
         <div class="gs-champ">
@@ -1384,6 +1891,76 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--plein">Enregistrer le paiement</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Les formulaires du centre comptable (compta.js) : une seule fenêtre, remplie par la page
+     selon le geste (démarrer, taux, dépense, facture fournisseur…) ; la base contrôle tout -->
+<dialog class="gs-dialogue" data-dialogue="compta-formulaire" aria-labelledby="dlg-cpt-titre">
+  <form class="gs-form" data-form="compta" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cpt-titre" data-cpt-titre></h2>
+        <p class="gs-dialogue__sous-titre" data-cpt-sous-titre></p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide" data-cpt-aide></p>
+      <div class="gs-cpt__champs" data-cpt-champs></div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-cpt-valider></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Une écriture comptable (compta.js) : en-tête, lignes dans leur devise et en DOP, et ses gestes -->
+<dialog class="gs-dialogue gs-dialogue--large gs-cpt__fenetre-ecriture" data-dialogue="compta-ecriture" aria-labelledby="dlg-cpt-ecriture-titre">
+  <div class="gs-dialogue__tete">
+    <div>
+      <h2 id="dlg-cpt-ecriture-titre" data-cpt-ecriture-titre></h2>
+      <p class="gs-dialogue__sous-titre" data-cpt-ecriture-sous-titre></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="gs-dialogue__corps" data-cpt-ecriture-corps></div>
+  <div class="gs-dialogue__pied" data-cpt-ecriture-actions></div>
+</dialog>
+
+<!-- Allumer ou changer la promotion sur le transport (regler_promotion, settings.manage) -->
+<dialog class="gs-dialogue" data-dialogue="promotion" aria-labelledby="dlg-promotion-titre">
+  <form class="gs-form" data-form="promotion" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-promotion-titre">Promotion sur le transport</h2>
+        <p class="gs-dialogue__sous-titre">Tarif normal : 5 $/lb</p>
+      </div>
+      <button type="button" class="gs-dialogue__fermer" data-action="fermer" aria-label="Fermer"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-dialogue__aide">Tant qu’elle est allumée, chaque nouveau colis prend ce tarif au lieu du tarif normal. Les colis déjà enregistrés gardent leur prix. Vous pouvez la changer ou l’éteindre à tout moment.</p>
+      <div class="gs-champ">
+        <label for="promotion-tarif">Tarif de la promotion (US $ / lb)</label>
+        <input id="promotion-tarif" name="par_livre" inputmode="decimal" maxlength="8" autocomplete="off" placeholder="4,90" required>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-fin">Dernier jour <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="promotion-fin" name="dernier_jour" type="date">
+        <p class="gs-champ__aide">Inclus, heure de Santo Domingo. Vide : jusqu’à ce que vous l’éteigniez.</p>
+      </div>
+      <div class="gs-champ">
+        <label for="promotion-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
+        <textarea id="promotion-motif" name="motif" rows="2" maxlength="300"></textarea>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur hidden role="alert"></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Retour</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein">Allumer la promotion</button>
     </div>
   </form>
 </dialog>
@@ -1826,9 +2403,18 @@
           <input id="pa-suivi" name="suivi_transporteur" type="text" maxlength="60" autocomplete="off" spellcheck="false">
         </div>
         <div class="gs-champ">
+          <label for="pa-commande">N° de commande du commerçant <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="pa-commande" name="numero_commande" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="gs-champ">
           <label for="pa-valeur">Valeur (US $)</label>
           <input id="pa-valeur" name="valeur_usd" type="number" min="0" max="100000" step="0.01" inputmode="decimal">
         </div>
+      </div>
+      <div class="gs-champ gs-suivis-autres" data-suivis-autres hidden>
+        <span class="gs-champ__titre">Autres numéros de suivi <span class="gs-facultatif">(facultatif)</span></span>
+        <div class="gs-suivis-autres__lignes" data-suivis-lignes></div>
+        <button type="button" class="gs-lien-bouton" data-suivi-ajouter-ligne>Ajouter un numéro</button>
       </div>
       <div class="gs-champ">
         <label for="pa-motif">Motif <span class="gs-facultatif">(facultatif, gardé au journal)</span></label>
@@ -1846,6 +2432,139 @@
 
 <!-- Supprimer une pré-alerte (prealertes.js) : administrateur, motif obligatoire, copie
      complète gardée au journal (supprimer_prealerte) -->
+<!-- Une fiche de l'assistant (assets/js/connaissances.js) : son texte en entier, puis Approuver
+     ou Refuser. La base vérifie le droit, le motif, la référence de décision et, pour une fiche
+     sensible, le code du propriétaire ; elle journalise. Rien ne change sans sa réponse. -->
+<dialog class="gs-dialogue" data-dialogue="connaissance" aria-labelledby="dlg-connaissance-titre">
+  <form class="gs-form" data-form="connaissance" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-connaissance-titre" data-connaissance-titre>Fiche de l'assistant</h2>
+        <p class="gs-dialogue__sous-titre" data-connaissance-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-connaissance__avis" data-connaissance-avis hidden></p>
+      <div class="gs-connaissance__texte" data-connaissance-texte tabindex="0" aria-label="Texte de la fiche"></div>
+      <p class="gs-champ__aide" data-connaissance-source></p>
+      <ul class="gs-connaissance__controles" data-connaissance-controles hidden></ul>
+      <div data-connaissance-edition hidden>
+        <p class="gs-connaissance__avis">Vous écrivez une nouvelle version de cette fiche. Elle passe les contrôles automatiques, puis attend d'être approuvée par une autre personne habilitée : la base ne laisse jamais l'auteur d'une version l'approuver lui-même.</p>
+        <p class="gs-connaissance__avis" data-connaissance-edition-sensible hidden>Fiche sensible : seul un titulaire propriétaire autre que vous, connecté avec son code, pourra approuver la nouvelle version.</p>
+        <div class="gs-champ">
+          <label for="cn-titre-edite">Titre</label>
+          <input id="cn-titre-edite" name="titre_edite" type="text" maxlength="200" autocomplete="off">
+        </div>
+        <div class="gs-champ">
+          <label for="cn-contenu-edite">Texte de la fiche</label>
+          <textarea id="cn-contenu-edite" name="contenu_edite" class="gs-connaissance__edition" rows="14" maxlength="20000"></textarea>
+          <p class="gs-champ__aide">Gardez tels quels les repères entre doubles accolades, comme {{tarif_par_livre}} : l'assistant les remplace par la valeur du jour. Pas d'adresse e-mail, de numéro de téléphone ni de code client.</p>
+        </div>
+      </div>
+      <div data-connaissance-decision>
+        <div class="gs-champ">
+          <label for="cn-motif" data-connaissance-motif-libelle>Motif (facultatif, gardé au journal)</label>
+          <input id="cn-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+        </div>
+        <div class="gs-champ" data-connaissance-reference hidden>
+          <label for="cn-reference">Référence de la décision écrite (obligatoire, gardée au journal)</label>
+          <input id="cn-reference" name="reference" type="text" maxlength="200" autocomplete="off">
+          <p class="gs-champ__aide">Par exemple : Decision proprietaire 26/12/2026. Sans accents ni guillemets : lettres, chiffres, espaces et . / _ - : # seulement. Cette fiche porte un prix ou une règle de l'entreprise.</p>
+        </div>
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer" data-connaissance-lecture>Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-modifier data-connaissance-lecture>Modifier</button>
+      <button type="button" class="gs-bouton gs-bouton--danger" data-connaissance-refuser data-connaissance-lecture>Refuser</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer data-connaissance-lecture>Approuver</button>
+      <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-annuler hidden>Annuler la modification</button>
+      <button type="button" class="gs-bouton gs-bouton--plein" data-connaissance-enregistrer hidden>Enregistrer et soumettre</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Retirer une version approuvée d'une fiche (assets/js/connaissances.js) : connaissance_deprecier,
+     motif obligatoire. La version reste dans l'historique (statut « Retirée ») ; rien n'est effacé. -->
+<dialog class="gs-dialogue" data-dialogue="connaissance-retrait" aria-labelledby="dlg-cn-retrait-titre">
+  <form class="gs-form" data-form="connaissance-retrait" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cn-retrait-titre">Retirer cette version</h2>
+        <p class="gs-dialogue__sous-titre" data-retrait-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <p class="gs-connaissance__avis" data-retrait-avis></p>
+      <p class="gs-connaissance__avis" data-retrait-sensible hidden>Fiche sensible : seul le propriétaire peut en retirer une version. La base refusera toute autre session.</p>
+      <div class="gs-champ">
+        <label for="cn-retrait-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="cn-retrait-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--danger" data-envoyer>Retirer cette version</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Importer les modules de formation (assets/js/formation-modules.js) : la liste de ce qui part en
+     brouillon, puis formation_importer avec le motif. Un module identique à sa dernière version n'est
+     pas recréé (la base répond « déjà »). -->
+<dialog class="gs-dialogue" data-dialogue="formation-import" aria-labelledby="dlg-formation-import-titre">
+  <form class="gs-form" data-form="formation-import" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-formation-import-titre">Importer les modules de formation</h2>
+        <p class="gs-dialogue__sous-titre">Ils arrivent en brouillon : rien n'est montré à l'équipe avant votre approbation.</p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <ul class="gs-formation-gouv__liste" data-formation-import-liste></ul>
+      <div class="gs-champ">
+        <label for="fm-import-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="fm-import-motif" name="motif" type="text" maxlength="300" autocomplete="off" value="Import des modules publiés avec le site">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Importer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Un module de formation en brouillon (assets/js/formation-modules.js) : son contenu entier, bonnes
+     réponses comprises, puis Approuver (formation_approuver) ou Refuser (formation_retirer), motif
+     obligatoire dans les deux cas. -->
+<dialog class="gs-dialogue" data-dialogue="formation-module" aria-labelledby="dlg-formation-module-titre">
+  <form class="gs-form" data-form="formation-module" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-formation-module-titre" data-formation-titre>Module de formation</h2>
+        <p class="gs-dialogue__sous-titre" data-formation-resume></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-connaissance__texte gs-formation-gouv__contenu" data-formation-contenu tabindex="0" aria-label="Contenu du module"></div>
+      <p class="gs-champ__aide" data-formation-source></p>
+      <div class="gs-champ">
+        <label for="fm-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="fm-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Fermer</button>
+      <button type="button" class="gs-bouton gs-bouton--danger" data-formation-refuser>Refuser</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Approuver</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="gs-dialogue gs-dialogue--confirmation" data-dialogue="prealerte-supprimer" aria-labelledby="dlg-prealerte-supprimer-titre">
   <form class="gs-form" data-form="prealerte-supprimer" novalidate>
     <div class="gs-dialogue__tete">
@@ -1865,6 +2584,54 @@
     <div class="gs-dialogue__pied">
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
       <button type="submit" class="gs-bouton gs-bouton--danger" data-envoyer>Supprimer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Un numéro de suivi d'un colis (supabase-suivis-associes.sql) : l'ajouter, changer son
+     transporteur ou son type, ou le retirer (motif). La base contrôle tout et journalise. -->
+<dialog class="gs-dialogue gs-dialogue--confirmation" data-dialogue="suivi-colis" aria-labelledby="dlg-suivi-colis-titre">
+  <form class="gs-form" data-form="suivi-colis" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-suivi-colis-titre" data-suivi-titre>Ajouter un numéro de suivi</h2>
+        <p class="gs-dialogue__sous-titre" data-suivi-colis></p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <div class="gs-champ" data-suivi-champ="numero">
+        <label for="sc-numero">Numéro de suivi</label>
+        <input id="sc-numero" name="numero" type="text" maxlength="60" autocomplete="off" spellcheck="false">
+        <p class="gs-champ__aide gs-champ__aide--alerte" data-suivi-controle hidden></p>
+      </div>
+      <div class="gs-form__grille" data-suivi-champ="details">
+        <div class="gs-champ">
+          <label for="sc-transporteur">Transporteur <span class="gs-facultatif">(facultatif)</span></label>
+          <input id="sc-transporteur" name="transporteur" type="text" maxlength="40" list="transporteurs-suivi" autocomplete="off">
+        </div>
+        <div class="gs-champ">
+          <label for="sc-type">Type</label>
+          <select id="sc-type" name="type">
+            <option value="initial">Initial</option>
+            <option value="intermediaire">Intermédiaire</option>
+            <option value="dernier_km">Dernier kilomètre</option>
+          </select>
+        </div>
+      </div>
+      <div class="gs-champ" data-suivi-champ="note">
+        <label for="sc-note">Note <span class="gs-facultatif">(facultatif)</span></label>
+        <input id="sc-note" name="note" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <div class="gs-champ" data-suivi-champ="motif">
+        <label for="sc-motif" data-suivi-motif-libelle>Motif</label>
+        <input id="sc-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-dialogue__aide" data-suivi-aide></p>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -1974,6 +2741,7 @@
 
 <datalist id="villes-livraison"></datalist>
 
+<datalist id="transporteurs-suivi"></datalist>
 <datalist id="expediteurs-frequents">
   <option value="Amazon"></option>
   <option value="SHEIN"></option>
@@ -2137,6 +2905,38 @@
     <button type="button" class="gs-bouton gs-bouton--plein" data-action="fermer">Terminé</button>
   </div>
 </dialog>
+
+<!-- GoShip AI, Phase 4 : l'assistant de l'équipe et la formation (assets/js/assistant.js,
+     docs/goship-ai/GOSHIP-AI-INTERNAL-ASSISTANT.md). Il explique, guide et entraîne ; il n'exécute
+     rien. Les modules de formation viennent de la base (formation_*, versions vérifiées seulement),
+     corrigés par elle ; une question libre part vers la fonction assistant-equipe, qui dit d'elle-même
+     qu'aucun modèle n'est branché. Le module ouvert suit l'onglet du tableau de bord (goship:vue). -->
+<aside class="gs-assistant" id="panneau-assistant" data-assistant aria-labelledby="assistant-titre" hidden>
+  <div class="gs-assistant__tete">
+    <div>
+      <h2 class="gs-assistant__titre" id="assistant-titre">Assistant de l'équipe</h2>
+      <p class="gs-assistant__module"><span>Module ouvert :</span> <strong data-assistant-module></strong></p>
+    </div>
+    <button type="button" class="gs-dialogue__fermer" data-assistant-fermer aria-label="Fermer l'assistant"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <p class="gs-assistant__demo" data-assistant-demo hidden><strong>Démonstration.</strong> Ces modules de formation ne sont pas encore validés par le propriétaire.</p>
+  <div class="gs-assistant__onglets" role="tablist" aria-label="Façon d'aider">
+    <button type="button" role="tab" aria-selected="true" data-assistant-onglet="demander">Demander</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="apprendre">Apprendre</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="guider">Guider</button>
+    <button type="button" role="tab" aria-selected="false" tabindex="-1" data-assistant-onglet="entrainer">S'entraîner</button>
+  </div>
+  <div class="gs-assistant__corps" data-assistant-corps role="tabpanel" aria-live="polite"></div>
+  <form class="gs-assistant__question" data-assistant-form novalidate>
+    <label class="gs-assistant__etiquette" for="assistant-message">Votre question</label>
+    <textarea id="assistant-message" name="message" rows="3" maxlength="2000" data-assistant-message placeholder="Par exemple : comment encaisser un acompte ?"></textarea>
+    <div class="gs-assistant__envoi">
+      <p class="gs-assistant__aide">L'assistant explique ; il ne crée, ne modifie et n'envoie rien.</p>
+      <button type="submit" class="gs-bouton gs-bouton--plein gs-bouton--petit" data-assistant-envoyer>Envoyer</button>
+    </div>
+    <div class="gs-assistant__reponses" data-assistant-reponses aria-live="polite"></div>
+  </form>
+</aside>
 
 <div class="gs-toast" data-toast role="status" aria-live="polite" hidden></div>
 </body>

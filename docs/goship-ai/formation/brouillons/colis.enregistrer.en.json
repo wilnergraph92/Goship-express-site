@@ -1,0 +1,123 @@
+{
+  "code": "colis.enregistrer",
+  "langue": "en",
+  "onglet": "colis",
+  "permission": "shipments.create",
+  "titre": "Registering a package at reception",
+  "resume": "What the database decides (price, status, invoice), what you enter, and why each field matters to the customer.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (en), non relu, de docs/goship-ai/formation/colis.enregistrer.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "What the database decides for you",
+        "texte": "When you register a package, the database itself calculates its price (weight × current rate), sets its initial status and creates its invoice. The « Package price » field on the form is only a preview: a price sent by the page is ignored. The rate offered is the current one (a promotion can be switched on by the administration); any other rate is a « special rate », reserved for those who can edit invoices."
+      },
+      {
+        "titre": "The service fee is not created with the package",
+        "texte": "The invoice created at registration has no service fee. It is applied later, only once per invoice: when invoices are grouped (« Apply the service fee » box) or when payment is collected (Yes / No question). If the fee is already on the invoice, it is never added a second time."
+      },
+      {
+        "titre": "Destination and place of reception",
+        "texte": "The destination country and the delivery city are two separate, required fields; for Haiti and the Dominican Republic, the city is chosen from the list. The place of reception (where the package is received: Miami, Santo Domingo…) is required: without it, the database refuses the package. The customer reads it in their email, for example « Package received in Miami »."
+      },
+      {
+        "titre": "Weight, manually set price, label",
+        "texte": "With a calculated price, the weight is required, greater than 0 and at most 10,000 lb; never write 0 for an unknown weight. « Set the price manually » (flat rate, special agreement) requires permission to edit invoices, and the weight then becomes optional. The label prints the package's delivery address if one was entered, never the personal address from the customer's profile, and the package's registration date."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Click « Register a package » in the top bar.",
+        "pourquoi": "It is the only path that goes through the database rules: price, initial status, duplicates and log."
+      },
+      {
+        "texte": "Choose the customer (their GSE code or their name).",
+        "pourquoi": "The package, its invoice and the messages to the customer are linked to this account."
+      },
+      {
+        "texte": "Describe the contents; add the sender (store) and the seller's tracking number if known.",
+        "pourquoi": "The tracking number links the package to a customer's pre-alert and lets the scanner find it."
+      },
+      {
+        "texte": "Enter the weight in pounds and check the price preview.",
+        "pourquoi": "The price is calculated by the database from the weight: a weighing mistake becomes an invoice mistake."
+      },
+      {
+        "texte": "Choose the service, the destination country and the delivery city; the delivery address only if the package is delivered to an address.",
+        "pourquoi": "These are the filters of the tables and what the label prints; the profile address never appears there."
+      },
+      {
+        "texte": "Enter the place of reception.",
+        "pourquoi": "Required: the database refuses the package without it, and the customer reads it in the « Package received in … » email."
+      },
+      {
+        "texte": "Add a message for the customer if needed, then click « Save the package ».",
+        "pourquoi": "The message is visible to the customer in their account; the database notifies them itself according to its rules."
+      },
+      {
+        "texte": "Open the package record and print the label.",
+        "pourquoi": "The label carries the barcode and the QR code that the scanning station will read at each step."
+      }
+    ],
+    "scenario": {
+      "titre": "At the Miami counter",
+      "texte": "A customer drops off a 3 lb package for Cap-Haïtien. She asks whether the service fee is already counted and whether her personal address will be printed on the label. The package comes from the store, with a seller's tracking number. Answer the questions as you would answer her."
+    },
+    "questions": [
+      {
+        "id": "frais",
+        "question": "Is the service fee added when the package is registered?",
+        "choix": [
+          "Yes, always",
+          "No: it is applied at grouping or at payment, only once",
+          "Only for ocean service"
+        ],
+        "bonne": 1,
+        "explication": "The invoice created at registration has no service fee; it is added at grouping or at payment, never twice."
+      },
+      {
+        "id": "prix",
+        "question": "Who calculates the price of a package at the normal price?",
+        "choix": [
+          "The dashboard page",
+          "The database: weight × current rate",
+          "The employee, by hand"
+        ],
+        "bonne": 1,
+        "explication": "A price sent by a page is ignored: the database calculates it and keeps it on the package."
+      },
+      {
+        "id": "lieu",
+        "question": "Can a package be registered without a place of reception?",
+        "choix": [
+          "Yes, Miami is set by default",
+          "No: the database refuses the package without a place of reception"
+        ],
+        "bonne": 1,
+        "explication": "There is no longer a default place; the place is also used for the « Package received in … » email."
+      },
+      {
+        "id": "adresse",
+        "question": "Which address does the label print?",
+        "choix": [
+          "The address from the customer's profile",
+          "The package's delivery address, if entered",
+          "The address of the Miami warehouse"
+        ],
+        "bonne": 1,
+        "explication": "The label reads only the package fields: never the personal address from the profile."
+      },
+      {
+        "id": "poids",
+        "question": "The weight is unknown at registration, with a calculated price. What should you do?",
+        "choix": [
+          "Write 0 lb",
+          "Weigh the package: with a calculated price, the weight is required and greater than 0"
+        ],
+        "bonne": 1,
+        "explication": "The database never records 0 in place of a missing weight; without weighing, there is no fair price."
+      }
+    ]
+  }
+}

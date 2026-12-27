@@ -197,10 +197,13 @@ def main():
     verifier('la table « clients » (lue par toute l\'équipe) n\'a aucune colonne de naissance',
              un(db, "select count(*) from information_schema.columns where table_schema = 'public' "
                     "and table_name in ('clients', 'colis_details') and column_name like '%naissance%';"), '0')
+    # On cherche des DATES (1985-07-09, 09/07/1985), pas quatre chiffres seuls : le journal porte des
+    # identifiants tirés au hasard (uuid) et des horodatages, où « 1990 » peut apparaître par hasard
+    # (faux échec du 26/12/2026 sur la CI).
     verifier('le journal d\'audit note la déclaration, sans la date',
              un(db, "select count(*) from journal_audit where action = 'client.naissance_declaree';") + '|'
              + un(db, "select count(*) from journal_audit where coalesce(avant::text, '') || coalesce(apres::text, '') "
-                      "~ '(1985|1990|1991|1992)';"), '2|0')
+                      "~ '((1985|1990|1991|1992)-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/(1985|1990|1991|1992))';"), '2|0')
     verifier('la table et ses fonctions sont fermées aux visiteurs',
              un(db, "select has_table_privilege('anon', 'public.profils_naissance', 'select')::text || '|' || "
                     "has_function_privilege('anon', 'public.ma_naissance()', 'execute')::text;"), 'false|false')

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — Goship Express</title>
@@ -27,8 +27,10 @@
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
 <script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/usage.js" defer></script>
 <script src="../assets/js/lieux.js" defer></script>
 <script src="../assets/js/compte.js" defer></script>
+<script src="../assets/js/assistant-client.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/connexion">
 <link rel="alternate" hreflang="es" href="https://goshipexpress.net/es/connexion">
@@ -40,6 +42,9 @@
 <link rel="canonical" href="https://goshipexpress.net/en/connexion">
 <meta property="og:url" content="https://goshipexpress.net/en/connexion">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -47,7 +52,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Mon–Sat · 8am–6pm</span>
@@ -188,6 +193,8 @@
 </section>
 
 <template data-textes>
+  <p data-t="usage-allume">Usage measurement turned on in this browser.</p>
+  <p data-t="usage-eteint">Usage measurement turned off: nothing is sent from this browser any more.</p>
   <p data-t="statut-recu">Received</p>
   <p data-t="statut-emballe">Packed</p>
   <p data-t="statut-embarque">Shipped</p>
@@ -279,6 +286,7 @@
   <p data-t="facture-total">Total {montant}</p>
   <p data-t="facture-paye">Paid {montant}</p>
   <p data-t="facture-reste">Balance due {montant}</p>
+  <p data-t="facture-devise">That is {montant} to pay in {devise} (1 USD = {taux} {devise})</p>
   <p data-t="facture-paiement">{montant} received on {date}</p>
   <p data-t="facture-etablie">Issued on {date}</p>
   <p data-t="facture-echeance">due by {date}</p>
@@ -427,8 +435,80 @@
   <p data-t="erreur-INVALID_VALUE">The value must be between $0 and $100,000.</p>
   <p data-t="erreur-INVALID_SERVICE">Unknown shipping mode.</p>
   <p data-t="erreur-PREALERT_DUPLICATE">This tracking number is already announced: the purchase is in your list.</p>
+  <p data-t="erreur-ORDER_NUMBER_IS_TRACKING">The order number and the tracking number are two different references: please check them.</p>
+  <p data-t="erreur-TOO_MANY_TRACKINGS">Five other tracking numbers at most.</p>
+  <p data-t="erreur-INVALID_TRACKING_TYPE">Choose what the other tracking number is.</p>
+  <p data-t="erreur-INVALID_ORDER_NUMBER">Order number too long (60 characters at most).</p>
   <p data-t="erreur-PREALERT_ALREADY_RECEIVED">This package has already reached Miami: it is in “My packages”.</p>
   <p data-t="erreur-TOO_MANY_PREALERTS">You already have 60 announced purchases pending.</p>
+  <p data-t="offres-etat-actif">You receive our offers this way.</p>
+  <p data-t="offres-etat-inactif">You do not receive our offers this way.</p>
+  <p data-t="offres-ok-accepte">Noted: you will receive our offers this way.</p>
+  <p data-t="offres-ok-retire">Noted: you will no longer receive our offers this way.</p>
+  <p data-t="offres-code-envoye">A 6-digit code will be sent to you on WhatsApp. Enter it below.</p>
+  <p data-t="offres-code-faux">Incorrect or expired code. Request a new one if needed.</p>
+  <p data-t="offres-err-generique">The operation did not go through. Please try again.</p>
+  <p data-t="offres-err-email">First confirm your email address with the link you received when you signed up.</p>
+  <p data-t="offres-err-contact">First add a valid phone number or email address in “My information”.</p>
+  <p data-t="offres-err-trop">Too many requests. Please try again later.</p>
+  <p data-t="offres-err-partage">This contact is shared with another account: it cannot receive our offers.</p>
+  <p data-t="offres-err-indisponible">This option is not available yet.</p>
+  <p data-t="desabo-en-cours">Unsubscribing…</p>
+  <p data-t="desabo-ok">Done: you will no longer receive our offers by email.</p>
+  <p data-t="desabo-invalide">This unsubscribe link is not valid. You can also manage your choices in “My account”.</p>
+  <p data-t="assistant-bouton">A question?</p>
+  <p data-t="assistant-titre">GoShip assistant</p>
+  <p data-t="assistant-intro">Ask about our services, your packages or your invoices. The assistant only answers with verified information and changes nothing in your account.</p>
+  <p data-t="assistant-intro-visiteur">Without an account, the assistant answers about our services and tracking a package number. Sign in to talk about your packages and invoices.</p>
+  <p data-t="assistant-voir-suivi">See the parcel tracking</p>
+  <p data-t="assistant-demo">Demo: no AI model is connected here. The answers come from demo knowledge sheets, not all of which are approved.</p>
+  <p data-t="assistant-question">Your question</p>
+  <p data-t="assistant-envoyer">Send</p>
+  <p data-t="assistant-fermer">Close the assistant</p>
+  <p data-t="assistant-vous">You</p>
+  <p data-t="assistant-reponse">Assistant</p>
+  <p data-t="assistant-humain">Talk to a person</p>
+  <p data-t="assistant-humain-intro">Describe your request: it is passed on to the GoShip team, who will reply. Nothing is promised until a person has taken it on.</p>
+  <p data-t="assistant-motif">Subject</p>
+  <p data-t="assistant-motif-colis">A package</p>
+  <p data-t="assistant-motif-livraison">A delivery</p>
+  <p data-t="assistant-motif-facture">An invoice</p>
+  <p data-t="assistant-motif-paiement">A payment</p>
+  <p data-t="assistant-motif-compte">My account</p>
+  <p data-t="assistant-motif-pre_alerte">A pre-alert</p>
+  <p data-t="assistant-motif-reclamation">A complaint</p>
+  <p data-t="assistant-motif-autre">Something else</p>
+  <p data-t="assistant-reference">Package or invoice number (optional)</p>
+  <p data-t="assistant-resume">Your request</p>
+  <p data-t="assistant-transmettre">Send to the team</p>
+  <p data-t="assistant-annuler">Cancel</p>
+  <p data-t="assistant-dossier-ouvert">Request {numero} recorded. Status: open — no one has taken it on yet; the team will reply.</p>
+  <p data-t="assistant-dossier-deja">This request is already recorded as number {numero}.</p>
+  <p data-t="assistant-connexion">Sign in</p>
+  <p data-t="assistant-contact">Contact page</p>
+  <p data-t="assistant-mes-demandes">My help requests</p>
+  <p data-t="assistant-aucune-demande">No requests yet.</p>
+  <p data-t="assistant-statut-ouvert">Open — waiting for the team</p>
+  <p data-t="assistant-statut-pris_en_charge">Taken on by the team</p>
+  <p data-t="assistant-statut-resolu">Resolved</p>
+  <p data-t="assistant-statut-ferme">Closed</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">The assistant does not answer questions yet: no AI model is connected. You can talk to a person.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Too many questions in a row: try again in a moment.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">The assistant is switched off for now.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Write your question.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Your message is too long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">To talk to a person, sign in to your account, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">No package or invoice with this number in your account.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Describe your request in 5 to 1,000 characters.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">You already have several requests in progress: the team will reply. Try again later.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">This account cannot request help here.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Your session has expired: sign in again.</p>
+  <p data-t="assistant-verification">Anti-robot check in progress…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">A quick check is needed: please wait a moment, then send your question again.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">The anti-robot check did not succeed. Please try again, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">The anti-robot check is temporarily unavailable. Please try again in a few minutes, or write to us from the Contact page.</p>
+  <p data-t="assistant-erreur-reseau">Cannot connect: check the network.</p>
+  <p data-t="assistant-erreur-inconnu">An error occurred. Try again.</p>
 </template>
 </main>
 
@@ -476,19 +556,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Mon–Sat · 8:00 am–6:00 pm</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Get a quote<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · All rights reserved</span>
+    <span>© 2026 Goship Express SRL · All rights reserved</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Terms &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Dangerous goods</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Support</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Close an account</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Privacy</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Legal information</a>
     </span>
   </div>
   

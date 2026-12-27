@@ -123,7 +123,11 @@ seulement) ; le SHA-256 de chaque fichier chiffré est vérifié avant de déchi
 
 Le script déchiffre (une mauvaise clé s'arrête là), vérifie les empreintes,
 restaure les comptes puis le schéma public, et compare le nombre de lignes table
-par table avec le manifeste.
+par table avec le manifeste. Dans un projet Supabase neuf, il ne repose pas les
+privilèges par défaut que `supabase_admin` pose sur le schéma public (le projet les
+porte déjà, et `postgres` n'a pas le droit de les écrire) et le dit : « non reposés :
+FUNCTIONS, SEQUENCES, TABLES ». Toute autre erreur l'arrête (risque m2,
+`outils/README-backup.md`).
 
 Ensuite, dans le SQL Editor du projet restauré :
 
@@ -133,7 +137,9 @@ Ensuite, dans le SQL Editor du projet restauré :
 3. `controle-securite.sql`, `controle-integrite.sql` : même résultat qu'en
    production ;
 4. `select public.sante();` → `pret = true` ;
-5. reposer les secrets du Vault et les réglages Auth (tableau plus haut) ;
+5. reposer les secrets du Vault et les réglages Auth (tableau plus haut) ; si le Centre
+   de communication est installé, reposer **le même** secret `communication_poivre` :
+   sans lui, aucun consentement restauré n'est reconnu (il n'est pas dans la sauvegarde) ;
 6. se connecter avec un compte client et un compte de l'équipe.
 
 Cette suite est exactement ce que `essai-production.py` (section F) éprouve sur une

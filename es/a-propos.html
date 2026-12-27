@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sobre Goship Express, envíos de Miami a Haití</title>
@@ -27,6 +27,8 @@
 <script src="../assets/js/config.js" defer></script>
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
+<script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/assistant-client.js" defer></script>
 <script src="../assets/js/mesure.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/a-propos">
@@ -39,6 +41,9 @@
 <link rel="canonical" href="https://goshipexpress.net/es/a-propos">
 <meta property="og:url" content="https://goshipexpress.net/es/a-propos">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -46,7 +51,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Lun–Sáb · 8:00–18:00</span>
@@ -128,10 +133,10 @@
   <div style="max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:clamp(40px,5vw,80px);align-items:center">
     <div style="position:relative;min-width:0;padding-bottom:clamp(60px,8vw,110px)">
       <div style="border-radius:18px;overflow:hidden;box-shadow:0 40px 80px -50px rgba(6,26,63,.6)">
-        <img src="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75" srcset="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75 1200w" sizes="100vw" alt="Equipo de Goship Express en el almacén" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(320px,38vw,520px);object-fit:cover">
+        <img src="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75" srcset="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75 1200w" sizes="100vw" alt="Almacén de consolidación" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(320px,38vw,520px);object-fit:cover">
       </div>
       <div style="position:absolute;right:clamp(-10px,0vw,0px);bottom:0;width:clamp(180px,46%,330px);border-radius:16px;overflow:hidden;border:6px solid #fff;box-shadow:0 34px 60px -30px rgba(6,26,63,.6)">
-        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Camión de Goship Express en ruta" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(150px,20vw,250px);object-fit:cover">
+        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Camión de carga blanco en la carretera" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(150px,20vw,250px);object-fit:cover">
       </div>
     </div>
     <div style="min-width:0">
@@ -290,18 +295,10 @@
         <span style="display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b9490a"><span style="width:26px;height:2px;background:var(--accent);display:block"></span>La marca sobre el terreno</span>
         <h2 style="margin-top:22px;font-size:clamp(32px,4.2vw,56px);line-height:1;font-weight:800">Un paquete Goship se reconoce</h2>
       </div>
-      <p style="max-width:330px;font-size:16px;color:#55627e">Etiqueta, camión, contenedor, equipo: la misma identidad desde el muelle de Medley hasta la puerta del cliente.</p>
+      <p style="max-width:330px;font-size:16px;color:#55627e">Etiqueta, equipo: la misma identidad desde el muelle de Medley hasta la puerta del cliente.</p>
     </div>
 
     <div style="margin-top:clamp(44px,5vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:24px">
-      <div style="position:relative;grid-column:1 / -1;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
-        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1400&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1280&amp;q=75 1280w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1400&amp;q=75 1400w" sizes="100vw" alt="Camión de carga blanco en la carretera" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(280px,32vw,400px);object-fit:cover">
-        <img src="../assets/img/logo-goship-grand.png" alt="" width="640" height="214" style="position:absolute;left:19%;top:36%;width:25%;mix-blend-mode:multiply;opacity:.92;transform:perspective(900px) rotateY(-14deg) rotate(-1deg);pointer-events:none">
-        <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 24px;background:linear-gradient(transparent,rgba(6,26,63,.88));display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:var(--accent)">FLOTA</span>
-          <strong style="color:#fff;font-size:17px;font-weight:700">Camiones y remolques rotulados</strong>
-        </div>
-      </div>
 
       <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
         <img src="https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Paquetes de cartón etiquetados" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(280px,32vw,400px);object-fit:cover">
@@ -325,14 +322,6 @@
         </div>
       </div>
 
-      <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
-        <img src="https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Contenedores marítimos naranjas" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(240px,26vw,320px);object-fit:cover">
-        <img src="../assets/img/logo-goship-grand.png" alt="" width="640" height="214" style="position:absolute;left:17%;top:27%;width:52%;filter:brightness(0) invert(1);opacity:.9;transform:rotate(-1deg);pointer-events:none">
-        <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 24px;background:linear-gradient(transparent,rgba(6,26,63,.88));display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:var(--accent)">CONTENEDORES</span>
-          <strong style="color:#fff;font-size:17px;font-weight:700">Rotulación blanca, legible desde lejos</strong>
-        </div>
-      </div>
 
       <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2;background:var(--cream)">
         <img src="../assets/img/equipe-goship.webp" alt="Equipo de Goship Express con uniforme naranja en el depósito" width="496" height="620" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(240px,26vw,320px);object-fit:cover;object-position:50% 50%">
@@ -414,6 +403,61 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">¿Una pregunta?</p>
+  <p data-t="assistant-titre">Asistente GoShip</p>
+  <p data-t="assistant-intro">Pregunte sobre nuestros servicios, sus paquetes o sus facturas. El asistente solo responde con información verificada y no modifica nada en su cuenta.</p>
+  <p data-t="assistant-intro-visiteur">Sin cuenta, el asistente responde sobre nuestros servicios y el rastreo de un número de paquete. Inicie sesión para hablar de sus paquetes y facturas.</p>
+  <p data-t="assistant-voir-suivi">Ver el seguimiento del paquete</p>
+  <p data-t="assistant-demo">Demostración: aquí no hay ningún modelo de IA conectado. Las respuestas vienen de las fichas de demostración, que no están todas validadas.</p>
+  <p data-t="assistant-question">Su pregunta</p>
+  <p data-t="assistant-envoyer">Enviar</p>
+  <p data-t="assistant-fermer">Cerrar el asistente</p>
+  <p data-t="assistant-vous">Usted</p>
+  <p data-t="assistant-reponse">Asistente</p>
+  <p data-t="assistant-humain">Hablar con una persona</p>
+  <p data-t="assistant-humain-intro">Describa su solicitud: se transmite al equipo de GoShip, que le responderá. No se promete nada hasta que una persona la haya tomado a cargo.</p>
+  <p data-t="assistant-motif">Asunto</p>
+  <p data-t="assistant-motif-colis">Un paquete</p>
+  <p data-t="assistant-motif-livraison">Una entrega</p>
+  <p data-t="assistant-motif-facture">Una factura</p>
+  <p data-t="assistant-motif-paiement">Un pago</p>
+  <p data-t="assistant-motif-compte">Mi cuenta</p>
+  <p data-t="assistant-motif-pre_alerte">Una prealerta</p>
+  <p data-t="assistant-motif-reclamation">Un reclamo</p>
+  <p data-t="assistant-motif-autre">Otra cosa</p>
+  <p data-t="assistant-reference">Número de paquete o de factura (opcional)</p>
+  <p data-t="assistant-resume">Su solicitud</p>
+  <p data-t="assistant-transmettre">Enviar al equipo</p>
+  <p data-t="assistant-annuler">Cancelar</p>
+  <p data-t="assistant-dossier-ouvert">Solicitud {numero} registrada. Estado: abierta — nadie la ha tomado a cargo todavía; el equipo le responderá.</p>
+  <p data-t="assistant-dossier-deja">Esta solicitud ya está registrada con el número {numero}.</p>
+  <p data-t="assistant-connexion">Iniciar sesión</p>
+  <p data-t="assistant-contact">Página de contacto</p>
+  <p data-t="assistant-mes-demandes">Mis solicitudes de ayuda</p>
+  <p data-t="assistant-aucune-demande">Ninguna solicitud por ahora.</p>
+  <p data-t="assistant-statut-ouvert">Abierta — en espera del equipo</p>
+  <p data-t="assistant-statut-pris_en_charge">Tomada a cargo por el equipo</p>
+  <p data-t="assistant-statut-resolu">Resuelta</p>
+  <p data-t="assistant-statut-ferme">Cerrada</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">El asistente todavía no responde preguntas: no hay ningún modelo de IA conectado. Puede hablar con una persona.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Demasiadas preguntas seguidas: vuelva a intentarlo en un momento.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">El asistente está apagado por ahora.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Escriba su pregunta.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Su mensaje es demasiado largo.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Para hablar con una persona, inicie sesión en su cuenta o escríbanos desde la página de contacto.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Ningún paquete ni factura con este número en su cuenta.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Describa su solicitud en 5 a 1000 caracteres.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Ya tiene varias solicitudes en curso: el equipo le responderá. Vuelva a intentarlo más tarde.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Esta cuenta no puede pedir ayuda aquí.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Su sesión ha expirado: vuelva a iniciar sesión.</p>
+  <p data-t="assistant-verification">Verificación antirrobot en curso…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">Se necesita una verificación rápida: espere un momento y vuelva a enviar su pregunta.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">La verificación antirrobot no se completó. Inténtelo de nuevo o escríbanos desde la página de Contacto.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">La verificación antirrobot no está disponible por el momento. Inténtelo de nuevo en unos minutos o escríbanos desde la página de Contacto.</p>
+  <p data-t="assistant-erreur-reseau">No se puede conectar: verifique la red.</p>
+  <p data-t="assistant-erreur-inconnu">Se produjo un error. Vuelva a intentarlo.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">
@@ -460,19 +504,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Lun–Sáb · 8:00–18:00</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Solicitar cotización<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · Todos los derechos reservados</span>
+    <span>© 2026 Goship Express SRL · Todos los derechos reservados</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Términos y condiciones</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Mercancías peligrosas</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Soporte</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Cerrar una cuenta</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Privacidad</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Información legal</a>
     </span>
   </div>
   

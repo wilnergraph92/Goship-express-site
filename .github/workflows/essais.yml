@@ -38,7 +38,23 @@ jobs:
       matrix:
         banc: [services, evenements, scanner, finances, permissions, tableau, analytics,
                mobile, production, rapports, frais, corrections, programmes, courriel-colis, courriel-pied, lieu-reception, courriel-reseaux, identite,
-               notifications, accuses, suivi-courriels, prealertes, suivi-externe, moteur-suivi, synchro-suivi, mes-suivis, alertes-suivi, supervision-suivi, double-auth, battement, prealertes-equipe, index-cles]
+               notifications, accuses, suivi-courriels, prealertes, suivi-externe, moteur-suivi, synchro-suivi, mes-suivis, alertes-suivi, supervision-suivi, double-auth, battement, prealertes-equipe, index-cles,
+               compta, compta-tarifs, compta-clients, compta-fournisseurs, compta-devises, compta-fiscal, compta-rapprochement, compta-recette, suivis-associes, balance-devise, courriels-bloques, app-intelligence, compta-tableau, import-stores,
+               # Communication Center (étape C11) : son banc, les essais de mise à niveau rejoués avec ses fichiers,
+               # ses essais de concurrence (sessions simultanées) et les essais complémentaires du 09/12/2026
+               # (E-02, E-05, E-06, E-08, T09, T16)
+               communication-center, communication-non-regression, communication-concurrence,
+               communication-complements,
+               # GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA) : base, rôle, catalogue,
+               # puis le noyau des fonctions Edge contre une vraie API PostgREST ; Phase 2 (connaissances
+               # vivantes, base jetable seulement) : fiches, versions, validation, recherche réelle ;
+               # Phase 3 (lectures des données, base jetable seulement) : huit outils en lecture seule ;
+               # Phase 4 (formation de l'équipe, base jetable et mode démo) : modules, questionnaires, suivi ;
+               # Phase 5 (assistant des clients, base jetable et mode démo) : visiteurs, outils du client, dossiers ;
+               # Phase 6 (détection des changements de connaissance, base jetable) : le moteur et son catalogue ;
+               # Phase 7 (file de l'équipe pour les demandes d'aide, base jetable) : portes, parcours, traces
+               goship-ai, goship-ai-connaissances, goship-ai-donnees, goship-ai-formation,
+               goship-ai-client, goship-ai-synchro, goship-ai-support]
     steps:
       # Tout l'historique : plusieurs bancs rejouent la migration depuis une
       # version publiée plus ancienne (git show <commit>:outils/…)
@@ -51,14 +67,18 @@ jobs:
         with: { node-version: '20' }
       - name: PostgreSQL jetable
         run: pip install pgserver==0.1.4
-      - name: PostgREST (API réelle, bancs mobile et pré-alertes)
-        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes'
+      - name: PostgREST (API réelle, bancs mobile, pré-alertes et GoShip AI)
+        if: matrix.banc == 'mobile' || matrix.banc == 'prealertes' || startsWith(matrix.banc, 'goship-ai')
         run: |
           curl -sSL "https://github.com/PostgREST/postgrest/releases/download/$POSTGREST_VERSION/postgrest-$POSTGREST_VERSION-linux-static-x64.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
           echo "POSTGREST=$RUNNER_TEMP/postgrest" >> "$GITHUB_ENV"
       - name: age et rclone (sauvegarde chiffrée, stockage externe, banc production)
         if: matrix.banc == 'production'
-        run: sudo apt-get install -y -qq age rclone
+        # La liste des paquets d'une image toute neuve peut ne pas les connaître : on la relit
+        # d'abord, comme les autres workflows (image ubuntu-26.04 du 07/12/2026)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age rclone
       - name: essai-${{ matrix.banc }}.py
         run: python3 outils/essais-services/essai-${{ matrix.banc }}.py
 
@@ -75,9 +95,31 @@ jobs:
       - run: pip install pgserver==0.1.4
       - name: Le mode démonstration (api.js), hors navigateur
         run: |
-          for f in demo scanner finances permissions tableau analytics rapports frais corrections programmes identite prealertes; do
+          for f in demo scanner finances permissions tableau analytics rapports frais corrections programmes identite prealertes compta-tarifs balance-devise; do
             echo "== essai-$f.js"; node "outils/essais-services/essai-$f.js"
           done
+      - name: Centre de communication — Edge Functions, campagnes, interface, écrans (node:test, sans réseau)
+        run: node --test outils/essais-services/essai-communication-edge.mjs outils/essais-services/essai-communication-campagnes.mjs outils/essais-services/essai-communication-interface.mjs outils/essais-services/essai-communication-ecrans.mjs
+      - name: GoShip AI — noyau des fonctions Edge (node:test, modèle simulé, sans réseau)
+        run: node --test outils/essais-services/essai-goship-ai-noyau.mjs
+      - name: GoShip AI — répondeur sans IA (node:test ; module, copie démo d'api.js identique, noyau, aucun réseau)
+        run: node --test outils/essais-services/essai-goship-ai-repondeur.mjs
+      - name: GoShip AI — anti-robot des visiteurs (node:test ; Cloudflare Turnstile simulé, aucune clé, aucun réseau)
+        run: node --test outils/essais-services/essai-goship-ai-turnstile.mjs
+      - name: GoShip AI — adaptateur Ollama local (node:test, faux serveur sur 127.0.0.1, aucun modèle)
+        run: node --test outils/essais-services/essai-goship-ai-ollama.mjs
+      - name: GoShip AI — adaptateurs de l'essai A3 (Anthropic, OpenAI, Gemini ; fetch simulé, aucune clé, aucun appel)
+        run: node --test outils/essais-services/essai-goship-ai-fournisseurs.mjs
+      - name: GoShip AI — banc comparatif A3 (clés, plafonds, nettoyage ; doublures de docker et supabase, clés factices, aucun fournisseur)
+        run: |
+          sudo apt-get install -y strace > /dev/null 2>&1 || echo "strace absent : la trace des processus est sautée"
+          node --test outils/essais-services/essai-goship-ai-comparer.mjs
+      - name: GoShip AI — fiches de connaissance du dépôt (forme, données personnelles, dépendances)
+        run: python3 outils/goship-ai/connaissances.py verifier
+      - name: GoShip AI — modules de formation du dépôt (forme, permissions, montants, copie démo à jour)
+        run: python3 outils/goship-ai/formation.py verifier
+      - name: GoShip AI — document de relecture du propriétaire à jour (fiches et modules)
+        run: python3 -B outils/goship-ai/relecture.py verifier
       - name: E-mails et factures client (outils/essais-sql)
         run: python3 outils/essais-sql/essai-base.py
       - name: QR codes et Code128 (outils/essais-codes), comparés aux bibliothèques de référence
@@ -90,6 +132,34 @@ jobs:
         run: python3 outils/production/essai-versionner.py
       - name: Liens entre pages en adresse propre dans le site publié (liens_propres.py)
         run: python3 outils/production/essai-liens-propres.py
+      - name: version.json, les mises à jour annoncées au tableau de bord (version_publiee.py)
+        run: python3 outils/production/version_publiee.py --essai
+      - name: Copies publiques des certificats (legal-information) - une seule révision, rien de caché
+        run: |
+          pip install pypdf==6.17.0
+          python3 outils/documents-legaux/essai-documents-legaux.py
+
+  # La chaîne complète sur l'image Supabase réelle (PostgreSQL 17, pgcrypto, Vault,
+  # pg_net, pg_cron ; postgres non superutilisateur comme en production), dans un
+  # conteneur SANS RÉSEAU : ce que pgserver et ses doublures ne peuvent pas montrer
+  supabase-reel:
+    name: Base réelle — image Supabase PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Chaîne appliquée deux fois, puis vérifications (outils/essais-supabase-reel)
+        run: bash outils/essais-supabase-reel/lancer.sh
+      # Arrêt d'urgence et arrêt brutal du serveur (T08, T14), puis retour arrière par la
+      # sauvegarde : avant et après l'installation des candidates (E-04). Trois conteneurs
+      # jetables, sans réseau, supprimés à la fin.
+      # Les vrais sauvegarder.sh et restaurer.sh chiffrent avec age (clé jetable créée par l'essai)
+      - name: age (sauvegarde chiffrée)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+      - name: Pannes et restauration du Centre de communication (outils/essais-supabase-reel)
+        run: python3 outils/essais-supabase-reel/pannes-restauration.py
 
   # Le script de sauvegarde du code tourne sur le Mac du propriétaire (launchd) : il est
   # éprouvé sur macOS, avec le bash 3.2 de /bin/bash et les outils BSD, comme là-bas

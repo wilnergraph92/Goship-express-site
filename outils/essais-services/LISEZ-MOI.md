@@ -19,9 +19,23 @@ python3 outils/essais-services/essai-notifications.py # les notifications : règ
 python3 outils/essais-services/essai-accuses.py      # les accusés de réception des push : « livré », téléphones oubliés (36)
 python3 outils/essais-services/essai-suivi-courriels.py # le suivi des e-mails chez Brevo : « livré », refus en différé (49)
 python3 outils/essais-services/essai-production.py   # la mise en production : chaîne, contrôles, sauvegarde et restauration (Phase 12)
+python3 outils/essais-services/essai-communication-center.py # le Communication Center : arrêt d'urgence, consentements, outbox, rejeu de la chaîne
+python3 outils/essais-services/essai-communication-non-regression.py # accusés, suivi des e-mails et programmes rejoués avec le Communication Center
 bash outils/essais-services/essai-sauvegarde-locale.sh # la sauvegarde du code sur le Mac (outils/sauvegarde-locale), sans vraie clé ni vrai bucket
 python3 outils/essais-services/essai-rapports.py     # les rapports : permissions, périodes, chiffres, journal, suppression
 python3 outils/essais-services/essai-corrections.py  # prix fixé sans poids, envois du colis, journal des modifications, ville et adresse de livraison
+python3 outils/essais-services/essai-compta.py       # centre comptable, Phase 1 : écritures, taux, périodes, extourne, droits
+python3 outils/essais-services/essai-compta-tarifs.py # centre comptable, Phase 2 : promotion, coût du transporteur, instantané du colis
+node outils/essais-services/essai-compta-tarifs.js     # la promotion en démonstration
+python3 outils/essais-services/essai-compta-clients.py # centre comptable, Phase 3a : créances, encaissements, revenu à l'encaissement
+python3 outils/essais-services/essai-compta-fournisseurs.py # centre comptable, Phase 3b : fournisseurs, transporteur, dépenses, trésorerie
+python3 outils/essais-services/essai-compta-devises.py # centre comptable, Phase 4 : valeur historique, devise reçue, change réalisé, marge brute
+python3 outils/essais-services/essai-compta-fiscal.py  # centre comptable, Phase 6 : règles datées, NCF jamais inventés, 606 à 609, revue, export journalisé
+python3 outils/essais-services/essai-compta-rapprochement.py # centre comptable, Phase 7 : relevés, rapprochement, résultat, bilan, flux, grand livre, contrôles
+python3 outils/essais-services/essai-suivis-associes.py     # plusieurs numéros de suivi par colis : SHEIN → Yun Express → GOFO, recherche, pré-alertes, journal
+node outils/essais-services/essai-suivis-associes-navigateur.mjs   # la même chose à l'écran (base d'essai puis démo)
+python3 outils/essais-services/essai-compta-recette.py  # centre comptable, Phase 8 : les 17 parcours de bout en bout, aucune requête sortante
+node outils/essais-services/essai-compta-navigateur.mjs # centre comptable, Phases 5 à 8 : l'onglet, contre « essai-mobile.py --serveur » (port 54321) et le site servi sur 8765
 node outils/essais-services/essai-demo.js            # le mode démonstration seul
 node outils/essais-services/essai-scanner.js         # le lecteur de codes et le poste en démonstration
 node outils/essais-services/essai-finances.js        # les finances en démonstration
@@ -355,3 +369,208 @@ Il demande `age` et `age-keygen` (paquet `age`) en plus de pgserver.
 Les deux derniers demandent un serveur statique (`python3 -m http.server 8765` à la racine du site)
 et Playwright (celui de l'application mobile). Les montants et les points des essais sont des
 valeurs d'essai, jamais celles de GoShip.
+
+
+## App Intelligence (Phases E et F, base jetable et mode démo seulement)
+
+    python3 outils/essais-services/essai-app-intelligence.py      # SQL, base jetable (134 vérifications)
+    node outils/essais-services/essai-app-intelligence-navigateur.mjs   # l'onglet (40 vérifications)
+    node outils/essais-services/essai-usage-navigateur.mjs   # la mesure du site (30), base de essai-mobile.py --serveur
+
+Le second se lance après le premier : la section J du banc SQL lit chaque réponse comme le fait
+l'onglet (plateformes « toutes », « android », « inconnue », santé, alertes), vérifie les clés que
+l'onglet lit et que chaque phrase renvoyée par la base a sa traduction, puis écrit ces réponses dans
+`/tmp/goship-essais-services/reponses-app-intelligence.json` (`REPONSES=` pour un autre fichier). Le
+banc du navigateur sert le site sur `http://127.0.0.1:8765` (`python3 -m http.server 8765`), remplace
+`config.js` par une configuration vide, coupe toute requête vers Supabase et remplace
+`API.admin.appIntelligence` par une doublure qui rend ces réponses réelles : onglet caché en démo,
+vue d'ensemble, filtres, rubriques, relecture toutes les 60 s (horloge de Playwright), taux masqué,
+refus, anglais, apparence sombre, téléphone. `CAPTURES=<dossier>` enregistre les captures.
+
+Place dans la chaîne (après `supabase-courriels-bloques.sql`, avant les candidats du Communication
+Center), verrou du propriétaire (liste fermée, code demandé seulement avec un appareil vérifié ou si la double authentification est obligatoire), ingestion (lots, doublons, visiteurs,
+horloge, propriétés filtrées, plafonds par installation et plafond global des visiteurs, équipe ignorée), agrégation et activité sur une période
+passée, lectures métier contre un calcul indépendant, effacement par `supprimer_mon_compte`, import
+des stores (fermé à tous les rôles d'API), alertes, purge, et une mesure du volume (100 000
+événements). Aucune requête ne sort ; aucun fournisseur n'est appelé.
+
+
+## GoShip AI, Phase 1 (noyau central, sans fournisseur d'IA, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai.py   # base + API réelle (148 vérifications)
+    node --test outils/essais-services/essai-goship-ai-noyau.mjs                           # noyau des fonctions Edge (31 essais, Phases 3 et 4 comprises)
+
+Le premier installe `outils/goship-ai/sql/goship-ai-noyau.sql` **après** toute la chaîne de
+`migrations.txt` (le fichier n'y est pas : candidat de développement), sous un compte CREATEROLE non
+super-utilisateur comme `postgres` chez Supabase, deux fois. Il éprouve le rôle `goship_assistant`
+(descente par la fonction avant requête, aucune table, aucune fonction de plus qu'un visiteur hors du
+catalogue), la transaction en lecture seule, les deux contextes et la double authentification, les
+conversations (idempotence, isolement), les limites (dont quatre tours simultanés), l'interrupteur,
+les réglages, la santé, l'immuabilité, l'effacement avec le compte. La section K lance PostgREST
+(binaire de `POSTGREST`, ou celui du `PATH`) avec `db-pre-request = public.assistant_avant_requete`
+et des jetons signés par un secret propre à la base jetable, puis fait tourner le noyau des fonctions
+Edge (`essai-goship-ai-bout-en-bout.mjs`, modèle simulé) contre cette vraie API, et essaie tout ce
+qu'on tenterait en contournant la fonction Edge. La section J vérifie à la fin qu'aucune table
+opérationnelle n'a changé. Le second n'a ni base ni réseau : une doublure tient lieu de base.
+Aucun fournisseur d'IA n'est appelé ; aucune requête ne sort.
+
+
+## GoShip AI, Phase 2 (base de connaissances gouvernée, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-connaissances.py   # 185 vérifications
+    python3 outils/goship-ai/connaissances.py verifier                                                 # fiches du dépôt
+
+Le banc installe toute la chaîne, le noyau de la Phase 1, puis
+`outils/goship-ai/sql/goship-ai-connaissances.sql` (candidat de développement, hors de
+`migrations.txt`), deux fois, sous un compte CREATEROLE non super-utilisateur. Il vérifie que la matrice
+des permissions, le noyau et les tables existantes ne changent pas ; le rôle d'import (jamais
+`VERIFIED`) et l'atelier du dépôt ; la rédaction et les contrôles automatiques ; l'approbation
+(auteur, soumetteur, classe sensible en `aal2`, décision, version proposée par une IA), l'immuabilité,
+le refus, la dépréciation et le retour arrière ; les faits vivants lus par `tarifs()` (promotion
+comprise) ; la recherche (séparation client / équipe, permissions, double authentification, statuts,
+dates, dépendances, langues et repli, injection, limite, forme) ; le jeu de questions de référence
+(`docs/goship-ai/connaissances/questions-reference.json`, aucune fuite, seuil de 80 % en français, anglais
+et espagnol, simple mesure en créole) ;
+la même chose par la vraie API PostgREST ; les garanties de la Phase 1 ; le journal ; enfin
+(section L) une base sans App Intelligence : `est_proprietaire()` mise de côté, le fichier se
+réinstalle, l'administration approuve une fiche ordinaire et personne ne peut approuver une fiche
+sensible, puis la fonction est remise. Aucun fournisseur
+d'IA n'est appelé ; aucune requête ne sort. Relancer `goship-ai-noyau.sql` impose de relancer ce
+fichier (il redéfinit `assistant_rechercher_connaissances`).
+
+
+## GoShip AI, Phase 3 (lecture des données en temps réel, base jetable seulement)
+
+    POSTGREST=/chemin/vers/postgrest python3 outils/essais-services/essai-goship-ai-donnees.py   # 126 vérifications
+
+Le banc installe toute la chaîne, le noyau de la Phase 1, puis `outils/goship-ai/sql/goship-ai-donnees.sql`
+(candidat de développement, hors de `migrations.txt`), deux fois, sous un compte CREATEROLE non
+super-utilisateur avec les privilèges par défaut de Supabase. Données : trois colis, leurs factures, un
+paiement partiel, une échéance passée, un incident dont la note contient une consigne, un colis vieilli
+de dix jours, et un client dont le **nom** est une consigne. Sections : A installation (gardes,
+contrôle `8|0|0|4|0`, contrôle du noyau `t|f|13|0|13|0|0`, rien d'existant ne change, matrice des
+permissions et noyau intacts) ; B les lectures appelées (aucune `volatile`, aucun SQL dynamique, types
+des paramètres) ; C qui lit quoi (administrateur, gérant, employé, client, sans l'en-tête, visiteur,
+double authentification) ; D lecture seule outil par outil (une écriture dans la même transaction
+échoue) ; E paramètres hors bornes ; F chaque chiffre comparé à la lecture existante, enveloppe,
+données personnelles, parties masquées ; G consignes dans les données ; H la vraie API PostgREST et le
+noyau des fonctions Edge (`essai-goship-ai-donnees-bout-en-bout.mjs`, modèle simulé) ; I avec la Phase 2
+installée aussi ; J rien d'opérationnel n'a bougé. Aucun fournisseur d'IA n'est appelé ; aucune requête
+ne sort.
+
+## GoShip AI, Phase 4 (assistant interne et formation, base jetable et mode démo)
+
+    python3 outils/essais-services/essai-goship-ai-formation.py      # 84 vérifications, base jetable
+    python3 outils/goship-ai/formation.py verifier                   # modules du dépôt et copie démo
+    python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
+    node outils/essais-services/essai-assistant-navigateur.mjs       # 34 vérifications, mode démonstration
+
+Le premier installe toute la chaîne, le noyau de la Phase 1, puis `outils/goship-ai/sql/goship-ai-formation.sql`
+(hors de `migrations.txt`) deux fois, sous un compte CREATEROLE avec les privilèges par défaut de Supabase :
+A installation (contrôle `9|12|0|0|0|0`, l'assistant n'a rien) ; B contenu du dépôt ; C gouvernance ; D qui suit
+quoi ; E questionnaire corrigé par la base ; F étapes et suivi de l'équipe ; G langues ; H réponses réelles
+écrites dans `<tmp>/goship-essais-services/reponses-formation.json` ; I rien d'opérationnel n'a bougé. Le banc
+navigateur (lancez d'abord le premier) compare la copie démo d'`api.js` à ces réponses, puis éprouve le panneau
+(`assets/js/assistant.js`) : visibilité, Apprendre, Guider, S'entraîner, Demander sans modèle, l'employé, l'anglais,
+l'apparence sombre, le téléphone, aucune requête vers Supabase. Détail : `docs/goship-ai/GOSHIP-AI-TRAINING-TESTS.md`.
+
+## GoShip AI : l'écran « Fiches de l'assistant » (mode démo)
+
+    python3 -m http.server 8765 --bind 127.0.0.1 &                   # depuis la racine du site
+    node outils/essais-services/essai-connaissances-navigateur.mjs   # 48 vérifications, mode démonstration
+
+Le banc éprouve l'onglet (`assets/js/connaissances.js`) et la copie démo de la relecture des fiches
+(`connaissancesDemo` d'`api.js`). Il vérifie A qui voit l'onglet, B la liste et la santé, C une fiche qui porte une
+règle (et la forme de la référence), D une approbation et un refus, E une fiche sensible refusée sans propriétaire,
+F « Modifier » (nouvelle version soumise, ancienne refusée, auto-approbation refusée, fiche sensible), G l'anglais,
+l'apparence sombre et le téléphone, et H que rien d'autre ne change. Aucune requête ne part vers Supabase. Détail :
+`docs/goship-ai/GOSHIP-AI-REPONDEUR-SANS-IA.md`, section 9.
+
+## GoShip AI, Phase 5 (assistant des clients, base jetable et mode démo)
+
+    POSTGREST=<chemin> python3 outils/essais-services/essai-goship-ai-client.py   # 144 vérifications, base jetable
+    python3 -m http.server 8765 --bind 127.0.0.1 &                                 # depuis la racine du site
+    node outils/essais-services/essai-assistant-client-navigateur.mjs              # 29 vérifications, mode démonstration
+
+Le premier installe toute la chaîne, le noyau, les connaissances, les données, puis
+`outils/goship-ai/sql/goship-ai-client.sql` (hors de `migrations.txt`) sous un compte CREATEROLE : A installation
+(contrôles `t|f|18|0|18|0|0` et `5|0|t|t|0`) ; B le canal des visiteurs (rôle, descente, aucune table) ; C les
+fiches (publiques seulement pour un visiteur) ; D les quotas des visiteurs (éteint, par installation, par adresse,
+global) et la purge à 30 jours ; E les lectures du client ; F les dossiers de
+support ; G la vraie API PostgREST et le noyau Edge de bout en bout (`essai-goship-ai-client-bout-en-bout.mjs`,
+modèle simulé) ; H la suppression du compte ; I rien d'opérationnel n'a bougé. Il écrit les vraies réponses dans
+`<tmp>/goship-essais-services/reponses-client.json`, que le banc navigateur compare à la copie démo d'`api.js`
+avant d'éprouver la fenêtre (`assets/js/assistant-client.js`) : visibilité, visiteur, cliente, refus, plafonds,
+rejeu, anglais, téléphone, aucune requête vers Supabase. Aucun fournisseur d'IA n'est appelé.
+
+## GoShip AI, Phase 6 (synchronisation continue, incréments 1 à 4 : détection, propositions dans la base, contrôles, recherche, envoi éteint, surveillance, retour arrière ; CI et base jetable)
+
+    python3 outils/essais-services/essai-goship-ai-synchro.py                       # 127 vérifications, bases jetables
+    python3 outils/goship-ai/synchro.py detecter --avant origin/main                # le rapport d'une branche
+    python3 outils/essais-services/essai-goship-ai-synchro.py --catalogue REF F.json  # relevé du catalogue d'une référence
+    python3 outils/essais-services/essai-goship-ai-synchro.py --recherche REF F.json  # questions de référence sur les fiches d'une référence
+
+Le banc éprouve le moteur `outils/goship-ai/synchro.py` : A garde-fous (aucun module réseau, seul programme
+lancé : git, seules écritures : son rapport, jamais `VERIFIED`, jamais `config.js` ; le workflow
+`connaissances.yml` en lecture seule, sans secret ni adresse de projet) ; B le dépôt réel (aucun changement de HEAD
+à HEAD, la carte couvre toutes les fiches et tous les modules) ; C un changement simulé de chaque catégorie, en
+mémoire (onglet ajouté ou retiré, fonction renommée, tarif changé dans la base et dans la copie démo, permission
+ajoutée à un rôle, colonne retirée, texte, procédure, page légale, fonction Edge, fiche, commentaire seul) : fiches
+touchées, classe, décision requise, rien de publiable ; D le catalogue PostgreSQL avant / après sur une base
+jetable (toute la chaîne et GoShip AI, jamais les brouillons 40–43) : fonction renommée, colonne supprimée, droit
+ouvert, compteur ouvert, règle d'accès changée, et le moteur n'a écrit aucune ligne. Aucune requête ne sort.
+Détail : `docs/goship-ai/GOSHIP-AI-CHANGE-DETECTION.md`.
+
+E (incrément 2, `goship-ai-synchro.sql`, sur une base jetable neuve) : contrôle et rejouabilité du fichier ; rôle
+`goship_connaissances_synchro` sans connexion, une seule fonction, aucune table ; fiches et modules du dépôt importés ;
+le lot du moteur noté (une proposition par fiche ou module de la base, rien d'autre écrit, aucune version publiée,
+journal sans contenu, même lot noté deux fois = même changement) ; décision requise jamais baissée ; lots refusés
+(statut, clé inconnue, caractère de contrôle, origine) ; règle sans fiche ; cible hors de la base ; immuabilité ;
+lecture et traitement par l'équipe (motif, décision, version d'avant le constat, version sans « décision requise »,
+employé refusé) ; relance des autres fichiers de GoShip AI ; `synchro.py detecter --lot`.
+
+Incrément 3 : en E, une version qui échoue aux contrôles automatiques (adresse e-mail) ne ferme pas la proposition
+(`VALIDATION_FAILED`, contrôle nommé, aucun verdict partiel gardé), la version corrigée la ferme et reste un
+brouillon, la lecture dit le statut de la version qui répond et si la fiche est servie ici ; `noter_changement.py`
+contre la base jetable : adresse `postgres` refusée sans être affichée, environnements hors de la liste refusés,
+rôle né sans connexion (rien n'est noté), connexion ouverte le temps de l'essai (noté une fois, « déjà noté » la
+seconde), fichier qui n'est pas un lot refusé ; en A, le workflow `connaissances-envoi.yml` éteint par défaut
+(`SYNCHRO_CONNAISSANCES`), jamais sur une pull request, environnement `goship-ai-essai`, un seul secret. F : la
+comparaison de deux relevés de recherche (perdues, gagnées, fuites, relevé en erreur), les avis et le résumé, puis
+le vrai relevé de l'arbre de travail et de HEAD sur des bases jetables (aucune fuite, ≥ 80 % en français, aucune
+question perdue, `config.js` jamais extrait, référence déguisée en option refusée).
+
+G (incrément 4, base jetable neuve) : `connaissances_surveillance` — base saine (rien à regarder), droits (employé,
+client, visiteurs, assistant, rôles techniques refusés ; seuils hors bornes refusés), fiche suspendue par une fonction
+renommée puis servie de nouveau quand elle revient (sans être dépréciée), aucune écriture, fiche « en conflit » quand
+une proposition la concerne, proposition ancienne et fiche non revue (lignes datées par le banc, déclencheurs levés le
+temps d'un update), seuils plus larges ; retour arrière d'une fiche (v2 répond et est approuvée, retour à v1 = v3
+soumise, auteur refusé, approuvée par une autre personne, texte de v1, rien d'effacé, journal).
+
+## GoShip AI, Phase 7 (file de l'équipe pour les demandes d'aide, incrément 1 ; base jetable)
+
+    python3 outils/essais-services/essai-goship-ai-support.py                       # 35 vérifications, base jetable
+
+Toute la chaîne de `migrations.txt`, puis noyau, connaissances, données, formation, client et
+`outils/goship-ai/sql/goship-ai-support.sql`. A installation (hors de la chaîne, refus sans la Phase 5, contrôle
+`1|1|0|0|3|0|0`, rejouable) ; B les portes (client, assistant, visiteurs, `service_role` refusés ; un employé voit,
+prend, note, ne ferme ni n'affecte ; filtres refusés) ; C le parcours (le client ne lit « pris en charge » qu'après
+la prise par une personne, reprise idempotente, collègue refusé, note jamais montrée au client, résolution,
+fermeture, réouverture, affectation sans prise, réaffectation, priorité en tête de file, filtre « à moi », demande à
+son propre nom refusée) ; D les traces (historique du client, interventions immuables, journal sans texte, aucune
+table opérationnelle touchée, effacement en cascade, `goship-ai-client.sql` relancé). Détail :
+`docs/goship-ai/GOSHIP-AI-SUPPORT-WORKFLOW.md`.
+
+## GoShip AI, adaptateur Ollama local (23/12/2026 ; aucun modèle, aucun réseau)
+
+    node --test outils/essais-services/essai-goship-ai-ollama.mjs                    # 8 essais, faux serveur Ollama sur 127.0.0.1
+    node --test outils/essais-services/essai-goship-ai-repondeur.mjs                 # 18 essais, répondeur sans IA (module, copie démo, noyau)
+
+1 l'adresse (machine locale seulement, refusée à la création : domaines, réseau local, identifiants, chemin) ;
+2 la traduction vers `/api/chat` et retour (outils, historique, résultats, raisonnement `<think>` retiré) ; 3 un tour
+complet par la fonction Edge (outil permis servi, outil inconnu refusé par le noyau, ni jeton ni clé vers Ollama) ;
+4 les pannes (`MODEL_UNAVAILABLE`, réponse d'Ollama jamais recopiée, tour clos) ; 5 le branchement (Ollama seulement
+avec `GOSHIP_AI_FOURNISSEUR=ollama` et une pile Supabase locale ; avec un projet hébergé, aucun appel) ; 6 le code
+(aucune adresse extérieure, aucune clé, fonctions Deno inchangées) ; 7 la pile Docker (`http://kong:8000` accepté avec
+Ollama local seulement) ; 8 le délai réglable (`GOSHIP_AI_OLLAMA_DELAI`, 10 à 600 s, 120 par défaut ; illisible :
+`OLLAMA_TIMEOUT_INVALID`, aucun modèle ; coupure au délai choisi). Détail : `docs/goship-ai/GOSHIP-AI-OLLAMA-LOCAL.md`.

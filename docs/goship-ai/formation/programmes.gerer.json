@@ -1,0 +1,136 @@
+{
+  "code": "programmes.gerer",
+  "langue": "fr",
+  "onglet": "programmes",
+  "permission": "programs.view",
+  "titre": "Suivre les programmes : anniversaires, bienvenue, parrainage, GOPOINTS",
+  "resume": "Ce que fait chaque programme, pourquoi rien n'est promis avant d'être acquis, comment lire les soldes de points et les avantages, et qui peut régler, publier ou corriger.",
+  "seuil": 80,
+  "source": "admin.html (vue « programmes ») ; programmes.js ; supabase-naissance.sql, -fidelite.sql, -anniversaires.sql, -campagnes.sql ; docs/programmes.md",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "Les cinq rubriques",
+        "texte": "Anniversaires (avec le droit de voir les anniversaires), Offre de bienvenue, Parrainages, GOPOINTS et Avantages. Lire demande la permission de voir les programmes (administration et gérance) ; régler, publier ou suspendre demande celle de gérer les programmes (administration). Un employé ne voit ni les programmes ni les dates de naissance."
+      },
+      {
+        "titre": "Rien n'est promis avant d'être acquis",
+        "texte": "Chaque programme naît éteint ou en brouillon et ne promet rien au client tant qu'il n'est pas complet et publié. Aucune valeur commerciale n'est écrite dans le code : c'est l'équipe qui règle chaque programme. Un avantage « en attente » est dit en attente ; une opération annulée ou remboursée avant validation annule l'avantage. Ne promettez jamais à un client un avantage que l'écran ne montre pas comme obtenu."
+      },
+      {
+        "titre": "Les anniversaires",
+        "texte": "Un message par client et par année, le jour même (jour de l'entreprise), dans la langue du client, par l'application et, si configurés, le push et l'e-mail ; jamais par WhatsApp. Aucun cadeau n'est promis par le message de base : un avantage d'anniversaire n'est annoncé que s'il est configuré et allumé. Le client peut couper son message dans son compte. Les dates de naissance sont des données protégées : elles ne se donnent à personne."
+      },
+      {
+        "titre": "Bienvenue et parrainage",
+        "texte": "L'offre de bienvenue (GOship APP Welcome) et le parrainage (GOship Refer) sont des campagnes : nom, dates, récompense, opération qualifiante, limites. Une campagne passe de brouillon à publiée, peut être suspendue, reprise ou terminée. Le parrainage écarte les cas douteux (même adresse ou même téléphone que le parrain, plafonds atteints) : ils apparaissent comme cas à examiner, et un parrainage peut être refusé avec un motif."
+      },
+      {
+        "titre": "GOPOINTS",
+        "texte": "Le solde de points est un registre : chaque mouvement (gagné, utilisé, expiré, annulé) est une ligne qui ne se modifie jamais, et un solde n'est jamais négatif. Une erreur se corrige par « Corriger un solde » (permission d'ajuster les points), avec un motif : c'est une ligne de plus, pas une réécriture."
+      },
+      {
+        "titre": "Les avantages sont appliqués à la main",
+        "texte": "Un avantage hors points (crédit d'expédition, réduction sur les frais de service, bonus, avantage sur un prochain colis) est enregistré, pas appliqué : c'est l'équipe qui l'applique à la facture, à la main. La facturation n'est jamais modifiée automatiquement par un programme. La rubrique Avantages montre les avantages en attente, obtenus ou accordés, et les erreurs des programmes : une erreur de programme ne bloque jamais une réception de colis ou un paiement."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Ouvrez « Programmes » et choisissez la rubrique (Anniversaires, Offre de bienvenue, Parrainages, GOPOINTS, Avantages).",
+        "pourquoi": "Chaque rubrique montre l'état du programme et ses chiffres, lus dans la base."
+      },
+      {
+        "texte": "Vérifiez l'état d'un programme : éteint, brouillon, publié, suspendu ou terminé.",
+        "pourquoi": "Un programme éteint ou en brouillon ne promet rien au client."
+      },
+      {
+        "texte": "Pour un client qui demande ses points, lisez son solde et ses mouvements dans GOPOINTS.",
+        "pourquoi": "Le registre explique chaque point gagné, utilisé ou expiré."
+      },
+      {
+        "texte": "Pour un avantage obtenu, appliquez-le vous-même sur la facture du client, selon la consigne de l'administration.",
+        "pourquoi": "Les avantages sont enregistrés mais jamais appliqués automatiquement à la facture."
+      },
+      {
+        "texte": "Dans Parrainages, examinez les cas signalés avant de décider.",
+        "pourquoi": "Les cas douteux (même adresse, même téléphone, plafond) ne sont jamais récompensés sans examen."
+      },
+      {
+        "texte": "Si la rubrique Avantages montre une erreur de programme, signalez-la à l'administration.",
+        "pourquoi": "L'opération du client a continué ; seule la partie programme est à reprendre."
+      }
+    ],
+    "scenario": {
+      "titre": "La promesse du comptoir",
+      "texte": "Un client affirme qu'on lui a promis une réduction pour son anniversaire, et un autre conteste son solde de GOPOINTS. Un parrainage montre la même adresse que le parrain. Dites ce que vous vérifiez et ce que vous répondez."
+    },
+    "questions": [
+      {
+        "id": "promesse",
+        "question": "Peut-on promettre un avantage que l'écran ne montre pas comme obtenu ?",
+        "choix": [
+          "Oui, pour faire plaisir",
+          "Non : rien n'est promis avant d'être acquis",
+          "Oui, s'il est en brouillon"
+        ],
+        "bonne": 1,
+        "explication": "Un avantage en attente est dit en attente ; un programme en brouillon ne promet rien."
+      },
+      {
+        "id": "application",
+        "question": "Un avantage obtenu s'applique-t-il tout seul à la facture ?",
+        "choix": [
+          "Oui",
+          "Non : l'équipe l'applique à la main",
+          "Oui, au prochain colis"
+        ],
+        "bonne": 1,
+        "explication": "Les avantages hors points sont enregistrés ; la facturation n'est jamais modifiée automatiquement."
+      },
+      {
+        "id": "points",
+        "question": "Comment corrige-t-on un solde de points faux ?",
+        "choix": [
+          "En modifiant la ligne",
+          "Par « Corriger un solde », avec un motif : une ligne de plus",
+          "En supprimant le client"
+        ],
+        "bonne": 1,
+        "explication": "Le registre des points est immuable : on ajoute une correction motivée."
+      },
+      {
+        "id": "whatsapp",
+        "question": "Le message d'anniversaire part-il par WhatsApp ?",
+        "choix": [
+          "Oui",
+          "Non : application, et push ou e-mail si configurés",
+          "Seulement en Haïti"
+        ],
+        "bonne": 1,
+        "explication": "WhatsApp n'est pas disponible pour les anniversaires."
+      },
+      {
+        "id": "employe",
+        "question": "Un employé voit-il les dates de naissance des clients ?",
+        "choix": [
+          "Oui",
+          "Non",
+          "Seulement le jour même"
+        ],
+        "bonne": 1,
+        "explication": "Les dates de naissance sont protégées : un employé n'a pas ce droit."
+      },
+      {
+        "id": "erreur",
+        "question": "Une erreur de programme peut-elle bloquer la réception d'un colis ?",
+        "choix": [
+          "Oui",
+          "Non : elle est notée et l'opération continue",
+          "Seulement le dimanche"
+        ],
+        "bonne": 1,
+        "explication": "Une erreur de programme ne bloque jamais un colis ni un paiement ; elle est visible dans Avantages."
+      }
+    ]
+  }
+}

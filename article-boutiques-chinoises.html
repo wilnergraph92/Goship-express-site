@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les 6 meilleures boutiques chinoises pour vos achats</title>
@@ -26,6 +26,8 @@
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/site.js" defer></script>
 <script src="assets/js/fond.js" defer></script>
+<script src="assets/js/api.js" defer></script>
+<script src="assets/js/assistant-client.js" defer></script>
 <script src="assets/js/mesure.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/article-boutiques-chinoises">
@@ -38,6 +40,9 @@
 <link rel="canonical" href="https://goshipexpress.net/article-boutiques-chinoises">
 <meta property="og:url" content="https://goshipexpress.net/article-boutiques-chinoises">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}, {"@type": "BlogPosting", "@id": "https://goshipexpress.net/article-boutiques-chinoises#article", "mainEntityOfPage": "https://goshipexpress.net/article-boutiques-chinoises", "headline": "Les 6 meilleures boutiques chinoises pour vos achats", "description": "Si vous adorez le shopping en ligne et que vous ne pouvez pas résister aux prix ultra-bas des boutiques chinoises, cet article est fait pour vous ! 🌟…", "datePublished": "2026-08-14", "inLanguage": "fr", "author": {"@id": "https://goshipexpress.net/#entreprise"}, "publisher": {"@id": "https://goshipexpress.net/#entreprise"}, "isPartOf": {"@id": "https://goshipexpress.net/#site"}, "image": "https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&fit=crop&w=1200&h=630&q=72"}, {"@type": "BreadcrumbList", "@id": "https://goshipexpress.net/article-boutiques-chinoises#fil", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://goshipexpress.net/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://goshipexpress.net/blog"}, {"@type": "ListItem", "position": 3, "name": "Les 6 meilleures boutiques chinoises pour vos achats", "item": "https://goshipexpress.net/article-boutiques-chinoises"}]}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -45,7 +50,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Lun–Sam · 8h–18h</span>
@@ -224,6 +229,61 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">Une question ?</p>
+  <p data-t="assistant-titre">Assistant GoShip</p>
+  <p data-t="assistant-intro">Posez votre question sur nos services, vos colis ou vos factures. L'assistant ne répond qu'avec des informations vérifiées et ne modifie rien dans votre compte.</p>
+  <p data-t="assistant-intro-visiteur">Sans compte, l'assistant répond sur nos services et sur le suivi d'un numéro de colis. Connectez-vous pour parler de vos colis et de vos factures.</p>
+  <p data-t="assistant-voir-suivi">Voir le suivi du colis</p>
+  <p data-t="assistant-demo">Démonstration : aucun modèle d'IA n'est branché ici. Les réponses viennent des fiches de démonstration, qui ne sont pas toutes validées.</p>
+  <p data-t="assistant-question">Votre question</p>
+  <p data-t="assistant-envoyer">Envoyer</p>
+  <p data-t="assistant-fermer">Fermer l'assistant</p>
+  <p data-t="assistant-vous">Vous</p>
+  <p data-t="assistant-reponse">Assistant</p>
+  <p data-t="assistant-humain">Parler à une personne</p>
+  <p data-t="assistant-humain-intro">Décrivez votre demande : elle est transmise à l'équipe GoShip, qui vous répondra. Rien n'est promis tant qu'une personne ne l'a pas prise en charge.</p>
+  <p data-t="assistant-motif">Sujet</p>
+  <p data-t="assistant-motif-colis">Un colis</p>
+  <p data-t="assistant-motif-livraison">Une livraison</p>
+  <p data-t="assistant-motif-facture">Une facture</p>
+  <p data-t="assistant-motif-paiement">Un paiement</p>
+  <p data-t="assistant-motif-compte">Mon compte</p>
+  <p data-t="assistant-motif-pre_alerte">Une pré-alerte</p>
+  <p data-t="assistant-motif-reclamation">Une réclamation</p>
+  <p data-t="assistant-motif-autre">Autre chose</p>
+  <p data-t="assistant-reference">Numéro de colis ou de facture (facultatif)</p>
+  <p data-t="assistant-resume">Votre demande</p>
+  <p data-t="assistant-transmettre">Transmettre à l'équipe</p>
+  <p data-t="assistant-annuler">Annuler</p>
+  <p data-t="assistant-dossier-ouvert">Demande {numero} enregistrée. Statut : ouverte — personne ne l'a encore prise en charge ; l'équipe vous répondra.</p>
+  <p data-t="assistant-dossier-deja">Cette demande est déjà enregistrée sous le numéro {numero}.</p>
+  <p data-t="assistant-connexion">Se connecter</p>
+  <p data-t="assistant-contact">Page Contact</p>
+  <p data-t="assistant-mes-demandes">Mes demandes d'aide</p>
+  <p data-t="assistant-aucune-demande">Aucune demande pour l'instant.</p>
+  <p data-t="assistant-statut-ouvert">Ouverte — en attente de l'équipe</p>
+  <p data-t="assistant-statut-pris_en_charge">Prise en charge par l'équipe</p>
+  <p data-t="assistant-statut-resolu">Résolue</p>
+  <p data-t="assistant-statut-ferme">Fermée</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">L'assistant ne répond pas encore aux questions : aucun modèle d'IA n'est branché. Vous pouvez parler à une personne.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Trop de questions d'affilée : réessayez dans un moment.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">L'assistant est éteint pour l'instant.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Écrivez votre question.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Votre message est trop long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Pour parler à une personne, connectez-vous à votre compte, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Aucun colis ni aucune facture à ce numéro dans votre compte.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Décrivez votre demande en 5 à 1 000 caractères.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Vous avez déjà plusieurs demandes en cours : l'équipe y répondra. Réessayez plus tard.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Ce compte ne peut pas demander d'aide ici.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Votre session a expiré : reconnectez-vous.</p>
+  <p data-t="assistant-verification">Vérification anti-robot en cours…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">Une vérification rapide est nécessaire : patientez un instant, puis renvoyez votre question.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">La vérification anti-robot n'a pas abouti. Réessayez, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">La vérification anti-robot est momentanément indisponible. Réessayez dans quelques minutes, ou écrivez-nous depuis la page Contact.</p>
+  <p data-t="assistant-erreur-reseau">Connexion impossible : vérifiez le réseau.</p>
+  <p data-t="assistant-erreur-inconnu">Une erreur est survenue. Réessayez.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">
@@ -270,19 +330,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Lun–Sam · 8h00–18h00</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Demander un devis<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · Tous droits réservés</span>
+    <span>© 2026 Goship Express SRL · Tous droits réservés</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Termes &amp; conditions</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Marchandises dangereuses</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Support</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Fermer un compte</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Confidentialité</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Informations légales</a>
     </span>
   </div>
   

@@ -83,7 +83,8 @@ function nomTransporteur(n) { var t = global.window.GoshipTransporteur(n); retur
   verifier('la ligne : à plat, client et colis compris', Object.keys(attente.lignes[0]).sort(),
            ['client_id', 'code_client', 'colis_id', 'cree_le', 'description', 'id', 'magasin', 'nom_client',
             'numero_colis', 'service', 'statut', 'statut_colis', 'suivi_transporteur', 'telephone_client',
-            'valeur_usd'].sort());
+            // La commande et les autres numéros annoncés (supabase-suivis-associes.sql)
+            'valeur_usd', 'numero_commande', 'suivis_associes'].sort());
   var recues = await A.prealertes({ statut: 'recu' });
   verifier('reçues : 1, avec le numéro de son colis', [recues.total, /^GSE-\d+-HT$/.test(recues.lignes[0].numero_colis)],
            [1, true]);

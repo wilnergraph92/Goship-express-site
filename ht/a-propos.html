@@ -2,7 +2,7 @@
 <html lang="ht">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://images.unsplash.com https://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://gpfdyslysqjmojgzggib.supabase.co wss://gpfdyslysqjmojgzggib.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Konsènan Goship Express, transpòtè Miami → Ayiti</title>
@@ -27,6 +27,8 @@
 <script src="../assets/js/config.js" defer></script>
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
+<script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/assistant-client.js" defer></script>
 <script src="../assets/js/mesure.js" defer></script>
 <!--alternates-->
 <link rel="alternate" hreflang="en" href="https://goshipexpress.net/en/a-propos">
@@ -39,6 +41,9 @@
 <link rel="canonical" href="https://goshipexpress.net/ht/a-propos">
 <meta property="og:url" content="https://goshipexpress.net/ht/a-propos">
 <!--/canonique-->
+<!--donnees-structurees-->
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://goshipexpress.net/#site", "url": "https://goshipexpress.net/", "name": "Goship Express", "alternateName": "Goship Express SRL", "inLanguage": ["en", "es", "fr", "ht"], "publisher": {"@id": "https://goshipexpress.net/#entreprise"}}]}</script>
+<!--/donnees-structurees-->
 </head>
 <body>
 <div class="gs-page">
@@ -46,7 +51,7 @@
 
 <div style="background:#030f2b;color:#94a7cc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase">
   <div class="gs-bandeau__ligne" style="max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;flex-wrap:wrap;gap:10px 30px;align-items:center;justify-content:space-between">
-    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, Apt 46780, Medley, Florida 33166</span>
+    <span class="gs-bandeau-info" style="display:flex;align-items:center;gap:10px"><span style="width:6px;height:6px;background:var(--accent);display:block"></span>8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span>
     <div class="gs-bandeau__actions" style="display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center">
       <span class="gs-bandeau-info" style="color:#dde5f8">infos@goshipexpress.net</span>
       <span class="gs-bandeau-info">Lendi–Samdi · 8h–18h</span>
@@ -128,10 +133,10 @@
   <div style="max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:clamp(40px,5vw,80px);align-items:center">
     <div style="position:relative;min-width:0;padding-bottom:clamp(60px,8vw,110px)">
       <div style="border-radius:18px;overflow:hidden;box-shadow:0 40px 80px -50px rgba(6,26,63,.6)">
-        <img src="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75" srcset="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75 1200w" sizes="100vw" alt="Ekip Goship Express nan depo a" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(320px,38vw,520px);object-fit:cover">
+        <img src="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75" srcset="https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1592085198739-ffcad7f36b54?auto=format&amp;fit=crop&amp;w=1200&amp;q=75 1200w" sizes="100vw" alt="Depo konsolidasyon" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(320px,38vw,520px);object-fit:cover">
       </div>
       <div style="position:absolute;right:clamp(-10px,0vw,0px);bottom:0;width:clamp(180px,46%,330px);border-radius:16px;overflow:hidden;border:6px solid #fff;box-shadow:0 34px 60px -30px rgba(6,26,63,.6)">
-        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Kamyon Goship Express sou wout" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(150px,20vw,250px);object-fit:cover">
+        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Kamyon fret blan sou wout la" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(150px,20vw,250px);object-fit:cover">
       </div>
     </div>
     <div style="min-width:0">
@@ -290,18 +295,10 @@
         <span style="display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b9490a"><span style="width:26px;height:2px;background:var(--accent);display:block"></span>Mak la sou teren an</span>
         <h2 style="margin-top:22px;font-size:clamp(32px,4.2vw,56px);line-height:1;font-weight:800">Yon koli Goship, ou rekonèt li</h2>
       </div>
-      <p style="max-width:330px;font-size:16px;color:#55627e">Etikèt, kamyon, konteyè, ekip : menm idantite a depi nan depo Medley rive devan pòt kliyan an.</p>
+      <p style="max-width:330px;font-size:16px;color:#55627e">Etikèt, ekip : menm idantite a depi nan depo Medley rive devan pòt kliyan an.</p>
     </div>
 
     <div style="margin-top:clamp(44px,5vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:24px">
-      <div style="position:relative;grid-column:1 / -1;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
-        <img src="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1400&amp;q=75" srcset="https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=640&amp;q=75 640w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=960&amp;q=75 960w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1280&amp;q=75 1280w, https://images.unsplash.com/photo-1616432043562-3671ea2e5242?auto=format&amp;fit=crop&amp;w=1400&amp;q=75 1400w" sizes="100vw" alt="Kamyon fret blan sou wout la" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(280px,32vw,400px);object-fit:cover">
-        <img src="../assets/img/logo-goship-grand.png" alt="" width="640" height="214" style="position:absolute;left:19%;top:36%;width:25%;mix-blend-mode:multiply;opacity:.92;transform:perspective(900px) rotateY(-14deg) rotate(-1deg);pointer-events:none">
-        <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 24px;background:linear-gradient(transparent,rgba(6,26,63,.88));display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:var(--accent)">FLÒT</span>
-          <strong style="color:#fff;font-size:17px;font-weight:700">Kamyon ak trelè ki make</strong>
-        </div>
-      </div>
 
       <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
         <img src="https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Koli katon ki gen etikèt" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(280px,32vw,400px);object-fit:cover">
@@ -325,14 +322,6 @@
         </div>
       </div>
 
-      <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2">
-        <img src="https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=900&amp;q=75" srcset="https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=480&amp;q=75 480w, https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=720&amp;q=75 720w, https://images.unsplash.com/photo-1605732562742-3023a888e56e?auto=format&amp;fit=crop&amp;w=900&amp;q=75 900w" sizes="(max-width: 700px) 100vw, 50vw" alt="Konteyè bato zoranj" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(240px,26vw,320px);object-fit:cover">
-        <img src="../assets/img/logo-goship-grand.png" alt="" width="640" height="214" style="position:absolute;left:17%;top:27%;width:52%;filter:brightness(0) invert(1);opacity:.9;transform:rotate(-1deg);pointer-events:none">
-        <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 24px;background:linear-gradient(transparent,rgba(6,26,63,.88));display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:var(--accent)">KONTEYÈ</span>
-          <strong style="color:#fff;font-size:17px;font-weight:700">Make blan, ou ka li l de lwen</strong>
-        </div>
-      </div>
 
       <div style="position:relative;min-width:0;border-radius:var(--r);overflow:hidden;border:1px solid #e3e8f2;background:var(--cream)">
         <img src="../assets/img/equipe-goship.webp" alt="Ekip Goship Express an inifòm zoranj nan depo a" width="496" height="620" loading="lazy" decoding="async" style="display:block;width:100%;height:clamp(240px,26vw,320px);object-fit:cover;object-position:50% 50%">
@@ -414,6 +403,61 @@
   </div>
 </section>
 
+<template data-textes>
+  <p data-t="assistant-bouton">Ou gen yon kesyon?</p>
+  <p data-t="assistant-titre">Asistan GoShip</p>
+  <p data-t="assistant-intro">Poze kesyon w sou sèvis nou yo, koli w yo oswa fakti w yo. Asistan an reponn sèlman ak enfòmasyon ki verifye, li pa chanje anyen nan kont ou.</p>
+  <p data-t="assistant-intro-visiteur">San kont, asistan an reponn sou sèvis nou yo ak swivi yon nimewo koli. Konekte pou w pale de koli w yo ak fakti w yo.</p>
+  <p data-t="assistant-voir-suivi">Wè swivi koli a</p>
+  <p data-t="assistant-demo">Demonstrasyon: pa gen okenn modèl IA ki konekte isit la. Repons yo soti nan fich demonstrasyon yo, se pa tout ki valide.</p>
+  <p data-t="assistant-question">Kesyon ou</p>
+  <p data-t="assistant-envoyer">Voye</p>
+  <p data-t="assistant-fermer">Fèmen asistan an</p>
+  <p data-t="assistant-vous">Ou</p>
+  <p data-t="assistant-reponse">Asistan</p>
+  <p data-t="assistant-humain">Pale ak yon moun</p>
+  <p data-t="assistant-humain-intro">Dekri demann ou: li ale bay ekip GoShip la, k ap reponn ou. Pa gen anyen ki pwomèt toutotan yon moun pa pran l an chaj.</p>
+  <p data-t="assistant-motif">Sijè</p>
+  <p data-t="assistant-motif-colis">Yon koli</p>
+  <p data-t="assistant-motif-livraison">Yon livrezon</p>
+  <p data-t="assistant-motif-facture">Yon fakti</p>
+  <p data-t="assistant-motif-paiement">Yon peman</p>
+  <p data-t="assistant-motif-compte">Kont mwen</p>
+  <p data-t="assistant-motif-pre_alerte">Yon pre-alèt</p>
+  <p data-t="assistant-motif-reclamation">Yon plent</p>
+  <p data-t="assistant-motif-autre">Lòt bagay</p>
+  <p data-t="assistant-reference">Nimewo koli oswa fakti (si ou vle)</p>
+  <p data-t="assistant-resume">Demann ou</p>
+  <p data-t="assistant-transmettre">Voye bay ekip la</p>
+  <p data-t="assistant-annuler">Anile</p>
+  <p data-t="assistant-dossier-ouvert">Demann {numero} anrejistre. Estati: ouvè — pèsonn poko pran l an chaj; ekip la ap reponn ou.</p>
+  <p data-t="assistant-dossier-deja">Demann sa a deja anrejistre sou nimewo {numero}.</p>
+  <p data-t="assistant-connexion">Konekte</p>
+  <p data-t="assistant-contact">Paj Kontak</p>
+  <p data-t="assistant-mes-demandes">Demann èd mwen yo</p>
+  <p data-t="assistant-aucune-demande">Pa gen demann pou kounye a.</p>
+  <p data-t="assistant-statut-ouvert">Ouvè — ap tann ekip la</p>
+  <p data-t="assistant-statut-pris_en_charge">Ekip la pran l an chaj</p>
+  <p data-t="assistant-statut-resolu">Rezoud</p>
+  <p data-t="assistant-statut-ferme">Fèmen</p>
+  <p data-t="assistant-erreur-MODEL_UNAVAILABLE">Asistan an poko reponn kesyon: pa gen okenn modèl IA ki konekte. Ou ka pale ak yon moun.</p>
+  <p data-t="assistant-erreur-RATE_LIMITED">Twòp kesyon youn dèyè lòt : eseye ankò nan yon ti moman.</p>
+  <p data-t="assistant-erreur-ASSISTANT_DISABLED">Asistan an etenn pou kounye a.</p>
+  <p data-t="assistant-erreur-MESSAGE_REQUIRED">Ekri kesyon ou.</p>
+  <p data-t="assistant-erreur-MESSAGE_TOO_LONG">Mesaj ou a twò long.</p>
+  <p data-t="assistant-erreur-ESCALATION_REQUIRES_ACCOUNT">Pou w pale ak yon moun, konekte nan kont ou, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-REFERENCE_NOT_FOUND">Pa gen okenn koli ni fakti ak nimewo sa a nan kont ou.</p>
+  <p data-t="assistant-erreur-INVALID_SUMMARY">Dekri demann ou nan 5 a 1 000 karaktè.</p>
+  <p data-t="assistant-erreur-SUPPORT_LIMIT">Ou deja gen plizyè demann k ap tann: ekip la ap reponn. Eseye ankò pita.</p>
+  <p data-t="assistant-erreur-PERMISSION_DENIED">Kont sa a pa ka mande èd isit la.</p>
+  <p data-t="assistant-erreur-NOT_AUTHENTICATED">Sesyon ou ekspire : konekte ankò.</p>
+  <p data-t="assistant-verification">Verifikasyon anti-wobo ap fèt…</p>
+  <p data-t="assistant-erreur-BOT_CHECK_REQUIRED">Gen yon ti verifikasyon ki nesesè : tann yon ti moman, epi voye kesyon ou a ankò.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_FAILED">Verifikasyon anti-wobo a pa mache. Eseye ankò, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-BOT_CHECK_UNAVAILABLE">Verifikasyon anti-wobo a pa disponib kounye a. Eseye ankò nan kèk minit, oswa ekri nou nan paj Kontak la.</p>
+  <p data-t="assistant-erreur-reseau">Pa ka konekte : verifye rezo a.</p>
+  <p data-t="assistant-erreur-inconnu">Yon erè rive. Eseye ankò.</p>
+</template>
 </main>
 
 <footer style="color: #a4b3d6; padding: clamp(56px,7vw,92px) 28px 0; background-color: #101114">
@@ -460,19 +504,20 @@
         <span style="color:#dde5f8;font-weight:700">+1 849 538-6262</span>
         <span style="word-break:break-word">infos@goshipexpress.net</span>
         <span>Lendi–Samdi · 8h00–18h00</span>
-        <span>8140 NW 74th Ave, Unit 3, Apt 46780<br>Medley, Florida 33166</span>
+        <span>8140 NW 74th Ave, Unit 3, ABX-46780<br>Medley, Florida 33166</span>
         <a href="contacts.html#contact" class="hv-fill-cta" style="margin-top:6px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-weight:700;padding:14px 20px;border-radius:11px;justify-self:start">Mande yon devi<span style="width:8px;height:8px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span></a>
       </div>
     </div>
   </div>
   <div style="max-width:1320px;margin:clamp(40px,5vw,64px) auto 0;padding:24px 0 28px;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-    <span>© 2026 Goship Express LLC · Tout dwa rezève</span>
+    <span>© 2026 Goship Express SRL · Tout dwa rezève</span>
     <span style="display:flex;flex-wrap:wrap;gap:12px 22px">
       <a href="termes-et-conditions.html" class="hv-accent" style="color:#a4b3d6">Tèm ak kondisyon</a>
       <a href="marchandises-dangereuses.html" class="hv-accent" style="color:#a4b3d6">Machandiz danjere</a>
       <a href="support.html" class="hv-accent" style="color:#a4b3d6">Sipò</a>
       <a href="fermer-un-compte.html" class="hv-accent" style="color:#a4b3d6">Fèmen yon kont</a>
       <a href="confidentialite.html" class="hv-accent" style="color:#a4b3d6">Konfidansyalite</a>
+      <a href="legal-information.html" class="hv-accent" style="color:#a4b3d6">Enfòmasyon legal</a>
     </span>
   </div>
   

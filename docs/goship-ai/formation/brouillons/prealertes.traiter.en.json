@@ -1,0 +1,94 @@
+{
+  "code": "prealertes.traiter",
+  "langue": "en",
+  "onglet": "prealertes",
+  "permission": "shipments.view",
+  "titre": "Receiving a package announced by a pre-alert",
+  "resume": "What a pre-alert is, how it becomes a package at reception, and what the team can edit or delete.",
+  "seuil": 80,
+  "source": "Brouillon de traduction (en), non relu, de docs/goship-ai/formation/prealertes.traiter.json",
+  "contenu": {
+    "lecons": [
+      {
+        "titre": "An announcement from the customer",
+        "texte": "A pre-alert is the customer's announcement of a purchase: the store, the contents and the seller's tracking number. It is not a package: as long as the package has not been received, it stays « pending ». The Pre-alerts tab shows them read-only."
+      },
+      {
+        "titre": "From pre-alert to package",
+        "texte": "At reception, scan the seller's tracking number. If there is no package yet, the scanning station shows the pending pre-alerts with this number; you choose the right one, and the package form opens already filled in. It is registering the package that creates the package and moves the pre-alert to « received »."
+      },
+      {
+        "titre": "« Delivered » is not « received »",
+        "texte": "When the carrier says « delivered », it means delivered to our warehouse according to the carrier: it is never a GoShip status. Only the reception recorded by the team makes a purchase a received package."
+      },
+      {
+        "titre": "Editing or deleting",
+        "texte": "Only a pending pre-alert can be edited (permission to edit packages). Deleting it requires permission to delete and a mandatory reason; a received pre-alert is never deleted. The log keeps a record."
+      }
+    ],
+    "etapes": [
+      {
+        "texte": "Scan or type the seller's tracking number at the scanning station.",
+        "pourquoi": "The number links the physical package to the customer's announcement."
+      },
+      {
+        "texte": "If several pending pre-alerts have this number, choose the one for the right customer.",
+        "pourquoi": "The package and its invoice will go to this customer; a wrong choice sends the invoice to someone else."
+      },
+      {
+        "texte": "Check the filled-in package form: weight, destination, place of reception.",
+        "pourquoi": "The pre-alert knows neither the weight nor the place of reception: you enter them."
+      },
+      {
+        "texte": "Save the package.",
+        "pourquoi": "Saving creates the package and moves the pre-alert to « received » in the same operation."
+      }
+    ],
+    "scenario": {
+      "titre": "Two announcements for one number",
+      "texte": "You scan an Amazon package. The station shows two pending pre-alerts with this tracking number, from two different customers. The carrier had shown « delivered » for two days. Answer the questions."
+    },
+    "questions": [
+      {
+        "id": "nature",
+        "question": "Is a pending pre-alert a package?",
+        "choix": [
+          "Yes",
+          "No: it is the announcement of a purchase; the package is created at reception"
+        ],
+        "bonne": 1,
+        "explication": "The package exists only once registered by the team at reception."
+      },
+      {
+        "id": "livre",
+        "question": "The carrier says « delivered ». Is the package « received » for GoShip?",
+        "choix": [
+          "Yes, automatically",
+          "No: only the reception recorded by the team counts"
+        ],
+        "bonne": 1,
+        "explication": "A carrier's « delivered » is never a GoShip status."
+      },
+      {
+        "id": "deux",
+        "question": "Two pending pre-alerts have the same number. What should you do?",
+        "choix": [
+          "Take the first one in the list",
+          "Choose the one for the right customer before saving"
+        ],
+        "bonne": 1,
+        "explication": "The station shows the pre-alerts; the employee chooses, and the package will go to that customer."
+      },
+      {
+        "id": "supprimer",
+        "question": "Can a pre-alert that has already been received be deleted?",
+        "choix": [
+          "Yes, with a reason",
+          "No, never"
+        ],
+        "bonne": 1,
+        "explication": "Only a pre-alert that has not been received can be deleted, with a mandatory reason."
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+# ==========================================================================
+#  Rapports des stores → App Intelligence (Phase D, décision D6 du 14/12/2026)
+# ==========================================================================
+#  Chaque jour à 11 h 37 UTC, et à la demande (Actions > Rapports des stores >
+#  Run workflow), outils/stores/google_play.py :
+#    1. télécharge les rapports d'installations de Google Play (bucket Cloud Storage
+#       de la Play Console, compte de service en LECTURE SEULE) ;
+#    2. les lit (UTF-16, une ligne par jour, noms de colonnes gardés tels quels) ;
+#    3. les remet à la base par public.importer_metriques_store, connecté avec le rôle
+#       goship_import_stores (outils/supabase-import-stores.sql), qui n'a QUE ce droit.
+#  L'onglet « App Intelligence > Stores » du tableau de bord les montre ensuite.
+#
+#  Éteint tant que le propriétaire ne l'a pas allumé : la tâche du jour ne part que si
+#  la variable SYNCHRO_STORES vaut « oui » ; le lancement à la main part toujours.
+#  Tout ce qui manque ou échoue rend le workflow ROUGE (et l'échec est noté dans le
+#  journal de la base quand elle répond) : un jour sans rapport ne s'affiche pas en vert.
+#
+#  Environnement « production » :
+#    secrets   STORES_DB_URL      postgresql://goship_import_stores.<ref>:<mot de passe>@…pooler.supabase.com:5432/postgres
+#              GOOGLE_PLAY_CLE    le texte entier de la clé JSON du compte de service
+#    variables GOOGLE_PLAY_BUCKET pubsite_prod_rev_… (Play Console > Télécharger des rapports)
+#              GOOGLE_PLAY_PAQUET com.goshipexpress.app par défaut
+#              SYNCHRO_STORES     « oui » pour la tâche du jour
+#  Jamais SUPABASE_DB_URL (le compte postgres des sauvegardes) : le script le refuse.
+#  Guide pas à pas : docs/app-intelligence/PRODUCTION.md, « Phase D ».
+# ==========================================================================
+
+name: Rapports des stores
+
+on:
+  schedule:
+    - cron: '37 11 * * *'
+  workflow_dispatch:
+    inputs:
+      mois:
+        description: 'Mois à importer : « derniers » (le mois en cours et le précédent) ou « tous » (premier import)'
+        type: choice
+        options: [derniers, tous]
+        default: derniers
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: stores
+  cancel-in-progress: false
+
+jobs:
+  google-play:
+    name: Google Play → App Intelligence
+    if: github.event_name == 'workflow_dispatch' || vars.SYNCHRO_STORES == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      STORES_DB_URL: ${{ secrets.STORES_DB_URL }}
+      GOOGLE_PLAY_CLE: ${{ secrets.GOOGLE_PLAY_CLE }}
+      GOOGLE_PLAY_BUCKET: ${{ vars.GOOGLE_PLAY_BUCKET }}
+      GOOGLE_PLAY_PAQUET: ${{ vars.GOOGLE_PLAY_PAQUET || 'com.goshipexpress.app' }}
+      MOIS: ${{ inputs.mois || 'derniers' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Réglages posés ?
+        run: |
+          manque=""
+          [ -n "$STORES_DB_URL" ] || manque="$manque STORES_DB_URL"
+          [ -n "$GOOGLE_PLAY_CLE" ] || manque="$manque GOOGLE_PLAY_CLE"
+          [ -n "$GOOGLE_PLAY_BUCKET" ] || manque="$manque GOOGLE_PLAY_BUCKET"
+          if [ -n "$manque" ]; then
+            echo "::error::Aucun import : réglages absents de l'environnement production :$manque (docs/app-intelligence/PRODUCTION.md, Phase D)."
+            exit 1
+          fi
+          # Même contrôle que les sauvegardes (Session pooler, port 5432, IPv4), sans rien afficher de l'adresse
+          bash outils/production/verifier-adresse.sh STORES_DB_URL
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with: { python-version: '3.12' }
+
+      - name: google-auth (jeton du compte de service) et psql
+        run: |
+          pip install --quiet google-auth==2.40.3 requests==2.32.4
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+
+      - name: Importer
+        run: |
+          python3 outils/stores/google_play.py --bucket "$GOOGLE_PLAY_BUCKET" --paquet "$GOOGLE_PLAY_PAQUET" --mois "$MOIS" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

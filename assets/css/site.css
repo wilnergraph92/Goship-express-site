@@ -661,6 +661,7 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-achats__ou{margin-top:12px;font-size:14px;line-height:1.5;color:#55627e}
 .gs-achats__ou summary{cursor:pointer;font-weight:700;color:#10308f}
 .gs-achats__ou ul{margin:8px 0 0;padding-left:18px}
+.gs-achats__autre .gs-achats__champs{margin-top:8px}
 .gs-achats__ou li+li{margin-top:4px}
 .gs-achats__ou p{margin-top:8px}
 .gs-achats__form .gs-form__boutons{margin-top:16px}
@@ -755,6 +756,50 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-tableau tbody tr:last-child td{border-bottom:0}
 .gs-tableau tbody tr{transition:background-color .15s ease}
 .gs-tableau tbody tr:hover{background:#fafbfe}
+
+/* Communication Center : espaces de travail, filtres et états responsive. */
+.gs-communications{min-width:0}
+.gs-communications [hidden]{display:none!important}
+.gs-communications__tabs{display:flex;gap:8px;overflow-x:auto;padding:5px 1px 12px;margin:12px 0 18px;scrollbar-width:thin}
+.gs-communications__tabs [aria-selected="true"]{color:#fff;background:var(--ink);border-color:var(--ink)}
+.gs-communications__pane{display:grid;gap:16px;min-width:0}
+.gs-communications__pane h3,.gs-communications__pane h4{margin:0;color:var(--ink)}
+.gs-communications__pane>p{margin:0;color:#5b6782;line-height:1.55}
+.gs-communications__stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.gs-communications__stats .gs-stat{min-width:0;padding:16px;border:1px solid #e3e8f2;border-radius:14px;background:#fff}
+.gs-communications__filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;padding:16px;border:1px solid #e3e8f2;border-radius:16px;background:#f8fafd}
+.gs-communications__filters .gs-champ,.gs-communications__editor .gs-champ{min-width:0}
+.gs-communications__filters .gs-bouton{min-height:44px}
+.gs-communications__message,.gs-communications__empty{color:#5b6782;line-height:1.5}
+.gs-communications__alerts{display:grid;gap:8px}
+.gs-communications__alert{padding:12px 14px;border:1px solid #f3c6a8;border-radius:12px;background:#fff7ed;color:#7c2d12}
+.gs-communications__table{min-width:720px}
+.gs-communications__table td{vertical-align:top}
+.gs-communications__transitions{display:grid;gap:4px;min-width:150px;font-size:12px;color:#5b6782}
+.gs-communications__pagination,.gs-communications__actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.gs-communications__pagination{justify-content:flex-end}
+.gs-communications__editor{display:grid;gap:16px;padding:clamp(16px,2.5vw,26px);border:1px solid #dce4f1;border-radius:18px;background:#fbfcff}
+.gs-communications__editor>p{margin:0;color:#5b6782;line-height:1.5}
+.gs-communications__fieldset{display:flex;flex-wrap:wrap;gap:10px 18px;min-width:0;padding:14px 16px;border:1px solid #dce4f1;border-radius:12px;background:#fff}
+.gs-communications__fieldset legend{padding:0 6px;font-weight:700;color:var(--ink)}
+.gs-communications__fieldset label{display:inline-flex;align-items:center;gap:8px}
+.gs-fiche__section .gs-communications__fieldset label{white-space:nowrap}
+.gs-communications__locales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gs-communications__locale{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid #e3e8f2;border-radius:14px;background:#fff}
+.gs-communications__locale legend{padding:0 6px;font-weight:800;color:var(--ink)}
+.gs-communications__locale textarea{resize:vertical}
+.gs-communications__preview{padding:16px;border:1px solid #c9d6ec;border-radius:14px;background:#f3f6fd;overflow-wrap:anywhere}
+.gs-communications__preview p{margin:8px 0 0;white-space:pre-wrap;line-height:1.55}
+@media(max-width:760px){
+  .gs-communications__filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gs-communications__locales{grid-template-columns:minmax(0,1fr)}
+  .gs-communications__stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+  .gs-communications__filters{grid-template-columns:minmax(0,1fr)}
+  .gs-communications__stats{grid-template-columns:minmax(0,1fr)}
+  .gs-communications__tabs .gs-bouton{flex:none}
+}
 .gs-tableau tbody tr.is-choisi{background:#fff7ed}
 .gs-tableau tbody tr.is-nouveau{animation:gs-ligne 2.4s ease}
 @keyframes gs-ligne{from{background:#ffe8d6}}
@@ -920,6 +965,14 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
 .gs-case{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid #d9e4f5;border-radius:12px;background:#f4f8ff;font-size:14.5px;line-height:1.45;color:#2d3850;cursor:pointer}
 .gs-case input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
 .gs-case strong{color:var(--ink)}
+/* La devise de paiement (formulaires colis et facture) : le choix, la case
+   « taux à la main », le champ du taux et l'équivalent, empilés */
+.gs-devise{display:flex;flex-direction:column;gap:8px}
+.gs-devise__taux{display:flex;flex-direction:column;gap:6px;max-width:240px}
+.gs-devise__equivalent{font-weight:700;color:var(--ink)}
+/* La case « taux à la main » vit dans un .gs-champ : elle garde l'allure d'une case
+   (les règles des champs de saisie la dessineraient comme un champ de texte) */
+.gs-dialogue .gs-champ .gs-case input,.gs-champ .gs-case input{flex:none;width:18px;height:18px;margin:2px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--accent);cursor:pointer}
 .gs-envois{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .gs-envoi{padding:14px 16px;border:1px solid #e3e8f2;border-radius:14px;background:#fff}
 .gs-envoi__tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
@@ -1316,6 +1369,23 @@ button.gs-kpi:hover{transform:translateY(-2px);border-color:#cfd8e8;box-shadow:0
 .gs-avt summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 @media (max-width:480px){.gs-avt__chiffres{grid-template-columns:1fr}}
 
+/* C6 — campagnes marketing : cartes et aperçus agrégés, sans liste de contacts. */
+.gs-campagnes__banniere{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid #f0d48b;border-radius:14px;background:#fff9e8;color:#634600}
+.gs-campagnes__grille{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px}
+.gs-campagnes__carte{min-width:0;padding:16px;border:1px solid #e3e8f2;border-radius:16px;background:#fff}
+.gs-campagnes__entete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gs-campagnes__entete h3,.gs-campagnes__carte h3{margin-top:0}
+.gs-campagnes__carte .gs-communications__fieldset{margin:14px 0}
+.gs-campagnes__carte input[type="checkbox"]{width:20px;height:20px;vertical-align:middle}
+.gs-campagnes__apercu{margin-top:12px;padding:14px;border:1px solid #dfe7f5;border-radius:12px;background:#f8faff;overflow-wrap:anywhere}
+.gs-campagnes__apercu h4,.gs-campagnes__apercu h5{margin:0 0 8px}
+.gs-campagnes__apercu p{margin:6px 0}
+.gs-campagnes__message,.gs-campagnes__canal{padding:10px 0;border-bottom:1px solid #e5eaf3}
+.gs-campagnes__message:last-child,.gs-campagnes__canal:last-child{border-bottom:0}
+.gs-campagnes__journal{max-height:360px;margin-top:12px;padding:12px;border:1px solid #e3e8f2;border-radius:12px;overflow:auto}
+.gs-campagnes__motif{padding-left:12px;color:#8b2f2f}
+@media (min-width:1100px){.gs-campagnes__grille{grid-template-columns:minmax(0,1.2fr) minmax(360px,1fr)}.gs-campagnes__carte[data-cm-model-form]{grid-column:1/-1}}
+@media (max-width:700px){.gs-campagnes__carte{padding:12px}.gs-campagnes__entete{align-items:flex-start;flex-wrap:wrap}}
 /* ==========================================================================
    Pages guides : destinations, adresse à Miami, tarifs, questions fréquentes
    (outils/generateur/pages/*.guide.html). Elles répondent chacune à une
@@ -1368,3 +1438,127 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-guide-voir{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .gs-guide-voir a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #d6ddec;border-radius:999px;color:var(--ink);font-weight:700;font-size:15px}
 .gs-guide-voir a:hover{border-color:var(--accent);color:var(--accent)}
+/* Arrêt d’urgence et envoi des campagnes (communications-arret.js, communications-envoi.js) */
+.gs-communications__arret{margin-top:20px;padding:16px;border:1px solid #d7dce6;border-radius:12px;background:#fff}
+.gs-communications__arret-etat{font-weight:700;margin:4px 0}
+.gs-communications__arret-etat--arret_demande{color:#9a3412}
+.gs-communications__arret-etat--arret_confirme{color:#b91c1c}
+.gs-communications__arret-etat--actif{color:#166534}
+.gs-communications__arret-details{color:#5b6782;margin:0 0 12px}
+.gs-communications__arret-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.gs-ce{margin-bottom:20px}.gs-ce__liste{margin:4px 0 12px;padding-left:20px}.gs-ce__etat{font-weight:700}
+.gs-communications__arret-details,.gs-ce__reglage{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 12px}
+.gs-communications__arret-details dt,.gs-ce__reglage dt{color:#5b6782}
+.gs-communications__arret-details dd,.gs-ce__reglage dd{margin:0}
+.gs-ce__liste li{display:flex;justify-content:space-between;gap:12px;max-width:420px}
+.gs-offres__canal{margin-top:20px}.gs-offres__canal h3{margin:0 0 4px}
+.gs-offres__texte{margin:8px 0 12px;padding:10px 12px;border-left:3px solid #d7dce6;background:#f8fafc;font-size:14px;line-height:1.5;text-align:left}
+/* Informations légales (legal-information.html) : la fiche d'identité de la société et
+   les trois certificats. Mêmes couleurs, rayons et ombres que les cartes des guides. */
+.gs-legal-fiche{margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px}
+.gs-legal-fiche__ligne{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:15px 0;border-bottom:1px solid var(--mist)}
+.gs-legal-fiche dt{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-fiche dd{margin:0;font-size:16.5px;line-height:1.6;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.gs-legal-fiche address{font-style:normal}
+.gs-legal-fiche__officiel{display:block;font-size:14px;font-weight:500;font-style:italic;color:#5d6b8a}
+.gs-legal-num{font-family:'IBM Plex Mono',monospace;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.gs-legal-docs{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+.gs-legal-doc{position:relative;display:flex;flex-direction:column;min-width:0;padding:clamp(20px,2.4vw,28px);border:1px solid var(--mist);border-radius:20px;background:var(--cream);transition:border-color .2s ease,box-shadow .25s ease,transform .25s cubic-bezier(.2,.7,.3,1)}
+.gs-legal-doc:hover,.gs-legal-doc:focus-within{border-color:#c9d4ea;box-shadow:0 30px 60px -44px rgba(6,26,63,.55)}
+.gs-legal-doc__icone{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--ink);color:#fff}
+.gs-legal-doc__icone .gs-ico{width:24px;height:24px}
+.gs-guide-carte .gs-legal-doc h3{margin-top:16px;font-size:clamp(17px,1.6vw,19px);line-height:1.3}
+.gs-guide-carte .gs-legal-doc__resume{margin-top:6px;font-size:14.5px;line-height:1.55;color:#5d6b8a}
+.gs-legal-doc__infos{margin:16px 0 0;display:grid;gap:10px}
+.gs-legal-doc__infos div{display:grid;gap:2px}
+.gs-legal-doc__infos dt{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-doc__infos dd{margin:0;font-size:15px;line-height:1.5;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.gs-legal-doc__actions{margin-top:auto;padding-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.gs-legal-doc__actions .gs-bouton{min-height:48px;padding:0 16px;font-size:15px}
+.gs-legal-doc__actions .gs-bouton:focus-visible,.gs-legal-contact a:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+.gs-legal-doc__actions .gs-bouton:active{transform:translateY(0) scale(.98)}
+.gs-legal-doc__actions .gs-ico{width:18px;height:18px;flex:none}
+.gs-guide-carte .gs-legal-doc__note{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;color:#5d6b8a}
+.gs-legal-doc__note .gs-ico{width:16px;height:16px;flex:none;color:#15803d}
+.gs-legal-contact{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.gs-legal-contact li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 14px;padding:16px 18px;border:1px solid var(--mist);border-radius:16px;background:var(--cream)}
+.gs-legal-contact .gs-ico{grid-row:span 2;color:var(--accent)}
+.gs-legal-contact li>span:first-of-type{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b8a}
+.gs-legal-contact a,.gs-legal-contact li>span+span{font-size:16.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.gs-legal-contact a:hover{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.gs-legal-doc{transition:none}}
+
+/* GoShip AI, Phase 5 : l'assistant des clients (assets/js/assistant-client.js), page Support et
+   Mon compte. Un bouton en bas à droite, une fenêtre au-dessus ; au-dessus de la grille de points
+   (40) et sous les menus (70) ne suffit pas : la fenêtre passe devant l'en-tête sur un téléphone. */
+.gs-aide__bouton{position:fixed;right:18px;bottom:18px;z-index:90;padding:12px 18px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;box-shadow:0 16px 32px -14px rgba(6,26,63,.55);cursor:pointer}
+.gs-aide__bouton:hover,.gs-aide__bouton:focus-visible{background:var(--ink3)}
+.gs-aide{position:fixed;right:18px;bottom:76px;z-index:95;width:min(400px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 100px));overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--mist);border-radius:var(--r);background:#fff;color:var(--ink);box-shadow:0 30px 60px -24px rgba(6,26,63,.5)}
+.gs-aide[hidden]{display:none}
+.gs-aide__entete{position:sticky;top:-18px;z-index:1;margin:-18px -18px 0;padding:14px 18px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:var(--r) var(--r) 0 0}
+.gs-aide__titre{font-size:20px}
+.gs-aide__fermer{border:0;background:none;color:var(--ink);font-size:26px;line-height:1;cursor:pointer;padding:2px 8px}
+.gs-aide__intro{font-size:15px;color:#3a4a6b}
+.gs-aide__demo{font-size:14px;padding:8px 12px;border-radius:10px;background:#fff7ed;color:#7c2d12}
+.gs-aide__fil{display:flex;flex-direction:column;gap:8px}
+.gs-aide__message{padding:10px 12px;border-radius:12px;background:var(--cream);font-size:15px}
+.gs-aide__message--vous{background:var(--mist)}
+.gs-aide__message--erreur{background:#fef2f2;color:#7f1d1d}
+/* L'anti-robot des visiteurs (Cloudflare Turnstile) : sa place ne prend de hauteur que si le défi se montre */
+.gs-aide__message--attente{font-style:italic;opacity:.8}
+.gs-aide__verification{margin:0 0 8px}
+.gs-aide__verification:empty{display:none}
+.gs-aide__qui{display:block;font-size:13px}
+.gs-aide__message p{white-space:pre-line}
+.gs-aide__fiche{font-weight:700;margin-bottom:4px}
+.gs-aide__choix{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
+.gs-aide__choix-bouton{padding:7px 12px;border:1px solid var(--accent);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.gs-aide__choix-bouton:hover,.gs-aide__choix-bouton:focus-visible{background:var(--mist)}
+.gs-aide__suivi{font-weight:700}
+.gs-aide__humain--avant{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.gs-aide__form{display:flex;flex-direction:column;gap:8px}
+.gs-aide__label{font-size:14px;font-weight:700}
+.gs-aide__zone{padding:10px 12px;border:1px solid #c7d2e8;border-radius:10px;background:#fff;color:var(--ink)}
+.gs-aide__envoyer{align-self:flex-start;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.gs-aide__envoyer:disabled{opacity:.6;cursor:wait}
+.gs-aide__humain,.gs-aide__annuler{align-self:flex-start;padding:9px 14px;border:1px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
+.gs-aide__actions{display:flex;flex-wrap:wrap;gap:8px}
+.gs-aide__champ{display:flex;flex-direction:column;gap:4px}
+.gs-aide__retour{font-size:15px}
+.gs-aide__retour--ok{padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46}
+.gs-aide__retour--erreur{color:#991b1b}
+.gs-aide__liens a{font-weight:700}
+.gs-aide__sous-titre{font-size:16px}
+.gs-aide__liste{margin:6px 0 0;padding-left:18px;font-size:15px}
+.gs-aide__statut{font-weight:700}
+.gs-aide__statut--pris_en_charge,.gs-aide__statut--resolu{color:#065f46}
+@media print{.gs-aide,.gs-aide__bouton{display:none}}
+
+/* ==========================================================================
+   Les fêtes de fin d'année sur l'accueil (assets/js/noel.js, poser_noel de build.py)
+   Neige, guirlande et vœux sont cachés dans la page : noel.js ne les montre que
+   du 1er décembre au 6 janvier. Hors saison, aucune de ces règles ne s'applique.
+   ========================================================================== */
+.gs-noel-neige[hidden],.gs-noel-guirlande[hidden],.gs-noel-voeux[hidden],.gs-noel-bouton[hidden]{display:none}
+.gs-noel-neige{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gs-noel-guirlande{position:absolute;top:0;left:0;right:0;height:44px;pointer-events:none;overflow:hidden}
+.gs-noel-fil{position:absolute;top:0;left:0;display:block}
+.gs-noel-fil path{fill:none;stroke:#4a7a57;stroke-width:2}
+.gs-noel-ampoule{position:absolute;width:9px;height:13px;margin-left:-4.5px;margin-top:2px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:gs-noel-clignote 2.4s ease-in-out infinite}
+.gs-noel-ampoule::before{content:"";position:absolute;top:-3px;left:2px;width:5px;height:4px;border-radius:1px;background:#8d99ae}
+.gs-noel-ampoule--rouge{--c:#ff4d4d}
+.gs-noel-ampoule--or{--c:#ffd24a}
+.gs-noel-ampoule--vert{--c:#4ade80}
+.gs-noel-ampoule--bleu{--c:#60a5fa}
+@keyframes gs-noel-clignote{0%,100%{opacity:1}50%{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
+.gs-noel-voeux{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 22px;padding:11px 18px;max-width:560px;border:1px solid rgba(255,210,74,.35);border-radius:16px;background:linear-gradient(100deg,rgba(194,65,12,.24),rgba(255,255,255,.06));color:#f3f6fd;font-size:14.5px;line-height:1.5}
+.gs-noel-voeux strong{color:#ffd24a;font-weight:800}
+.gs-noel-voeux__texte{flex:1 1 240px;min-width:0}
+.gs-noel-etoile{color:#ffd24a;flex:none;animation:gs-noel-scintille 2.6s ease-in-out infinite}
+@keyframes gs-noel-scintille{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(18deg)}}
+.gs-noel-bouton{font:inherit;font-size:12.5px;font-weight:700;color:#c4d0ec;background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gs-noel-bouton:hover{color:#fff}
+.gs-noel-bouton:focus-visible{outline:2px solid #ffd24a;outline-offset:3px;border-radius:4px}
+.gs-noel--immobile .gs-noel-ampoule,.gs-noel--immobile .gs-noel-etoile{animation:none}
+@media (prefers-reduced-motion:reduce){.gs-noel-ampoule,.gs-noel-etoile{animation:none}}
+@media print,(forced-colors:active){.gs-noel-neige,.gs-noel-guirlande{display:none}}
