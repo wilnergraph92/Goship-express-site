@@ -1289,7 +1289,7 @@ window.GoshipConnaissancesLot = {
    "sensibilite": "guide",
    "versions": [
     {
-     "contenu": "Une couverture de base de vos colis est incluse.\n\nPour les envois de valeur, ou les marchandises sensibles, nous proposons une assurance complémentaire,\ncalculée sur la valeur déclarée. Demandez-la avant l'envoi.\n\nUn emballage renforcé est aussi possible sur demande.\n\nQuestions types :\n- Mes colis sont-ils assurés ?\n- Est-ce que vous avez une assurance ?\n- Que se passe-t-il si mon colis est perdu ?\n- Que se passe-t-il si mon colis est abîmé ?\n- Is my package insured?\n- What if my package is lost?\n- ¿Mi paquete está asegurado?\n- ¿Qué pasa si se pierde mi paquete?",
+     "contenu": "Non. GoShip Express ne propose pas d'assurance sur les colis : aucune couverture n'est incluse,\net il n'y a pas d'assurance en option.\n\nNotre responsabilité en cas de perte ou de dommage est décrite dans nos termes et conditions.\n\nPour un envoi de valeur, un emballage renforcé est possible sur demande.\n\nQuestions types :\n- Mes colis sont-ils assurés ?\n- Est-ce que vous avez une assurance ?\n- Que se passe-t-il si mon colis est perdu ?\n- Que se passe-t-il si mon colis est abîmé ?\n- Is my package insured?\n- What if my package is lost?\n- ¿Mi paquete está asegurado?\n- ¿Qué pasa si se pierde mi paquete?",
      "decision_requise": true,
      "langue": "fr",
      "source": {
