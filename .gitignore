@@ -93,3 +93,6 @@ leads-out/
 
 # Graphe de graphify (/graphify) : carte du code, jamais publiée ni versionnée.
 graphify-out/
+
+# Le cache de Python, recréé par chaque lancement des ateliers et des bancs
+__pycache__/
