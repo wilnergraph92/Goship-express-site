@@ -906,6 +906,20 @@
         </div>
         <button type="button" class="gs-bouton gs-bouton--contour" data-connaissances-relire>Actualiser</button>
       </div>
+      <!-- Les fiches mises à jour avec le site (connaissances.js, demande du propriétaire du 27/12/2026,
+           « préparer puis approuver ») : le lot publié (assets/js/connaissances-lot.js) est comparé à la base
+           (connaissances_ecarts_lot) à chaque ouverture ; « Importer » (connaissances_importer_equipe, motif
+           obligatoire) place les fiches cochées EN ATTENTE dans la liste ci-dessous. Rien n'est approuvé ici. -->
+      <section class="gs-connaissances-maj" data-connaissances-maj aria-labelledby="connaissances-maj-titre" hidden>
+        <div class="gs-connaissances-maj__tete">
+          <div>
+            <h3 class="gs-connaissances-maj__titre" id="connaissances-maj-titre">Mises à jour du site</h3>
+            <p class="gs-champ__aide" data-maj-resume></p>
+          </div>
+          <button type="button" class="gs-bouton gs-bouton--plein" data-maj-importer>Importer les fiches cochées</button>
+        </div>
+        <ul class="gs-connaissances-maj__liste" data-maj-liste></ul>
+      </section>
       <p class="gs-champ__aide" data-connaissances-sante></p>
       <div class="gs-tableau-cadre" data-connaissances-zone>
         <table class="gs-tableau gs-tableau--connaissances">
@@ -2481,6 +2495,31 @@
       <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer data-connaissance-lecture>Approuver</button>
       <button type="button" class="gs-bouton gs-bouton--contour" data-connaissance-annuler hidden>Annuler la modification</button>
       <button type="button" class="gs-bouton gs-bouton--plein" data-connaissance-enregistrer hidden>Enregistrer et soumettre</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Importer les fiches mises à jour avec le site (assets/js/connaissances.js) : motif obligatoire ; les
+     fiches arrivent EN ATTENTE, l'approbation reste à faire dans la liste. -->
+<dialog class="gs-dialogue" data-dialogue="connaissances-import" aria-labelledby="dlg-cn-import-titre">
+  <form class="gs-form" data-form="connaissances-import" novalidate>
+    <div class="gs-dialogue__tete">
+      <div>
+        <h2 id="dlg-cn-import-titre">Importer les fiches mises à jour</h2>
+        <p class="gs-dialogue__sous-titre">Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.</p>
+      </div>
+    </div>
+    <div class="gs-dialogue__corps">
+      <ul class="gs-formation-gouv__liste" data-import-liste></ul>
+      <div class="gs-champ">
+        <label for="cn-import-motif">Motif (obligatoire, gardé au journal)</label>
+        <input id="cn-import-motif" name="motif" type="text" maxlength="300" autocomplete="off">
+      </div>
+      <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
+    </div>
+    <div class="gs-dialogue__pied">
+      <button type="button" class="gs-bouton gs-bouton--contour" data-action="fermer">Annuler</button>
+      <button type="submit" class="gs-bouton gs-bouton--plein" data-envoyer>Importer</button>
     </div>
   </form>
 </dialog>

@@ -33,6 +33,13 @@ d'un colis, facture) ne s'écrit pas : on met un repère du registre des faits, 
     python3 outils/goship-ai/connaissances.py lot [fichier]   le lot JSON pour connaissances_importer
     python3 outils/goship-ai/connaissances.py demo            écrit la copie démo du répondeur sans IA
                                                               (outils/goship-ai/connaissances-demo.js)
+                                                              et le lot publié (assets/js/connaissances-lot.js)
+
+Le lot publié (27/12/2026, demande du propriétaire « préparer puis approuver ») : le même lot que
+« lot », publié avec le site. L'onglet « Fiches de l'assistant » le compare à la base
+(connaissances_ecarts_lot) et l'importe (connaissances_importer_equipe) : une fiche changée dans le
+dépôt arrive EN ATTENTE, l'administration (ou le propriétaire, pour une fiche sensible) l'approuve.
+Il ne porte ni commit ni empreinte des fichiers sources, pour ne changer qu'avec le texte des fiches.
 
 Une fiche peut finir par un bloc de questions types, les mots-clés du répondeur sans IA
 (supabase/functions/_shared/repondeur.mjs) : une ligne qui n'est que son en-tête, puis des lignes « - ».
@@ -58,6 +65,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 DOSSIER = os.path.join(RACINE, 'docs', 'goship-ai', 'connaissances')
 SQL = os.path.join(RACINE, 'outils', 'goship-ai', 'sql', 'goship-ai-connaissances.sql')
 DEMO = os.path.join(RACINE, 'outils', 'goship-ai', 'connaissances-demo.js')
+PUBLIE = os.path.join(RACINE, 'assets', 'js', 'connaissances-lot.js')
 
 # Le bloc de questions types (les mêmes en-têtes que repondeur.mjs, ENTETES_QUESTIONS)
 ENTETES_QUESTIONS = {'questions types', 'typical questions', 'preguntas tipicas', 'kesyon tip'}
@@ -386,6 +394,21 @@ def texte_demo(lues):
             'window.GoshipConnaissancesDemo = ' + json.dumps({'fiches': donnees}, ensure_ascii=False, indent=1) + ';\n')
 
 
+def texte_publie(lues):
+    """Le lot publié avec le site (assets/js/connaissances-lot.js) : stable tant que le texte des fiches,
+    leur identité et leurs dépendances ne changent pas (ni commit, ni empreinte des fichiers sources)."""
+    donnees = lot(sorted(lues, key=lambda x: (x[1]['id'], x[1]['langue'])))
+    for f in donnees['fiches']:
+        for v in f['versions']:
+            v['source'].pop('empreinte', None)
+    donnees['depot'] = {'fiches': len(lues), 'publie': 'assets/js/connaissances-lot.js'}
+    return ('/* Généré par outils/goship-ai/connaissances.py demo depuis docs/goship-ai/connaissances/ : ne pas modifier.\n'
+            '   Le lot des fiches de l\'assistant, publié avec le site : l\'onglet « Fiches de l\'assistant » du tableau\n'
+            '   de bord (connaissances.js) le compare à la base et l\'importe. Importée, une fiche changée attend\n'
+            '   l\'approbation d\'une personne : rien n\'est servi aux clients avant. */\n'
+            'window.GoshipConnaissancesLot = ' + json.dumps(donnees, ensure_ascii=False, indent=1, sort_keys=True) + ';\n')
+
+
 def main(arguments):
     if not arguments or arguments[0] not in ('verifier', 'lot', 'demo'):
         print(__doc__)
@@ -395,6 +418,9 @@ def main(arguments):
         actuel = open(DEMO, encoding='utf-8').read() if os.path.exists(DEMO) else ''
         if not erreurs and actuel != texte_demo(lues):
             erreurs.append('la copie démo n\'est pas à jour : python3 outils/goship-ai/connaissances.py demo')
+        publie = open(PUBLIE, encoding='utf-8').read() if os.path.exists(PUBLIE) else ''
+        if not erreurs and publie != texte_publie(lues):
+            erreurs.append('le lot publié n\'est pas à jour : python3 outils/goship-ai/connaissances.py demo')
         for err in erreurs:
             print('ERREUR  %s' % err)
         print('%d fiche(s), %d erreur(s).' % (len(lues), len(erreurs)))
@@ -406,7 +432,9 @@ def main(arguments):
             return 1
         with open(DEMO, 'w', encoding='utf-8') as f:
             f.write(texte_demo(lues))
-        print('écrit : ' + os.path.relpath(DEMO, RACINE))
+        with open(PUBLIE, 'w', encoding='utf-8') as f:
+            f.write(texte_publie(lues))
+        print('écrit : ' + os.path.relpath(DEMO, RACINE) + ', ' + os.path.relpath(PUBLIE, RACINE))
         return 0
     if erreurs:
         for err in erreurs:

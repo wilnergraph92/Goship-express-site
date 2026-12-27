@@ -4542,5 +4542,12 @@
   "Aucune version approuvée à afficher.": "Ninguna versión aprobada que mostrar.",
   "Version retirée : elle reste dans l’historique.": "Versión retirada: queda en el historial.",
   "Cette version n’est plus approuvée : actualisez la liste.": "Esta versión ya no está aprobada: actualice la lista.",
-  "Aucune fiche ne porte cet identifiant.": "Ninguna ficha tiene este identificador."
+  "Aucune fiche ne porte cet identifiant.": "Ninguna ficha tiene este identificador.",
+  "Mises à jour du site": "Actualizaciones del sitio",
+  "Importer les fiches cochées": "Importar las fichas marcadas",
+  "Importer les fiches mises à jour": "Importar las fichas actualizadas",
+  "Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.": "Llegan pendientes: el asistente solo las sirve una vez aprobadas.",
+  "Nouvelle fiche": "Ficha nueva",
+  "Texte changé dans le site": "Texto cambiado en el sitio",
+  "Modifiée à l’écran : importer remplacerait ce texte par celui du site": "Modificada en pantalla: importar reemplazaría este texto por el del sitio"
 }

@@ -435,7 +435,11 @@
     soumettre: ['connaissance_soumettre', ['p_version']],
     // Retirer une version approuvée (VERIFIED → DEPRECATED), motif obligatoire : la base vérifie le
     // droit (fiche sensible : titulaire propriétaire) et journalise « connaissance.depreciation »
-    deprecier: ['connaissance_deprecier', ['p_version', 'p_motif']]
+    deprecier: ['connaissance_deprecier', ['p_version', 'p_motif']],
+    // Le lot publié avec le site (assets/js/connaissances-lot.js) : comparé à la base, puis importé
+    // EN ATTENTE (jamais approuvé), motif obligatoire, au nom de la personne connectée
+    ecartsLot: ['connaissances_ecarts_lot', ['p_lot']],
+    importerLot: ['connaissances_importer_equipe', ['p_lot', 'p_motif']]
   };
 
   function connaissancesBase(appeler) {
@@ -634,6 +638,64 @@
           }
         });
         return { ok: true, statut: 'VERIFIED', version: v.id };
+      }),
+
+      // connaissances_ecarts_lot : ce que l'import ferait, sans rien écrire (même empreinte que la
+      // base : titre et texte). « modifiee_ici » : la dernière version a été rédigée à l'écran.
+      ecartsLot: essayer(function (liste, lot) {
+        voir();
+        if (!lot || !lot.fiches || !lot.fiches.length) throw Erreur('INVALID_BATCH', 'Lot : { fiches: [...], depot: {...} }.');
+        var lignes = [];
+        lot.fiches.forEach(function (f) {
+          (f.versions || []).forEach(function (v) {
+            var siennes = liste.filter(function (x) { return x.fiche === f.id && x.langue === v.langue; });
+            var vivantes = siennes.filter(function (x) { return x.statut !== 'REJECTED'; })
+              .sort(function (a, b) { return b.numero - a.numero; });
+            var servies = siennes.filter(function (x) { return x.statut === 'VERIFIED'; })
+              .sort(function (a, b) { return b.numero - a.numero; });
+            var d = vivantes[0], sv = servies[0];
+            var pareil = d && String(d.titre || '').trim() === String(v.titre || '').trim()
+                           && String(d.contenu || '').trim() === String(v.contenu || '').trim();
+            var origine = d ? (d.origine === 'depot' ? 'import_depot' : d.origine) : null;
+            lignes.push({ fiche: f.id, langue: v.langue, titre: v.titre, audience: f.audience,
+                          sensibilite: f.sensibilite, decision_requise: !!v.decision_requise,
+                          etat: !d ? 'nouvelle' : (pareil ? 'identique' : (origine !== 'import_depot' ? 'modifiee_ici' : 'modifiee')),
+                          derniere: d ? { version: d.id, numero: d.numero, statut: d.statut, origine: origine } : null,
+                          servie: sv ? { version: sv.id, numero: sv.numero } : null });
+          });
+        });
+        return { lignes: lignes, a_importer: lignes.filter(function (l) { return l.etat !== 'identique'; }).length,
+                 lu_le: maintenant(), demo: true };
+      }),
+
+      // connaissances_importer_equipe : une version par texte changé, soumise (EN ATTENTE), jamais
+      // approuvée ; une version inchangée n'est pas recréée. Motif obligatoire.
+      importerLot: essayer(function (liste, lot, motif) {
+        voir();
+        motifDe(motif, true);
+        var deja = redigees(), avant = deja.length, crees = 0, inchangees = 0;
+        (lot && lot.fiches || []).forEach(function (f) {
+          (f.versions || []).forEach(function (v) {
+            if (v.statut) throw Erreur('INVALID_KNOWLEDGE', 'Version : langue, titre, contenu, en_vigueur_le, fin_le, source, decision_requise.');
+            // liste porte déjà les versions rédigées ; deja ne compte que celles de cet import
+            var siennes = liste.concat(deja.slice(avant)).filter(function (x) { return x.fiche === f.id && x.langue === v.langue; });
+            var d = siennes.filter(function (x) { return x.statut !== 'REJECTED'; })
+              .sort(function (a, b) { return b.numero - a.numero; })[0];
+            if (d && String(d.titre || '').trim() === String(v.titre || '').trim()
+                  && String(d.contenu || '').trim() === String(v.contenu || '').trim()) { inchangees++; return; }
+            var numero = 0;
+            siennes.forEach(function (x) { numero = Math.max(numero, x.numero); });
+            deja.push({ id: PREMIERE_NOUVELLE + deja.length, fiche: f.id, langue: v.langue, numero: numero + 1,
+                        titre: String(v.titre || '').trim(), contenu: String(v.contenu || '').trim(),
+                        audience: f.audience, sensibilite: f.sensibilite || 'guide',
+                        decision_requise: !!v.decision_requise, statut: 'PENDING_VALIDATION', origine: 'import_depot',
+                        auteur: null, soumis_par: null, version_source: null,
+                        cree_le: maintenant(), soumis_le: maintenant() });
+            crees++;
+          });
+        });
+        stockage('ecrire', CLE_VERSIONS, JSON.stringify(deja));
+        return { creees: crees, inchangees: inchangees, soumises: crees, brouillons: 0 };
       }),
 
       // connaissance_deprecier : une version approuvée se retire, motif obligatoire ; même droit

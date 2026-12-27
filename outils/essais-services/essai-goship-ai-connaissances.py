@@ -59,7 +59,7 @@ TABLES = ('connaissances', 'connaissances_versions', 'connaissances_sources', 'c
           'connaissances_faits', 'connaissances_validations')
 EQUIPE = ['connaissance_approuver', 'connaissance_deprecier', 'connaissance_fiche', 'connaissance_rediger',
           'connaissance_refuser', 'connaissance_revenir', 'connaissance_soumettre', 'connaissances_a_revoir',
-          'connaissances_sante']
+          'connaissances_ecarts_lot', 'connaissances_importer_equipe', 'connaissances_sante']
 CLES_REPONSE = ['audience', 'etat', 'fiches', 'lu_le', 'source']
 CLES_FICHE = ['audience', 'categorie', 'en_vigueur_le', 'extrait', 'faits', 'id', 'langue', 'langue_de_repli',
               'source', 'statut', 'titre', 'verifie_le', 'version']
@@ -240,7 +240,7 @@ def main():
              un(db, "select count(*) from pg_proc p cross join (values ('anon'), ('service_role')) r(role) "
                     "where p.pronamespace = 'public'::regnamespace and p.proname like 'connaissance%%' "
                     "and has_function_privilege(r.role, p.oid, 'execute');"), '0')
-    verifier('… les comptes connectés : exactement les neuf fonctions de l\'équipe (la porte est dedans)',
+    verifier('… les comptes connectés : exactement les onze fonctions de l\'équipe (la porte est dedans)',
              un(db, "select string_agg(p.proname, ',' order by p.proname) from pg_proc p "
                     "where p.pronamespace = 'public'::regnamespace and p.proname like 'connaissance%%' "
                     "and has_function_privilege('authenticated', p.oid, 'execute');").split(','), EQUIPE)
@@ -797,6 +797,74 @@ def main():
              'PERMISSION_DENIED')
 
     # -------------------------------------------------------------------------
+    print('\nH bis. Les fiches mises à jour avec le site (lot publié, « préparer puis approuver »)')
+    publie = A.lot(sorted(lues, key=lambda x: (x[1]['id'], x[1]['langue'])))
+    ICI = 'public.contact.joindre'
+    def ligne_de(ecarts, ident):
+        return next(l for l in ecarts['lignes'] if l['fiche'] == ident and l['langue'] == 'fr')
+    def ecarts(lot_, compte=ADMIN2):
+        return equipe(db, compte, 'select public.connaissances_ecarts_lot(%s);' % J(lot_))
+    e = ecarts(publie)
+    verifier('écarts : une ligne par fiche et par langue du lot, sans le texte',
+             (len(e['lignes']), any('contenu' in l for l in e['lignes'])), (len(lues), False))
+    verifier('… la fiche %s, importée telle quelle, est identique' % ICI, ligne_de(e, ICI)['etat'], 'identique')
+    change = json.loads(json.dumps(publie))
+    for f_ in change['fiches']:
+        if f_['id'] == ICI:
+            f_['versions'][0]['contenu'] += '\n\nPhrase ajoutée dans le dépôt pour l\'essai.'
+    change['fiches'].append(dict(fiche('public.essai.nouvelle', categorie='general', audience='public', sensibilite='guide'),
+                                 versions=[version('Une fiche toute neuve', 'Cette fiche vient d\'arriver avec le site.')]))
+    e = ecarts(change)
+    verifier('… un texte changé dans le dépôt : « modifiee », une fiche nouvelle : « nouvelle »',
+             (ligne_de(e, ICI)['etat'], ligne_de(e, 'public.essai.nouvelle')['etat'], e['a_importer']),
+             ('modifiee', 'nouvelle', 2))
+    verifier('… la lecture n\'a rien écrit', un(db, "select count(*) from connaissances where id = 'public.essai.nouvelle';"), '0')
+    for compte, nom in ((EMPLOYE, 'un employé'), (GERANT, 'un gérant'), (MARIE, 'un client')):
+        verifier('écarts : refusés à %s' % nom, refus(db, compte, 'select public.connaissances_ecarts_lot(%s);' % J(change)),
+                 'PERMISSION_DENIED')
+        verifier('import : refusé à %s' % nom,
+                 refus(db, compte, "select public.connaissances_importer_equipe(%s, 'Import de l''essai');" % J(change)),
+                 'PERMISSION_DENIED')
+    verifier('import : le motif est obligatoire',
+             refus(db, ADMIN2, 'select public.connaissances_importer_equipe(%s, null);' % J(change)), 'REASON_REQUIRED')
+    verifier('import : un statut glissé dans le lot est refusé',
+             refus(db, ADMIN2, "select public.connaissances_importer_equipe(%s, 'Import de l''essai');" % J(
+                 {'fiches': [dict(fiche('public.essai.statut', audience='public', sensibilite='guide'),
+                                  versions=[dict(version('Titre glissé', 'Un texte assez long pour l\'essai.'),
+                                                 statut='VERIFIED')])]})), 'INVALID_KNOWLEDGE')
+    r = equipe(db, ADMIN2, "select public.connaissances_importer_equipe(%s, 'Fiches mises à jour avec le site');" % J(change))
+    verifier('import : seules la fiche changée et la nouvelle sont créées, et soumises',
+             (r['creees'], r['soumises'], r['inchangees']), (2, 2, len(lues) - 1))
+    nouvelles = un(db, "select string_agg(statut || ':' || origine, ',' order by fiche) from connaissances_versions "
+                       "where fiche in ('%s', 'public.essai.nouvelle') and numero = (select max(numero) from "
+                       "connaissances_versions w where w.fiche = connaissances_versions.fiche and w.langue = 'fr');" % ICI)
+    verifier('… jamais VERIFIED : elles attendent une personne', nouvelles,
+             'PENDING_VALIDATION:import_depot,PENDING_VALIDATION:import_depot')
+    verifier('… journalisé au nom de la personne, avec le motif',
+             un(db, "select (auteur_id = '%s')::text || ':' || motif from journal_audit "
+                    "where action = 'connaissance.import_equipe' order by id desc limit 1;" % ADMIN2),
+             'true:Fiches mises à jour avec le site')
+    e = ecarts(change)
+    verifier('… relu après l\'import : tout est identique', e['a_importer'], 0)
+    v_ici = int(un(db, "select id from connaissances_versions where fiche = '%s' and langue = 'fr' "
+                       "order by numero desc limit 1;" % ICI))
+    ancienne = un(db, "select id from connaissances_versions where fiche = '%s' and langue = 'fr' and statut = 'VERIFIED' "
+                      "order by numero desc limit 1;" % ICI)
+    approuver(db, ADMIN, v_ici, 'Relu : conforme au site')
+    verifier('… approuvée, la nouvelle version remplace l\'ancienne (retirée d\'office si elle était approuvée)',
+             (statut_de(db, v_ici), statut_de(db, ancienne) if ancienne else 'DEPRECATED'), ('VERIFIED', 'DEPRECATED'))
+    # Une version rédigée à l'écran : l'import la remplacerait, l'onglet ne la coche pas d'office
+    r = rediger(db, ADMIN2, fiche(ICI, categorie=next(f_['categorie'] for f_ in change['fiches'] if f_['id'] == ICI),
+                                  audience='public', sensibilite=next(f_['sensibilite'] for f_ in change['fiches']
+                                                                      if f_['id'] == ICI),
+                                  module=next(f_['module'] for f_ in change['fiches'] if f_['id'] == ICI)),
+                version('Nous joindre, revu à l\'écran', 'Un texte rédigé à l\'écran par l\'administration, pour l\'essai.'))
+    soumettre(db, ADMIN2, r['version'])
+    l = ligne_de(ecarts(change), ICI)
+    verifier('… une version rédigée à l\'écran est signalée « modifiee_ici », avec son origine',
+             (l['etat'], l['derniere']['origine']), ('modifiee_ici', 'humain'))
+
+    # -------------------------------------------------------------------------
     print('\nI. Bout en bout : la vraie API PostgREST')
     pgrst, adresse = G.lancer_postgrest(db)
     try:
@@ -857,7 +925,7 @@ def main():
     verifier('journal_audit : connaissance, promotion de l\'essai et double authentification (rien d\'autre)',
              un(db, "select string_agg(distinct action, ',' order by action) from journal_audit where id > %s;"
                 % journal_depart),
-             'connaissance.approbation,connaissance.depreciation,connaissance.import,connaissance.redaction,'
+             'connaissance.approbation,connaissance.depreciation,connaissance.import,connaissance.import_equipe,connaissance.redaction,'
              'connaissance.refus,connaissance.retour,connaissance.soumission,double_auth.reglage,tarif.promotion')
 
     # -------------------------------------------------------------------------

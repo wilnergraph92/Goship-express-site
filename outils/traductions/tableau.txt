@@ -2932,3 +2932,10 @@ Aucune version approuvée à afficher.
 Version retirée : elle reste dans l’historique.
 Cette version n’est plus approuvée : actualisez la liste.
 Aucune fiche ne porte cet identifiant.
+Mises à jour du site
+Importer les fiches cochées
+Importer les fiches mises à jour
+Elles arrivent en attente : l'assistant ne les sert qu'une fois approuvées.
+Nouvelle fiche
+Texte changé dans le site
+Modifiée à l’écran : importer remplacerait ce texte par celui du site

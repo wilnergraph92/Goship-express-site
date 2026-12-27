@@ -382,6 +382,69 @@ try {
            'Aucune fiche ne porte cet identifiant.');
 
   // -------------------------------------------------------------------------
+  console.log('F ter. Les fiches mises à jour avec le site (lot publié, « préparer puis approuver »)');
+  // Le lot servi est celui du dépôt, un texte changé : public.delais.envoi
+  await page.route('**/assets/js/connaissances-lot.js*', async (route) => {
+    const rep = await route.fetch();
+    const corps = await rep.text();
+    const debut = corps.indexOf('window.GoshipConnaissancesLot = ') + 'window.GoshipConnaissancesLot = '.length;
+    const lot = JSON.parse(corps.slice(debut, corps.lastIndexOf(';')));
+    lot.fiches.forEach((f) => { if (f.id === 'public.delais.envoi') f.versions[0].contenu += '\n\nPhrase changée dans le site.'; });
+    await route.fulfill({ contentType: 'application/javascript', body: 'window.GoshipConnaissancesLot = ' + JSON.stringify(lot) + ';' });
+  });
+  await page.click('[data-connaissances-relire]');
+  // Le rechargement est asynchrone : on attend la ligne du texte changé
+  await page.waitForFunction(() => !document.querySelector('[data-connaissances-maj]').hidden
+                                   && document.querySelector('[data-maj-cocher="public.delais.envoi|fr"]'));
+  const maj = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-maj-cocher]'))
+    .map((c) => c.getAttribute('data-maj-cocher').split('|')[0] + ':' + c.getAttribute('data-etat') + ':' + (c.checked ? 'cochée' : 'non')).sort());
+  let lignesMaj = await maj();
+  verifier('le texte changé dans le site est proposé, coché', lignesMaj.includes('public.delais.envoi:modifiee:cochée'), true);
+  verifier('la fiche modifiée à l\'écran est signalée, pas cochée', lignesMaj.includes('public.contact.joindre:modifiee_ici:non'), true);
+  verifier('les fiches absentes de la base sont « nouvelle », cochées',
+           lignesMaj.includes('interne.scanner.poste:nouvelle:cochée'), true);
+  verifier('une fiche dont la seule version a été refusée (section D) revient « nouvelle »',
+           lignesMaj.includes('public.suivi.colis:nouvelle:cochée'), true);
+  verifier('les fiches identiques ne sont pas proposées', lignesMaj.some((l) => /public\.livraison\.zones/.test(l)), false);
+  await capture(page, 'connaissances-mises-a-jour');
+  const aImporter = lignesMaj.filter((l) => /cochée$/.test(l)).length;
+  const attenteAvant = (await lignes(page)).length;
+  const IMP = '[data-dialogue="connaissances-import"]';
+  await page.click('[data-maj-importer]');
+  await page.waitForSelector(IMP + '[open]');
+  verifier('la fenêtre liste les fiches cochées', await page.evaluate((d) => document.querySelectorAll(d + ' [data-import-liste] li').length, IMP),
+           aImporter);
+  await page.click(IMP + ' [data-envoyer]');
+  await page.waitForFunction((d) => !document.querySelector(d + ' [data-form-erreur]').hidden, IMP);
+  verifier('sans motif : REASON_REQUIRED avant tout appel', await texte(page, IMP + ' [data-form-erreur]'),
+           'Motif obligatoire (5 caractères au moins).');
+  await page.fill(IMP + ' [name="motif"]', 'Fiches mises a jour avec le site');
+  await page.click(IMP + ' [data-envoyer]');
+  await page.waitForFunction((d) => !document.querySelector(d).open, IMP);
+  await page.waitForFunction((n) => document.querySelectorAll('[data-lignes="connaissances"] tr').length === n, attenteAvant + aImporter - 1)
+    .catch(() => {});
+  const apresImport = await lignes(page);
+  verifier('le message dit combien attendent l\'approbation', await page.evaluate(() => window.__annonces.slice(-1)[0]),
+           aImporter + ' fiche(s) importée(s) : elles attendent votre approbation dans la liste.');
+  verifier('la nouvelle version du texte changé attend dans la liste (v2), en attente',
+           apresImport.some((l) => l.texte.indexOf('public.delais.envoi · v2') >= 0 && /En attente/.test(l.texte)), true);
+  await page.waitForFunction(() => !document.querySelector('[data-maj-cocher="public.delais.envoi|fr"]'));
+  verifier('après l\'import, ne restent que les fiches modifiées à l\'écran (sections E, F, F bis), jamais cochées',
+           await maj(), ['public.adresse_miami.fonctionnement:modifiee_ici:non', 'public.contact.joindre:modifiee_ici:non',
+                         'public.tarifs.prix:modifiee_ici:non']);
+  verifier('le bouton d\'import est inactif tant que rien n\'est coché',
+           await page.evaluate(() => document.querySelector('[data-maj-importer]').disabled), true);
+  await page.unroute('**/assets/js/connaissances-lot.js*');
+  const refusLot = await (async () => {
+    const emp = await nouvellePage(navigateur, { email: 'employe@goship.demo' });
+    const r = await emp.evaluate(() => window.GoshipAPI.admin.connaissances.ecartsLot({ fiches: [{ id: 'x', versions: [] }] })
+      .then(() => 'accepté', (e) => e.code));
+    await emp.context().close();
+    return r;
+  })();
+  verifier('employé : la copie démo refuse de comparer le lot', refusLot, 'non-autorise');
+
+  // -------------------------------------------------------------------------
   console.log('G. Anglais, apparence sombre, téléphone');
   {
     const en = await nouvellePage(navigateur, { langue: 'en' });
@@ -400,6 +463,9 @@ try {
     verifier('anglais : la section des versions approuvées traduite', [
       await texte(en, '#connaissances-approuvees-titre'), await texte(en, '[data-connaissances-ouvrir] [type="submit"]')],
       ['Approved versions', 'Show its versions']);
+    await en.waitForFunction(() => !document.querySelector('[data-connaissances-maj]').hidden);
+    verifier('anglais : l\'encart des mises à jour traduit', [await texte(en, '#connaissances-maj-titre'),
+      await texte(en, '[data-maj-importer]')], ['Site updates', 'Import the ticked sheets']);
     await en.context().close();
 
     const sombre = await nouvellePage(navigateur, { sombre: true });

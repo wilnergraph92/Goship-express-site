@@ -38,6 +38,11 @@
     {"compte": "employe", "contexte": "equipe", "langue": "en", "question": "How do I delete a pre-alert?", "attendu": "interne.prealertes.traiter"},
     {"compte": "employe", "contexte": "equipe", "langue": "en", "question": "Does a Bluetooth scanner need to be installed?", "attendu": "interne.scanner.poste"},
     {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿Cómo elimino una prealerta?", "attendu": "interne.prealertes.traiter"},
-    {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿El escáner Bluetooth necesita instalación?", "attendu": "interne.scanner.poste"}
+    {"compte": "employe", "contexte": "equipe", "langue": "es", "question": "¿El escáner Bluetooth necesita instalación?", "attendu": "interne.scanner.poste"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "comment passer une ecriture comptable", "attendu": "interne.comptabilite.ecriture", "note": "question posée le 27/12/2026, sans accents"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "question": "Comment passer une écriture comptable ?", "attendu": "interne.comptabilite.ecriture"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment corriger une écriture déjà publiée ?", "attendu": "interne.comptabilite.ecriture"},
+    {"compte": "admin", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Pourquoi mon écriture reste en brouillon ?", "attendu": "interne.comptabilite.ecriture"},
+    {"compte": "employe", "contexte": "equipe", "langue": "fr", "module": "comptabilite", "question": "Comment passer une écriture comptable ?", "attendu": null, "note": "un employé ne passe pas d'écritures : la fiche ne lui est pas servie"}
   ]
 }
