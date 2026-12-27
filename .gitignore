@@ -93,3 +93,18 @@ leads-out/
 
 # Graphe de graphify (/graphify) : carte du code, jamais publiée ni versionnée.
 graphify-out/
+
+# --- GEO, visibilité dans les moteurs d'IA (skills .claude/skills/geo, geo-*) :
+#     les rapports naissent dans le dossier courant, donc à la racine du site
+#     publié. On les fait dans geo-work/, et ceux qui tomberaient à la racine
+#     ne partent pas non plus.
+geo-work/
+/GEO-*
+#  Leurs scripts Python laissent un cache compilé à côté d'eux en tournant.
+__pycache__/
+
+
+# --- Logo Design (skill .claude/skills/logo-design) : concepts SVG, rendus PNG,
+#     planches et kits d'export. Ils naîtraient à la racine, donc dans le site
+#     publié : le skill travaille dans logo-work/, qui reste sur la machine.
+logo-work/
