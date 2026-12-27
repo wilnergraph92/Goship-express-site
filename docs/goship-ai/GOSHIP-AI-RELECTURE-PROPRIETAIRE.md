@@ -9,7 +9,7 @@
 3. Nommez la base où la validation s'enregistre. Une validation ne vaut que pour la base où elle est faite (projet d'essai E, puis production quand elle sera autorisée). Sur le projet d'essai E, App Intelligence n'est pas installée : une fiche **sensible** n'y peut pas être approuvée.
 4. Une fiche sensible avec « décision du propriétaire requise » demande en plus la référence d'une décision écrite (par exemple la décision du 01/12/2026 sur la promotion du transport).
 
-## 1. Les fiches de connaissance (30)
+## 1. Les fiches de connaissance (56)
 
 Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles accolades (`{{tarif_par_livre}}`) ne sont pas des valeurs écrites : l'assistant les lit dans la base au moment de répondre (le tarif en vigueur, promotion comprise). Le texte ne contient donc aucun prix ; c'est la phrase autour que vous validez.
 
@@ -113,7 +113,580 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - How is the price of my package calculated?
 > - ¿Cómo se calcula el precio de mi paquete?
 
-### 1.4 La rubrique Balance de la comptabilité
+### 1.4 L'onglet Analytics et le bouton Encaissements : périodes, modules, variations et exports
+
+| | |
+|---|---|
+| Identifiant | `interne.analytics.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/analytics/interne.analytics.onglet.fr.md` |
+| Empreinte SHA-256 | `ebae25a3ef50b307032a07c34213e0130aaba908d5a21950b33336344fdcabcf` |
+
+> À quoi il sert : dire ce qui s'est passé sur une période, comparé à la période précédente de même
+> longueur. La Vue générale dit ce qui se passe maintenant ; Analytics dit ce qui s'est passé. Qui
+> l'ouvre : la permission de voir les rapports (reports.view : administration et gérance).
+>
+> Encaissements : le bouton « Encaissements » du groupe Finance du menu ouvre directement Analytics sur le
+> module Finances : facturé, encaissé, créances (ce qui reste dû), sur la période choisie.
+>
+> La période : aujourd'hui, 7 ou 30 derniers jours, ce mois-ci, mois précédent, 3, 6 ou 12 derniers mois,
+> cette année, ou « Personnalisée… » (Du, Au, puis « Appliquer »), en jours de Santo Domingo. Le
+> découpage des courbes : par jour, par semaine ou par mois. « Actualiser » relit la base ; la page garde
+> une réponse une minute : ce n'est pas du temps réel.
+>
+> Les huit modules : Synthèse (chiffres clés), Expéditions, Opérations (délais et étapes), Clients,
+> Finances (facturé, encaissé, créances), Routes (destinations), Scanner (opérations du poste) et Qualité
+> des données (ce qui manque ou paraît incohérent dans les saisies).
+>
+> Lire une variation : chaque chiffre est comparé à la période précédente. Une variation contre zéro n'a
+> pas de pourcentage (jamais l'infini) : la case dit « nouveau » ou « stable ». Une donnée que la base ne
+> suit pas (dépenses, résultat, scans échoués, origine d'un colis, cause d'une action requise) est dite
+> « Non suivis par le système » plutôt que mise à zéro. Il n'y a ni prévision, ni classement du
+> personnel : ces chiffres décrivent l'activité, pas les personnes.
+>
+> Les mêmes définitions partout : un même chiffre (colis reçus, facturé, encaissé) a la même définition
+> dans la Vue générale, Analytics et les rapports, car tous sont comptés par la base.
+>
+> Exporter et imprimer : « CSV / Excel » télécharge les données du module ouvert ; « Imprimer / PDF »
+> ouvre l'impression (« Enregistrer en PDF »). Un fichier exporté contient des données de l'entreprise :
+> seulement aux personnes autorisées, jamais laissé sur un poste partagé.
+>
+> Les liens : les chiffres viennent des colis, factures, paiements et scans enregistrés dans les autres
+> onglets ; pour un document à garder ou à imprimer avec des lignes détaillées, c'est l'onglet Rapport ;
+> pour le résultat comptable (produits, charges), c'est la Comptabilité.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Analytics ?
+> - À quoi sert le bouton Encaissements ?
+> - Où voir l'encaissé et les créances ?
+> - Quelle différence entre la vue générale et Analytics ?
+> - Quels sont les modules d'Analytics ?
+> - Pourquoi il n'y a pas de pourcentage ?
+> - Que veut dire non suivis par le système ?
+> - Comment exporter en Excel ?
+> - Comment imprimer les analytics en PDF ?
+> - Pourquoi les chiffres ne bougent pas tout de suite ?
+
+### 1.5 L'onglet Vue générale : ce qu'il montre, ses filtres et ses liens
+
+| | |
+|---|---|
+| Identifiant | `interne.apercu.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/apercu/interne.apercu.onglet.fr.md` |
+| Empreinte SHA-256 | `35a9a34de4a793f17c5e9e148a69ff9c98ec98d70e8c74a36771e8a2f09fcf3b` |
+
+> À quoi il sert : la Vue générale est l'onglet d'ouverture. Elle dit ce qui se passe maintenant, tel que
+> la base le compte. Pour comparer une période à la précédente, c'est l'onglet Analytics.
+> Qui l'ouvre : tout rôle qui peut voir les colis. Chaque bloc n'apparaît que si le rôle peut le lire :
+> un employé ne voit pas les blocs d'argent.
+>
+> Les blocs : colis reçus, colis livrés, en cours, poids reçu, facturé sur la période (facturé et
+> encaissé), règlement des factures, destinations les plus actives, clients, à surveiller, dernière
+> activité, colis par statut, chaîne logistique, performance des routes, villes de destination, colis à
+> traiter, poste de scan, derniers paiements reçus. Chaque chiffre est comparé à la période précédente
+> (par exemple « +125 % par rapport au 29/10 - 27/11 »).
+>
+> Tous les chiffres viennent de la base : la page n'additionne rien. Une donnée que la base ne suit pas
+> n'a pas de case plutôt qu'un zéro trompeur (par exemple, aucune marge n'est montrée ici). Un scan
+> échoué n'est jamais enregistré, donc jamais compté.
+>
+> La période : aujourd'hui, 7 derniers jours, 30 derniers jours, ce mois-ci, mois précédent, cette année
+> ou « Personnalisée… » (Du, Au, puis « Appliquer »). Les jours sont ceux de Santo Domingo. La période à
+> l'ouverture se choisit dans Réglages > Affichage.
+> Le direct : « En direct » relit la vue seule ; « Suspendre le direct » la fige ; « Actualiser » la relit.
+>
+> Les filtres : Pays (Haïti, Santo Domingo, USA), Destination (les villes que les colis vers ce pays
+> portent vraiment, jamais une ville sans colis ; choisir d'abord un pays), Mode (aérien, maritime,
+> terrestre), Statut et Agence. L'agence USA, ce sont les colis au dépôt de Miami (reçus ou emballés) ;
+> Haïti ou Santo Domingo, les colis arrivés dans le pays (distribution, succursale, disponible). Les
+> filtres recalculent les parties qui se comptent en colis (colis, activité, comparaison, routes) ;
+> l'argent, les clients, le scanner et les alertes restent entiers. « Effacer les filtres » revient à la
+> vue complète.
+>
+> Les colis à traiter : deux listes, « Action requise » (colis bloqués qui attendent une décision) et
+> « Sans mouvement depuis » 3, 7, 14 ou 30 jours (le seuil par défaut se règle dans Réglages). Un clic
+> sur une ligne ouvre la fiche du colis, où l'on met à jour le statut. À traiter chaque jour.
+>
+> Personnaliser : menu d'affichage > « Personnaliser le tableau de bord » montre, cache et range les
+> blocs ; « Rétablir la disposition » revient à l'ordre d'origine. Cette disposition reste sur l'appareil
+> et ne change rien pour les collègues.
+>
+> Les liens : les colis à traiter et « À surveiller » mènent à l'onglet Colis ; le facturé et les
+> paiements reçus viennent des factures et paiements (onglet Factures) ; la cloche reprend les alertes.
+>
+> Questions types :
+> - Comment fonctionne la vue générale ?
+> - Que montre la vue générale ?
+> - Comment changer la période de la vue générale ?
+> - Comment filtrer par pays, destination ou agence ?
+> - Que veut dire l'agence USA ?
+> - Pourquoi je ne vois pas les montants ?
+> - Que sont les colis à traiter ?
+> - Que veut dire sans mouvement depuis ?
+> - Comment personnaliser les blocs de la vue générale ?
+> - Comment suspendre le direct ?
+> - Que veut dire le pourcentage par rapport à la période précédente ?
+
+### 1.6 L'onglet App Intelligence : à quoi il sert, qui le voit, ses rubriques et ses chiffres
+
+| | |
+|---|---|
+| Identifiant | `interne.app_intelligence.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/app-intelligence/interne.app_intelligence.onglet.fr.md` |
+| Empreinte SHA-256 | `ea3375c79a7ad69ad72d3e8857a7c5f642c4d22864a0a4024e42ad404dfb1f22` |
+
+> À quoi il sert : voir l'application mobile et le site du point de vue des affaires : inscriptions,
+> commandes, pré-alertes, activité des clients dans l'application, installations et rapports des stores
+> (Google Play, App Store). Chaque chiffre dit sa source, sa mise à jour et sa fiabilité.
+>
+> Qui le voit : seulement le propriétaire. L'onglet n'apparaît dans le menu que si la base confirme que le
+> compte est un titulaire (deux titulaires au plus, inscrits par la base et journalisés). Aucune
+> permission de rôle ne l'ouvre, même administrateur. La session doit être la même que pour le reste du
+> tableau de bord : le code de double authentification si le titulaire a inscrit un appareil ou si elle
+> est obligatoire. Cacher l'onglet n'est qu'un confort : la base refuse chaque lecture à qui n'est pas
+> titulaire. En mode démonstration, l'onglet n'a pas de données (aucun chiffre inventé).
+>
+> Les filtres : Plateforme (Consolidé, Android, iOS, Web, Inconnue) et Période (7 derniers jours,
+> 30 derniers jours, 3 derniers mois, 12 derniers mois), puis « Actualiser ». Les chiffres se relisent
+> toutes les 60 secondes tant que l'onglet est ouvert et la page visible.
+>
+> Les rubriques :
+> - Vue d'ensemble : inscriptions, commandes, pré-alertes, clients actifs dans l'application sur
+>   30 jours, courbe des inscriptions et commandes par jour, conversion inscription → commande (clients
+>   inscrits sur la période qui ont au moins une commande), clients actifs par jour, calendrier des
+>   commandes, premières ouvertures de l'application, clients actifs et inactifs, funnel, alertes.
+> - Installations : premières ouvertures de l'application vues par GoShip (ce ne sont pas les
+>   installations des stores) et téléphones connus.
+> - Activité : actifs le dernier jour, sur 7 jours et sur 30 jours, installations ouvertes, sessions,
+>   clients actifs, inactifs (déjà vus, sans activité depuis 30 jours) et jamais vus dans l'application,
+>   ouvertures par jour, rétention par mois de première ouverture (revenus le lendemain, à 7 jours, à
+>   30 jours).
+> - Stores : les rapports importés de la Google Play Console et d'App Store Connect, avec leur nom de
+>   métrique d'origine, le dernier jour couvert et l'état de la synchronisation. Tant que les stores ne
+>   sont pas branchés, la rubrique le dit.
+> - Inscriptions : inscriptions par jour, par plateforme d'inscription, clients inscrits (cumul), profils
+>   incomplets (nom, téléphone, pays ou ville manquant : pas de pré-alerte possible), comptes supprimés.
+> - Commandes : une commande est un colis rattaché à un client, compté au jour de sa réception ; premières
+>   commandes, clients ayant commandé, clients récurrents (deux commandes ou plus), clients sans commande,
+>   délai médian avant la première commande.
+> - Pré-alertes : pré-alertes par jour, clients avec une pré-alerte, pré-alertes devenues des colis,
+>   créées dans l'application puis supprimées.
+> - Funnel : première ouverture, début d'inscription, inscription, première pré-alerte, première commande,
+>   étape par étape.
+> - Santé : synchronisation des stores, événements ignorés sur 7 jours et leur raison (gestes de l'équipe,
+>   plafonds atteints, heure de l'appareil invraisemblable…), volumes gardés, dernier événement reçu,
+>   dernière agrégation, règles des alertes.
+>
+> Les règles de lecture : une donnée que le système ne suit pas dit « Non suivi » et sa raison, jamais
+> zéro ; un taux calculé sur moins de 5 comptes est masqué ; une variation contre zéro s'écrit « — »,
+> jamais l'infini ; la fiabilité est « Temps réel », « Toutes les 15 minutes », « En constitution »
+> (moins de 30 jours de données) ou « Indisponible » ; une métrique d'un store garde son nom d'origine.
+> Aucune donnée personnelle n'est montrée.
+>
+> Les alertes : les règles (baisse des comptes actifs, des inscriptions, des commandes, de la conversion ;
+> rapports des stores en retard ; événements ignorés) naissent éteintes et sans seuil : elles attendent une
+> décision du propriétaire, et leurs seuils ne se changent pas depuis cet onglet. Le seul geste d'écriture
+> de l'onglet est « Marquer comme vues ».
+>
+> D'où viennent les données : la base GoShip (inscriptions, colis, pré-alertes, en temps réel), les
+> événements envoyés par l'application et l'espace client du site (seulement si la mesure est allumée ;
+> le client peut l'éteindre dans son compte et « Ne pas me suivre » est respecté ; les gestes de l'équipe
+> ne sont jamais mesurés), et les rapports des stores importés par une tâche planifiée que le propriétaire
+> allume. Quand un client supprime son compte, ses traces d'usage sont effacées.
+>
+> Les liens : les commandes et pré-alertes sont celles des onglets Colis et Pré-alertes ; les inscriptions
+> sont les clients de l'onglet Clients ; App Intelligence ne change rien dans ces onglets, il les lit.
+>
+> Questions types :
+> - Comment fonctionne l'onglet App Intelligence ?
+> - À quoi sert App Intelligence ?
+> - Qui peut voir App Intelligence ?
+> - Pourquoi je ne vois pas l'onglet App Intelligence ?
+> - Quelles sont les rubriques d'App Intelligence ?
+> - C'est quoi le funnel ?
+> - C'est quoi la rétention ?
+> - Que veut dire Non suivi dans App Intelligence ?
+> - Pourquoi un taux est masqué ?
+> - D'où viennent les chiffres des stores ?
+> - Que compte une commande dans App Intelligence ?
+> - Comment fonctionnent les alertes d'App Intelligence ?
+> - L'équipe est-elle mesurée dans l'application ?
+
+### 1.7 L'assistant de l'équipe : Demander, Apprendre, Guider et S'entraîner
+
+| | |
+|---|---|
+| Identifiant | `interne.assistant.utiliser` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/assistant/interne.assistant.utiliser.fr.md` |
+| Empreinte SHA-256 | `4b4efd8d6793f7119c1b62050589c1a7ed676692be1bd7294d87622855d45080` |
+
+> À quoi il sert : répondre aux questions de l'équipe sur le tableau de bord et former les nouveaux. Il
+> s'ouvre par le bouton de l'assistant dans la barre du haut ; le panneau indique le « Module ouvert »,
+> c'est-à-dire l'onglet que vous regardez. L'assistant explique : il ne crée, ne modifie et n'envoie rien,
+> et ne fait jamais une opération à votre place.
+>
+> Les quatre façons d'aider :
+> - Demander : posez une question sur ce module (comment faire, pourquoi la base refuse, quelle règle
+>   s'applique). La réponse vient des fiches approuvées que votre rôle peut lire, en priorité celles de
+>   l'onglet ouvert ; les fiches utilisées sont citées sous la réponse. Si plusieurs sujets correspondent,
+>   il propose de choisir. Si aucune fiche vérifiée ne couvre la question, il le dit : demandez alors à un
+>   gérant ou à l'administration.
+> - Apprendre : les leçons du module de formation de l'onglet.
+> - Guider : les étapes à suivre, une à une, avec le pourquoi de chacune.
+> - S'entraîner : un questionnaire corrigé par la base (un nombre limité de tentatives par jour et par
+>   module).
+>
+> Ce qu'il sait : seulement ce qui a été écrit et approuvé dans l'onglet « Fiches de l'assistant ». Une
+> fiche ou un module n'est servi qu'à un rôle qui a la permission qu'il demande : un employé ne reçoit pas
+> les fiches de la comptabilité, par exemple. Il peut aussi lire, pour vous, certaines données que votre
+> rôle a déjà le droit de voir (par exemple les colis à traiter), sans jamais en écrire.
+>
+> La langue : il répond dans la langue du tableau de bord (FR, EN, ES, HT) quand une version de la fiche
+> existe dans cette langue.
+>
+> Bien poser une question : nommez l'onglet et le geste (« comment encaisser un acompte ? », « comment
+> fonctionne l'onglet App Intelligence ? »). Ne collez jamais de mot de passe ni de donnée personnelle d'un
+> client dans la question.
+>
+> Ne pas confondre : l'assistant des clients (« Poser une question » sur le site et dans Mon compte) est un
+> autre assistant, qui ne lit que les fiches publiques et celles des clients ; il peut ouvrir une demande
+> d'aide « Parler à une personne ».
+>
+> Questions types :
+> - Comment fonctionne l'assistant de l'équipe ?
+> - Que veulent dire Demander, Apprendre, Guider et S'entraîner ?
+> - Pourquoi l'assistant n'a pas de réponse ?
+> - L'assistant peut-il faire une opération à ma place ?
+> - D'où viennent les réponses de l'assistant ?
+> - Pourquoi l'assistant me propose plusieurs sujets ?
+> - Comment l'assistant connaît l'onglet ouvert ?
+> - Quelle différence entre l'assistant de l'équipe et celui des clients ?
+
+### 1.8 L'onglet Clients : la liste, la fiche d'un client, ses attributs et ses liens
+
+| | |
+|---|---|
+| Identifiant | `interne.clients.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/clients/interne.clients.onglet.fr.md` |
+| Empreinte SHA-256 | `9a522025f7e31111174f8a17040b14499c3a76778acf6903a52cd3c2ae425adf` |
+
+> À quoi il sert : retrouver un client, lire sa situation (colis, factures, solde) et partir de lui pour
+> agir. Qui l'ouvre : la permission de voir les clients (clients.view). Les montants ne s'affichent
+> qu'avec le droit de voir les factures ; le numéro du document d'identité, seulement avec le droit de
+> modifier les clients (clients.edit).
+>
+> La liste : identifiant (code GSE suivi de chiffres) et date d'inscription, nom, colis en cours, poids
+> en cours, dernière activité et, avec le droit de voir les factures, facturé, payé et solde. Ces chiffres
+> viennent de la base. Le chiffre à côté de « Clients » dans le menu est le nombre de clients inscrits.
+>
+> Chercher, filtrer, trier : recherche par code client, nom, téléphone, e-mail ou ville. Filtre : tous,
+> avec des colis en cours, avec un solde à payer. Tri : inscrits récemment, activité récente, solde le
+> plus élevé, le plus de colis en cours, nom de A à Z.
+>
+> Les attributs d'un client (sa fiche) : identifiant GSE, nom, date d'inscription, langue (celle de ses
+> messages, factures et étiquettes), téléphone, e-mail, adresse, ville, pays, sexe et type de document
+> (passeport ou cédula) donnés à l'inscription, numéro du document (donnée sensible), situation (colis en
+> cours, poids, facturé, payé, solde, dernière activité), ses derniers colis, ses factures et leurs
+> paiements. Le client ne modifie ni son sexe, ni son document après l'inscription.
+>
+> Les gestes depuis la fiche (selon le rôle) : « Ses colis » (onglet Colis filtré sur lui), « Ses
+> factures » (ses factures), « + Colis » (enregistrement d'un colis déjà rempli avec lui).
+>
+> Profil incomplet : un client inscrit avec Google peut manquer de pays, ville ou téléphone. Tant que son
+> profil n'est pas complet (nom, téléphone, pays, ville), il ne peut pas annoncer de pré-alerte ; son
+> espace et l'application lui demandent de le compléter.
+>
+> Comptes supprimés : un client qui supprime son compte depuis l'application voit son profil vidé
+> (« Compte supprimé »), mais son code client, ses colis livrés et ses factures restent. La suppression
+> est refusée tant qu'un colis n'est pas livré ou qu'une facture a un solde.
+>
+> Le rôle d'un compte de l'équipe ne se change pas ici : c'est l'onglet Équipe.
+>
+> Protéger les données : téléphone, adresse, e-mail, date de naissance et document sont des données
+> personnelles. Ne les donner qu'au client lui-même après avoir vérifié son identité, jamais à un tiers.
+> L'adresse du profil n'est jamais imprimée sur une étiquette.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Clients ?
+> - Comment trouver un client ?
+> - Comment voir le solde d'un client ?
+> - Comment voir les colis d'un client ?
+> - Comment enregistrer un colis pour un client ?
+> - Pourquoi je ne vois pas le numéro de document ?
+> - Pourquoi un client ne peut pas faire de pré-alerte ?
+> - Que veut dire profil incomplet ?
+> - Que se passe-t-il quand un client supprime son compte ?
+> - Quels sont les attributs d'un client ?
+
+### 1.9 Modifier un colis, ses numéros de suivi et son étiquette
+
+| | |
+|---|---|
+| Identifiant | `interne.colis.corriger` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/colis/interne.colis.corriger.fr.md` |
+| Empreinte SHA-256 | `98fc90e479299de7e8e5eebbfbde7f8cdd885580da359d74e98d562307661e9f` |
+
+> Corriger les informations d'un colis avec un motif, gérer ses numéros de suivi associés, imprimer l'étiquette et savoir pourquoi on ne supprime presque jamais.
+>
+> Modifier, c'est passer par la même porte : « Modifier » (fiche du colis ou bouton « Modifier les informations du colis ») rouvre le formulaire du colis. À l'enregistrement, la base refait tous ses contrôles : le prix est recalculé par elle à partir du poids et du tarif, la ville reste obligatoire, un poids saisi est toujours supérieur à 0 et au plus 10 000 lb. Le champ « Motif de la modification » est facultatif mais gardé au journal : écrivez-le dès que vous corrigez une erreur (par exemple « poids corrigé à la pesée »).
+>
+> Ce qui demande plus de droits : Fixer le prix à la main ou appliquer un tarif particulier demande la permission de modifier les factures. Quitter un prix fixé à la main, changer le tarif ou effacer le poids demandent un poids. Le statut ne se change jamais par « Modifier » : il a sa propre fenêtre « Mettre à jour ».
+>
+> Le numéro principal et les numéros associés : Le « N° de suivi du vendeur » est le numéro principal, celui qu'on lit sur le carton à la réception. Quand le colis a changé de transporteur en route (par exemple un transporteur international, puis un autre pour le dernier kilomètre), on ajoute les autres numéros dans la section « Numéros de suivi » de la fiche : numéro, transporteur (facultatif), type (initial, intermédiaire, dernier kilomètre) et note. Un numéro n'appartient qu'à un seul colis : la base refuse un numéro déjà lié ailleurs. Si le numéro principal change, l'ancien devient un numéro associé : rien n'est perdu.
+>
+> Retirer un numéro, jamais l'effacer : Un numéro associé ne s'efface pas : il se retire, avec un motif, et reste visible dans l'historique. Le « N° de commande du commerçant » (commande SHEIN, Amazon…) est un champ distinct : ce n'est pas un numéro de suivi, et la base refuse une commande égale à un numéro de suivi.
+>
+> L'étiquette : « Étiquette » (ou « Imprimer l'étiquette d'expédition ») imprime l'étiquette 4×6 : code-barres du numéro, QR code du suivi, destination, adresse de livraison du colis si elle est saisie, et la date d'enregistrement du colis (jamais la date d'impression). L'adresse personnelle du profil du client n'y figure jamais. Le poste de scan relit ce code-barres et ce QR à chaque étape : une étiquette abîmée se réimprime.
+>
+> Supprimer : presque jamais : Supprimer un colis (« Supprimer ce colis ») est réservé à l'administration et efface le colis et son historique ; le journal d'audit en garde la trace. Une erreur de saisie se corrige par « Modifier », une mauvaise étape par une correction motivée. Ne demandez une suppression que pour un doublon ou un colis enregistré par erreur, jamais pour cacher une erreur.
+>
+> Pas à pas :
+> 1. Ouvrez la fiche du colis et cliquez sur « Modifier ».
+> 2. Corrigez le champ faux (poids, contenu, destination, adresse de livraison…).
+> 3. Écrivez le motif de la modification.
+> 4. Cliquez sur « Enregistrer le colis » et lisez le message de la base.
+> 5. Pour un autre numéro de suivi, ouvrez la section « Numéros de suivi » de la fiche et cliquez sur l'ajout.
+> 6. Saisissez le numéro, le transporteur si vous le connaissez, le type et une note, puis « Enregistrer ».
+> 7. Pour un numéro associé faux, choisissez de le retirer et écrivez le motif.
+> 8. Réimprimez l'étiquette depuis la fiche si une information imprimée a changé.
+>
+> Questions types :
+> - Comment modifier un colis ?
+> - Comment corriger le poids d'un colis ?
+> - Comment ajouter un autre numéro de suivi ?
+> - Comment retirer un numéro de suivi ?
+> - Quelle est la différence entre numéro de suivi et numéro de commande ?
+> - Comment réimprimer une étiquette ?
+> - Peut-on supprimer un colis ?
+> - Pourquoi la base refuse ce numéro de suivi ?
+
+### 1.10 Enregistrer un colis à la réception
+
+| | |
+|---|---|
+| Identifiant | `interne.colis.enregistrer` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/colis/interne.colis.enregistrer.fr.md` |
+| Empreinte SHA-256 | `4a48c0c6e6f694bfb8920b9189881f5c0bd3f0c01331648224137ef9bba85950` |
+
+> Ce que la base décide (prix, statut, facture), ce que vous saisissez, et pourquoi chaque champ compte pour le client.
+>
+> Ce que la base décide pour vous : Quand vous enregistrez un colis, la base de données calcule elle-même son prix (poids × tarif en vigueur), pose son statut de départ et crée sa facture. Le champ « Prix du colis » du formulaire n'est qu'un aperçu : un prix envoyé par la page est ignoré. Le tarif proposé est celui en vigueur (une promotion peut être allumée par l'administration) ; un autre tarif est un « tarif particulier », réservé à qui peut modifier les factures.
+>
+> Le frais de service ne naît pas avec le colis : La facture créée à l'enregistrement n'a pas de frais de service. Ils s'appliquent plus tard, une seule fois par facture : quand on regroupe des factures (case « Appliquer le frais de service ») ou quand on encaisse (question Oui / Non). Si les frais sont déjà sur la facture, ils ne s'ajoutent jamais une seconde fois.
+>
+> Destination et lieu de réception : Le pays de destination et la ville de livraison sont deux champs distincts et obligatoires ; pour Haïti et la République dominicaine, la ville se choisit dans la liste. Le lieu de réception (où le colis est reçu : Miami, Santo Domingo…) est obligatoire : sans lui, la base refuse le colis. Le client le lit dans son e-mail, par exemple « Colis reçu à Miami ».
+>
+> Poids, prix fixé à la main, étiquette : Au prix calculé, le poids est obligatoire, supérieur à 0 et au plus 10 000 lb ; on n'écrit jamais 0 pour un poids inconnu. « Fixer le prix à la main » (forfait, accord particulier) demande la permission de modifier les factures, et le poids devient alors facultatif. L'étiquette imprime l'adresse de livraison du colis si elle est saisie, jamais l'adresse personnelle du profil du client, et la date d'enregistrement du colis.
+>
+> Pas à pas :
+> 1. Cliquez sur « Enregistrer un colis » dans la barre du haut.
+> 2. Choisissez le client (son code GSE ou son nom).
+> 3. Décrivez le contenu ; ajoutez l'expéditeur (magasin) et le numéro de suivi du vendeur s'ils sont connus.
+> 4. Saisissez le poids en livres et vérifiez l'aperçu du prix.
+> 5. Choisissez le service, le pays de destination et la ville de livraison ; l'adresse de livraison seulement si le colis est livré à une adresse.
+> 6. Indiquez le lieu de réception.
+> 7. Ajoutez si besoin un message pour le client, puis cliquez sur « Enregistrer le colis ».
+> 8. Ouvrez la fiche du colis et imprimez l'étiquette.
+>
+> Questions types :
+> - Comment enregistrer un colis ?
+> - Comment recevoir un colis à l'entrepôt ?
+> - Qui calcule le prix du colis ?
+> - Pourquoi le prix du formulaire ne change pas ?
+> - Le lieu de réception est-il obligatoire ?
+> - Comment fixer le prix à la main ?
+> - Pourquoi il n'y a pas de frais de service sur la facture du colis ?
+> - Que mettre si je ne connais pas le poids ?
+> - Quelle adresse imprime l'étiquette ?
+
+### 1.11 L'onglet Colis : la liste, la recherche, la fiche d'un colis et les actions
+
+| | |
+|---|---|
+| Identifiant | `interne.colis.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/colis/interne.colis.onglet.fr.md` |
+| Empreinte SHA-256 | `4e56d212b26f5e7c71af6f6072f146420d0c88efaed636992d42f92361763d1f` |
+
+> À quoi il sert : retrouver un colis, savoir où il est, à qui il est et ce qui lui est arrivé, puis agir
+> (statut, modification, facture, étiquette).
+>
+> Qui peut quoi : voir les colis (shipments.view, toute l'équipe) ; enregistrer (shipments.create) ;
+> modifier (shipments.edit) ; changer le statut (shipments.change_status) ; corriger un statut (permission
+> de corriger, motif obligatoire) ; supprimer (shipments.delete, administration).
+>
+> Les compteurs du haut : une carte par statut (Reçus, Emballés, Embarqués, Centre de distribution,
+> Transférés à la succursale, Disponibles, Action requise, Livrés sur 30 jours) et Clients inscrits. Un
+> clic sur une carte filtre la liste ; « Clients inscrits » ouvre l'onglet Clients.
+>
+> Chercher et filtrer : numéro de colis, code client, nom ou numéro de suivi du vendeur (principal ou
+> associé). Filtres : statut (« Colis en cours » par défaut, « Tous les colis » ou un statut), service
+> (aérien, maritime, terrestre), destination (Haïti, République dominicaine, États-Unis), date de
+> réception (Reçus du… au…). « Réinitialiser les filtres » revient à la liste complète. Depuis la fiche
+> d'un client, « Ses colis » filtre sur lui ; « Voir tous les colis » retire ce filtre.
+>
+> Les attributs d'un colis : numéro GoShip et code-barres, client (destinataire), expéditeur (magasin),
+> contenu, poids en livres, prix (calculé par la base, ou fixé à la main), tarif par livre, service,
+> pays de destination, ville de livraison, adresse de livraison (facultative, celle du colis, jamais
+> celle du profil), lieu de réception, numéro de suivi du vendeur (principal), numéros de suivi associés,
+> numéro de commande du commerçant, statut, date d'enregistrement, facture.
+>
+> La fiche d'un colis (clic ou Entrée sur la ligne) : informations générales et code-barres,
+> destinataire, expéditeur, le colis, le parcours en sept étapes (Reçu, Emballé, Embarqué, Centre de
+> distribution, Transféré à la succursale, Disponible, Livré), l'historique complet (date, lieu, auteur,
+> message de chaque événement), les numéros de suivi, et « Chez le transporteur » s'il est suivi. Un
+> champ que la base ne connaît pas n'est pas affiché. Boutons selon le rôle : « Mettre à jour »,
+> « Modifier », « Voir la facture », « Étiquette ».
+>
+> Agir sur plusieurs colis : cocher des lignes (ou la case de l'en-tête) fait apparaître « Changer le
+> statut », « Imprimer les étiquettes », « Supprimer » (administration) et « Annuler la sélection ». La
+> base vérifie chaque colis : un colis qui ne peut pas suivre est refusé sans bloquer les autres.
+>
+> Les règles : le statut ne change que par un événement (fenêtre « Mettre à jour » ou poste de scan) ;
+> une ligne d'historique ne se modifie jamais, une erreur se corrige par un événement « Correction » avec
+> motif ; les étapes internes (inspecté, consolidé, chargé) ne sont pas montrées au client ; supprimer
+> efface le colis et son historique (le journal en garde la trace) : seulement pour un doublon.
+>
+> Les liens : enregistrer un colis crée sa facture (Factures), passe la pré-alerte à « reçue »
+> (Pré-alertes) et prévient le client ; « Voir la facture » ouvre la facture ; « Chez le transporteur »
+> vient du Suivi transporteurs ; chaque étape est comptée dans la Vue générale et Analytics.
+>
+> Les données du client (téléphone, adresse, e-mail) ne se donnent qu'au client lui-même, après avoir
+> vérifié son identité.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Colis ?
+> - Comment trouver un colis ?
+> - Comment lire la fiche d'un colis ?
+> - Que veulent dire les cartes de statut ?
+> - Comment filtrer les colis par statut ou par date ?
+> - Comment changer le statut de plusieurs colis ?
+> - Comment imprimer plusieurs étiquettes ?
+> - Qui peut supprimer un colis ?
+> - Quels sont les attributs d'un colis ?
+> - Pourquoi je ne trouve pas un colis ?
+
+### 1.12 Mettre à jour le statut d'un colis
+
+| | |
+|---|---|
+| Identifiant | `interne.colis.statut` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/colis/interne.colis.statut.fr.md` |
+| Empreinte SHA-256 | `d473474f9bf98e50cb7ca2965955e06a4086ae56512bda3dc240bc63bc7e23a8` |
+
+> Les huit statuts, l'ordre qu'ils doivent suivre, l'action requise et sa résolution, la correction avec motif, le lieu de « Disponible » et les messages que la base envoie au client.
+>
+> Le statut ne change que par un événement : On ne modifie pas un statut comme un champ : on enregistre un événement (« Emballé », « Expédié », « Disponible »…). La base vérifie que cet événement suit le parcours, l'écrit dans l'historique, change le statut et prévient le client selon ses règles, le tout en une seule opération. Aucun autre chemin ne change un statut, même depuis la base.
+>
+> L'ordre du parcours : Reçu peut passer à Emballé ou directement à Embarqué. Emballé passe à Embarqué. Embarqué passe au Centre de distribution, à Transféré à la succursale ou à Disponible. Centre de distribution passe à Transféré à la succursale ou à Disponible. Transféré à la succursale passe à Disponible. Disponible passe à Livré. Livré est la fin du parcours. À tout moment avant la livraison, le colis peut passer en « Action requise ». La fenêtre ne propose que les statuts que la base accepte.
+>
+> Action requise et sa résolution : « Action requise » signale un colis bloqué (adresse à vérifier, paiement, document, colis abîmé…). Expliquez la raison dans le message pour le client ou dans la note interne. Quand le problème est réglé, l'événement « Action résolue » ramène le colis à l'étape où il était, ou à l'étape suivante permise. Un colis en action requise apparaît dans la liste « Colis à traiter » de la vue générale et dans la cloche des alertes.
+>
+> Revenir en arrière est une correction : Revenir à l'étape précédente (par exemple un colis marqué « Livré » par erreur) est une correction. Elle demande la permission de corriger et un motif interne obligatoire, par exemple « Marqué livré par erreur : le client n'est pas encore venu ». Elle est notée au journal avec votre nom ; l'étape annulée disparaît de ce que voit le client, mais reste dans l'historique interne.
+>
+> Le lieu et le message pour le client : Le lieu (par exemple Port-au-Prince) précise où l'étape a eu lieu. Pour « Disponible », indiquez l'agence où le client vient chercher son colis : le client le lit dans son message. Le message pour le client (facultatif) est visible dans son espace, par exemple « Retrait possible à partir de demain 10 h ». N'y écrivez jamais une donnée interne ou un avis sur le client.
+>
+> Les messages au client : La page n'envoie aucun message : c'est la base qui prévient le client (espace client, téléphone, e-mail, WhatsApp selon les règles) quand une étape publique est enregistrée. Le bouton « Messages au client » de la fenêtre montre ce qui a été envoyé et l'état de chaque envoi. Un envoi n'est dit « envoyé » ou « livré » que sur réponse du fournisseur ; une adresse e-mail bloquée affiche sa cause.
+>
+> Pas à pas :
+> 1. Ouvrez la fiche du colis et cliquez sur « Mettre à jour ».
+> 2. Choisissez le nouveau statut parmi ceux proposés.
+> 3. Indiquez le lieu de l'étape ; pour « Disponible », l'agence de retrait.
+> 4. Ajoutez, si utile, un message pour le client.
+> 5. Pour revenir à l'étape précédente, écrivez le motif de la correction.
+> 6. Cliquez sur « Mettre à jour ».
+> 7. Si besoin, ouvrez « Messages au client » pour voir ce qui a été envoyé.
+> 8. Pour un lot de colis au même stade, cochez-les dans la liste et utilisez « Changer le statut ».
+>
+> Questions types :
+> - Comment changer le statut d'un colis ?
+> - Dans quel ordre vont les statuts ?
+> - Que veut dire action requise ?
+> - Comment résoudre une action requise ?
+> - Comment corriger un colis marqué livré par erreur ?
+> - Comment revenir à l'étape précédente ?
+> - Le client est-il prévenu quand je change le statut ?
+> - Où voir les messages envoyés au client ?
+> - Quel lieu mettre pour Disponible ?
+> - Pourquoi ce statut n'est pas proposé ?
+
+### 1.13 L'onglet Communications (Centre de communication) : son état et ce qu'il contiendra
+
+| | |
+|---|---|
+| Identifiant | `interne.communications.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/communications/interne.communications.onglet.fr.md` |
+| Empreinte SHA-256 | `b17834368d7bcb48cca9c4aa1b765291fa640787cec03ffe5ff0524557225d9e` |
+
+> L'état aujourd'hui : le Centre de communication est en préparation. Il est construit et éprouvé sur des
+> bases d'essai seulement ; il n'est pas en service en production, n'est relié à aucun fournisseur et
+> n'envoie aucun message réel. Le premier canal prévu est l'e-mail. Sa mise en service demandera une
+> décision écrite de la direction. L'onglet n'apparaît qu'aux comptes qui ont la permission de voir les
+> communications.
+>
+> Comment les clients sont prévenus en attendant : par le moteur de notifications de la base. Une étape
+> publique d'un colis ou un événement de facturation crée la notification et ses envois (espace client,
+> push, e-mail selon les règles) ; un travailleur de la base les envoie et lit les réponses des
+> fournisseurs. Pour savoir ce qu'un client a reçu, ouvrez la fenêtre « Mettre à jour » du colis : le
+> bloc des messages au client montre chaque envoi par canal et son état (en file d'envoi, remis au
+> fournisseur, envoyé, livré, échec ou non envoyé, avec la raison : canal non configuré, coupé par le
+> client, pas d'adresse, adresse bloquée…). Aucun onglet n'envoie de message lui-même ; quand WhatsApp
+> n'est pas configuré, le message peut être envoyé à la main depuis son propre WhatsApp.
+>
+> Ce que contiendra l'onglet (pour s'y préparer) :
+> - Vue générale : l'activité (événements reçus, en attente, en traitement, réussis, en échec ;
+>   transmissions préparées, envoyées, livrées, en échec, incertaines), l'état de l'arrêt d'urgence et du
+>   travailleur. Un chiffre que la base ne mesure pas est dit « non mesurable », jamais inventé.
+> - Historique : les communications envoyées, avec recherche et filtres (canal, état).
+> - Modèles transactionnels : les textes par canal et par langue (français, anglais, espagnol, créole),
+>   avec leurs variables (numéro, facture, montant).
+> - Consentements : qui accepte quels messages, par canal.
+> - File et erreurs : les envois en attente ou en échec ; une reprise n'est jamais faite pour un envoi
+>   incertain, pour ne pas envoyer deux fois.
+> - Campagnes marketing : préparées, approuvées par une autre personne, avec un quota par canal ; aucun
+>   envoi marketing réel sans avis juridique.
+> - L'arrêt d'urgence : un interrupteur qui arrête tous les envois d'un coup.
+> Chaque geste y sera revérifié par la base, avec des permissions séparées (voir, gérer les modèles,
+> voir les consentements, relancer la file, gérer, approuver les campagnes, arrêt d'urgence).
+>
+> Questions types :
+> - Comment fonctionne l'onglet Communications ?
+> - Le centre de communication est-il en service ?
+> - Peut-on envoyer une campagne aux clients ?
+> - Comment savoir si un client a reçu un message ?
+> - Qui envoie les e-mails aux clients aujourd'hui ?
+> - C'est quoi l'arrêt d'urgence des communications ?
+> - Pourquoi je ne vois pas l'onglet Communications ?
+
+### 1.14 La rubrique Balance de la comptabilité
 
 | | |
 |---|---|
@@ -141,7 +714,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >
 > Pour voir le détail d'un compte, ligne par ligne, utilisez le grand livre dans « États financiers ».
 
-### 1.5 La rubrique Clients de la comptabilité : créances et compte d'un client
+### 1.15 La rubrique Clients de la comptabilité : créances et compte d'un client
 
 | | |
 |---|---|
@@ -178,7 +751,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > On n'enregistre ni facture ni paiement ici : ils se font depuis les onglets Factures et Encaissements,
 > et la comptabilité les suit toute seule.
 
-### 1.6 La rubrique Contrôles de la comptabilité
+### 1.16 La rubrique Contrôles de la comptabilité
 
 | | |
 |---|---|
@@ -212,7 +785,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >
 > Ouvrez les Contrôles avant chaque clôture de mois.
 
-### 1.7 La rubrique Dépenses : soumettre, approuver, rejeter, annuler
+### 1.17 La rubrique Dépenses : soumettre, approuver, rejeter, annuler
 
 | | |
 |---|---|
@@ -248,7 +821,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Une dépense en dollars ou en gourdes est convertie au taux vérifié de sa date ; sans taux vérifié, son
 > écriture attend en brouillon.
 
-### 1.8 Passer une écriture comptable à la main
+### 1.18 Passer une écriture comptable à la main
 
 | | |
 |---|---|
@@ -295,7 +868,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > « Écritures », puis sur « Extourner », et écrivez le motif : l'écriture inverse l'annule, aux mêmes
 > taux. Passez ensuite la bonne écriture avec « Nouvelle écriture ».
 
-### 1.9 La rubrique Écritures : lire, filtrer, publier et extourner
+### 1.19 La rubrique Écritures : lire, filtrer, publier et extourner
 
 | | |
 |---|---|
@@ -343,7 +916,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > À retenir : une écriture publiée ne se modifie ni ne s'efface, même depuis la base ; un brouillon ne
 > s'extourne pas ; les factures et paiements des clients ne se ressaisissent jamais.
 
-### 1.10 La comptabilité : comment elle fonctionne, ses rubriques et qui peut faire quoi
+### 1.20 La comptabilité : comment elle fonctionne, ses rubriques et qui peut faire quoi
 
 | | |
 |---|---|
@@ -412,7 +985,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Le mode démonstration n'a pas de copie de la comptabilité : il le dit, pour ne jamais montrer de
 > chiffres inventés.
 
-### 1.11 La rubrique États financiers : résultat, bilan, flux de trésorerie, grand livre
+### 1.21 La rubrique États financiers : résultat, bilan, flux de trésorerie, grand livre
 
 | | |
 |---|---|
@@ -452,7 +1025,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >   crédits, le solde à la fin, puis chaque ligne de la période (date, numéro de l'écriture, libellé,
 >   débit, crédit, solde). Les lignes s'affichent par pages (« Page précédente », « Page suivante »).
 
-### 1.12 La rubrique Fiscalité : préparer les formulaires 606, 607, 608 et 609 pour le comptable
+### 1.22 La rubrique Fiscalité : préparer les formulaires 606, 607, 608 et 609 pour le comptable
 
 | | |
 |---|---|
@@ -503,7 +1076,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >   référence de l'autorisation, saisis pour contrôler les NCF ; « Nouvelle séquence », « Retirer ».
 > - « Non préparés » : les formulaires 612 et 613, à confirmer par le comptable.
 
-### 1.13 La rubrique Fournisseurs : fournisseurs, factures, paiements et dettes
+### 1.23 La rubrique Fournisseurs : fournisseurs, factures, paiements et dettes
 
 | | |
 |---|---|
@@ -540,7 +1113,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 >
 > Rien ne s'efface : une facture ou un paiement enregistré se corrige par une annulation motivée.
 
-### 1.14 La rubrique Périodes : clôturer et rouvrir un mois
+### 1.24 La rubrique Périodes : clôturer et rouvrir un mois
 
 | | |
 |---|---|
@@ -570,7 +1143,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Avant de clôturer, ouvrez aussi la rubrique « Contrôles ». Un mois passé qui n'est pas encore clôturé y
 > est signalé.
 
-### 1.15 La rubrique Plan comptable
+### 1.25 La rubrique Plan comptable
 
 | | |
 |---|---|
@@ -601,7 +1174,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > refuse les lignes dans une autre devise. Le choix d'un compte relève du comptable : en cas de doute,
 > demandez avant de créer ou d'utiliser un compte.
 
-### 1.16 La rubrique Rapprochement : comparer un relevé de banque à la comptabilité
+### 1.26 La rubrique Rapprochement : comparer un relevé de banque à la comptabilité
 
 | | |
 |---|---|
@@ -647,7 +1220,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Une ligne de relevé de plus de 30 jours non rapprochée est signalée dans « Contrôles », et le nombre de
 > lignes non rapprochées est rappelé avant de clôturer un mois.
 
-### 1.17 La rubrique Taux de change : saisir, vérifier, retirer
+### 1.27 La rubrique Taux de change : saisir, vérifier, retirer
 
 | | |
 |---|---|
@@ -683,7 +1256,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > attend » (Vue d'ensemble) ou « Publier » dans leur fiche. Une écriture publiée garde le taux de sa
 > publication, même si un nouveau taux est saisi plus tard.
 
-### 1.18 La rubrique Trésorerie de la comptabilité
+### 1.28 La rubrique Trésorerie de la comptabilité
 
 | | |
 |---|---|
@@ -709,7 +1282,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - Les mouvements jour par jour sont dans la Vue d'ensemble ; le détail d'un compte, dans le grand livre
 >   des « États financiers ».
 
-### 1.19 La rubrique Vue d'ensemble de la comptabilité
+### 1.29 La rubrique Vue d'ensemble de la comptabilité
 
 | | |
 |---|---|
@@ -766,7 +1339,413 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > En haut de la rubrique, une ligne rappelle la période, la période précédente et le nombre de brouillons
 > non comptés.
 
-### 1.20 L'onglet Pré-alertes du tableau de bord
+### 1.30 L'onglet Fiches de l'assistant : relire, approuver, modifier, retirer, importer les fiches et les modules
+
+| | |
+|---|---|
+| Identifiant | `interne.connaissances.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/connaissances/interne.connaissances.onglet.fr.md` |
+| Empreinte SHA-256 | `74f63c542b7f593b528af0babae9ffcc55eeae119ba58ed59e50541511074dc1` |
+
+> À quoi il sert : décider de ce que l'assistant a le droit de dire. L'assistant des clients et celui de
+> l'équipe ne répondent qu'avec des fiches approuvées ici ; l'assistant de l'équipe ne sert que les
+> modules de formation approuvés ici. Qui l'ouvre : la permission de gérer les réglages (settings.manage :
+> administration). Une fiche sensible (prix, règle de l'entreprise) ne s'approuve ou ne se retire que par
+> un titulaire propriétaire.
+>
+> Une fiche : un texte sur un sujet, pour un public (public, client ou équipe, avec la permission
+> nécessaire pour l'équipe), une classe (guide, procédure, sensible), une langue, une source et l'état de
+> sa version (en attente, vérifiée, refusée, retirée). Une fiche est répétée telle quelle par
+> l'assistant : la lire en entier avant de l'approuver. Les repères entre doubles accolades sont remplacés
+> par la valeur du jour (par exemple le tarif en vigueur) : les garder tels quels.
+>
+> La liste à revoir : chaque fiche en attente, pour qui, sa classe, sa langue, sa date et son état. Un clic
+> ouvre la fenêtre : texte, source, contrôles automatiques. « Approuver » ou « Refuser » demandent un motif ;
+> une fiche qui porte un prix ou une règle demande aussi la référence de la décision écrite, sans accents
+> ni guillemets (par exemple « Decision proprietaire 26/12/2026 »). Approuver une nouvelle version retire
+> d'office l'ancienne.
+>
+> Modifier : « Modifier » écrit une nouvelle version, qui passe les contrôles automatiques puis attend
+> d'être approuvée. L'auteur d'une version ne l'approuve pas lui-même, sauf le titulaire propriétaire.
+> Jamais d'adresse e-mail, de téléphone ni de code client dans une fiche.
+>
+> Versions approuvées : fiche par fiche, la version servie (la plus récente de chaque langue) et celles
+> qu'elle remplace. « Retirer » arrête de servir une version (motif obligatoire, journalisé ; fiche
+> sensible : le titulaire propriétaire).
+>
+> Mises à jour du site (« préparer puis approuver ») : les fiches sont écrites avec le site et publiées
+> avec lui. L'encart compare les fiches publiées à la base : nouvelle, modifiée, modifiée ici (une version
+> écrite à l'écran, jamais cochée d'office) ou identique. « Importer les fiches cochées » (motif
+> obligatoire) les met EN ATTENTE : rien n'est servi avant l'approbation. L'encart reste caché si la base
+> n'a pas cette fonction.
+>
+> Les modules de formation : en bas de l'onglet, combien de modules sont servis et combien attendent.
+> « Importer les modules » transmet les modules publiés avec le site ; ils arrivent en brouillon. Un clic
+> sur un module montre le résumé, les leçons, les étapes et leur pourquoi, le cas pratique, chaque question
+> avec sa bonne réponse et son explication. « Approuver » le rend visible dans Apprendre, Guider et
+> S'entraîner pour les rôles concernés ; « Refuser » le retire. Motif d'au moins 5 caractères.
+>
+> La santé : l'onglet signale les fiches dont une dépendance a disparu ou qui ne peuvent pas être servies.
+>
+> Les liens : ce qui est approuvé ici est ce que lit le panneau de l'assistant (bouton de la barre du
+> haut) et la fenêtre « Poser une question » du site et de Mon compte.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Fiches de l'assistant ?
+> - Comment approuver une fiche ?
+> - Comment refuser une fiche ?
+> - Comment modifier une fiche de l'assistant ?
+> - Qui peut approuver une fiche sensible ?
+> - Comment retirer une fiche approuvée ?
+> - Comment importer les nouvelles fiches du site ?
+> - Que veut dire modifiée ici ?
+> - Comment approuver un module de formation ?
+> - Pourquoi l'assistant ne répond pas à ma question ?
+> - Pourquoi je ne peux pas approuver ma propre version ?
+
+### 1.31 L'onglet Équipe : rôles, permissions, promotion sur le transport et double authentification
+
+| | |
+|---|---|
+| Identifiant | `interne.equipe.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/equipe/interne.equipe.onglet.fr.md` |
+| Empreinte SHA-256 | `6602433e90a429fe4982dac857f4f41a95458bb38cec8c46a9ef790dad4bc086` |
+
+> À quoi il sert : voir qui a accès au tableau de bord, donner les rôles, allumer la promotion sur le
+> transport et régler la double authentification. Qui peut quoi : voir l'équipe (users.view) ; donner un
+> rôle (roles.manage : administration) ; promotion et double authentification obligatoire (settings.manage :
+> administration).
+>
+> La liste : chaque membre, son rôle et un badge s'il a inscrit un appareil pour la double
+> authentification. Le tableau « Ce que chaque rôle peut faire » montre la liste des permissions de chaque
+> rôle.
+>
+> Les rôles : chaque compte a un seul rôle (client, employé, gérant, administrateur). Un rôle ne sert qu'à
+> lire sa liste de permissions ; la base vérifie la permission à chaque action. Par exemple, un employé
+> enregistre et scanne des colis mais n'encaisse pas ; un gérant encaisse, facture et voit les rapports ;
+> l'administration a tous les droits, dont les rôles et les réglages.
+>
+> Donner un rôle : la personne crée d'abord son compte sur le site. Puis l'administration saisit son
+> e-mail, choisit le rôle et clique sur « Donner ce rôle ». Chaque changement est journalisé (qui, quand,
+> ancien et nouveau rôle). On ne peut pas changer son propre rôle. Pour retirer l'accès d'une personne
+> qui part, donner le rôle « Client ». Aucun autre chemin ne change un rôle, même depuis la base.
+>
+> La promotion sur le transport : « Allumer ou changer la promotion » : tarif de la promotion par livre,
+> dernier jour (facultatif, inclus, heure de Santo Domingo ; vide = jusqu'à ce qu'on l'éteigne) et motif.
+> Tant qu'elle est allumée, chaque nouveau colis prend ce tarif (le formulaire du colis le propose) ; les
+> colis déjà enregistrés gardent leur prix. « Éteindre la promotion » revient au tarif normal.
+>
+> La double authentification obligatoire : le bouton de la ligne « Double authentification obligatoire »
+> la rend obligatoire pour toute l'équipe (il faut être soi-même connecté avec le code ; journalisé).
+> Ensuite chaque membre doit inscrire son téléphone et taper le code à chaque connexion. Les permissions
+> des clients ne changent jamais.
+>
+> Bonnes pratiques : le rôle le plus bas qui suffit ; jamais de compte partagé ; retirer l'accès le jour du
+> départ.
+>
+> Les liens : le rôle décide des onglets visibles et de ce que la base permet partout ; la promotion
+> change le tarif du formulaire de l'onglet Colis et la comptabilité garde le tarif de chaque envoi ; la
+> double authentification s'applique à tout le tableau de bord.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Équipe ?
+> - Comment donner un rôle à un nouvel employé ?
+> - Quelle différence entre employé, gérant et administrateur ?
+> - Comment retirer l'accès d'un employé qui part ?
+> - Comment allumer une promotion ?
+> - Comment éteindre la promotion ?
+> - La promotion change-t-elle le prix des anciens colis ?
+> - Comment rendre la double authentification obligatoire ?
+> - Peut-on changer son propre rôle ?
+> - Où voir ce que chaque rôle peut faire ?
+
+### 1.32 Corriger, annuler et contrôler les factures
+
+| | |
+|---|---|
+| Identifiant | `interne.factures.corriger` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/factures/interne.factures.corriger.fr.md` |
+| Empreinte SHA-256 | `a9b3e2f832db37507417a0d8a000a330b63fa0a745609e4e9061597ebb4eae77` |
+
+> Modifier une facture émise avec un motif, ajouter ou retirer le frais de service, changer la balance, annuler une facture ou un paiement, et lire le contrôle de la facturation.
+>
+> Une facture remise ne se réécrit pas : Une facture déjà donnée au client ne se supprime jamais et ne se recalcule pas à l'affichage. Chaque correction passe par une fonction de la base, avec un motif gardé au journal, et chaque geste reste visible. Le rapport de contrôle signale ce qui paraît incohérent, mais ne corrige rien.
+>
+> Modifier une facture émise : Depuis la fiche, « Détails » ouvre la facture : on peut changer l'échéance, la note, le lien de paiement et, pour une facture libre, le montant. Corriger un montant exige un motif d'au moins 5 caractères (par exemple « remise accordée au client ») ; la facture est alors marquée « rectifiée » et l'imprime. Les paiements ne sont jamais touchés, et le total ne descend jamais sous ce qui a déjà été payé.
+>
+> Ajouter ou retirer le frais de service : « Ajouter le frais de service » et « Retirer le frais de service » (permission de modifier les factures) changent la facture par la base. Le frais n'est jamais appliqué deux fois : s'il y est déjà, l'écran dit « déjà inclus ». Le plus simple reste de répondre à la question Oui / Non au moment d'encaisser.
+>
+> Changer la balance : La balance (montant dû en plus) se change avec un motif d'au moins 5 caractères, gardé au journal. Elle ne descend jamais sous ce qui est déjà payé.
+>
+> Annuler une facture : « Annuler » (permission d'annuler les factures) demande un motif. La facture n'est pas supprimée : elle garde son numéro, reste consultable et porte « Annulée ». Ses colis pourront être facturés à nouveau. Une facture qui a reçu de l'argent ne s'annule pas : il faut d'abord annuler son paiement.
+>
+> Annuler un paiement : Un paiement enregistré ne se modifie jamais. En cas d'erreur (mauvais montant, mauvaise facture), on l'annule avec son motif (permission d'annuler les paiements) : il reste visible, barré, avec ce motif, et le reste à payer remonte d'autant. Puis on saisit le bon paiement. Les deux restent visibles : c'est voulu, la trace explique ce qui s'est passé.
+>
+> Le contrôle de la facturation : « Contrôler » (avec le droit de voir les rapports) ouvre la liste des anomalies : ce qui paraît incohérent dans la facturation. Pour chaque point, la correction se fait par le bon chemin : annuler et refacturer, annuler un paiement, ajouter ou retirer le frais. Chaque geste reste au journal.
+>
+> Pas à pas :
+> 1. Ouvrez la fiche de la facture à corriger, puis « Détails ».
+> 2. Changez l'échéance, la note ou le lien ; pour corriger un montant, écrivez le motif (au moins 5 caractères).
+> 3. Cliquez sur « Enregistrer » et lisez le message de la base.
+> 4. Pour le frais de service, utilisez « Ajouter » ou « Retirer le frais de service ».
+> 5. Pour une erreur de paiement, ouvrez « Détails » : dans la section Paiements, cliquez sur « Annuler » à côté du paiement faux et écrivez le motif.
+> 6. Saisissez ensuite le bon paiement avec « Encaisser ».
+> 7. Pour annuler une facture sans paiement, cliquez sur « Annuler », écrivez le motif et confirmez.
+> 8. Chaque semaine, cliquez sur « Contrôler » et traitez chaque anomalie par le bon chemin.
+>
+> Questions types :
+> - Comment modifier une facture ?
+> - Comment changer le montant d'une facture ?
+> - Comment annuler une facture ?
+> - Comment ajouter ou retirer le frais de service ?
+> - Comment changer la balance ?
+> - Comment annuler un paiement ?
+> - Que veut dire facture rectifiée ?
+> - À quoi sert le bouton Contrôler ?
+
+### 1.33 Lire la liste des factures et créer une facture
+
+| | |
+|---|---|
+| Identifiant | `interne.factures.creer` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/factures/interne.factures.creer.fr.md` |
+| Empreinte SHA-256 | `db99712970f870d6c8e5c6aa9e46209b0b8f75b7db63650f0fffc62a30a20f65` |
+
+> Les états d'une facture, la liste et ses filtres, la fiche, l'envoi par WhatsApp, et la création d'une facture : colis à facturer, échéance, balance, devise de paiement et lien de paiement.
+>
+> La facture naît avec le colis : Quand un colis est enregistré, la base crée sa facture elle-même, sans frais de service. « Nouvelle facture » sert donc à facturer des colis qui n'ont pas de facture active (par exemple après une annulation), ou à créer une facture libre. Un colis déjà sur une facture active est refusé : on ne facture jamais deux fois le même colis.
+>
+> Les états d'une facture : La base stocke trois statuts (à payer, payée, annulée) et en déduit deux autres : « payée en partie » (un acompte reçu) et « en retard » (échéance passée avec un reste à payer). Le payé, le reste et l'état sont calculés par la base. Le grand total est arrêté à la création ; il ne change que par une correction motivée.
+>
+> La liste et la fiche : Le filtre propose : à payer, payées en partie, en retard, toutes, payées, annulées ; « Afficher plus de factures » charge la suite. Avec le droit de voir les rapports, trois chiffres en haut : à encaisser, en retard, encaissé ce mois-ci. Un clic sur une ligne ouvre la fiche : lignes, paiements et montants, tous lus par la même règle que la facture imprimée. Les boutons de la fiche : « Encaisser », « Imprimer », « Détails », « WhatsApp », « Sortir des colis », « Annuler », selon l'état et votre rôle.
+>
+> Le bouton WhatsApp : Pour une facture avec un reste à payer et un client qui a un téléphone, « WhatsApp » ouvre WhatsApp avec un message déjà écrit dans la langue du client : son prénom, le numéro de facture, le montant à payer (et son équivalent dans sa devise) et le lien de paiement s'il existe. C'est vous qui envoyez le message depuis WhatsApp : relisez-le avant d'appuyer sur Envoyer.
+>
+> Créer une facture : Saisissez le code client : seuls les colis de ce client apparaissent, car une facture ne mélange jamais deux clients. Cochez les colis à facturer ; le montant est calculé à partir des colis cochés, sans frais de service (ils s'ajoutent au regroupement ou à l'encaissement). Indiquez l'échéance (« À payer avant le ») et, si besoin, une note pour le client. Le récapitulatif montre total colis, frais de service, balance ajoutée, grand total, déjà payé et reste à payer.
+>
+> La balance : La balance est un montant que le client doit en plus (par exemple un ancien solde). Elle s'ajoute au total de la facture. Son motif est obligatoire dès qu'elle est inscrite ou changée, et il est gardé au journal. La balance ne descend jamais sous ce qui a déjà été payé.
+>
+> La devise de paiement : La facture reste toujours en dollars. Si le client paie en gourdes (HTG) ou en pesos dominicains (DOP), choisissez sa devise : la facture montre aussi le montant dans cette devise. Le taux vient du taux vérifié de la comptabilité ; « Saisir le taux à la main » permet un autre taux, que la base refuse s'il est trop éloigné du taux vérifié. Ce taux n'entre dans aucune écriture : il sert seulement à dire combien payer.
+>
+> Le lien de paiement : Laissé vide, un lien PayPal est créé avec le montant : le client paie par carte Visa ou Mastercard. Vous pouvez aussi coller un lien Azul. Ne collez jamais un lien que vous ne connaissez pas.
+>
+> Pas à pas :
+> 1. Ouvrez l'onglet « Factures » et choisissez le filtre (à payer, en retard…).
+> 2. Cliquez sur une facture pour ouvrir sa fiche et lire ses lignes, ses paiements et son reste.
+> 3. Pour une nouvelle facture, cliquez sur « Nouvelle facture ».
+> 4. Saisissez le code client, puis cochez les colis à facturer.
+> 5. Vérifiez le montant et le récapitulatif ; indiquez l'échéance.
+> 6. Si le client doit un ancien solde, inscrivez la balance et son motif.
+> 7. Choisissez la devise du client (USD, HTG ou DOP) ; ne saisissez un taux à la main que sur instruction.
+> 8. Laissez le lien de paiement vide pour un lien PayPal automatique, puis cliquez sur « Enregistrer ».
+> 9. Pour l'envoyer, cliquez sur « Imprimer » ou « WhatsApp » depuis la fiche, et relisez le message.
+>
+> Questions types :
+> - Comment créer une facture ?
+> - Quels sont les états d'une facture ?
+> - Pourquoi le colis a déjà une facture ?
+> - Comment envoyer une facture par WhatsApp ?
+> - C'est quoi la balance ?
+> - Comment facturer en gourdes ou en pesos ?
+> - D'où vient le taux de la devise de paiement ?
+> - Comment mettre un lien de paiement ?
+> - Que veut dire en retard ?
+
+### 1.34 Encaisser un paiement
+
+| | |
+|---|---|
+| Identifiant | `interne.factures.encaisser` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/factures/interne.factures.encaisser.fr.md` |
+| Empreinte SHA-256 | `35356747807870432a8c1b14c142bf9d7ac3d51d6c5ebc77a65969f0ba0c9de8` |
+
+> Enregistrer un paiement sur une facture : le frais de service, l'acompte, ce qui ne se modifie plus et comment corriger une erreur.
+>
+> Un paiement, une ligne : Chaque encaissement est une ligne de paiement, écrite seulement par la base. Un acompte suffit : la facture reste « à payer » pour le reste. Un trop-payé est refusé. Le statut de la facture, le montant payé et la date de paiement suivent les paiements : aucune page ne les écrit.
+>
+> Le frais de service à l'encaissement : La fenêtre « Encaisser » demande « Ajouter le frais de service ? » (Oui / Non) avant de confirmer. Avec Oui, les frais puis le paiement sont enregistrés dans la même opération. Si les frais sont déjà sur la facture, la fenêtre le dit : ils ne s'ajoutent jamais une seconde fois.
+>
+> Corriger une erreur : Un paiement enregistré ne se modifie ni ne se supprime. En cas d'erreur, on l'annule avec un motif, puis on saisit le bon : les deux restent visibles. Une facture qui a reçu de l'argent ne s'annule pas.
+>
+> Pas à pas :
+> 1. Ouvrez la facture (onglet Factures, clic sur la ligne) et cliquez sur « Encaisser ».
+> 2. Répondez à « Ajouter le frais de service ? » par Oui ou Non.
+> 3. Vérifiez le récapitulatif : total, déjà payé, reste à payer.
+> 4. Saisissez le montant reçu, le moyen de paiement et la date de réception.
+> 5. Ajoutez la référence (n° de reçu, de transaction) si vous l'avez.
+> 6. Cliquez sur « Enregistrer le paiement ».
+>
+> Questions types :
+> - Comment encaisser un paiement ?
+> - Comment enregistrer un acompte ?
+> - Faut-il ajouter le frais de service à l'encaissement ?
+> - Comment corriger un paiement faux ?
+> - Peut-on modifier un paiement ?
+> - Pourquoi la base refuse un trop-payé ?
+
+### 1.35 L'onglet Factures : la liste, les états, la fiche d'une facture, les actions et les liens
+
+| | |
+|---|---|
+| Identifiant | `interne.factures.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/factures/interne.factures.onglet.fr.md` |
+| Empreinte SHA-256 | `570028fd925e246c9368aafdef988056009f996215972b4e494c083e54b26a07` |
+
+> À quoi il sert : suivre ce que chaque client doit, encaisser, regrouper, corriger et envoyer les
+> factures. Qui peut quoi : voir (invoices.view), créer (invoices.create), modifier (invoices.edit),
+> annuler une facture (permission d'annuler les factures), encaisser (payments.create), annuler un
+> paiement (permission d'annuler les paiements), contrôler la facturation (reports.view). En pratique :
+> l'administration et la gérance ; un employé n'encaisse pas.
+>
+> Comment naît une facture : à l'enregistrement d'un colis, la base crée sa facture elle-même, sans frais
+> de service. « Nouvelle facture » sert à facturer des colis sans facture active (après une annulation)
+> ou à faire une facture libre. Un colis déjà sur une facture active est refusé : jamais deux fois.
+>
+> Les attributs d'une facture : numéro, client, lignes (un colis par ligne, avec son prix et son tarif ;
+> aucun tarif par livre si le prix a été fixé à la main), frais de service (zéro ou appliqués une seule
+> fois), balance (montant dû en plus, compris dans le total), grand total (arrêté à la création), payé,
+> reste à payer, état, échéance, note pour le client, lien de paiement (PayPal automatique ou Azul),
+> devise de paiement (USD, HTG ou DOP, avec son taux), marque « rectifiée » si un montant a été corrigé,
+> lien vers la facture qui la remplace après un regroupement.
+>
+> Les états : trois stockés (à payer, payée, annulée) et deux déduits (« payée en partie » si un acompte
+> est reçu, « en retard » si l'échéance est passée avec un reste). Payé, reste et état sont calculés par
+> la base ; écran, papier et espace du client montrent les mêmes montants.
+>
+> La liste : filtre (à payer, payées en partie, en retard, toutes, payées, annulées) et « Afficher plus de
+> factures ». Avec le droit de voir les rapports : trois chiffres en haut (à encaisser, en retard,
+> encaissé ce mois-ci). Le chiffre à côté de « Factures » dans le menu compte les factures à suivre.
+>
+> La fiche (clic sur la ligne) : lignes, paiements et montants. Boutons selon l'état et le rôle :
+> « Encaisser », « Imprimer », « Détails » (échéance, note, lien, montant d'une facture libre, paiements
+> et leur annulation), « WhatsApp » (message déjà écrit dans la langue du client, que l'on envoie soi-même),
+> « Regrouper avec d'autres factures de ce client », « Sortir des colis », « Ajouter / Retirer le frais de
+> service », « Annuler ». Les gestes détaillés sont dans les fiches « Créer », « Encaisser », « Regrouper »
+> et « Corriger ».
+>
+> Les règles : une facture remise ne se supprime ni ne se recalcule ; chaque correction a un motif gardé
+> au journal ; un paiement ne se modifie jamais, il s'annule ; une facture qui a reçu de l'argent ne
+> s'annule pas ; le frais de service n'est jamais appliqué deux fois ; un trop-payé est refusé.
+>
+> Les liens : les colis viennent de l'onglet Colis (« Voir la facture » dans la fiche d'un colis) ; les
+> paiements nourrissent « Encaissements » (Analytics, module Finances), les rapports, la Vue générale
+> (facturé, derniers paiements) et la comptabilité (créance à la facture, revenu à l'encaissement) ; le
+> taux d'une devise de paiement vient des taux vérifiés de la Comptabilité ; le client voit ses factures
+> dans son espace et l'application, et peut les payer par le lien.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Factures ?
+> - Comment lire la fiche d'une facture ?
+> - Quels sont les attributs d'une facture ?
+> - Pourquoi la facture du colis existe déjà ?
+> - Que veut dire payée en partie ?
+> - Qui peut encaisser une facture ?
+> - Où voir les paiements d'une facture ?
+> - Comment imprimer une facture ?
+> - La facture apparaît-elle dans la comptabilité ?
+> - Que veulent dire les trois chiffres en haut des factures ?
+
+### 1.36 Regrouper des factures et sortir des colis d'une facture
+
+| | |
+|---|---|
+| Identifiant | `interne.factures.regrouper` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/factures/interne.factures.regrouper.fr.md` |
+| Empreinte SHA-256 | `4990e7e291b7b3420447e95573342e2f1ef5288f663359ebcc9d1ef671061a23` |
+
+> Réunir sur une seule facture les colis d'un client, appliquer le frais de service une seule fois, ajouter un colis, et le chemin inverse : sortir des colis d'un regroupement.
+>
+> Pourquoi regrouper : Un client qui a plusieurs colis a plusieurs factures (une par colis enregistré). Les regrouper donne une seule facture, plus simple à payer, et le frais de service n'y compte qu'une fois. Il faut la permission de créer et d'annuler des factures.
+>
+> Ce que fait le regroupement : Les factures cochées, et les colis ajoutés, sont réunis sur une seule nouvelle facture. Les anciennes sont annulées et renvoient vers la nouvelle : rien n'est effacé. Chaque colis garde son prix. Seules les factures de colis sans aucun paiement se regroupent, et toujours d'un seul client.
+>
+> Le frais de service, une seule fois : La case « Appliquer le frais de service à la nouvelle facture » est cochée d'office : le frais s'ajoute une fois pour toute la facture, sur une ligne à part. Sans elle, il pourra s'ajouter à l'encaissement. Il ne s'applique jamais deux fois : s'il est déjà inclus, la base ne l'ajoute pas.
+>
+> Ajouter un colis, encaisser, retirer : « Ajouter un colis » montre les colis du client qui peuvent rejoindre la facture : sans facture, ou sur une facture à payer sans aucun paiement (celle-ci entre alors avec eux). Dans la fenêtre, « Encaisser » enregistre le paiement d'une facture : payée, elle quitte la liste. « Retirer » l'enlève de la liste sans rien changer à la facture ; « Tout remettre » la remet. Le récapitulatif montre le nombre de colis, le sous-total, le frais (une fois) et la nouvelle facture.
+>
+> Sortir des colis d'une facture : Le chemin inverse : « Sortir des colis » (fiche de la facture) fait passer les colis cochés sur leur propre facture ; les autres restent ensemble sur une seconde facture. L'ancienne est annulée et renvoie vers la nouvelle. Le frais de service reste sur la facture qui garde le regroupement ; celle des colis sortis n'en a pas (il pourra s'ajouter à l'encaissement). Le lien de paiement n'est pas recopié : un nouveau est posé. Seule une facture de colis à payer, sans paiement, se découpe ainsi.
+>
+> Sortir et encaisser : « Sortir et encaisser » sort les colis puis ouvre aussitôt le paiement de la facture des colis sortis : pratique quand le client paie seulement les colis qu'il emporte. L'aperçu montre, avant de confirmer, la facture d'aujourd'hui, les colis qui sortent, ce qui reste et le total après la sortie.
+>
+> Pas à pas :
+> 1. Ouvrez une facture à payer du client et cliquez sur « Regrouper avec d'autres factures de ce client ».
+> 2. Cochez les factures à réunir.
+> 3. Si un colis manque, cliquez sur « Ajouter un colis », cherchez-le et cliquez sur « Ajouter la sélection ».
+> 4. Laissez cochée « Appliquer le frais de service » sauf instruction contraire.
+> 5. Vérifiez le récapitulatif : nombre de colis, sous-total, frais, nouvelle facture.
+> 6. Cliquez sur « Regrouper ».
+> 7. Pour l'inverse, ouvrez la facture regroupée, cliquez sur « Sortir des colis » et cochez les colis qui sortent.
+> 8. Lisez l'aperçu, puis cliquez sur « Sortir du regroupement », ou « Sortir et encaisser » si le client paie tout de suite.
+>
+> Questions types :
+> - Comment regrouper des factures ?
+> - Comment ajouter un colis à une facture ?
+> - Comment sortir des colis d'une facture ?
+> - Le frais de service compte-t-il une fois au regroupement ?
+> - Que deviennent les anciennes factures après un regroupement ?
+> - Comment encaisser seulement les colis que le client emporte ?
+
+### 1.37 Suivre, modifier et supprimer les pré-alertes
+
+| | |
+|---|---|
+| Identifiant | `interne.prealertes.gerer` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/prealertes/interne.prealertes.gerer.fr.md` |
+| Empreinte SHA-256 | `0b22e06c116c606c4a4b0178097f1263d468583b51d0c4cbacd24f245d65f098` |
+
+> La liste des achats annoncés par les clients, ses filtres, le passage automatique à « Reçue », et comment modifier ou supprimer une pré-alerte en attente avec un motif.
+>
+> Une pré-alerte, c'est une annonce : Le client annonce un achat depuis l'application ou son espace : magasin, contenu, mode, valeur, numéro de suivi du vendeur, numéro de commande et autres numéros de suivi. Ce n'est pas encore un colis : rien n'est reçu, aucun statut n'existe. L'onglet Pré-alertes liste ces annonces ; il ne fait que les lire, sauf la modification et la suppression.
+>
+> Les filtres et la recherche : La liste s'ouvre sur « En attente » ; les autres choix sont « Reçues », « Annulées » et « Toutes ». La recherche accepte le numéro de suivi, le magasin, le contenu ou le client. Le transporteur affiché (UPS, USPS, Amazon Logistics) n'apparaît que si la forme du numéro le prouve ; sinon, rien n'est deviné.
+>
+> Le passage à « Reçue » : Une pré-alerte passe toute seule à « Reçue » quand un colis est enregistré pour le même client avec le même numéro de suivi (ou l'un de ses autres numéros annoncés). Le bouton « Enregistrer le colis » de la ligne ouvre le formulaire du colis déjà rempli avec la pré-alerte. On ne marque jamais une pré-alerte « Reçue » à la main : c'est l'enregistrement du colis qui le fait.
+>
+> Modifier une pré-alerte : Seule une pré-alerte en attente se modifie (permission de modifier les colis). La fenêtre « Modifier la pré-alerte » reprend magasin, mode, contenu, numéro de suivi, numéro de commande, valeur et autres numéros, avec les mêmes contrôles que lorsque le client l'a créée. Le motif est facultatif et gardé au journal. Le client voit la pré-alerte modifiée dans son espace et l'application ; un numéro de suivi changé est suivi à nouveau chez le transporteur.
+>
+> Supprimer une pré-alerte : La suppression demande la permission de supprimer et un motif obligatoire. Elle est refusée pour une pré-alerte déjà reçue. La pré-alerte disparaît de la liste, de l'espace du client et de l'application ; le journal d'audit en garde une copie complète avec le motif. Préférez modifier : une suppression se justifie pour un doublon ou une annonce faite par erreur.
+>
+> Pas à pas :
+> 1. Ouvrez l'onglet « Pré-alertes » ; la liste montre les pré-alertes en attente.
+> 2. Cherchez par numéro de suivi, magasin, contenu ou client.
+> 3. Quand le carton est là, cliquez sur « Enregistrer le colis » sur la ligne.
+> 4. Pour corriger une annonce en attente, ouvrez sa modification et changez le champ faux.
+> 5. Écrivez le motif, puis « Enregistrer ».
+> 6. Pour un doublon, choisissez la suppression, écrivez le motif obligatoire et confirmez.
+> 7. Changez le filtre sur « Reçues » pour vérifier qu'un achat a bien été rapproché.
+>
+> Questions types :
+> - Comment modifier une pré-alerte ?
+> - Comment supprimer une pré-alerte ?
+> - Quand une pré-alerte passe à reçue ?
+> - Peut-on marquer une pré-alerte reçue à la main ?
+> - Comment chercher une pré-alerte ?
+
+### 1.38 L'onglet Pré-alertes du tableau de bord
 
 | | |
 |---|---|
@@ -787,7 +1766,247 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > La supprimer demande shipments.delete et un motif obligatoire ; une pré-alerte déjà reçue ne se
 > supprime jamais. Le journal garde une trace de chaque modification et de chaque suppression.
 
-### 1.21 Utiliser le poste de scan
+### 1.39 L'onglet Programmes : anniversaires, bienvenue, parrainage, GOPOINTS et avantages
+
+| | |
+|---|---|
+| Identifiant | `interne.programmes.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/programmes/interne.programmes.onglet.fr.md` |
+| Empreinte SHA-256 | `75ad0f3671fcb45905b1efe765650fc86ab1b4ae0a93168a442db28a1ce12ff3` |
+
+> À quoi il sert : suivre et régler les programmes de fidélité des clients. Qui peut quoi : lire
+> (programs.view : administration et gérance) ; régler, publier, suspendre (permission de gérer les
+> programmes : administration) ; corriger un solde de points (points.adjust) ; voir les anniversaires
+> (permission des anniversaires). Un employé ne voit ni les programmes ni les dates de naissance.
+>
+> Les cinq rubriques : Anniversaires, Offre de bienvenue (GOship APP Welcome), Parrainages (GOship Refer),
+> GOPOINTS et Avantages.
+>
+> Rien n'est promis avant d'être acquis : chaque programme naît éteint ou en brouillon et ne promet rien au
+> client tant qu'il n'est pas complet et publié. Aucune valeur commerciale n'est écrite dans le code :
+> l'équipe règle chaque programme. Un avantage « en attente » est dit en attente ; une opération annulée
+> ou remboursée avant validation annule l'avantage. Ne jamais promettre un avantage que l'écran ne montre
+> pas comme obtenu.
+>
+> Anniversaires : un message par client et par année, le jour même, dans la langue du client, par
+> l'application et, si configurés, le push et l'e-mail ; jamais par WhatsApp. Aucun cadeau n'est promis
+> par le message de base. Le client peut couper son message. Les dates de naissance sont protégées : elles
+> vivent dans une table fermée et ne se donnent à personne.
+>
+> Bienvenue et parrainage : ce sont des campagnes (nom, dates, récompense, opération qualifiante,
+> limites) qui passent de brouillon à publiée, et peuvent être suspendues, reprises ou terminées. Le
+> parrainage écarte les cas douteux (même adresse ou même téléphone que le parrain, plafonds atteints) :
+> ils apparaissent comme cas à examiner ; un parrainage peut être refusé avec un motif.
+>
+> GOPOINTS : le solde est un registre ; chaque mouvement (gagné, utilisé, expiré, annulé) est une ligne
+> qui ne se modifie jamais, et un solde n'est jamais négatif. Une erreur se corrige par « Corriger un
+> solde », avec un motif : une ligne de plus.
+>
+> Avantages : un avantage hors points (crédit d'expédition, réduction sur les frais de service, bonus,
+> avantage sur un prochain colis) est enregistré, pas appliqué : l'équipe l'applique à la main sur la
+> facture. La facturation n'est jamais modifiée automatiquement. La rubrique montre aussi les erreurs des
+> programmes ; une erreur de programme ne bloque jamais une réception de colis ou un paiement.
+>
+> Les liens : les programmes réagissent à la réception d'un colis et au paiement d'une facture (et à leur
+> annulation) ; le client voit ses points et avantages dans « Mes avantages » de son espace ; l'avantage
+> s'applique dans l'onglet Factures.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Programmes ?
+> - Comment voir les points d'un client ?
+> - Comment corriger un solde de GOPOINTS ?
+> - Comment fonctionne le parrainage ?
+> - C'est quoi l'offre de bienvenue ?
+> - Les clients reçoivent-ils un message d'anniversaire ?
+> - Comment appliquer un avantage sur une facture ?
+> - Pourquoi un employé ne voit pas les programmes ?
+> - Peut-on promettre une récompense à un client ?
+
+### 1.40 L'onglet Rapport : afficher, imprimer, enregistrer un rapport et l'historique des modifications
+
+| | |
+|---|---|
+| Identifiant | `interne.rapports.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/rapports/interne.rapports.onglet.fr.md` |
+| Empreinte SHA-256 | `661b7655910ee1f36223dccbf37f558f5525a0e9cf0b3af746e299eb2c15d607` |
+
+> À quoi il sert : produire un document sur une période (colis, factures, paiements, clients, événements,
+> activité), l'imprimer ou en faire un PDF, et le refaire à volonté. Qui peut quoi : voir, imprimer, PDF
+> (reports.view) ; créer et enregistrer (reports.create : administration et gérance) ; modifier et
+> supprimer un rapport enregistré (administration) ; historique des modifications (audit_logs.view :
+> administration seulement).
+>
+> Un rapport, c'est une question à la base : on choisit une période, deux filtres et un type ; la base
+> compte tout et rend les lignes page par page (50 à l'écran, jusqu'à 2 000 pour le papier). Rien n'est
+> calculé par la page.
+>
+> Période : aujourd'hui, journalier, hebdomadaire (du lundi au dimanche), mensuel, trimestriel, annuel ou
+> personnalisée, en jours de Santo Domingo. Filtres : statut du colis (en attente, c'est-à-dire reçu ou
+> emballé ; en transit ; disponible ; livré ; action requise) et paiement / facture (payé, impayé,
+> annulé, supprimé). Type : rapport complet, colis, factures, paiements, clients, événements ou activité
+> du système. Puis « Afficher ».
+>
+> Imprimer et PDF : le résultat montre ses chiffres clés et ses sections ; choisir la page (A4
+> automatique, portrait ou paysage), puis « Imprimer » ou « PDF ». Le papier porte un pied de page et
+> « Page 2 / 5 ». Le PDF est celui de la fenêtre d'impression du navigateur ou de l'application de
+> bureau. « Détails » montre les lignes ; « Fermer » revient au formulaire.
+>
+> Créer et enregistrer : « Créer un rapport » ouvre une fenêtre : nom, type, période, dates, filtres et
+> données à inclure (colis, factures, paiements, activités, clients, événements des colis, statistiques
+> financières), puis « Générer le rapport ». « Enregistrer ce rapport » garde sa définition, pas ses
+> chiffres : il se relit avec ses dates à chaque ouverture. Supprimer un rapport n'efface que lui, jamais
+> les colis, factures ou paiements.
+>
+> Factures et colis supprimés : le filtre « supprimé » les lit dans le journal d'audit. Ils ne sont
+> jamais comptés dans le facturé.
+>
+> L'activité du système : le type « activité » lit le journal d'audit, ligne par ligne, en ne montrant que
+> ce que le rôle a le droit de voir.
+>
+> L'historique des modifications (administration) : chaque modification d'un colis ou d'une facture, avec
+> qui, quand, l'ancienne et la nouvelle valeur, et le motif. Filtres : numéro de colis ou de facture,
+> dates, objet (colis, factures), administrateur. Ce journal ne se modifie ni ne s'efface, et n'est
+> jamais montré au client.
+>
+> Les liens : les données viennent des onglets Colis, Factures et Clients et du journal ; pour comparer
+> deux périodes en courbes, c'est Analytics ; pour les états financiers, c'est la Comptabilité.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Rapport ?
+> - Comment faire un rapport mensuel ?
+> - Comment imprimer un rapport en PDF ?
+> - Comment enregistrer un rapport ?
+> - Un rapport enregistré garde-t-il ses chiffres ?
+> - Qui peut supprimer un rapport ?
+> - Comment voir les factures supprimées ?
+> - Comment savoir qui a modifié un colis ou une facture ?
+> - Où est l'historique des modifications ?
+> - Quels types de rapports existent ?
+
+### 1.41 Les Réglages du tableau de bord : affichage, mon compte, poste de scan et système
+
+| | |
+|---|---|
+| Identifiant | `interne.reglages.fenetre` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/reglages/interne.reglages.fenetre.fr.md` |
+| Empreinte SHA-256 | `ed9d8388e42f3a03dcdf09dd9c546a6a9e7a6f7d05286896cbc40149a33b6b9f` |
+
+> Les Réglages s'ouvrent par « Réglages » en bas du menu, par le menu d'affichage (« Tous les
+> réglages… ») ou par le menu du compte. Ce sont des préférences de cet appareil : chaque membre règle
+> les siennes, aucune donnée de l'entreprise n'y change.
+>
+> Affichage :
+> - Apparence : claire, sombre ou celle du système.
+> - Animations : les cartes qui apparaissent au défilement ; coupées d'office si le système demande moins
+>   d'animations.
+> - Période de la vue générale à l'ouverture : aujourd'hui, 7 ou 30 derniers jours, ce mois-ci, mois
+>   précédent, cette année.
+> - Lignes par page : 10, 25, 50 ou 100 (colis, clients, colis à traiter).
+> - Colis « sans mouvement » : 3, 7, 14 ou 30 jours sans événement (chiffre, alerte et liste à traiter).
+> - Menu latéral réduit : les icônes seulement.
+> - Secondes dans l'horloge.
+> - Notifications du poste de travail : une notification du système quand une alerte apparaît (action
+>   requise, facture en retard…) et que la fenêtre n'est pas au premier plan.
+> - « Rétablir l'affichage par défaut ».
+>
+> Mon compte : e-mail, rôle, permissions, état de la double authentification ; « Inscrire un appareil »,
+> « Voir ce que chaque rôle peut faire », « Se déconnecter ». Un rôle ne se change que depuis l'onglet
+> Équipe, par l'administration.
+>
+> Poste de scan : lieu de ce poste, mode et son, réglés dans l'onglet Scanner et gardés sur l'appareil ;
+> « Ouvrir le poste de scan ».
+>
+> Système : données mises à jour en direct ; périodes comptées en jours de Santo Domingo ; date et heure
+> affichées, celles de l'appareil ; version de l'application ; raccourcis clavier : Ctrl / ⌘ + K pour la
+> recherche rapide, Ctrl / ⌘ + Maj + S pour le poste de scan, Échap pour fermer. Le tarif, les frais de
+> service, les statuts et les permissions vivent dans la base et ne se changent pas depuis cet écran.
+>
+> Questions types :
+> - Comment fonctionnent les réglages ?
+> - Comment changer le nombre de lignes par page ?
+> - Comment changer la période à l'ouverture ?
+> - Comment régler le seuil sans mouvement ?
+> - Comment réduire le menu ?
+> - Comment recevoir des notifications sur mon ordinateur ?
+> - Quels sont les raccourcis clavier ?
+> - Les réglages changent-ils pour mes collègues ?
+> - Peut-on changer le tarif dans les réglages ?
+
+### 1.42 L'onglet Scanner en détail : codes lus, modes, opérations, messages et coupures de réseau
+
+| | |
+|---|---|
+| Identifiant | `interne.scanner.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/scanner/interne.scanner.onglet.fr.md` |
+| Empreinte SHA-256 | `6fad235f3807977972f95b8d48875025a8fb08b6b8121ef5acfc17d94cdf0b2b` |
+
+> À quoi il sert : enregistrer les étapes des colis à la chaîne, avec un lecteur de codes, à la réception,
+> au chargement, à l'arrivée et à la remise. Qui l'ouvre : la permission de scanner (shipments.scan).
+> Le poste n'est qu'une porte de plus vers la même opération que la fenêtre « Mettre à jour » de la fiche
+> d'un colis : aucune règle n'y vit, la base décide.
+>
+> Ce que lit le poste : le code-barres de l'étiquette GoShip (le numéro du colis), le QR code de
+> l'étiquette (le lien de suivi) et le numéro de suivi du vendeur imprimé sur le carton (principal ou
+> associé). Un scanner USB ou Bluetooth en mode clavier n'a rien à installer. On peut aussi taper le
+> numéro et cliquer sur « Rechercher ». Un code illisible est refusé tout de suite (« CODE INVALIDE »)
+> sans rien demander à la base.
+>
+> Les réglages du poste : « Lieu de ce poste » (l'agence où l'on scanne, obligatoire pour « Disponible »,
+> car le client lit où retirer son colis) et « Son » (un bip différent pour un succès, une information,
+> une erreur). Ils restent sur cet ordinateur ; Réglages > Poste de scan les montre. Dans l'application
+> de bureau, chaque scan porte aussi le nom du poste.
+>
+> Les modes : « Consulter » (par défaut) affiche le colis et les opérations que la base permet ; on
+> choisit puis « Confirmer ». À utiliser pour un colis isolé, pour « Action requise » (une raison) et
+> « Action résolue » (une décision). Les modes « Rapide : … à chaque scan » enregistrent la même
+> opération pour chaque colis scanné, sans confirmation (par exemple tout un chargement) ; ils
+> n'existent pas pour « Action requise » et « Action résolue ». Revenir à « Consulter » après le lot.
+>
+> Les opérations publiques (vues par le client) : Emballé, Expédié (embarqué), Arrivé au centre de
+> distribution, Transféré à la succursale, Disponible, Livré, Action requise, Action résolue. Les
+> opérations internes (jamais montrées au client), seulement tant que le colis est reçu ou emballé :
+> Inspecté, Consolidé, Chargé. Une consultation n'écrit rien.
+>
+> Les messages : COLIS TROUVÉ ; COLIS DÉJÀ LIVRÉ ou ACTION REQUISE (lire la fiche avant d'agir) ; COLIS
+> INTROUVABLE ; PAS ENCORE DE COLIS : PRÉ-ALERTE TROUVÉE (enregistrer le colis depuis l'annonce) ;
+> PLUSIEURS PRÉ-ALERTES (choisir le bon client) ; ACTION NON AUTORISÉE (le rôle n'a pas ce droit) ; DÉJÀ
+> FAIT (rien de neuf n'est écrit). « Derniers scans » garde la liste des scans de la session.
+>
+> Après une coupure de réseau : chaque opération porte une clé unique ; renvoyée, la base rend le
+> résultat déjà enregistré sans jamais écrire deux fois. Ne pas rescanner avec une autre opération tant
+> qu'on ne sait pas si la première est passée : lire la fiche du colis. Un scan échoué n'est jamais
+> enregistré ni compté.
+>
+> Les liens : l'opération change le colis dans l'onglet Colis et son historique ; elle prévient le client
+> pour une étape publique ; une pré-alerte trouvée ouvre le formulaire du colis rempli (onglet
+> Pré-alertes) ; les scans sont comptés dans la Vue générale (bloc Poste de scan) et le module Scanner
+> d'Analytics. Les étiquettes ne changent pas pour le poste : il relit celles déjà imprimées.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Scanner ?
+> - Quels codes lit le poste de scan ?
+> - Faut-il installer le scanner ?
+> - À quoi sert le lieu de ce poste ?
+> - Quelle différence entre le mode Consulter et le mode Rapide ?
+> - Quelles opérations sont internes ?
+> - Que veut dire DÉJÀ FAIT ?
+> - Que faire si le poste dit PRÉ-ALERTE TROUVÉE ?
+> - Que faire après une coupure de réseau pendant un scan ?
+> - Pourquoi CODE INVALIDE ?
+
+### 1.43 Utiliser le poste de scan
 
 | | |
 |---|---|
@@ -813,7 +2032,339 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > Un numéro de suivi de vendeur qui ne correspond à aucun colis : le poste montre les pré-alertes en
 > attente qui portent ce numéro. En choisir une ouvre le formulaire de colis déjà rempli.
 
-### 1.22 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
+### 1.44 L'onglet Suivi transporteurs : santé, à surveiller, tous les suivis, fiche et pilotage
+
+| | |
+|---|---|
+| Identifiant | `interne.suivi.onglet` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/suivi/interne.suivi.onglet.fr.md` |
+| Empreinte SHA-256 | `f34f3daeaa6d6a40d99fe42651eecf76fad3c157a078092dc013e85c56ae27db` |
+
+> À quoi il sert : voir ce que disent les transporteurs (UPS, Amazon Logistics…) des achats annoncés par
+> les clients, avant que le colis arrive chez nous. Qui l'ouvre : la permission de voir le suivi
+> (tracking.view, l'équipe) ; le pilotage est réservé à l'administration (tracking.manage).
+>
+> Comment le suivi naît : quand un client annonce un achat (pré-alerte) et que le suivi automatique est
+> allumé, son numéro de suivi est inscrit chez un fournisseur de suivi qui interroge le transporteur. Le
+> système relit régulièrement les suivis en cours et les termine quand l'achat est livré, arrivé chez
+> nous (un colis porte ce numéro), sans nouvelles depuis longtemps ou terminé. L'administration peut
+> aussi suivre un numéro à la main.
+>
+> La règle d'or : cet onglet ne change jamais le statut d'un colis GoShip et ne rapproche rien tout seul.
+> « Livré » chez le transporteur veut dire déposé à notre entrepôt selon lui, jamais « Reçu » chez nous :
+> seul l'enregistrement par l'équipe fait d'un achat un colis reçu. Ne dites jamais à un client que son
+> colis est reçu parce que le transporteur l'a livré.
+>
+> Santé du suivi : dit si le service fonctionne (quota restant, arrêt et sa raison, retard de lecture,
+> erreurs).
+>
+> À surveiller : les achats en attente qui demandent une action, une raison par achat : « Livré, pas
+> reçu » (livré par le transporteur depuis plus de trois jours, sans réception), « Reçu chez un autre
+> client » (que celui de la pré-alerte), « Incident » chez le transporteur, « Numéro refusé », « Sans
+> nouvelles » depuis 30 jours. Pour chacun : retrouver le carton à l'entrepôt, puis l'enregistrer depuis
+> sa pré-alerte, ou contacter le client si le numéro est faux.
+>
+> Tous les suivis : recherche (numéro, magasin, client), suivi (en cours, terminés), statut chez le
+> transporteur (pas encore de nouvelles, annoncé, en route, en cours de livraison, livré, incident,
+> tentative échouée, retourné) et état (en attente, suivi, arrêté, en erreur), 50 lignes par page.
+>
+> La fiche d'un suivi (clic sur la ligne) : les événements du transporteur, les appels faits pour ce
+> numéro, les achats (pré-alertes) et les colis liés. Les noms des clients ne s'affichent qu'avec le droit
+> de voir les clients.
+>
+> Le pilotage (administration) : « Arrêter le suivi », « Reprendre le suivi », « Plafond mensuel »
+> (combien de pré-alertes suivies par mois, au plus) et « Suivre un numéro » (avec le quota restant).
+> Chaque geste demande un motif d'au moins 5 caractères, gardé au journal.
+>
+> Les liens : les achats viennent de l'onglet Pré-alertes ; la fiche d'un colis a une section « Chez le
+> transporteur » ; le client voit ce suivi dans son espace (« Mes colis en route ») seulement si le
+> fournisseur est vérifié et actif ; les alertes « livré » ou « incident » du transporteur peuvent être
+> envoyées au client par l'application.
+>
+> Questions types :
+> - Comment fonctionne l'onglet Suivi transporteurs ?
+> - Le statut du transporteur change-t-il le statut GoShip ?
+> - Livré par le transporteur veut-il dire reçu ?
+> - Que veut dire livré pas reçu ?
+> - Que faire pour un numéro refusé ?
+> - Comment lire la fiche d'un suivi ?
+> - Comment arrêter ou reprendre le suivi ?
+> - C'est quoi le plafond mensuel du suivi ?
+> - Comment suivre un numéro à la main ?
+> - Pourquoi je ne vois pas le nom du client dans le suivi ?
+
+### 1.45 Le schéma du système GoShip Express et toutes ses connexions
+
+| | |
+|---|---|
+| Identifiant | `interne.systeme.schema` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/systeme/interne.systeme.schema.fr.md` |
+| Empreinte SHA-256 | `ef6f76d3605ec201fb7a08c1a4c407a2bf5d426b2e2c337eeba5e9ca2673015f` |
+
+> Le système GoShip Express est fait de plusieurs pièces qui parlent toutes à une seule base de données.
+> Retenir ce schéma aide à comprendre pourquoi un geste fait dans un onglet apparaît ailleurs.
+>
+> 1. Les écrans (ce que les gens utilisent)
+> - Le site public : les pages de présentation, en quatre langues (français, anglais, espagnol, créole),
+>   le suivi d'un colis par son numéro, la fenêtre « Poser une question » (l'assistant des clients).
+> - L'espace client « Mon compte » sur le site : ses colis, ses factures, ses achats annoncés
+>   (pré-alertes), ses avantages, ses demandes d'aide.
+> - L'application mobile des clients (Android et iOS) : le même espace client sur téléphone. Elle lit
+>   et écrit par les mêmes fonctions que le site ; elle ne contient aucune règle à elle.
+> - Le tableau de bord de l'équipe : les onglets Opérations, Finance et Gestion.
+> - L'application de bureau (Windows et macOS) : une simple fenêtre autour du tableau de bord en ligne ;
+>   elle ajoute l'impression directe et le nom du poste dans les scans, rien d'autre.
+>
+> 2. La base de données (le cœur)
+> Tout est rangé dans une seule base. Les principales tables : les clients, les colis et leur historique
+> d'événements, les pré-alertes, les factures et leurs lignes, les paiements, les notifications et leurs
+> envois, le journal d'audit, la comptabilité, les programmes de fidélité, les fiches de l'assistant et
+> les modules de formation.
+> Les règles de l'entreprise vivent dans la base, pas dans les pages : le prix d'un colis, son statut de
+> départ, l'ordre des statuts, la création de la facture, les frais de service, les doublons, les
+> permissions et le journal. Une page n'est qu'une fenêtre : si elle envoie un prix ou un statut
+> interdit, la base le refuse. C'est pourquoi le même geste donne le même résultat depuis le tableau de
+> bord, l'application ou le poste de scan.
+> Les permissions : chaque compte a un rôle (client, employé, gérant, administrateur) et chaque rôle une
+> liste de permissions. La base vérifie la permission à chaque lecture et à chaque écriture. Un bouton
+> caché dans une page n'est qu'un confort d'affichage.
+> Le journal d'audit garde qui a fait quoi, quand, et avec quel motif. Il ne se modifie ni ne s'efface.
+>
+> 3. Le parcours d'un colis à travers le système
+> - Le client annonce un achat (pré-alerte) depuis l'application ou son espace. Si le suivi des
+>   transporteurs est allumé, son numéro est suivi chez le transporteur.
+> - Le colis arrive à l'entrepôt : l'équipe le scanne ou l'enregistre. La base calcule le prix, pose le
+>   statut « Reçu », crée la facture (sans frais de service) et passe la pré-alerte à « reçue ».
+> - Chaque étape (emballé, expédié, disponible, livré…) est un événement écrit par la base, la seule
+>   porte qui change un statut. Le poste de scan et la fenêtre « Mettre à jour » passent par cette porte.
+> - Les étapes publiques déclenchent les notifications au client.
+> - La facture est encaissée : chaque paiement est une ligne ; la facture passe à « payée » toute seule.
+> - La comptabilité suit : une créance dès la facture, un revenu à l'encaissement, écrits par la base.
+> - Les chiffres de la vue générale, d'Analytics, des rapports et de la comptabilité sont relus dans la
+>   base : aucun ne se recalcule dans une page.
+>
+> 4. Les notifications
+> Une étape publique d'un colis ou un événement de facturation crée, dans la même opération, une
+> notification et un envoi par canal (espace client, push sur le téléphone, e-mail, WhatsApp selon les
+> règles). Un travailleur de la base envoie chaque minute ce qui attend et lit les réponses des
+> fournisseurs. Un envoi n'est dit « envoyé » ou « livré » que sur la réponse du fournisseur. Aucune page
+> n'envoie de message elle-même : ni le tableau de bord, ni l'espace client, ni l'application.
+>
+> 5. Les services extérieurs
+> - Un fournisseur d'e-mails envoie les e-mails et dit s'ils sont livrés, refusés ou bloqués.
+> - Le service de notifications des téléphones envoie les push et accuse leur réception.
+> - Un fournisseur de suivi lit chez les transporteurs (UPS, Amazon…) ce qu'ils disent des achats
+>   annoncés. Ce qu'il dit ne change jamais un statut GoShip : « livré » chez le transporteur n'est jamais
+>   « reçu » chez nous.
+> - Un lien PayPal (carte Visa ou Mastercard) ou Azul peut être posé sur une facture pour payer en ligne.
+> - Un anti-robot protège la fenêtre de l'assistant des visiteurs.
+>
+> 6. L'assistant GoShip AI
+> Deux assistants : celui des clients (sur le site et dans Mon compte) et celui de l'équipe (le bouton
+> de la barre du haut du tableau de bord). Ils ne répondent qu'avec les fiches approuvées dans l'onglet
+> « Fiches de l'assistant », et seulement celles que le rôle a le droit de lire. L'assistant de l'équipe
+> sert aussi les modules de formation approuvés (Apprendre, Guider, S'entraîner). Les fiches et les
+> modules sont écrits dans le dépôt du site, publiés avec lui, puis importés et approuvés dans le
+> tableau de bord. L'assistant explique ; il ne fait jamais une opération à la place de quelqu'un.
+>
+> 7. Les autres pièces
+> - La comptabilité (partie double, en pesos dominicains) se nourrit seule des factures et paiements.
+> - Les programmes (anniversaires, bienvenue, parrainage, GOPOINTS) réagissent aux réceptions et aux
+>   paiements, sans jamais bloquer l'opération.
+> - App Intelligence, réservé au propriétaire, lit l'usage de l'application et les rapports des stores.
+> - La surveillance : la base envoie un signal de bonne santé régulier ; une sauvegarde chiffrée de la
+>   base est faite chaque jour, vérifiée et éprouvée par une restauration sur une base jetable.
+> - Le site est publié automatiquement à chaque changement validé ; l'application de bureau signale
+>   quand une nouvelle version du site ou de l'application est disponible.
+>
+> 8. Les modes de la page
+> La même page fonctionne en mode réel (la vraie base), en mode démonstration (données fictives gardées
+> dans le navigateur, sur un ordinateur de test seulement) ou éteinte (en ligne sans configuration : la
+> page le dit et n'essaie rien). Les onglets qui n'ont pas de copie de démonstration, comme la
+> comptabilité ou App Intelligence, disent qu'ils n'ont pas de données plutôt que d'inventer des chiffres.
+>
+> Questions types :
+> - Comment fonctionne le système GoShip ?
+> - Quel est le schéma du système ?
+> - Comment les différentes parties du système sont-elles connectées ?
+> - Où sont gardées les données ?
+> - Qui calcule le prix d'un colis ?
+> - Pourquoi la base refuse mon action ?
+> - Comment un colis devient une facture puis entre en comptabilité ?
+> - Qui envoie les messages aux clients ?
+> - Comment fonctionne l'application mobile avec le tableau de bord ?
+> - C'est quoi l'application de bureau ?
+> - Comment l'assistant sait ce qu'il dit ?
+> - Quels services extérieurs utilise GoShip ?
+> - Le suivi du transporteur change-t-il le statut du colis ?
+> - Comment sont faites les sauvegardes ?
+> - C'est quoi le mode démonstration ?
+
+### 1.46 Comment les onglets du tableau de bord communiquent entre eux
+
+| | |
+|---|---|
+| Identifiant | `interne.tableau.circulation` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/tableau/interne.tableau.circulation.fr.md` |
+| Empreinte SHA-256 | `c42ba9a098ba302fe5c79e8ad5c84dd5522d3e530a21c1e80840ce2b2acd522d` |
+
+> Les onglets ne se passent pas de données entre eux : ils lisent et écrivent tous la même base. Un geste
+> fait dans un onglet est donc vu partout dès que l'autre onglet relit la base. Voici les liens les plus
+> utiles, onglet par onglet.
+>
+> Vue générale
+> - « Colis à traiter » et « À surveiller » ouvrent la fiche du colis (onglet Colis) pour le mettre à jour.
+> - Les chiffres de colis, d'argent et de clients viennent des mêmes définitions qu'Analytics.
+>
+> Colis
+> - Les cartes de statut filtrent la liste ; « Clients inscrits » ouvre l'onglet Clients.
+> - La fiche d'un colis mène à sa facture (« Voir la facture », onglet Factures), à son étiquette, à ses
+>   numéros de suivi et à ce qu'en dit le transporteur (données de l'onglet Suivi transporteurs).
+> - Enregistrer un colis crée sa facture (onglet Factures), passe la pré-alerte correspondante à « reçue »
+>   (onglet Pré-alertes), prévient le client et, si la comptabilité est démarrée, note la créance
+>   (onglet Comptabilité).
+> - Changer un statut écrit un événement visible dans l'historique, dans l'espace du client, dans les
+>   chiffres de la vue générale et dans les messages au client.
+>
+> Scanner
+> - Un scan passe par la même porte que la fenêtre « Mettre à jour » : le colis change dans l'onglet Colis.
+> - Un numéro de suivi sans colis cherche les pré-alertes en attente ; le choix ouvre le formulaire du
+>   colis déjà rempli.
+> - Les opérations du poste sont comptées dans la vue générale et le module Scanner d'Analytics.
+>
+> Pré-alertes
+> - « Enregistrer le colis » ouvre le formulaire du colis rempli avec l'annonce.
+> - Le suivi chez le transporteur d'une pré-alerte est dans l'onglet Suivi transporteurs.
+>
+> Suivi transporteurs
+> - « Livré, pas reçu » renvoie vers l'entrepôt, puis vers l'enregistrement depuis la pré-alerte.
+> - Il ne change jamais le statut d'un colis ni une pré-alerte.
+>
+> Clients
+> - « Ses colis » ouvre l'onglet Colis filtré sur ce client ; « Ses factures » mène à ses factures ;
+>   « + Colis » ouvre l'enregistrement d'un colis déjà rempli avec lui.
+>
+> Factures
+> - Une facture naît avec le colis ; ses paiements nourrissent « Encaissements », Analytics, les
+>   rapports et la comptabilité (revenu à l'encaissement).
+> - La devise de paiement (HTG, DOP) prend le taux vérifié tenu dans la Comptabilité.
+>
+> Comptabilité
+> - Elle ne se saisit pas pour les ventes : factures et paiements y arrivent seuls. On y saisit les
+>   fournisseurs, les dépenses, les taux, les relevés de banque et les écritures manuelles.
+>
+> Équipe
+> - La promotion allumée ici change le tarif proposé dans le formulaire d'un nouveau colis.
+> - Le rôle donné ici décide quels onglets la personne voit et ce que la base lui permet.
+> - La double authentification obligatoire s'applique à tous les onglets.
+>
+> Fiches de l'assistant
+> - Ce qui y est approuvé devient ce que l'assistant de l'équipe et celui des clients peuvent répondre.
+>
+> Programmes
+> - Ils réagissent aux réceptions de colis et aux paiements, sans jamais bloquer ces opérations ; un
+>   avantage obtenu s'applique à la main sur la facture.
+>
+> Rapport et Analytics
+> - Ils relisent la base sur une période ; un rapport enregistré garde sa définition, pas ses chiffres.
+>
+> Questions types :
+> - Comment les onglets communiquent entre eux ?
+> - Quels sont les liens entre les onglets ?
+> - Que se passe-t-il dans les autres onglets quand j'enregistre un colis ?
+> - Pourquoi la facture apparaît toute seule ?
+> - Où voir le colis d'une pré-alerte ?
+> - Le paiement apparaît-il dans la comptabilité ?
+> - La promotion change-t-elle le formulaire du colis ?
+> - Le scanner change-t-il le colis dans l'onglet Colis ?
+
+### 1.47 Se repérer dans le tableau de bord : menu, barre du haut, recherche, alertes et réglages
+
+| | |
+|---|---|
+| Identifiant | `interne.tableau.prise_en_main` (langue : fr) |
+| Qui la lit | l'équipe |
+| Classe | guide (approuvé par l'administration) |
+| Décision du propriétaire requise | non |
+| Fichier | `docs/goship-ai/connaissances/interne/tableau/interne.tableau.prise_en_main.fr.md` |
+| Empreinte SHA-256 | `a67314edcc6290b89250a1220cbef0891ecffe7b8c9ede4c59a8166fc6ddb5a5` |
+
+> Le menu de gauche est rangé en trois groupes :
+> - Opérations : Vue générale, Colis, Scanner, Pré-alertes, Suivi transporteurs, Clients.
+> - Finance : Factures, Comptabilité, Encaissements.
+> - Gestion : Analytics, Rapport, Programmes, Équipe, Fiches de l'assistant, App Intelligence (visible
+>   seulement pour le propriétaire), puis Réglages.
+> Chacun ne voit que les onglets que son rôle peut ouvrir ; un groupe vide disparaît. Le chiffre à droite
+> d'un onglet (Colis, Pré-alertes, Clients, Factures) est un compte lu dans la base. Le bouton en haut du
+> menu le replie pour ne garder que les icônes. En bas : « Voir le site » et « Déconnexion ».
+>
+> La barre du haut montre :
+> - le titre de l'onglet ouvert, la date et l'heure de l'appareil ;
+> - la recherche rapide : un numéro de colis, de facture, un numéro de suivi, un code-barres (un scanner
+>   en mode clavier peut y taper), un nom ou un téléphone, puis « Chercher ». Elle cherche partout où le
+>   rôle a le droit de lire, et un clic sur un résultat ouvre sa fiche ;
+> - « En direct » : la vue se met à jour seule ;
+> - « Enregistrer un colis » (si le rôle peut créer des colis) : ouvre le formulaire d'un nouveau colis
+>   depuis n'importe quel onglet ;
+> - le bouton de l'assistant de l'équipe ;
+> - la langue (FR, EN, ES, HT) ;
+> - la cloche des alertes (colis en action requise, factures en retard, etc.) ;
+> - le menu d'affichage : apparence claire, sombre ou système, « Personnaliser le tableau de bord »,
+>   « Rétablir la disposition », « Tous les réglages… », « Déconnexion » ;
+> - le compte : l'e-mail, le rôle, Réglages, Voir le site, Déconnexion.
+>
+> La fiche d'une ligne : dans tous les tableaux, un clic (ou Entrée) sur une ligne ouvre sa fiche (colis,
+> client, facture, paiement, suivi…). Les actions d'un colis, d'un client ou d'une facture sont dans sa
+> fiche, selon le rôle. Rien ne s'y calcule : tout vient de la base.
+>
+> Les fenêtres : une fenêtre (colis, facture, paiement…) ne se ferme jamais par un clic à côté. Si une
+> saisie est commencée, Échap, la croix ou « Annuler » demandent « Fermer sans enregistrer ? ». Après un
+> enregistrement réussi, la fenêtre se ferme seule. Si « Connexion perdue » apparaît, rien n'est
+> enregistré tant que la connexion n'est pas revenue.
+>
+> Un bouton caché n'est pas la protection : la base vérifie la permission à chaque action. Le message
+> « non autorisé » veut dire que le rôle n'a pas ce droit, pas que le système est en panne : demandez à
+> un gérant ou à l'administration.
+>
+> La déconnexion après inactivité : sans geste pendant le délai réglé par l'administration, le tableau
+> de bord déconnecte. Une minute avant, la fenêtre « Toujours là ? » propose « Rester connecté ». L'heure
+> du dernier geste est partagée entre les onglets du navigateur ; un ordinateur sorti de veille après le
+> délai se déconnecte aussitôt.
+>
+> La double authentification : un code à 6 chiffres d'une application du téléphone (Google
+> Authenticator, Microsoft Authenticator…) en plus du mot de passe. Le bandeau « Protégez votre compte »
+> ou Réglages > Mon compte > « Inscrire un appareil » : scanner le QR code, taper le code, « Activer ».
+> L'administration peut la rendre obligatoire pour toute l'équipe (onglet Équipe).
+>
+> La langue : le tableau de bord s'écrit en français ; le choix FR, EN, ES ou HT traduit l'écran. Les
+> noms, notes et adresses restent tels qu'ils ont été saisis ; les factures et étiquettes imprimées
+> gardent la langue du client.
+>
+> Questions types :
+> - Comment se repérer dans le tableau de bord ?
+> - À quoi sert la barre du haut ?
+> - Comment marche la recherche rapide ?
+> - Que veut dire « En direct » ?
+> - Où sont les alertes ?
+> - Comment changer la langue du tableau de bord ?
+> - Comment passer en apparence sombre ?
+> - Pourquoi je ne vois pas certains onglets ?
+> - Pourquoi la base dit non autorisé ?
+> - Pourquoi j'ai été déconnecté ?
+> - Comment activer la double authentification ?
+> - Comment ouvrir la fiche d'une ligne ?
+> - Pourquoi la fenêtre ne se ferme pas ?
+
+### 1.48 Votre adresse à Miami : comment acheter aux États-Unis avec GoShip
 
 | | |
 |---|---|
@@ -860,7 +2411,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo obtengo una dirección en Miami?
 > - ¿Cómo funciona el casillero?
 
-### 1.23 Mes colis sont-ils assurés ?
+### 1.49 Mes colis sont-ils assurés ?
 
 | | |
 |---|---|
@@ -888,7 +2439,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Mi paquete está asegurado?
 > - ¿Qué pasa si se pierde mi paquete?
 
-### 1.24 Comment joindre GoShip Express
+### 1.50 Comment joindre GoShip Express
 
 | | |
 |---|---|
@@ -915,7 +2466,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo los contacto?
 > - ¿Cuál es su horario?
 
-### 1.25 Combien de temps prend un envoi
+### 1.51 Combien de temps prend un envoi
 
 | | |
 |---|---|
@@ -952,7 +2503,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cuánto tarda el envío?
 > - ¿Cuánto tiempo tarda a República Dominicana?
 
-### 1.26 La douane : qui s'en occupe et ce qu'elle coûte
+### 1.52 La douane : qui s'en occupe et ce qu'elle coûte
 
 | | |
 |---|---|
@@ -983,7 +2534,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Quién se encarga de la aduana?
 > - ¿Tengo que pagar impuestos de aduana?
 
-### 1.27 Les marchandises dangereuses et interdites
+### 1.53 Les marchandises dangereuses et interdites
 
 | | |
 |---|---|
@@ -1025,7 +2576,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Qué artículos están prohibidos?
 > - ¿Puedo enviar baterías?
 
-### 1.28 Où livrons-nous, et comment récupérer son colis
+### 1.54 Où livrons-nous, et comment récupérer son colis
 
 | | |
 |---|---|
@@ -1063,7 +2614,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Entregan a domicilio?
 > - ¿Entregan fuera de Santo Domingo?
 
-### 1.29 Comment suivre mon colis
+### 1.55 Comment suivre mon colis
 
 | | |
 |---|---|
@@ -1097,7 +2648,7 @@ Une fiche est ce que l'assistant a le droit de dire. Les mots entre doubles acco
 > - ¿Cómo rastreo mi paquete?
 > - ¿Dónde está mi paquete?
 
-### 1.30 Combien coûte un envoi vers Haïti ou la République dominicaine
+### 1.56 Combien coûte un envoi vers Haïti ou la République dominicaine
 
 | | |
 |---|---|

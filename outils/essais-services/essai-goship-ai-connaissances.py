@@ -38,6 +38,9 @@ RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.dont_write_bytecode = True
 
 
+# Les fiches internes du poste de scan, toutes deux sous shipments.scan
+FICHES_SCAN = ('interne.scanner.poste', 'interne.scanner.onglet')
+
 def charger(nom, chemin):
     spec = importlib.util.spec_from_file_location(nom, chemin)
     module = importlib.util.module_from_spec(spec)
@@ -673,8 +676,11 @@ def main():
              G.code(db, MARIE, None, "select public.assistant_rechercher_connaissances('client', 'scan');")[:25],
              'permission denied for fun')
     r = chercher(db, EMPLOYE, 'equipe', 'Comment utiliser le poste de scan ?', module='scanner')
+    # Deux fiches internes répondent au poste de scan (shipments.scan) : la fiche courte et celle de
+    # l'onglet entier (27/12/2026). L'une ou l'autre en tête, la fiche courte dans les trois premières.
     verifier('l\'employé reçoit la fiche interne du poste de scan (shipments.scan)',
-             (ids(r)[:1], r['audience']), (['interne.scanner.poste'], ['public', 'client', 'interne']))
+             (ids(r)[0] in FICHES_SCAN, 'interne.scanner.poste' in ids(r)[:3], r['audience']),
+             (True, True, ['public', 'client', 'interne']))
     verifier('… pas la fiche de la clôture (accounting.close : il ne l\'a pas)',
              'interne.essai.cloture' in ids(chercher(db, EMPLOYE, 'equipe', 'clôture mensuelle comptabilité')), False)
     verifier('… le gérant non plus (accounting.view sans accounting.close)',
@@ -882,8 +888,8 @@ def main():
         verifier('client sans l\'en-tête : le catalogue lui est fermé', st in (401, 403), True)
         st, rep = http(adresse, 'POST', '/rpc/assistant_rechercher_connaissances',
                        {'p_contexte': 'equipe', 'p_question': 'poste de scan'}, je, 'equipe')
-        verifier('employé par l\'API : la fiche interne du poste de scan', (st, ids(rep)[:1]),
-                 (200, ['interne.scanner.poste']))
+        verifier('employé par l\'API : la fiche interne du poste de scan',
+                 (st, bool(ids(rep)) and ids(rep)[0] in FICHES_SCAN), (200, True))
         st, rep = http(adresse, 'GET', '/connaissances_versions?select=contenu', None, jm)
         verifier('lire la table des versions par l\'API : refusé', st in (401, 403, 404), True)
         st, rep = http(adresse, 'GET', '/connaissances_versions?select=contenu', None, je, 'equipe')
