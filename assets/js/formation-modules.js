@@ -47,10 +47,20 @@
 
   // Les mots de la base, dits en clair. La logique ne lit jamais ces textes (ils sont traduits
   // à l'écran par tableau-langue.js) : elle lit les codes.
-  var ONGLETS = { colis: 'Colis', factures: 'Factures', prealertes: 'Pré-alertes', clients: 'Clients',
-                  scanner: 'Scanner', comptabilite: 'Comptabilité' };
+  // Une ligne par onglet du tableau de bord (le nom de sa vue) et par permission qu'un module
+  // demande : un module d'un onglet ou d'une permission absents d'ici montrerait son code.
+  var ONGLETS = { apercu: 'Vue générale', colis: 'Colis', scanner: 'Scanner', prealertes: 'Pré-alertes',
+                  suivi: 'Suivi transporteurs', clients: 'Clients', factures: 'Factures',
+                  comptabilite: 'Comptabilité', analytics: 'Analytics', rapports: 'Rapport',
+                  programmes: 'Programmes', equipe: 'Équipe', connaissances: 'Fiches de l\'assistant' };
   var POUR_QUI = { 'shipments.view': 'Toute l’équipe', 'shipments.create': 'Qui enregistre les colis',
-                   'payments.create': 'Qui encaisse les paiements' };
+                   'shipments.change_status': 'Qui met à jour les statuts', 'shipments.edit': 'Qui modifie les colis',
+                   'shipments.scan': 'Qui travaille au poste de scan', 'tracking.view': 'Qui suit les transporteurs',
+                   'clients.view': 'Qui consulte les clients', 'invoices.create': 'Qui crée les factures',
+                   'invoices.edit': 'Qui corrige les factures', 'payments.create': 'Qui encaisse les paiements',
+                   'reports.view': 'Qui lit les rapports', 'accounting.view': 'Qui consulte la comptabilité',
+                   'programs.view': 'Qui suit les programmes', 'users.view': 'Qui voit l’équipe',
+                   'settings.manage': 'L’administration' };
 
   // Les refus de la base : elle joint sa phrase (prioritaire) ; ces textes servent au mode
   // démonstration et en dernier recours
