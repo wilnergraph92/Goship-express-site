@@ -93,6 +93,12 @@ VERIFIE). Le journal de la base garde l'import et les trois approbations (`forma
 seule, a montré que les empreintes des trois versions servies sont identiques à celles du lot
 du dépôt, calculées sur la base jetable des bancs.
 
+**Le 27/12/2026**, même chemin pour les 18 modules écrits le 26/12/2026 (un ou plusieurs par onglet,
+liste dans `GOSHIP-AI-EMPLOYEE-TRAINING.md` § 1) : publiés avec le site (PR 147), importés puis approuvés
+un par un par le propriétaire (VERIFIE, version 1). Les trois premiers modules n'ont pas changé. Relecture
+de la base de production en lecture seule : les 21 empreintes servies sont identiques à celles du contenu
+du dépôt.
+
 ## 5. Les données : `API.admin.formation` et `API.assistant`
 
 `assets/js/api.js` :
@@ -130,6 +136,7 @@ modules du dépôt n'existent qu'en français.
 | Poser `assistantEquipe: true` sur un site configuré | **fait en production le 26/12/2026** (décision du propriétaire) |
 | Valider le contenu des trois modules (propriétaire) | validé par écrit le 23/12/2026 |
 | Importer et approuver les trois modules en production | **fait le 26/12/2026** par le propriétaire, depuis l'écran « Modules de formation » (§ 4 bis) |
+| Importer et approuver les 18 modules de chaque onglet en production | **fait le 27/12/2026** par le propriétaire, même écran (§ 4 bis) |
 | Traduire les modules (anglais, espagnol, créole) | brouillons dans le dépôt, à relire ; le créole par une personne de langue maternelle |
 | Brancher un fournisseur d'IA (questions libres) | non autorisé |
 | Préproduction | non autorisé |

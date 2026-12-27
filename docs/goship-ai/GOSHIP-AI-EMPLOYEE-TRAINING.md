@@ -41,9 +41,11 @@ Modules du dépôt (français ; validés le 23/12/2026, approuvés sur E, puis e
 | `prealertes.traiter` | prealertes | `shipments.view` | 4 | 4 | 4 |
 
 Modules du dépôt écrits le 26/12/2026 à la demande du propriétaire (un ou plusieurs par onglet du
-tableau de bord, chacun relu contre l'écran et les règles de la base) : **pas encore importés ni
-approuvés**. Le propriétaire les importe (« Importer les modules ») puis approuve ou refuse chacun,
-dans sa session, depuis l'écran « Modules de formation ». App Intelligence (réservé au titulaire
+tableau de bord, chacun relu contre l'écran et les règles de la base), publiés avec le site le même
+jour : **importés et approuvés en production par le propriétaire le 27/12/2026**, dans sa session,
+depuis l'écran « Modules de formation » (VERIFIE, version 1). Une relecture de la base de production,
+en lecture seule, a montré que les empreintes des 21 versions servies sont identiques à celles que donne
+le contenu du dépôt. App Intelligence (réservé au titulaire
 propriétaire, sans permission de rôle) et le Communication Center (pas en production) n'ont pas de
 module.
 
