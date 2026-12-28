@@ -122,6 +122,14 @@
         <circle class="gs-acces-vitrine__escale" cx="24" cy="210" r="7"/>
         <circle class="gs-acces-vitrine__escale" cx="230" cy="64" r="7"/>
         <circle class="gs-acces-vitrine__escale gs-acces-vitrine__escale--fin" cx="376" cy="120" r="9"/>
+        <!-- L'onde autour de Santo Domingo et le colis qui fait la route (cachés sans animations) -->
+        <circle class="gs-acces-vitrine__onde" cx="376" cy="120" r="9"/>
+        <g class="gs-acces-vitrine__colis" opacity="0">
+          <rect x="-7" y="-7" width="14" height="14" rx="3"/>
+          <path d="M-7 -1.5H7M0 -7V-1.5"/>
+          <animateMotion dur="7s" begin="2.8s" repeatCount="indefinite" rotate="auto" keyPoints="0;1;1" keyTimes="0;0.7;1" calcMode="linear" path="M24 210 C 110 40, 250 30, 376 120"/>
+          <animate attributeName="opacity" dur="7s" begin="2.8s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.06;0.66;0.74;1"/>
+        </g>
       </svg>
       <div class="gs-acces-vitrine__rayures" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="gs-acces-vitrine__salut">

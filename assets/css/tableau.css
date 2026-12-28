@@ -1396,6 +1396,78 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
   .gs-acces-vitrine__arc--trace{animation:none;stroke-dashoffset:0}
 }
 html[data-animations="non"] .gs-acces-vitrine__arc--trace{animation:none;stroke-dashoffset:0}
+/* ---- Les animations de l'écran d'accès ----------------------------------------------------
+   De petits mouvements pour donner vie à l'écran, jamais pour retarder la connexion : tout entre
+   en moins d'une seconde à droite (le formulaire est utilisable aussitôt), la vitrine prend un peu
+   plus son temps. Le fond respire lentement, le logo reçoit un reflet de temps en temps, un colis
+   fait la route Miami → Santo Domingo. Rien de cela ne tourne quand l'appareil demande moins de
+   mouvement ou quand les animations sont éteintes dans les réglages : l'écran est alors immobile
+   et complet (l'onde et le colis disparaissent). */
+.gs-acces-vitrine__onde{fill:none;stroke:#f4600d;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+.gs-acces-vitrine__colis rect{fill:#f4600d;stroke:#fff;stroke-width:2}
+.gs-acces-vitrine__colis path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.gs-acces-vitrine__onde,.gs-acces-vitrine__colis{display:none}}
+html[data-animations="non"] .gs-acces-vitrine__onde,html[data-animations="non"] .gs-acces-vitrine__colis{display:none}
+@media (prefers-reduced-motion:no-preference){
+  /* Le fond : deux lueurs (bleue, orange) qui dérivent lentement, les traits de vitesse qui glissent */
+  html:not([data-animations="non"]) .gs-acces-vitrine::before,
+  html:not([data-animations="non"]) .gs-acces-vitrine::after{content:"";position:absolute;z-index:-2;border-radius:50%;pointer-events:none;filter:blur(10px)}
+  html:not([data-animations="non"]) .gs-acces-vitrine::before{top:-12%;left:-18%;width:70%;aspect-ratio:1;background:radial-gradient(closest-side,rgba(31,95,224,.32),transparent);animation:gs-acces-derive-a 18s ease-in-out infinite alternate}
+  html:not([data-animations="non"]) .gs-acces-vitrine::after{right:-20%;bottom:-16%;width:66%;aspect-ratio:1;background:radial-gradient(closest-side,rgba(244,96,13,.26),transparent);animation:gs-acces-derive-b 22s ease-in-out infinite alternate}
+  html:not([data-animations="non"]) .gs-acces-vitrine__trait{animation:gs-acces-entree-trait 1.1s cubic-bezier(.2,.7,.3,1) both,gs-acces-glisse 9s 1.1s ease-in-out infinite alternate}
+  html:not([data-animations="non"]) .gs-acces-vitrine__trait--b{animation-delay:.15s,1.25s;animation-duration:1.1s,7s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__trait--c{animation-delay:.3s,1.4s;animation-duration:1.1s,11s}
+  /* Le logo : il entre par la gauche, puis un reflet orangé le traverse toutes les huit secondes */
+  html:not([data-animations="non"]) .gs-acces-vitrine__logo{position:relative;animation:gs-acces-entree-gauche .8s .1s cubic-bezier(.2,.7,.3,1) both;transition:translate .3s cubic-bezier(.2,.7,.3,1)}
+  html:not([data-animations="non"]) .gs-acces-vitrine__logo:hover{translate:0 -2px}
+  html:not([data-animations="non"]) .gs-acces-vitrine__logo::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,196,150,.95) 50%,transparent 62%) no-repeat;background-size:250% 100%;background-position:120% 0;-webkit-mask:url("../img/logo-goship-blanc.png") left center/contain no-repeat;mask:url("../img/logo-goship-blanc.png") left center/contain no-repeat;animation:gs-acces-reflet 8s 1.6s ease-in-out infinite;pointer-events:none}
+  /* La route : l'onde autour de l'arrivée, une fois le tracé fini */
+  html:not([data-animations="non"]) .gs-acces-vitrine__onde{animation:gs-acces-onde 2.6s 2.7s ease-out infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__escale{transform-box:fill-box;transform-origin:center;animation:gs-acces-escale .5s cubic-bezier(.3,1.6,.5,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__escale:nth-of-type(1){animation-delay:.35s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__escale:nth-of-type(2){animation-delay:1.6s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__escale--fin{animation-delay:2.6s}
+  /* Les rayures s'étirent depuis le bord, chacune à son tour */
+  html:not([data-animations="non"]) .gs-acces-vitrine__rayures span{animation:gs-acces-etire .9s cubic-bezier(.2,.7,.3,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__rayures span:nth-child(1){animation-delay:.35s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__rayures span:nth-child(2){animation-delay:.47s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__rayures span:nth-child(3){animation-delay:.59s}
+  /* Le texte : la salutation monte, le grand titre se dévoile de gauche à droite, puis le reste */
+  html:not([data-animations="non"]) .gs-acces-vitrine__bonjour{animation:gs-acces-monte .7s .45s cubic-bezier(.2,.7,.3,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__titre{animation:gs-acces-devoile 1s .6s cubic-bezier(.7,0,.2,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span{transform-origin:left;animation:gs-acces-etire .6s cubic-bezier(.2,.7,.3,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(1){animation-delay:1.25s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(2){animation-delay:1.35s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(3){animation-delay:1.45s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__texte{animation:gs-acces-monte .7s 1.4s cubic-bezier(.2,.7,.3,1) both}
+  html:not([data-animations="non"]) .gs-acces-vitrine__villes{animation:gs-acces-villes 1.2s 1.6s cubic-bezier(.2,.7,.3,1) both}
+  /* La moitié droite : le haut, puis les éléments du formulaire l'un après l'autre (vite) */
+  html:not([data-animations="non"]) .is-acces .gs-acces-haut{animation:gs-acces-apparait .6s both}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > *{animation:gs-acces-monte .55s cubic-bezier(.2,.7,.3,1) both}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > :nth-child(2){animation-delay:.05s}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > :nth-child(3){animation-delay:.1s}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > :nth-child(4){animation-delay:.15s}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > :nth-child(5){animation-delay:.2s}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte > :nth-child(n+6){animation-delay:.25s}
+  html:not([data-animations="non"]) .is-acces .gs-acces-pied{animation:gs-acces-apparait .6s .3s both}
+  /* Le bouton : un reflet le traverse au survol */
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte .gs-acces-carte__envoyer{position:relative;overflow:hidden}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte .gs-acces-carte__envoyer::after{content:"";position:absolute;inset:0 auto 0 -60%;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);pointer-events:none;transition:left .6s cubic-bezier(.2,.7,.3,1)}
+  html:not([data-animations="non"]) .is-acces .gs-acces-carte .gs-acces-carte__envoyer:hover::after{left:120%}
+}
+@keyframes gs-acces-derive-a{to{translate:22% 18%;scale:1.15}}
+@keyframes gs-acces-derive-b{to{translate:-18% -22%;scale:1.2}}
+@keyframes gs-acces-entree-trait{from{opacity:0;translate:60px -90px}}
+@keyframes gs-acces-glisse{to{translate:-26px 34px}}
+@keyframes gs-acces-entree-gauche{from{opacity:0;translate:-26px 0;filter:blur(6px)}}
+@keyframes gs-acces-reflet{0%,62%{background-position:120% 0}90%,100%{background-position:-20% 0}}
+@keyframes gs-acces-onde{0%{opacity:.9;scale:1}100%{opacity:0;scale:3.4}}
+@keyframes gs-acces-escale{from{opacity:0;scale:0}}
+@keyframes gs-acces-etire{from{scale:0 1}}
+@keyframes gs-acces-monte{from{opacity:0;translate:0 14px}}
+@keyframes gs-acces-devoile{from{clip-path:inset(-20% 100% -20% -20%);translate:-18px 0}to{clip-path:inset(-20% -20% -20% -20%)}}
+@keyframes gs-acces-villes{from{opacity:0;letter-spacing:.5em}}
+@keyframes gs-acces-apparait{from{opacity:0}}
 
 /* L'apparence sombre, écrite à la main : les fonds, la barre, et ce qui prend le bleu
    nuit (var(--ink)) comme fond. Posée après les règles tirées des couleurs claires. */
