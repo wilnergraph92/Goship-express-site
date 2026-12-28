@@ -102,6 +102,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `graphiques.js` | Les graphiques en cartes (`window.GoshipGraphiques`) : courbes, colonnes, tendance, anneau, répartition, calendrier, frise. Ne dessinent que ce qu'on leur donne. Utilisé par `compta.js` |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
+| `estimation.js` | La section « Estimez vos frais de transport » (`[data-estimation]`, source `outils/generateur/pages/estimation.html`, posée par `build.py` sur l'accueil sous le suivi et sur la page Tarifs ; demande du propriétaire du 28/12/2026) : pays (Haïti, République dominicaine), villes du pays (`lieux.js`), catégorie (avion au poids ; maritime = sur devis, aucun prix), poids. Prix = poids exact × `API.tarifs.parLivre` + `API.tarifs.fraisService`, en dollars seulement, le même pour toutes les villes ; aucune requête, aucun chiffre dans la page. Une promotion n'y est pas lue (`tarifs()` est fermée aux visiteurs). Phrases cachées dans la section pour être traduites. Banc : `essai-estimation-navigateur.mjs` |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
 | `tableau-textes.js` | **Généré** par `outils/traduire.py` : les textes du tableau de bord et leurs traductions |
 | `notifications.js` | E-mail et WhatsApp |

@@ -30,6 +30,8 @@
 <script src="../assets/js/site.js" defer></script>
 <script src="../assets/js/fond.js" defer></script>
 <script src="../assets/js/api.js" defer></script>
+<script src="../assets/js/lieux.js" defer></script>
+<script src="../assets/js/estimation.js" defer></script>
 <script src="../assets/js/noel.js" defer></script>
 <script src="../assets/js/assistant-client.js" defer></script>
 <script src="../assets/js/mesure.js" defer></script>
@@ -302,6 +304,78 @@
   </div>
 </section>
 
+
+
+<!-- L'estimation du prix (accueil, sous « Où est mon colis ? », et page Tarifs ; demande du
+     propriétaire du 28/12/2026). Posée par build.py (poser_estimation, build_guides), animée par
+     assets/js/estimation.js. Aucune requête : le prix vient de API.tarifs (5 $ la livre par avion,
+     10 $ de frais de service par facture), le même que la page Tarifs et que la base sans promotion.
+     Même prix pour toutes les villes ; le maritime est sur devis. Les phrases que le script affiche
+     sont ici, cachées, pour être traduites avec la page. -->
+<section class="gs-estim" id="estimation" data-estimation aria-labelledby="estim-titre">
+  <div class="gs-estim__wrap">
+    <div class="gs-estim__tete">
+      <div class="gs-estim__route" aria-hidden="true">
+        <span class="gs-estim__ville-route">Florida</span>
+        <span class="gs-estim__trajet">
+          <svg viewBox="0 0 150 34" focusable="false"><path d="M4 28 C 40 2, 110 2, 146 28"/><circle cx="4" cy="28" r="3.5"/><circle cx="146" cy="28" r="3.5"/></svg>
+          <span class="gs-estim__avion"><svg viewBox="0 0 24 24" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5Z"/></svg></span>
+        </span>
+        <span class="gs-estim__ville-route" data-estim-arrivee="HT">Haiti</span>
+        <span class="gs-estim__ville-route" data-estim-arrivee="DO" hidden>Dominican Republic</span>
+      </div>
+      <h2 id="estim-titre">Estimate your shipping cost</h2>
+      <p class="gs-estim__intro">By air, by weight, service fee included. Customs fees not included.</p>
+    </div>
+    <form class="gs-estim__form" data-estim-form novalidate>
+      <div class="gs-estim__grille">
+        <label class="gs-estim__champ"><span>Destination country</span>
+          <select name="pays" required>
+            <option value="">Choose a country</option>
+            <option value="HT">Haiti</option>
+            <option value="DO">Dominican Republic</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ"><span>City</span>
+          <select name="ville" required disabled>
+            <option value="">Choose a country first</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ"><span>Category</span>
+          <select name="categorie">
+            <option value="avion">Air package (by weight)</option>
+            <option value="maritime">Ocean freight</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ" data-estim-avion><span>Weight in pounds</span>
+          <input name="poids" type="text" inputmode="decimal" autocomplete="off" placeholder="E.g. 4.5">
+        </label>
+        <button type="submit" class="gs-estim__bouton" data-estim-avion>Calculate the price
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p class="gs-estim__erreur" data-estim-erreur role="alert" hidden></p>
+      <div class="gs-estim__maritime" data-estim-maritime hidden>
+        <p>Sea freight is priced on quote, based on the volume of your shipment.</p>
+        <a href="contacts.html#contact">Get a quote</a>
+      </div>
+      <div class="gs-estim__resultat" data-estim-resultat aria-live="polite" hidden>
+        <p class="gs-estim__etiquette">Estimated price</p>
+        <p class="gs-estim__montant" data-estim-total></p>
+        <dl class="gs-estim__detail">
+          <div><dt>Shipping</dt><dd><span data-estim-calcul></span><strong data-estim-transport></strong></dd></div>
+          <div><dt>Service fee</dt><dd><strong data-estim-frais></strong></dd></div>
+        </dl>
+        <p class="gs-estim__note">Customs fees not included. The service fee is charged only once per invoice, even for several packages. Delivery outside the capital: fees depend on the area. The final price is set when the package is registered.</p>
+      </div>
+      <p hidden data-estim-texte="choisir-ville">Choose a city</p>
+      <p hidden data-estim-texte="choisir-pays">Choose a country first</p>
+      <p hidden data-estim-texte="erreur-pays">Choose the destination country.</p>
+      <p hidden data-estim-texte="erreur-ville">Choose the delivery city.</p>
+      <p hidden data-estim-texte="erreur-poids">Enter a weight in pounds, greater than 0 and no more than 10,000.</p>
+    </form>
+  </div>
+</section>
 
 <section class="gs-trace--sombre" style="background:#fff;padding:clamp(84px,9.5vw,150px) 28px">
   <div style="max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:clamp(48px,6vw,90px);align-items:center">
