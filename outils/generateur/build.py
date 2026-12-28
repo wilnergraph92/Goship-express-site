@@ -1772,6 +1772,30 @@ NOEL_ETOILE = ('<svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" heigh
                '9.2l7.1-.6z" fill="currentColor"/></svg>')
 
 
+def section_estimation():
+    """La section « Estimez vos frais de transport » (pages/estimation.html, demande du
+    propriétaire du 28/12/2026) : pays, ville du pays choisi (lieux.js), catégorie, poids.
+    Le calcul est fait par assets/js/estimation.js avec API.tarifs : aucun chiffre ici."""
+    return open(os.path.join(PAGES, 'estimation.html'), encoding='utf-8').read().strip('\n')
+
+
+def scripts_estimation(body):
+    """Les scripts d'une page qui porte l'estimation : lieux.js (les villes), puis estimation.js.
+    api.js, qui donne les tarifs et écrit les montants, est posé avant par avec_assistant."""
+    return ('lieux', 'estimation') if 'data-estimation' in body else ()
+
+
+def poser_estimation(body, page):
+    # Sur l'accueil, juste sous « Où est mon colis ? » : avant la section qui la suit
+    debut = body.find('id="suivi"')
+    if debut < 0:
+        fail(f'{page}: section de suivi introuvable pour poser l\'estimation')
+    suite = body.find('\n<section', debut)
+    if suite < 0:
+        fail(f'{page}: aucune section après le suivi')
+    return body[:suite] + '\n\n' + section_estimation() + '\n' + body[suite:]
+
+
 def poser_noel(body, page):
     # La neige et la guirlande, derrière le texte de la grande image : après ses
     # voiles de couleur, avant son contenu (qui est en position relative, donc dessus)
@@ -1852,6 +1876,8 @@ def convert(src, out, title=None, desc=None):
         body = poser_noel(body, page)
 
     body = poser_traces(body, page)
+    if out == 'index.html':
+        body = poser_estimation(body, page)
     body = liens_du_pied(body, page)
 
     # Le numéro de la maquette (GSE-4821-HT : champ de suivi, étiquette de l'accueil,
@@ -1946,6 +1972,7 @@ def convert(src, out, title=None, desc=None):
     uses_icons = 'Material Symbols Outlined' in body
     jsonld = out in ('index.html', 'contacts.html')
     scripts = ('api',) if 'data-form="track"' in body else ()
+    scripts += scripts_estimation(body)
     if out == 'index.html':
         scripts += ('noel',)   # les fêtes de fin d'année (voir poser_noel)
     # GoShip AI, Phase 5 : l'assistant des clients (bouton « Une question ? ») sur toutes les pages
@@ -2052,11 +2079,14 @@ def build_guides():
         if len(title) > 65:
             fail(f'{out} : titre de {len(title)} signes, Google le couperait (65 au plus)')
         gabarit = out.replace('.html', '.guide.html')
-        main = poser_icones(open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n'))
+        main = open(os.path.join(PAGES, gabarit), encoding='utf-8').read().strip('\n')
+        if '[[estimation]]' in main:
+            main = replace_once(main, '[[estimation]]', section_estimation(), out)
+        main = poser_icones(main)
         if '[[' in main:
             fail(f'{out}: repère non remplacé')
         main = replace_once(main, '</main>', textes_compte(('assistant-',)) + '\n</main>', out)
-        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=avec_assistant(()), mesure=True,
+        head = build_head(title, desc, OG_IMAGE_DEFAUT, False, False, scripts=avec_assistant(scripts_estimation(main)), mesure=True,
                           anti_robot=True)
         doc = head + body[:s] + main + body[e:]
         with open(os.path.join(OUT, out), 'w', encoding='utf-8') as f:

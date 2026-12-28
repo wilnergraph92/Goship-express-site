@@ -4557,5 +4557,19 @@
   "Vous êtes client ?": "Are you a customer?",
   "Un colis à suivre ?": "A package to track?",
   "Suivi par numéro": "Track by number",
-  "Informations": "Information"
+  "Informations": "Information",
+  "Calculer le prix": "Calculate the price",
+  "Choisissez la ville de livraison.": "Choose the delivery city.",
+  "Choisissez le pays de destination.": "Choose the destination country.",
+  "Choisissez un pays": "Choose a country",
+  "Choisissez une ville": "Choose a city",
+  "Colis par avion (au poids)": "Air package (by weight)",
+  "Entrez un poids en livres, plus grand que 0 et d'au plus 10 000.": "Enter a weight in pounds, greater than 0 and no more than 10,000.",
+  "Estimez vos frais de transport": "Estimate your shipping cost",
+  "Floride": "Florida",
+  "Hors frais de douane. Les frais de service ne comptent qu'une fois par facture, même pour plusieurs colis. Livraison en province : frais selon la zone. Le prix définitif est fixé à l'enregistrement du colis.": "Customs fees not included. The service fee is charged only once per invoice, even for several packages. Delivery outside the capital: fees depend on the area. The final price is set when the package is registered.",
+  "Le fret maritime se calcule sur devis, selon le volume de votre envoi.": "Sea freight is priced on quote, based on the volume of your shipment.",
+  "Par avion, au poids, frais de service compris. Hors frais de douane.": "By air, by weight, service fee included. Customs fees not included.",
+  "Poids en livres": "Weight in pounds",
+  "Prix estimé": "Estimated price"
 }

@@ -1562,3 +1562,60 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-noel--immobile .gs-noel-ampoule,.gs-noel--immobile .gs-noel-etoile{animation:none}
 @media (prefers-reduced-motion:reduce){.gs-noel-ampoule,.gs-noel-etoile{animation:none}}
 @media print,(forced-colors:active){.gs-noel-neige,.gs-noel-guirlande{display:none}}
+
+/* ---- L'estimation du prix (section [data-estimation], accueil et page Tarifs) ---------------
+   Sur le bleu nuit de la marque : à gauche la route Floride → Haïti (ou République dominicaine,
+   selon le pays choisi) où vole un petit avion, le titre et une phrase ; à droite le formulaire
+   (pays, ville du pays, catégorie, poids) et le prix estimé. assets/js/estimation.js fait le
+   calcul avec API.tarifs ; la page n'écrit aucun chiffre. */
+.gs-estim{position:relative;overflow:hidden;padding:clamp(56px,7vw,104px) 28px;background:radial-gradient(620px 380px at 92% 110%,rgba(244,96,13,.22),transparent 70%),radial-gradient(560px 420px at 4% -10%,rgba(31,95,224,.32),transparent 68%),var(--ink);color:#fff}
+.gs-estim [hidden]{display:none !important}
+.gs-estim__wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(36px,6vw,96px);align-items:center;max-width:1160px;margin:0 auto}
+.gs-estim__route{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;color:#dbe4f7}
+.gs-estim__trajet{position:relative;display:block;width:150px;height:34px;flex:none}
+.gs-estim__trajet>svg{display:block;width:100%;height:100%;overflow:visible}
+.gs-estim__trajet>svg path{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1.8;stroke-dasharray:2 6;stroke-linecap:round}
+.gs-estim__trajet>svg circle{fill:var(--accent-vif)}
+.gs-estim__avion{position:absolute;top:0;left:0;display:block;width:24px;height:24px;margin:-12px 0 0 -12px;color:var(--accent-vif);offset-path:path('M4 28 C 40 2, 110 2, 146 28');offset-distance:50%;offset-rotate:auto 90deg;filter:drop-shadow(0 4px 8px rgba(244,96,13,.45))}
+.gs-estim__avion svg{display:block;width:100%;height:100%;fill:currentColor}
+.gs-estim__tete h2{margin-top:22px;font-family:'Archivo','Manrope',sans-serif;font-size:clamp(32px,3.5vw,50px);font-weight:900;line-height:1.02;letter-spacing:-.025em;color:#fff}
+.gs-estim__intro{margin-top:16px;max-width:42ch;font-size:16.5px;line-height:1.55;color:#b7c5e3}
+.gs-estim__grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 18px;align-items:end}
+.gs-estim__champ{display:grid;gap:8px;min-width:0}
+.gs-estim__champ>span{font-size:14px;font-weight:700;color:#dbe4f7}
+.gs-estim__champ select,.gs-estim__champ input{width:100%;min-width:0;height:54px;padding:0 16px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:600}
+.gs-estim__champ select{padding-right:40px;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23061a3f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/16px}
+.gs-estim__champ select:disabled{background-color:#dfe5f0;color:#6a7591;cursor:not-allowed}
+.gs-estim__champ select:focus-visible,.gs-estim__champ input:focus-visible{outline:3px solid var(--accent-vif);outline-offset:2px}
+.gs-estim__champ [aria-invalid="true"]{border-color:#ff9b70;box-shadow:0 0 0 3px rgba(244,96,13,.35)}
+.gs-estim__bouton{grid-column:1/-1;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 22px;border:0;border-radius:12px;background:var(--accent-vif);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 18px 30px -18px rgba(244,96,13,.9);transition:background-color .2s ease,translate .25s cubic-bezier(.2,.7,.3,1)}
+.gs-estim__bouton svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s cubic-bezier(.2,.7,.3,1)}
+.gs-estim__bouton:hover{background:var(--accent)}
+.gs-estim__bouton:hover svg{translate:4px 0}
+.gs-estim__bouton:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gs-estim__erreur{margin-top:14px;padding:10px 14px;border-radius:10px;background:rgba(244,96,13,.16);color:#ffd1b8;font-size:14.5px;font-weight:600}
+.gs-estim__maritime{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.16);font-size:15.5px;color:#dbe4f7}
+.gs-estim__maritime a{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.gs-estim__maritime a:hover{color:#ffb38a}
+.gs-estim__resultat{margin-top:24px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)}
+.gs-estim__etiquette{font-size:14px;font-weight:700;color:#b7c5e3}
+.gs-estim__montant{margin-top:6px;font-family:'Archivo','Manrope',sans-serif;font-size:clamp(34px,3.6vw,46px);font-weight:900;letter-spacing:-.02em;color:#fff}
+.gs-estim__detail{display:grid;gap:6px;margin-top:12px;max-width:440px;font-size:14.5px;color:#b7c5e3}
+.gs-estim__detail>div{display:flex;justify-content:space-between;gap:16px}
+.gs-estim__detail dd{display:flex;gap:12px;color:#dbe4f7}
+.gs-estim__detail dd strong{color:#fff}
+.gs-estim__note{margin-top:14px;max-width:62ch;font-size:13.5px;line-height:1.55;color:#93a4c8}
+@media (max-width:860px){
+  .gs-estim__wrap{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .gs-estim{padding:48px 20px}
+  .gs-estim__grille{grid-template-columns:1fr}
+  .gs-estim__bouton{width:100%}
+}
+@media (prefers-reduced-motion:no-preference){
+  .gs-estim__avion{animation:gs-estim-vol 4.2s cubic-bezier(.45,0,.35,1) infinite}
+  .gs-estim__resultat.is-nouveau .gs-estim__montant{animation:gs-estim-montant .5s cubic-bezier(.2,.7,.3,1)}
+}
+@keyframes gs-estim-vol{0%{offset-distance:4%;opacity:0}12%{opacity:1}82%{opacity:1}100%{offset-distance:96%;opacity:0}}
+@keyframes gs-estim-montant{from{opacity:0;translate:0 10px}}

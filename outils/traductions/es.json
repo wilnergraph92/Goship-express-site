@@ -4557,5 +4557,19 @@
   "Vous êtes client ?": "¿Es usted cliente?",
   "Un colis à suivre ?": "¿Un paquete que rastrear?",
   "Suivi par numéro": "Rastreo por número",
-  "Informations": "Información"
+  "Informations": "Información",
+  "Calculer le prix": "Calcular el precio",
+  "Choisissez la ville de livraison.": "Elija la ciudad de entrega.",
+  "Choisissez le pays de destination.": "Elija el país de destino.",
+  "Choisissez un pays": "Elija un país",
+  "Choisissez une ville": "Elija una ciudad",
+  "Colis par avion (au poids)": "Paquete aéreo (por peso)",
+  "Entrez un poids en livres, plus grand que 0 et d'au plus 10 000.": "Ingrese un peso en libras, mayor que 0 y de hasta 10 000.",
+  "Estimez vos frais de transport": "Calcule el costo de su envío",
+  "Floride": "Florida",
+  "Hors frais de douane. Les frais de service ne comptent qu'une fois par facture, même pour plusieurs colis. Livraison en province : frais selon la zone. Le prix définitif est fixé à l'enregistrement du colis.": "No incluye los cargos de aduana. El cargo por servicio se cobra una sola vez por factura, incluso con varios paquetes. Entrega en provincia: cargos según la zona. El precio final se fija al registrar el paquete.",
+  "Le fret maritime se calcule sur devis, selon le volume de votre envoi.": "El flete marítimo se cotiza según el volumen de su envío.",
+  "Par avion, au poids, frais de service compris. Hors frais de douane.": "Por avión, por peso, cargo por servicio incluido. No incluye los cargos de aduana.",
+  "Poids en livres": "Peso en libras",
+  "Prix estimé": "Precio estimado"
 }
