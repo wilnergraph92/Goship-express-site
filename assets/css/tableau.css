@@ -1309,6 +1309,94 @@ button.gs-fiche__ligne-corps:focus-visible{outline:2px solid #1f5fe0;outline-off
   [data-apparence="sombre"] .gs-admin-body .gs-tableau td[data-libelle]::before{color:#9aaacb}
 }
 
+/* ---- L'écran d'accès (connexion, code, accès réservé : classe is-acces du body) -----------
+   La vitrine à gauche, sur le bleu nuit de la marque : le logo blanc, des traits de vitesse, la
+   route Miami → Port-au-Prince → Santo Domingo en pointillés, une salutation. À droite, sur le
+   blanc : le retour au site et la langue, le formulaire, puis le pied. Rien de tout cela n'existe
+   une fois le tableau de bord ouvert. Les écrans eux-mêmes (data-ecran) ne changent pas. */
+.gs-acces-vitrine,.gs-acces-haut,.gs-acces-pied{display:none}
+.is-acces .gs-td__barre,.is-acces .gs-td__menu,.is-acces .gs-td__voile{display:none !important}
+.is-acces .gs-td__principal{min-height:100vh;min-height:100dvh;padding-left:min(46vw,860px);background:#fff}
+.is-acces .gs-td .gs-admin{display:flex;flex-direction:column;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:clamp(22px,3vw,40px) clamp(22px,4vw,64px) 24px}
+.is-acces .gs-admin-demo{order:1;margin:22px 0 0}
+.is-acces .gs-admin-attente{order:2;margin:auto}
+.is-acces .gs-admin-ecran:not([hidden]){order:2;display:flex;flex:1;align-items:center;justify-content:center;padding:clamp(26px,5vh,56px) 0}
+.is-acces .gs-acces-pied{order:3}
+.is-acces .gs-acces-vitrine{position:fixed;inset:0 auto 0 0;z-index:1;display:flex;flex-direction:column;width:min(46vw,860px);padding:clamp(30px,4vw,62px);overflow:hidden;background:radial-gradient(520px 420px at 105% 92%,rgba(244,96,13,.34),transparent 70%),radial-gradient(560px 460px at -10% 18%,rgba(31,95,224,.36),transparent 68%),linear-gradient(160deg,#0a2150 0%,#061a3f 48%,#030c22 100%);color:#fff;isolation:isolate}
+/* Les traits de vitesse : des bandes obliques translucides, comme le mouvement du logo */
+.gs-acces-vitrine__trait{position:absolute;z-index:-1;width:150px;border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));transform:skewX(-20deg)}
+.gs-acces-vitrine__trait--a{top:-6%;right:22%;height:52%}
+.gs-acces-vitrine__trait--b{top:-10%;right:6%;width:70px;height:40%;background:linear-gradient(180deg,rgba(244,96,13,.35),rgba(244,96,13,0))}
+.gs-acces-vitrine__trait--c{bottom:-8%;left:8%;height:36%}
+.gs-acces-vitrine__logo{display:inline-flex;align-self:flex-start}
+.gs-acces-vitrine__logo img{width:auto;height:clamp(40px,4.4vw,56px)}
+.gs-acces-vitrine__route{position:absolute;z-index:-1;top:7%;right:7%;width:min(64%,460px);height:auto;overflow:visible}
+.gs-acces-vitrine__arc{fill:none;stroke:rgba(255,255,255,.22);stroke-width:2.5;stroke-dasharray:2 11;stroke-linecap:round}
+.gs-acces-vitrine__arc--trace{stroke:#f4600d;stroke-width:4;stroke-dasharray:640;stroke-dashoffset:640;animation:gs-acces-route 2.4s .3s cubic-bezier(.4,.1,.2,1) forwards}
+.gs-acces-vitrine__escale{fill:#061a3f;stroke:#fff;stroke-width:3}
+.gs-acces-vitrine__escale--fin{fill:#f4600d;stroke:#fff}
+@keyframes gs-acces-route{to{stroke-dashoffset:0}}
+/* Les trois rayures de la marque, venues du bord gauche */
+.gs-acces-vitrine__rayures{display:grid;gap:12px;margin:auto 0 0 calc(-1 * clamp(30px,4vw,62px))}
+.gs-acces-vitrine__rayures span{display:block;height:11px;border-radius:0 6px 6px 0;transform:skewX(-24deg);transform-origin:left}
+.gs-acces-vitrine__rayures span:nth-child(1){width:min(46%,240px);background:#f4600d}
+.gs-acces-vitrine__rayures span:nth-child(2){width:min(36%,190px);background:#1f5fe0}
+.gs-acces-vitrine__rayures span:nth-child(3){width:min(26%,140px);background:rgba(255,255,255,.85)}
+.gs-acces-vitrine__salut{margin:clamp(34px,6vh,70px) 0 auto}
+.gs-acces-vitrine__bonjour{font-size:clamp(24px,2.3vw,34px);font-weight:500;letter-spacing:-.01em;color:#dbe4f7}
+.gs-acces-vitrine__titre{margin-top:8px;font-family:'Archivo','Manrope',sans-serif;font-size:clamp(44px,5.6vw,92px);font-weight:900;line-height:.95;letter-spacing:-.02em;text-transform:uppercase;transform:skewX(-8deg);transform-origin:left bottom}
+.gs-acces-vitrine__tirets{display:flex;gap:8px;margin-top:22px}
+.gs-acces-vitrine__tirets span{width:20px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);transform:skewX(-24deg)}
+.gs-acces-vitrine__tirets span:first-child{width:62px;background:#f4600d}
+.gs-acces-vitrine__tirets span:nth-child(2){width:40px;background:rgba(255,255,255,.75)}
+.gs-acces-vitrine__texte{max-width:34ch;margin-top:20px;font-size:clamp(15px,1.15vw,17px);line-height:1.55;color:#b7c5e3}
+.gs-acces-vitrine__villes{margin-top:28px;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:#93a4c8}
+/* La moitié droite : le retour au site et la langue */
+.is-acces .gs-acces-haut{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.gs-acces-haut__retour{display:inline-flex;align-items:center;gap:8px;padding:8px 4px;color:var(--ink);font-size:15px;font-weight:700}
+.gs-acces-haut__retour:hover{color:var(--accent)}
+.gs-acces-haut__langue{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid #dfe5f0;border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 8px 20px -16px rgba(6,26,63,.45)}
+.gs-acces-haut__langue select{height:100%;padding-right:4px;border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.gs-acces-haut__langue:focus-within{border-color:var(--accent2)}
+/* Le formulaire : à plat sur le blanc, aligné à gauche, plus de carte */
+.is-acces .gs-acces-carte{width:100%;max-width:440px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}
+.is-acces .gs-acces-carte .gs-admin-carte__ico{margin:0 0 4px}
+.gs-acces-carte__surtitre{margin:0 !important;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.5px !important;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--accent) !important}
+.is-acces .gs-acces-carte h1{margin-top:10px;font-family:'Archivo','Manrope',sans-serif;font-size:clamp(36px,3.4vw,50px);font-weight:900;line-height:1;letter-spacing:-.025em}
+.gs-acces-carte__intro{margin-top:12px !important}
+.is-acces .gs-acces-carte .gs-form{margin-top:26px}
+.is-acces .gs-acces-carte .gs-champ input{height:54px;border-color:#e1e6ef;background:#f6f8fc}
+.is-acces .gs-acces-carte .gs-champ input:focus{background:#fff}
+.gs-acces-carte__oubli{display:block;width:max-content;margin:10px 0 0 auto;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.is-acces .gs-acces-carte .gs-acces-carte__envoyer{background:#061a3f;box-shadow:0 22px 36px -22px rgba(6,26,63,.85)}
+.is-acces .gs-acces-carte .gs-acces-carte__envoyer .gs-ico{color:#f4600d;transition:translate .25s cubic-bezier(.2,.7,.3,1)}
+.is-acces .gs-acces-carte .gs-acces-carte__envoyer:hover{background:#0d2b6b}
+.is-acces .gs-acces-carte .gs-acces-carte__envoyer:hover .gs-ico{translate:4px 0}
+.gs-acces-carte__lien{margin-top:10px !important;font-size:14.5px !important;text-align:center}
+.gs-acces-carte__lien:first-of-type{margin-top:24px !important}
+.gs-acces-carte__lien a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.gs-acces-carte__lien a:hover{color:var(--accent)}
+/* Le pied */
+.is-acces .gs-acces-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-top:18px;font-size:13.5px;color:#6a7591}
+.gs-acces-pied nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.gs-acces-pied a{color:#6a7591}
+.gs-acces-pied a:hover{color:var(--ink)}
+/* Tablette et téléphone : la vitrine devient un bandeau au-dessus du formulaire */
+@media (max-width:900px){
+  .is-acces .gs-td__principal{padding-left:0}
+  .is-acces .gs-acces-vitrine{position:relative;width:auto;min-height:0;padding:22px 22px 26px}
+  .gs-acces-vitrine__route{top:-10%;right:-14%;width:70%}
+  .gs-acces-vitrine__rayures,.gs-acces-vitrine__texte,.gs-acces-vitrine__villes,.gs-acces-vitrine__tirets{display:none}
+  .gs-acces-vitrine__salut{margin:24px 0 0}
+  .gs-acces-vitrine__titre{font-size:clamp(34px,9vw,52px)}
+  .is-acces .gs-td .gs-admin{min-height:0;padding:18px 20px 22px}
+  .is-acces .gs-admin-ecran:not([hidden]){padding:28px 0 32px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gs-acces-vitrine__arc--trace{animation:none;stroke-dashoffset:0}
+}
+html[data-animations="non"] .gs-acces-vitrine__arc--trace{animation:none;stroke-dashoffset:0}
+
 /* L'apparence sombre, écrite à la main : les fonds, la barre, et ce qui prend le bleu
    nuit (var(--ink)) comme fond. Posée après les règles tirées des couleurs claires. */
 html[data-apparence="sombre"]{color-scheme:dark}
@@ -1875,3 +1963,22 @@ button.gs-ai__frise-corps:hover{background:var(--ai-piste)}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__contenu h4{color:#dce5f7}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__bonne{color:#4ade80}
 [data-apparence="sombre"] .gs-admin-body .gs-formation-gouv__note{color:#9aaacb}
+
+/* L'écran d'accès en apparence sombre : la vitrine garde son bleu nuit, la moitié droite le prend */
+[data-apparence="sombre"] .is-acces .gs-td__principal{background:#070e20}
+[data-apparence="sombre"] .gs-acces-haut__retour{color:#e7edf9}
+[data-apparence="sombre"] .gs-acces-haut__retour:hover{color:#ffb38a}
+[data-apparence="sombre"] .gs-acces-haut__langue{border-color:#1f2b48;background:#0e1830;color:#e7edf9;box-shadow:none}
+[data-apparence="sombre"] .gs-acces-haut__langue select option{background:#0e1830;color:#e7edf9}
+[data-apparence="sombre"] .is-acces .gs-admin-body .gs-acces-carte,[data-apparence="sombre"] .is-acces .gs-acces-carte{background:none}
+[data-apparence="sombre"] .gs-acces-carte__surtitre{color:#ffb38a !important}
+[data-apparence="sombre"] .is-acces .gs-acces-carte .gs-champ input{border-color:#22304f;background:#0e1830}
+[data-apparence="sombre"] .is-acces .gs-acces-carte .gs-champ input:focus{background:#132041}
+[data-apparence="sombre"] .gs-acces-carte__oubli{color:#ffb38a}
+[data-apparence="sombre"] .is-acces .gs-acces-carte .gs-acces-carte__envoyer{background:#1f5fe0;box-shadow:0 22px 36px -22px rgba(31,95,224,.8)}
+[data-apparence="sombre"] .is-acces .gs-acces-carte .gs-acces-carte__envoyer:hover{background:#3b74ea}
+[data-apparence="sombre"] .is-acces .gs-acces-carte .gs-acces-carte__envoyer .gs-ico{color:#fff}
+[data-apparence="sombre"] .gs-acces-carte__lien a{color:#e7edf9}
+[data-apparence="sombre"] .gs-acces-carte__lien a:hover{color:#ffb38a}
+[data-apparence="sombre"] .is-acces .gs-acces-pied,[data-apparence="sombre"] .gs-acces-pied a{color:#8697bb}
+[data-apparence="sombre"] .gs-acces-pied a:hover{color:#e7edf9}
