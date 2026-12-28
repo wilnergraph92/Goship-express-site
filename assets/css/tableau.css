@@ -1433,7 +1433,6 @@ html[data-animations="non"] .gs-acces-vitrine__onde,html[data-animations="non"] 
   html:not([data-animations="non"]) .gs-acces-vitrine__rayures span:nth-child(2){animation-delay:.47s}
   html:not([data-animations="non"]) .gs-acces-vitrine__rayures span:nth-child(3){animation-delay:.59s}
   /* Le texte : la salutation monte, le grand titre se dévoile de gauche à droite, puis le reste */
-  html:not([data-animations="non"]) .gs-acces-vitrine__bonjour{animation:gs-acces-monte .7s .45s cubic-bezier(.2,.7,.3,1) both}
   html:not([data-animations="non"]) .gs-acces-vitrine__titre{animation:gs-acces-devoile 1s .6s cubic-bezier(.7,0,.2,1) both}
   html:not([data-animations="non"]) .gs-acces-vitrine__tirets span{transform-origin:left;animation:gs-acces-etire .6s cubic-bezier(.2,.7,.3,1) both}
   html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(1){animation-delay:1.25s}
@@ -1441,6 +1440,24 @@ html[data-animations="non"] .gs-acces-vitrine__onde,html[data-animations="non"] 
   html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(3){animation-delay:1.45s}
   html:not([data-animations="non"]) .gs-acces-vitrine__texte{animation:gs-acces-monte .7s 1.4s cubic-bezier(.2,.7,.3,1) both}
   html:not([data-animations="non"]) .gs-acces-vitrine__villes{animation:gs-acces-villes 1.2s 1.6s cubic-bezier(.2,.7,.3,1) both}
+  /* Puis le texte continue de vivre, en boucle et sans bouger de place : un reflet orangé parcourt
+     le grand titre et le surtitre, les tirets battent comme une barre de chargement, et chaque
+     ville s'allume quand le colis de la route y passe (même rythme de 7 s, même départ). */
+  @supports ((-webkit-background-clip:text) or (background-clip:text)){
+    html:not([data-animations="non"]) .gs-acces-vitrine__titre{background:linear-gradient(100deg,#fff 0 42%,#ffc49a 50%,#fff 58% 100%) 120% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gs-acces-devoile 1s .6s cubic-bezier(.7,0,.2,1) both,gs-acces-brille 6s 2.2s ease-in-out infinite}
+    html:not([data-animations="non"]) .gs-acces-carte__surtitre{background:linear-gradient(100deg,var(--accent) 0 40%,#ffb38a 50%,var(--accent) 60% 100%) 120% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent !important;animation:gs-acces-monte .55s cubic-bezier(.2,.7,.3,1) both,gs-acces-brille 8s 1.5s ease-in-out infinite}
+    html[data-apparence="sombre"]:not([data-animations="non"]) .gs-acces-carte__surtitre{background-image:linear-gradient(100deg,#ffb38a 0 40%,#fff 50%,#ffb38a 60% 100%)}
+    html:not([data-animations="non"]) .is-acces .gs-acces-carte h1{background:linear-gradient(100deg,#061a3f 0 42%,#1f5fe0 50%,#061a3f 58% 100%) 120% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gs-acces-monte .55s .05s cubic-bezier(.2,.7,.3,1) both,gs-acces-brille 9s 3s ease-in-out infinite}
+    html[data-apparence="sombre"]:not([data-animations="non"]) .is-acces .gs-acces-carte h1{background-image:linear-gradient(100deg,#e7edf9 0 42%,#ffb38a 50%,#e7edf9 58% 100%)}
+  }
+  /* La salutation fait un petit signe de la main toutes les six secondes */
+  html:not([data-animations="non"]) .gs-acces-vitrine__bonjour{width:max-content;max-width:100%;transform-origin:left bottom;animation:gs-acces-monte .7s .45s cubic-bezier(.2,.7,.3,1) both,gs-acces-salue 6s 2.4s ease-in-out infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(1){animation:gs-acces-etire .6s 1.25s cubic-bezier(.2,.7,.3,1) both,gs-acces-bat 2.4s 2.2s ease-in-out infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(2){animation:gs-acces-etire .6s 1.35s cubic-bezier(.2,.7,.3,1) both,gs-acces-bat 2.4s 2.5s ease-in-out infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__tirets span:nth-child(3){animation:gs-acces-etire .6s 1.45s cubic-bezier(.2,.7,.3,1) both,gs-acces-bat 2.4s 2.8s ease-in-out infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__villes span{transition:color .3s;animation:gs-acces-ville 7s 2.8s linear infinite}
+  html:not([data-animations="non"]) .gs-acces-vitrine__villes span:nth-child(2){animation-delay:5.3s}
+  html:not([data-animations="non"]) .gs-acces-vitrine__villes span:nth-child(3){animation-delay:7.5s}
   /* La moitié droite : le haut, puis les éléments du formulaire l'un après l'autre (vite) */
   html:not([data-animations="non"]) .is-acces .gs-acces-haut{animation:gs-acces-apparait .6s both}
   html:not([data-animations="non"]) .is-acces .gs-acces-carte > *{animation:gs-acces-monte .55s cubic-bezier(.2,.7,.3,1) both}
@@ -1468,6 +1485,10 @@ html[data-animations="non"] .gs-acces-vitrine__onde,html[data-animations="non"] 
 @keyframes gs-acces-devoile{from{clip-path:inset(-20% 100% -20% -20%);translate:-18px 0}to{clip-path:inset(-20% -20% -20% -20%)}}
 @keyframes gs-acces-villes{from{opacity:0;letter-spacing:.5em}}
 @keyframes gs-acces-apparait{from{opacity:0}}
+@keyframes gs-acces-brille{0%,55%{background-position:120% 0}85%,100%{background-position:-20% 0}}
+@keyframes gs-acces-salue{0%,14%,100%{rotate:0deg}3%{rotate:-5deg}6.5%{rotate:4deg}10%{rotate:-2deg}}
+@keyframes gs-acces-bat{0%,100%{scale:1 1}50%{scale:.35 1}}
+@keyframes gs-acces-ville{0%{color:inherit}4%,22%{color:#ffb38a;text-shadow:0 0 14px rgba(244,96,13,.55)}32%,100%{color:inherit;text-shadow:none}}
 
 /* L'apparence sombre, écrite à la main : les fonds, la barre, et ce qui prend le bleu
    nuit (var(--ink)) comme fond. Posée après les règles tirées des couleurs claires. */
