@@ -102,6 +102,7 @@ bureau/                             app de bureau Windows/macOS (Electron) — j
 | `graphiques.js` | Les graphiques en cartes (`window.GoshipGraphiques`) : courbes, colonnes, tendance, anneau, répartition, calendrier, frise. Ne dessinent que ce qu'on leur donne. Utilisé par `compta.js` |
 | `prealertes.js` | Onglet « Pré-alertes » du tableau de bord : lecture seule des pré-alertes des clients (Palier A du suivi universel) |
 | `lieux.js` | Régions et villes (Haïti, Rép. dominicaine, États des USA) : adresse du client (`compte.js`), filtre « Destination » du tableau de bord |
+| `carrousel.js` | La grande image de l'accueil (`[data-une]`, source `outils/generateur/pages/accueil-une.html`, posée par `poser_une` de `build.py` à la place de l'ancienne bannière ; demande du propriétaire du 28/12/2026) : trois diapositives en boucle (7 s), photos fournies par le propriétaire dans `assets/img/photos/accueil-*` ; arrêt au survol, au focus, onglet caché, bouton pause ; pas de défilement automatique si le visiteur demande moins d'animation. Le champ de suivi de la première diapositive remplit et envoie « Où est mon colis ? » (`#suivi`, `site.js`) : aucune requête à lui. Boutons Google Play / App Store et vœux des fêtes posés dedans (`[[boutiques]]`, `[[noel-…]]`). Suivi de la carte des quatre accès rapides (`.gs-raccourcis`). Banc : `essai-carrousel-navigateur.mjs` |
 | `estimation.js` | La section « Estimez vos frais de transport » (`[data-estimation]`, source `outils/generateur/pages/estimation.html`, posée par `build.py` sur l'accueil sous le suivi et sur la page Tarifs ; demande du propriétaire du 28/12/2026) : pays (Haïti, République dominicaine), villes du pays (`lieux.js`), catégorie (avion au poids ; maritime = sur devis, aucun prix), poids. Prix = poids exact × `API.tarifs.parLivre` + `API.tarifs.fraisService`, en dollars seulement, le même pour toutes les villes ; aucune requête, aucun chiffre dans la page. Une promotion n'y est pas lue (`tarifs()` est fermée aux visiteurs). Phrases cachées dans la section pour être traduites. Banc : `essai-estimation-navigateur.mjs` |
 | `tableau-langue.js` | Langue du tableau de bord (fr, en, es, ht) : traduction à l'écran |
 | `tableau-textes.js` | **Généré** par `outils/traduire.py` : les textes du tableau de bord et leurs traductions |
@@ -921,8 +922,8 @@ Rien n'y est inventé : un délai, un prix ou un service qui change sur le site 
 Fonts, la CSP n'autorise que `'self'` pour les polices et les styles ; une icône Material de plus = retélécharger
 le sous-ensemble (`assets/fonts/LICENCES.txt`). Photos Unsplash : `srcset` et `sizes`
 posés par `build.py` (`unsplash_tailles`) ; une page sans photo prend l'aperçu de
-l'accueil (`OG_IMAGE_DEFAUT`). La photo en fond de l'accueil est servie par le site
-(`PHOTOS_LOCALES`, `assets/img/photos`, cinq largeurs WebP, préchargée) ; `traduire.py`
+l'accueil (`OG_IMAGE_DEFAUT`). Les photos du carrousel de l'accueil sont servies par le site
+(`assets/img/photos/accueil-*`, WebP à plusieurs largeurs, la première préchargée) ; `traduire.py`
 réécrit aussi les `srcset` des traductions.
 
 ### La production (`docs/production/`, `outils/production/`)
