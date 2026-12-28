@@ -15,18 +15,18 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css?v=cb6d9fbb4f">
-<link rel="stylesheet" href="assets/css/tableau.css?v=f4ea45a7fb">
+<link rel="stylesheet" href="assets/css/tableau.css?v=bbf0991e6b">
 <script src="assets/js/apparence.js?v=687ec86cd9"></script>
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
 <script src="assets/js/api.js?v=ed8fde9af5" defer></script>
 <script src="assets/js/notifications.js?v=958c15d9cb" defer></script>
 <script src="assets/js/codes.js?v=d0b00eb0d2" defer></script>
 <script src="assets/js/impression.js?v=7df33abe48" defer></script>
-<script src="assets/js/tableau-textes.js?v=423f327799" defer></script>
+<script src="assets/js/tableau-textes.js?v=a85ced1f23" defer></script>
 <script src="assets/js/tableau-langue.js?v=82651b8f32" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/inactivite.js?v=5add12fa4b" defer></script>
-<script src="assets/js/admin.js?v=d922db86de" defer></script>
+<script src="assets/js/admin.js?v=56d58667b8" defer></script>
 <script src="assets/js/communications.js?v=0d96834996" defer></script>
 <script src="assets/js/communications-campagnes.js?v=b360624e3b" defer></script>
 <script src="assets/js/communications-arret.js?v=da9065ddd4" defer></script>
@@ -44,7 +44,7 @@
 <script src="assets/js/connaissances.js?v=8cd001bb16" defer></script>
 <script src="assets/js/formation-modules.js?v=4dbc009f56" defer></script>
 </head>
-<body class="gs-admin-body">
+<body class="gs-admin-body is-acces">
 <a class="gs-skip" href="#contenu-principal">Aller au contenu</a>
 
 <!-- Le cadre du tableau de bord : un menu à gauche (les onglets), une barre en
@@ -107,6 +107,31 @@
   <div class="gs-td__voile" data-action="fermer-menu" hidden></div>
 
   <div class="gs-td__principal">
+    <!-- L'écran d'accès (connexion, code, accès réservé) : la vitrine à gauche, le formulaire à
+         droite. Rien que du décor et une salutation à l'heure de l'appareil (admin.js, « saluer »).
+         Montrée seulement tant que le tableau de bord n'est pas ouvert (classe is-acces du body). -->
+    <aside class="gs-acces-vitrine" aria-label="Goship Express">
+      <span class="gs-acces-vitrine__trait gs-acces-vitrine__trait--a" aria-hidden="true"></span>
+      <span class="gs-acces-vitrine__trait gs-acces-vitrine__trait--b" aria-hidden="true"></span>
+      <span class="gs-acces-vitrine__trait gs-acces-vitrine__trait--c" aria-hidden="true"></span>
+      <a class="gs-acces-vitrine__logo" href="index.html" aria-label="Goship Express — voir le site"><img src="assets/img/logo-goship-blanc.png" alt="" width="360" height="120"></a>
+      <!-- La route Miami → Port-au-Prince → Santo Domingo, en pointillés -->
+      <svg class="gs-acces-vitrine__route" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+        <path class="gs-acces-vitrine__arc" d="M24 210 C 110 40, 250 30, 376 120"/>
+        <path class="gs-acces-vitrine__arc gs-acces-vitrine__arc--trace" d="M24 210 C 110 40, 250 30, 376 120"/>
+        <circle class="gs-acces-vitrine__escale" cx="24" cy="210" r="7"/>
+        <circle class="gs-acces-vitrine__escale" cx="230" cy="64" r="7"/>
+        <circle class="gs-acces-vitrine__escale gs-acces-vitrine__escale--fin" cx="376" cy="120" r="9"/>
+      </svg>
+      <div class="gs-acces-vitrine__rayures" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="gs-acces-vitrine__salut">
+        <p class="gs-acces-vitrine__bonjour" data-salut-bonjour>Bonjour !</p>
+        <p class="gs-acces-vitrine__titre" data-salut-titre>Bonne journée</p>
+        <span class="gs-acces-vitrine__tirets" aria-hidden="true"><span></span><span></span><span></span></span>
+        <p class="gs-acces-vitrine__texte">Colis, factures et clients : tout le travail de l'équipe au même endroit.</p>
+      </div>
+      <p class="gs-acces-vitrine__villes" translate="no">Miami · Port-au-Prince · Santo Domingo</p>
+    </aside>
     <header class="gs-td__barre">
       <button type="button" class="gs-td__icone gs-td__burger" data-action="ouvrir-menu" aria-controls="menu-admin" aria-expanded="false" aria-label="Ouvrir le menu"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <a class="gs-td__logo gs-td__logo--barre" href="index.html" aria-label="Goship Express — voir le site"><img src="assets/img/logo-goship.png" alt="" width="360" height="120"></a>
@@ -187,6 +212,15 @@
     <section class="gs-rapide__resultats" data-rapide-resultats aria-label="Résultats de la recherche rapide" aria-live="polite" hidden></section>
 
 <main id="contenu-principal" tabindex="-1" class="gs-admin">
+  <div class="gs-acces-haut">
+    <a class="gs-acces-haut__retour" href="index.html"><svg class="gs-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Retour au site</span></a>
+    <label class="gs-acces-haut__langue" title="Langue du tableau de bord"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg><select data-langue-tableau aria-label="Langue du tableau de bord" translate="no">
+      <option value="fr" title="Français">Français</option>
+      <option value="en" title="English">English</option>
+      <option value="es" title="Español">Español</option>
+      <option value="ht" title="Kreyòl ayisyen">Kreyòl</option>
+    </select></label>
+  </div>
   <div class="gs-admin-demo" data-demo hidden>
     <p><strong>Mode démonstration.</strong> Comptes et colis sont enregistrés uniquement dans ce navigateur. Une fois Supabase configuré (voir le fichier README.md), ce tableau de bord utilise la vraie base de données.</p>
     <div class="gs-admin-demo__actions" data-demo-actions hidden>
@@ -198,7 +232,7 @@
   <p class="gs-attente gs-admin-attente" data-ecran="chargement"><span class="gs-roue" aria-hidden="true"></span>Chargement…</p>
 
   <section class="gs-admin-ecran" data-ecran="off" hidden>
-    <div class="gs-admin-carte">
+    <div class="gs-admin-carte gs-acces-carte">
       <span class="gs-admin-carte__ico"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
       <h1>Tableau de bord à activer</h1>
       <p>Renseignez l'adresse et la clé de votre projet Supabase dans <code>assets/js/config.js</code>, puis rechargez cette page. Toutes les étapes sont décrites dans le fichier README.md, section « Espace client ».</p>
@@ -206,23 +240,32 @@
   </section>
 
   <section class="gs-admin-ecran" data-ecran="connexion" hidden>
-    <div class="gs-admin-carte">
-      <span class="gs-admin-carte__ico"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-      <h1>Connexion administrateur</h1>
-      <p>Réservé à l'équipe Goship Express.</p>
+    <div class="gs-admin-carte gs-acces-carte">
+      <p class="gs-acces-carte__surtitre">Espace équipe Goship Express</p>
+      <h1>Connexion</h1>
+      <p class="gs-acces-carte__intro">Réservé à l'équipe Goship Express.</p>
       <p class="gs-admin-carte__demo" data-demo-identifiants hidden>Démonstration : <b>admin@goship.demo</b>, <b>gerant@goship.demo</b> ou <b>employe@goship.demo</b> · mot de passe <b>demo1234</b></p>
       <form class="gs-form" data-form="admin-connexion" novalidate>
         <div class="gs-champ">
           <label for="adm-email">E-mail</label>
-          <input id="adm-email" name="email" type="email" autocomplete="username" required spellcheck="false">
+          <input id="adm-email" name="email" type="email" autocomplete="username" required spellcheck="false" placeholder="Entrez votre e-mail">
         </div>
         <div class="gs-champ">
           <label for="adm-mdp">Mot de passe</label>
-          <input id="adm-mdp" name="mot_de_passe" type="password" autocomplete="current-password" required>
+          <!-- Le bouton œil : le même que sur la page de connexion des clients (admin.js) -->
+          <div class="gs-mdp">
+            <input id="adm-mdp" name="mot_de_passe" type="password" autocomplete="current-password" required placeholder="Entrez votre mot de passe">
+            <button type="button" class="gs-mdp__oeil" data-action="voir-mdp-admin" aria-label="Afficher le mot de passe" aria-pressed="false"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <!-- Un compte de l'équipe est un compte Supabase comme un autre : la page des clients
+               envoie le lien qui le réinitialise -->
+          <a class="gs-acces-carte__oubli" href="connexion.html#oubli">Mot de passe oublié ?</a>
         </div>
         <p class="gs-form__erreur" data-form-erreur role="alert" hidden></p>
-        <button class="gs-bouton gs-bouton--plein" type="submit" data-envoyer>Se connecter</button>
+        <button class="gs-bouton gs-bouton--plein gs-acces-carte__envoyer" type="submit" data-envoyer>Se connecter<svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
       </form>
+      <p class="gs-acces-carte__lien">Vous êtes client ? <a href="mon-compte.html">Mon compte</a></p>
+      <p class="gs-acces-carte__lien">Un colis à suivre ? <a href="index.html#suivi">Suivi par numéro</a></p>
     </div>
   </section>
 
@@ -230,7 +273,7 @@
        qu'il n'est pas donné (outils/supabase-double-auth.sql). Si la double authentification
        est obligatoire et qu'aucun appareil n'est inscrit, la carte propose d'en inscrire un. -->
   <section class="gs-admin-ecran" data-ecran="code" hidden>
-    <div class="gs-admin-carte">
+    <div class="gs-admin-carte gs-acces-carte">
       <span class="gs-admin-carte__ico"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
       <h1>Code de vérification</h1>
       <div data-code-bloc="saisie">
@@ -254,7 +297,7 @@
   </section>
 
   <section class="gs-admin-ecran" data-ecran="refuse" hidden>
-    <div class="gs-admin-carte">
+    <div class="gs-admin-carte gs-acces-carte">
       <span class="gs-admin-carte__ico"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
       <h1>Accès réservé</h1>
       <p>Le compte <b data-email></b> n'est pas un compte de l'équipe. Un administrateur peut lui donner un rôle depuis l'onglet « Équipe » du tableau de bord. Un client retrouve ses colis et ses factures dans <a href="mon-compte.html">Mon compte</a>.</p>
@@ -262,6 +305,15 @@
       <button type="button" class="gs-bouton gs-bouton--contour" data-action="deconnexion">Se déconnecter</button>
     </div>
   </section>
+
+  <footer class="gs-acces-pied">
+    <p>© 2026 Goship Express SRL · Tous droits réservés</p>
+    <nav aria-label="Informations">
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="termes-et-conditions.html">Termes et conditions</a>
+      <a href="contacts.html">Support</a>
+    </nav>
+  </footer>
 
   <section class="gs-admin-ecran gs-admin-tableau" data-ecran="tableau" hidden>
     <!-- La vue générale (vue_generale, colis_a_traiter). Chaque chiffre vient
