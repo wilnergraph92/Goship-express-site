@@ -21,17 +21,18 @@
 <link rel="icon" href="assets/img/favicon-64.png?v=2026-09-28" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2026-09-28">
 <link rel="preconnect" href="https://images.unsplash.com">
-<link rel="preload" as="image" href="assets/img/photos/accueil-porte-conteneurs-2000.webp" imagesrcset="assets/img/photos/accueil-porte-conteneurs-640.webp 640w, assets/img/photos/accueil-porte-conteneurs-960.webp 960w, assets/img/photos/accueil-porte-conteneurs-1280.webp 1280w, assets/img/photos/accueil-porte-conteneurs-1600.webp 1600w, assets/img/photos/accueil-porte-conteneurs-2000.webp 2000w" imagesizes="100vw" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/photos/accueil-livreuse-1416.webp" imagesrcset="assets/img/photos/accueil-livreuse-640.webp 640w, assets/img/photos/accueil-livreuse-960.webp 960w, assets/img/photos/accueil-livreuse-1280.webp 1280w, assets/img/photos/accueil-livreuse-1416.webp 1416w" imagesizes="100vw" fetchpriority="high">
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/material-symbols-outlined-sous-ensemble.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=d28927cbe3">
+<link rel="stylesheet" href="assets/css/site.css?v=d236b442fc">
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
 <script src="assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="assets/js/api.js?v=ed8fde9af5" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/estimation.js?v=316c30c08f" defer></script>
+<script src="assets/js/carrousel.js?v=4fbfb9e332" defer></script>
 <script src="assets/js/noel.js?v=ecb2364739" defer></script>
 <script src="assets/js/assistant-client.js?v=75ea80edfd" defer></script>
 <script src="assets/js/mesure.js?v=4ad33e7870" defer></script>
@@ -121,106 +122,109 @@
 
 <main id="contenu-principal" tabindex="-1">
 
-<section id="top" style="position:relative;background:var(--ink);color:#fff;overflow:hidden">
-  <img fetchpriority="high" src="assets/img/photos/accueil-porte-conteneurs-2000.webp" srcset="assets/img/photos/accueil-porte-conteneurs-640.webp 640w, assets/img/photos/accueil-porte-conteneurs-960.webp 960w, assets/img/photos/accueil-porte-conteneurs-1280.webp 1280w, assets/img/photos/accueil-porte-conteneurs-1600.webp 1600w, assets/img/photos/accueil-porte-conteneurs-2000.webp 2000w" sizes="100vw" alt="Porte-conteneurs en pleine mer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-  <div style="position:absolute;inset:0;background:linear-gradient(100deg,rgba(6,26,63,.97) 0%,rgba(6,26,63,.9) 40%,rgba(6,26,63,.42) 74%,rgba(13,43,107,.6) 100%)"></div>
-  <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:26px 26px;opacity:.45"></div>
+<!-- La grande image de l'accueil : trois diapositives qui passent en boucle (demande du
+     propriétaire du 28/12/2026, d'après ses images de référence ; photos fournies par lui).
+     build.py (poser_une, poser_noel) la pose à la place de l'ancienne bannière et remplit
+     ses trois repères entre doubles crochets : boutons des boutiques et décorations des fêtes.
+     assets/js/carrousel.js fait tourner les diapositives et envoie le numéro tapé dans la
+     première vers « Où est mon colis ? », plus bas : aucune requête ici. Sans script, la
+     première diapositive reste affichée et les deux autres sont cachées.
+     Rien n'est promis que le site ne dise ailleurs : entrepôt en Floride, Haïti et
+     République dominicaine, estimation au poids, retrait en agence ou livraison à domicile. -->
+<section id="top" class="gs-une" data-une aria-label="À la une">
+  <div class="gs-une__photo is-active" data-une-photo>
+    <img fetchpriority="high" src="assets/img/photos/accueil-livreuse-1416.webp" srcset="assets/img/photos/accueil-livreuse-640.webp 640w, assets/img/photos/accueil-livreuse-960.webp 960w, assets/img/photos/accueil-livreuse-1280.webp 1280w, assets/img/photos/accueil-livreuse-1416.webp 1416w" sizes="100vw" width="1416" height="704" alt="Livreuse Goship Express tenant un colis devant une camionnette" style="--pos:72% 30%">
+  </div>
+  <div class="gs-une__photo" data-une-photo>
+    <img fetchpriority="low" src="assets/img/photos/accueil-avion-1644.webp" srcset="assets/img/photos/accueil-avion-640.webp 640w, assets/img/photos/accueil-avion-960.webp 960w, assets/img/photos/accueil-avion-1280.webp 1280w, assets/img/photos/accueil-avion-1644.webp 1644w" sizes="100vw" width="1644" height="694" alt="Avion cargo sur une piste au coucher du soleil" style="--pos:68% 50%">
+  </div>
+  <div class="gs-une__photo" data-une-photo>
+    <img fetchpriority="low" src="assets/img/photos/accueil-retrait-1138.webp" srcset="assets/img/photos/accueil-retrait-640.webp 640w, assets/img/photos/accueil-retrait-960.webp 960w, assets/img/photos/accueil-retrait-1138.webp 1138w" sizes="100vw" width="1138" height="754" alt="Cliente recevant son colis au comptoir d'une agence" style="--pos:64% 35%">
+  </div>
   <canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>
   <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>
 
-  <div style="position:relative;max-width:1320px;margin:0 auto;padding:clamp(56px,7vw,104px) 28px clamp(120px,13vw,180px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:clamp(44px,6vw,80px);align-items:center">
-    <div class="gs-hero-col" style="min-width:0;animation:om-rise .7s cubic-bezier(.2,.7,.3,1) both">
-      <p class="gs-noel-voeux" data-noel hidden>
-        <svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
-        <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
-        <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
-        <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
-      </p>
-      <div class="gs-hero-ruban" style="display:inline-flex;align-items:center;gap:14px;padding:9px 9px 9px 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.06);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#dde5f8">
-        USA · Santo Domingo · Haïti
-        <span style="display:flex;gap:3px;padding:5px 11px;background:var(--accent);border-radius:999px">
-          <span style="width:6px;height:6px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span>
-          <span style="width:6px;height:6px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span>
-        </span>
+  <div class="gs-une__cadre">
+    <p class="gs-noel-voeux" data-noel hidden>
+      <svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
+      <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+      <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
+      <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
+    </p>
+    <div class="gs-une__textes">
+      <div class="gs-une__diapo is-active" data-une-diapo role="group" aria-label="1 / 3">
+        <h1 class="gs-une__titre">Des États-Unis jusqu'en Haïti et en République dominicaine.</h1>
+        <p class="gs-une__texte">Suivez votre colis de notre entrepôt en Floride jusqu'à sa livraison, en Haïti et en République dominicaine.</p>
+        <form class="gs-une__suivi" data-une-suivi novalidate>
+          <svg class="gs-une__suivi-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 8.5 12 3.5 3 8.5v7l9 5 9-5z"/><path d="m3 8.5 9 5 9-5M12 13.5v7"/><circle cx="17.5" cy="17.5" r="3" fill="#fff"/><path d="m19.7 19.7 2 2"/></svg>
+          <input name="ref" autocomplete="off" spellcheck="false" placeholder="Numéro de suivi" aria-label="Numéro de suivi de votre colis">
+          <button type="submit" class="gs-une__bouton">Suivre <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
       </div>
-      <h1 class="gs-hero-titre" style="margin-top:30px;font-weight:800">Livraison<br><span style="color:var(--accent)">internationale</span></h1>
-      <p style="margin-top:26px;max-width:540px;font-size:clamp(17px,1.5vw,19.5px);color:#c4d0ec">Une adresse à Miami à votre nom, gratuite à l'ouverture du compte : achetez aux États-Unis, nous livrons en Haïti et à Santo Domingo. Délais annoncés, prix clairs, colis suivis de bout en bout.</p>
-      <div class="gs-hero-actions" style="margin-top:38px;display:flex;flex-wrap:wrap;gap:14px">
-        <a href="inscription" class="gs-hero-compte hv-fill-cta-lift" data-session="non" style="align-items:center;gap:16px;background:var(--accent);color:#fff;font-weight:700;padding:18px 18px 18px 28px;border-radius:14px;box-shadow:0 22px 44px -20px rgba(244,96,13,.95)">
-          Créer mon compte
-          <span style="display:grid;place-items:center;width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:9px">
-            <span style="width:9px;height:9px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span>
-          </span>
-        </a>
-        <a href="contacts#contact" class="hv-fill-cta-lift" style="display:inline-flex;align-items:center;gap:16px;background:var(--accent);color:#fff;font-weight:700;padding:18px 18px 18px 28px;border-radius:14px;box-shadow:0 22px 44px -20px rgba(244,96,13,.95)">
-          Obtenir un devis gratuit
-          <span style="display:grid;place-items:center;width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:9px">
-            <span style="width:9px;height:9px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(45deg);display:block"></span>
-          </span>
-        </a>
-        <a href="#suivi" class="hv-glass-soft" style="display:inline-flex;align-items:center;gap:12px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700;padding:18px 28px;border-radius:14px">Suivre un colis</a>
+      <div class="gs-une__diapo" data-une-diapo role="group" aria-label="2 / 3" hidden>
+        <h2 class="gs-une__titre">Vos achats prennent l'air.</h2>
+        <p class="gs-une__texte">Estimez vos frais de transport aérien selon le poids de votre colis, vers Haïti ou la République dominicaine.</p>
+        <a class="gs-une__bouton" href="#estimation">Calculer un tarif <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
-      <div class="gs-hero-app">
-        <span class="gs-hero-app__mot">Application mobile</span>
-        <div class="gs-stores gs-stores--mini">
+      <div class="gs-une__diapo" data-une-diapo role="group" aria-label="3 / 3" hidden>
+        <h2 class="gs-une__titre">Votre colis, près de chez vous.</h2>
+        <p class="gs-une__texte">Une fois votre colis disponible, retirez-le en agence ou recevez-le à domicile.</p>
+        <a class="gs-une__bouton" href="contacts">Nous contacter <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+
+    <div class="gs-hero-app">
+      <span class="gs-hero-app__mot">Application mobile</span>
+      <div class="gs-stores gs-stores--mini">
         <a class="gs-play gs-play--mini" data-store="android" href="https://play.google.com/store/apps/details?id=com.goshipexpress.app" target="_blank" rel="noopener"><img src="assets/img/boutiques/google-play-fr.png" alt="Disponible sur Google Play" width="646" height="250"></a>
         <span class="gs-store gs-store--mini" data-store="ios"><svg class="gs-store__logo" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.2 12.6c0-2.4 1.9-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.5-.2-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.4 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.5-1-2.5-3.6z"/><path d="M14.8 5.9c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.9-1 2.9 1 .1 2.1-.5 2.8-1.3z"/></svg><span class="gs-store__texte"><small>Bientôt sur</small> <strong translate="no">App Store</strong></span></span>
-        </div>
-      </div>
-      <div style="margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:20px;max-width:620px">
-        <div style="padding-left:16px;border-left:2px solid var(--accent)">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;line-height:1.1">98 %</span>
-          <p style="font-size:13.5px;color:#a8b6d8;line-height:1.4">livrés dans le délai annoncé</p>
-        </div>
-        <div style="padding-left:16px;border-left:2px solid rgba(255,255,255,.2)">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;line-height:1.1">3 corridors</span>
-          <p style="font-size:13.5px;color:#a8b6d8;line-height:1.4">maritime, aérien, terrestre</p>
-        </div>
-        <div style="padding-left:16px;border-left:2px solid rgba(255,255,255,.2)">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;line-height:1.1">2 h</span>
-          <p style="font-size:13.5px;color:#a8b6d8;line-height:1.4">pour recevoir votre devis</p>
-        </div>
       </div>
     </div>
 
-    <div style="position:relative;min-width:0;animation:om-rise .95s cubic-bezier(.2,.7,.3,1) both">
-      <div style="position:relative;border-radius:24px 96px 24px 24px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 50px 90px -40px rgba(0,0,0,.85)">
-        <img src="assets/img/entrepot-goship.jpg" alt="Employé Goship Express contrôlant des colis à l'entrepôt" width="1200" height="857" style="display:block;width:100%;height:auto;aspect-ratio:1484/1060;object-fit:cover">
+    <div class="gs-une__commandes" data-une-commandes hidden>
+      <div class="gs-une__points">
+        <button type="button" class="gs-une__point is-active" data-une-point aria-label="Diapositive 1" aria-current="true"><span></span></button>
+        <button type="button" class="gs-une__point" data-une-point aria-label="Diapositive 2"><span></span></button>
+        <button type="button" class="gs-une__point" data-une-point aria-label="Diapositive 3"><span></span></button>
       </div>
-      <div data-parallax="-0.06" style="position:absolute;left:clamp(-14px,-1vw,0px);bottom:-30px;background:#fff;color:var(--ink);border-radius:12px;padding:14px 18px;box-shadow:0 26px 50px -22px rgba(0,0,0,.7);transform:rotate(-2.4deg);max-width:290px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px dashed #c9d5ea;padding-bottom:10px">
-          <img src="assets/img/logo-goship.png" alt="GOShip Express" width="360" height="120" style="display:block;height:22px;width:auto">
-          <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;color:#8a93ac">AIR / SEA</span>
-        </div>
-        <p style="margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;letter-spacing:.06em">GSE-XXXX-HT</p>
-        <p style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:#5b6782">MIAMI → PORT-AU-PRINCE</p>
-        <div style="margin-top:10px;display:flex;align-items:flex-end;gap:2px;height:22px">
-          <span style="width:2px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:1px;height:80%;background:var(--ink);display:block"></span>
-          <span style="width:3px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:1px;height:70%;background:var(--ink);display:block"></span>
-          <span style="width:2px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:4px;height:85%;background:var(--ink);display:block"></span>
-          <span style="width:1px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:2px;height:75%;background:var(--ink);display:block"></span>
-          <span style="width:3px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:1px;height:90%;background:var(--ink);display:block"></span>
-          <span style="width:2px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:1px;height:70%;background:var(--ink);display:block"></span>
-          <span style="width:3px;height:100%;background:var(--ink);display:block"></span>
-          <span style="width:2px;height:85%;background:var(--ink);display:block"></span>
-        </div>
+      <div class="gs-une__fleches">
+        <button type="button" class="gs-une__fleche" data-une-pause aria-label="Mettre en pause">
+          <svg class="gs-une__icone-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg>
+          <svg class="gs-une__icone-lecture" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        </button>
+        <button type="button" class="gs-une__fleche" data-une-precedente aria-label="Diapositive précédente"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6-6 6 6 6"/></svg></button>
+        <button type="button" class="gs-une__fleche" data-une-suivante aria-label="Diapositive suivante"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
-      <div data-parallax="0.1" style="position:absolute;top:26px;right:-22px;display:flex;flex-direction:column;gap:8px">
-        <span style="width:16px;height:16px;border-top:4px solid var(--accent);border-right:4px solid var(--accent);transform:rotate(45deg);display:block"></span>
-        <span style="width:16px;height:16px;border-top:4px solid var(--accent);border-right:4px solid var(--accent);transform:rotate(45deg);display:block;opacity:.55"></span>
-        <span style="width:16px;height:16px;border-top:4px solid var(--accent);border-right:4px solid var(--accent);transform:rotate(45deg);display:block;opacity:.25"></span>
-      </div>
+      <span hidden data-une-texte="pause">Mettre en pause</span>
+      <span hidden data-une-texte="lecture">Reprendre le défilement</span>
     </div>
   </div>
-
-  <div style="position:absolute;left:0;right:0;bottom:0;height:62px;background:var(--accent);clip-path:polygon(0 100%,100% 0,100% 100%)"></div>
 </section>
+
+<nav class="gs-raccourcis" aria-label="Accès rapides">
+  <div class="gs-raccourcis__carte">
+    <a class="gs-raccourcis__lien" href="adresse-miami">
+      <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M8 13.5 21 7l13 6.5v13L21 33 8 26.5z"/><path d="m8 13.5 13 6.5 13-6.5M21 20v13M14.5 10.2l13 6.5"/><path class="gs-raccourcis__accent" d="M2 19h5M3.5 23.5h4M2 28h5"/></svg>
+      <span>Envoyer un colis</span>
+      <svg class="gs-raccourcis__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg>
+    </a>
+    <a class="gs-raccourcis__lien" href="#estimation">
+      <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="10" y="5" width="20" height="30" rx="3"/><rect class="gs-raccourcis__accent" x="14" y="9" width="12" height="6" rx="1"/><path d="M14.5 20h.1M20 20h.1M25.5 20h.1M14.5 25h.1M20 25h.1M25.5 25h.1M14.5 30h.1M20 30h.1M25.5 30h.1"/></svg>
+      <span>Calculer un tarif</span>
+      <svg class="gs-raccourcis__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg>
+    </a>
+    <a class="gs-raccourcis__lien" href="contacts">
+      <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 30s9-8.2 9-15a9 9 0 0 0-18 0c0 6.8 9 15 9 15z"/><circle class="gs-raccourcis__accent" cx="20" cy="15" r="3.4"/><path d="M12.5 27 6 35h28l-6.5-8"/></svg>
+      <span>Nos agences</span>
+      <svg class="gs-raccourcis__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg>
+    </a>
+    <a class="gs-raccourcis__lien" href="support">
+      <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M8 22v-3a12 12 0 0 1 24 0v3"/><rect class="gs-raccourcis__accent" x="5.5" y="21" width="6" height="9" rx="3"/><rect class="gs-raccourcis__accent" x="28.5" y="21" width="6" height="9" rx="3"/><path d="M31.5 30c0 3.5-3.5 5-8 5h-2"/></svg>
+      <span>Centre d'aide</span>
+      <svg class="gs-raccourcis__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"/></svg>
+    </a>
+  </div>
+</nav>
 
 
 <section class="gs-trace--sombre" id="suivi" style="background:var(--cream);padding:0 28px clamp(72px,9vw,120px)">

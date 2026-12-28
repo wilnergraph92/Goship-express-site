@@ -1619,3 +1619,98 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 }
 @keyframes gs-estim-vol{0%{offset-distance:4%;opacity:0}12%{opacity:1}82%{opacity:1}100%{offset-distance:96%;opacity:0}}
 @keyframes gs-estim-montant{from{opacity:0;translate:0 10px}}
+
+/* ---- La grande image de l'accueil : le carrousel ([data-une], assets/js/carrousel.js) ---------
+   Trois photos en fond qui se relaient en fondu, un voile bleu nuit à gauche pour le texte ; les
+   textes des trois diapositives sont empilés dans la même case de grille, pour que la bannière
+   garde la hauteur de la plus longue et ne saute pas en tournant. Sans script, seule la première
+   diapositive s'affiche (les autres ont l'attribut hidden) et les commandes restent cachées. */
+.gs-une{position:relative;overflow:hidden;isolation:isolate;background:var(--ink);color:#fff}
+.gs-une [hidden]{display:none !important}
+.gs-une__photo{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 0s linear 1.1s}
+.gs-une__photo.is-active{opacity:1;visibility:visible;transition:opacity 1.1s ease}
+.gs-une__photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--pos,70% center)}
+.gs-une__photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,26,63,.97) 0%,rgba(6,26,63,.9) 28%,rgba(6,26,63,.5) 50%,rgba(6,26,63,.08) 70%,rgba(6,26,63,0) 100%)}
+.gs-une__cadre{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;max-width:1200px;min-height:clamp(540px,42vw,620px);margin:0 auto;padding:clamp(40px,4.5vw,72px) 28px 116px}
+.gs-une__textes{display:grid}
+.gs-une__diapo{grid-area:1/1;max-width:720px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.gs-une__diapo.is-active{opacity:1;visibility:visible;transition:opacity .6s ease .25s}
+.gs-une__titre{font-family:'Archivo','Manrope',sans-serif;font-size:clamp(36px,3.9vw,56px);font-stretch:100%;font-weight:800;line-height:1.02;letter-spacing:-.03em;color:#fff;text-wrap:balance}
+.gs-une__texte{margin-top:18px;max-width:48ch;font-size:clamp(16.5px,1.35vw,19px);line-height:1.55;color:#dbe4f7}
+.gs-une__bouton{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:28px;padding:0 26px;height:56px;border:0;border-radius:12px;background:var(--accent-vif);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 20px 36px -20px rgba(244,96,13,.95);transition:background-color .2s ease}
+.gs-une__bouton:hover{background:var(--accent);color:#fff}
+.gs-une__bouton svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s cubic-bezier(.2,.7,.3,1)}
+.gs-une__bouton:hover svg{translate:4px 0}
+.gs-une__bouton:focus-visible,.gs-une__fleche:focus-visible,.gs-une__point:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gs-une__suivi{display:flex;align-items:center;gap:10px;max-width:560px;margin-top:28px;padding:8px 8px 8px 18px;border-radius:14px;background:#fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.gs-une__suivi-icone{flex:none;width:26px;height:26px;fill:none;stroke:var(--ink2);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.gs-une__suivi input{flex:1;min-width:0;height:48px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600}
+.gs-une__suivi input::placeholder{color:#6a7591;font-weight:500}
+.gs-une__suivi input:focus{outline:none}
+.gs-une__suivi:focus-within{box-shadow:0 0 0 3px var(--accent-vif),0 30px 60px -30px rgba(0,0,0,.6)}
+.gs-une__suivi .gs-une__bouton{margin-top:0;height:50px;padding:0 22px;box-shadow:none}
+.gs-une .gs-hero-app{margin-top:26px}
+.gs-une__commandes{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:26px}
+.gs-une__points{display:flex;gap:6px}
+.gs-une__point{display:grid;place-items:center;width:44px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.gs-une__point span{position:relative;display:block;width:34px;height:4px;border-radius:4px;background:rgba(255,255,255,.35);overflow:hidden}
+.gs-une__point span::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--accent-vif);transform:scaleX(0);transform-origin:left}
+.gs-une__point.is-active span::after{transform:scaleX(1)}
+.gs-une__fleches{display:flex;gap:10px}
+.gs-une__fleche{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(6,26,63,.35);color:#fff;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background-color .2s ease,border-color .2s ease}
+.gs-une__fleche:hover{background:rgba(255,255,255,.16);border-color:#fff}
+.gs-une__fleche svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.gs-une__icone-lecture{fill:currentColor !important;stroke:none !important;display:none}
+.gs-une__fleche.is-arrete .gs-une__icone-pause{display:none}
+.gs-une__fleche.is-arrete .gs-une__icone-lecture{display:block}
+/* La carte des quatre accès rapides, posée à cheval sur le bas de la grande image */
+.gs-raccourcis{position:relative;z-index:2;margin-top:-64px;padding:0 28px;background:linear-gradient(transparent 64px,var(--cream) 64px)}
+/* « Où est mon colis ? » remonte de 52 px sur ce qui le précède (son style dans la page) : la place lui est faite */
+.gs-raccourcis + #suivi{padding-top:92px !important}
+.gs-raccourcis__carte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1200px;margin:0 auto;padding:10px;border:1px solid #e3e8f2;border-radius:20px;background:#fff;box-shadow:0 40px 80px -46px rgba(6,26,63,.55)}
+.gs-raccourcis__lien{position:relative;display:flex;align-items:center;gap:16px;min-height:96px;padding:16px 22px;border-radius:14px;color:var(--ink);font-size:17px;font-weight:800;line-height:1.25;transition:background-color .2s ease}
+.gs-raccourcis__lien + .gs-raccourcis__lien::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:1px;background:#e3e8f2}
+.gs-raccourcis__lien:hover{background:var(--cream);color:var(--ink)}
+.gs-raccourcis__lien:focus-visible{outline:3px solid var(--accent-vif);outline-offset:-3px}
+.gs-raccourcis__lien>svg:first-child{flex:none;width:44px;height:44px;fill:none;stroke:var(--ink2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gs-raccourcis__lien .gs-raccourcis__accent{stroke:var(--accent-vif)}
+.gs-raccourcis__lien>span{flex:1;min-width:0}
+.gs-raccourcis__chevron{flex:none;width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s cubic-bezier(.2,.7,.3,1)}
+.gs-raccourcis__lien:hover .gs-raccourcis__chevron{translate:4px 0;stroke:var(--accent)}
+@media (max-width:980px){
+  .gs-raccourcis__carte{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gs-raccourcis__lien:nth-child(3)::before{display:none}
+}
+@media (max-width:760px){
+  /* Sur un téléphone, la photo occupe le haut de la bannière et se fond dans le bleu nuit :
+     le texte vient en dessous, sans la recouvrir */
+  .gs-une__photo{bottom:auto;height:min(78vw,340px)}
+  .gs-une__photo::after{background:linear-gradient(180deg,rgba(6,26,63,.1) 0%,rgba(6,26,63,.25) 55%,var(--ink) 100%)}
+  .gs-une__cadre{min-height:0;padding:min(60vw,262px) 20px 108px}
+  .gs-une__suivi{flex-wrap:wrap;padding:8px}
+  .gs-une__suivi-icone{display:none}
+  .gs-une__suivi input{flex-basis:100%;padding:0 10px}
+  .gs-une__suivi .gs-une__bouton{flex:1}
+  .gs-une__fleche{width:42px;height:42px}
+  .gs-raccourcis{padding:0 16px}
+  .gs-raccourcis + #suivi{padding-top:84px !important}
+  .gs-raccourcis__lien{min-height:78px;padding:12px 14px;gap:12px;font-size:15.5px}
+  .gs-raccourcis__lien>svg:first-child{width:36px;height:36px}
+}
+@media (max-width:430px){
+  .gs-raccourcis__carte{grid-template-columns:1fr}
+  .gs-raccourcis__lien + .gs-raccourcis__lien::before{left:14px;right:14px;top:0;bottom:auto;width:auto;height:1px}
+  .gs-raccourcis__lien:nth-child(3)::before{display:block}
+}
+@media (prefers-reduced-motion:no-preference){
+  /* La photo active avance très lentement, et la barre du point actif se remplit pendant l'affichage */
+  .gs-une__photo.is-active img{animation:gs-une-zoom 9s ease-out both}
+  .gs-une[data-une-lecture="oui"].is-relance .gs-une__point.is-active span::after{animation:gs-une-barre 7s linear both}
+  .gs-une[data-une-lecture="non"] .gs-une__point.is-active span::after{animation:none;transform:scaleX(1)}
+  .gs-une__diapo.is-active .gs-une__titre,.gs-une__diapo.is-active .gs-une__texte,.gs-une__diapo.is-active .gs-une__bouton,.gs-une__diapo.is-active .gs-une__suivi{animation:gs-une-monte .7s cubic-bezier(.2,.7,.3,1) both}
+  .gs-une__diapo.is-active .gs-une__texte{animation-delay:.1s}
+  .gs-une__diapo.is-active .gs-une__bouton,.gs-une__diapo.is-active .gs-une__suivi{animation-delay:.2s}
+}
+@keyframes gs-une-zoom{from{scale:1.07}to{scale:1}}
+@keyframes gs-une-barre{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes gs-une-monte{from{opacity:0;translate:0 18px}}
