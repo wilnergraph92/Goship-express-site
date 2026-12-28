@@ -25,11 +25,13 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/material-symbols-outlined-sous-ensemble.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=cb6d9fbb4f">
+<link rel="stylesheet" href="assets/css/site.css?v=d28927cbe3">
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
 <script src="assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="assets/js/api.js?v=ed8fde9af5" defer></script>
+<script src="assets/js/lieux.js?v=271574e73b" defer></script>
+<script src="assets/js/estimation.js?v=316c30c08f" defer></script>
 <script src="assets/js/noel.js?v=ecb2364739" defer></script>
 <script src="assets/js/assistant-client.js?v=75ea80edfd" defer></script>
 <script src="assets/js/mesure.js?v=4ad33e7870" defer></script>
@@ -302,6 +304,78 @@
   </div>
 </section>
 
+
+
+<!-- L'estimation du prix (accueil, sous « Où est mon colis ? », et page Tarifs ; demande du
+     propriétaire du 28/12/2026). Posée par build.py (poser_estimation, build_guides), animée par
+     assets/js/estimation.js. Aucune requête : le prix vient de API.tarifs (5 $ la livre par avion,
+     10 $ de frais de service par facture), le même que la page Tarifs et que la base sans promotion.
+     Même prix pour toutes les villes ; le maritime est sur devis. Les phrases que le script affiche
+     sont ici, cachées, pour être traduites avec la page. -->
+<section class="gs-estim" id="estimation" data-estimation aria-labelledby="estim-titre">
+  <div class="gs-estim__wrap">
+    <div class="gs-estim__tete">
+      <div class="gs-estim__route" aria-hidden="true">
+        <span class="gs-estim__ville-route">Floride</span>
+        <span class="gs-estim__trajet">
+          <svg viewBox="0 0 150 34" focusable="false"><path d="M4 28 C 40 2, 110 2, 146 28"/><circle cx="4" cy="28" r="3.5"/><circle cx="146" cy="28" r="3.5"/></svg>
+          <span class="gs-estim__avion"><svg viewBox="0 0 24 24" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5Z"/></svg></span>
+        </span>
+        <span class="gs-estim__ville-route" data-estim-arrivee="HT">Haïti</span>
+        <span class="gs-estim__ville-route" data-estim-arrivee="DO" hidden>République dominicaine</span>
+      </div>
+      <h2 id="estim-titre">Estimez vos frais de transport</h2>
+      <p class="gs-estim__intro">Par avion, au poids, frais de service compris. Hors frais de douane.</p>
+    </div>
+    <form class="gs-estim__form" data-estim-form novalidate>
+      <div class="gs-estim__grille">
+        <label class="gs-estim__champ"><span>Pays de destination</span>
+          <select name="pays" required>
+            <option value="">Choisissez un pays</option>
+            <option value="HT">Haïti</option>
+            <option value="DO">République dominicaine</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ"><span>Ville</span>
+          <select name="ville" required disabled>
+            <option value="">Choisissez d'abord un pays</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ"><span>Catégorie</span>
+          <select name="categorie">
+            <option value="avion">Colis par avion (au poids)</option>
+            <option value="maritime">Fret maritime</option>
+          </select>
+        </label>
+        <label class="gs-estim__champ" data-estim-avion><span>Poids en livres</span>
+          <input name="poids" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 4,5">
+        </label>
+        <button type="submit" class="gs-estim__bouton" data-estim-avion>Calculer le prix
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <p class="gs-estim__erreur" data-estim-erreur role="alert" hidden></p>
+      <div class="gs-estim__maritime" data-estim-maritime hidden>
+        <p>Le fret maritime se calcule sur devis, selon le volume de votre envoi.</p>
+        <a href="contacts#contact">Demander un devis</a>
+      </div>
+      <div class="gs-estim__resultat" data-estim-resultat aria-live="polite" hidden>
+        <p class="gs-estim__etiquette">Prix estimé</p>
+        <p class="gs-estim__montant" data-estim-total></p>
+        <dl class="gs-estim__detail">
+          <div><dt>Transport</dt><dd><span data-estim-calcul></span><strong data-estim-transport></strong></dd></div>
+          <div><dt>Frais de service</dt><dd><strong data-estim-frais></strong></dd></div>
+        </dl>
+        <p class="gs-estim__note">Hors frais de douane. Les frais de service ne comptent qu'une fois par facture, même pour plusieurs colis. Livraison en province : frais selon la zone. Le prix définitif est fixé à l'enregistrement du colis.</p>
+      </div>
+      <p hidden data-estim-texte="choisir-ville">Choisissez une ville</p>
+      <p hidden data-estim-texte="choisir-pays">Choisissez d'abord un pays</p>
+      <p hidden data-estim-texte="erreur-pays">Choisissez le pays de destination.</p>
+      <p hidden data-estim-texte="erreur-ville">Choisissez la ville de livraison.</p>
+      <p hidden data-estim-texte="erreur-poids">Entrez un poids en livres, plus grand que 0 et d'au plus 10 000.</p>
+    </form>
+  </div>
+</section>
 
 <section class="gs-trace--sombre" style="background:#fff;padding:clamp(84px,9.5vw,150px) 28px">
   <div style="max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:clamp(48px,6vw,90px);align-items:center">
