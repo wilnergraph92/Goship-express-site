@@ -1797,23 +1797,33 @@ def poser_estimation(body, page):
 
 
 def poser_noel(body, page):
-    # La neige et la guirlande, derrière le texte de la grande image : après ses
-    # voiles de couleur, avant son contenu (qui est en position relative, donc dessus)
-    contenu = ('\n\n  <div style="position:relative;max-width:1320px;margin:0 auto;'
-               'padding:clamp(56px,7vw,104px) 28px clamp(120px')
-    body = replace_once(body, contenu,
-                        '\n  <canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>'
-                        '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>'
-                        + contenu, page)
-    ruban = '<div class="gs-hero-ruban"'
+    # La neige et la guirlande, derrière le texte de la grande image : après ses photos,
+    # avant son contenu (qui est en position relative, donc dessus) ; les vœux au-dessus
+    # des diapositives, pour qu'ils restent en place pendant qu'elles tournent.
+    body = replace_once(body, '[[noel-fond]]',
+                        '<canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>'
+                        '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>', page)
     voeux = f'''<p class="gs-noel-voeux" data-noel hidden>
-        {NOEL_ETOILE}
-        <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
-        <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
-        <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
-      </p>
-      '''
-    return replace_once(body, ruban, voeux + ruban, page)
+      {NOEL_ETOILE}
+      <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+      <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
+      <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
+    </p>'''
+    return replace_once(body, '[[noel-voeux]]', voeux, page)
+
+
+def poser_une(body, page):
+    """La grande image de l'accueil devient le carrousel de trois diapositives
+    (pages/accueil-une.html, demande du propriétaire du 28/12/2026) suivi de la carte des
+    quatre accès rapides. L'ancienne bannière de la maquette (titre, devis, chiffres,
+    photo de l'entrepôt) est retirée en entier ; les boutons des boutiques y restent."""
+    debut = body.find('<section id="top"')
+    fin = body.find('</section>', debut)
+    if debut < 0 or fin < 0 or '<section' in body[debut + 1:fin]:
+        fail(f'{page}: grande image de l\'accueil introuvable')
+    une = open(os.path.join(PAGES, 'accueil-une.html'), encoding='utf-8').read().strip('\n')
+    une = replace_once(une, '[[boutiques]]', poser_icones(boutons_stores(mini=True)), page)
+    return body[:debut] + une + body[fin + len('</section>'):]
 
 
 # --------------------------------------------------------------------------
@@ -1853,24 +1863,12 @@ def convert(src, out, title=None, desc=None):
 
     body = transform_tags(body, page)
 
-    # Promotion de l'application sur la page d'accueil : les deux boutons de
-    # boutique dans la bannière du haut, et la section complète juste après
+    # Sur l'accueil : le carrousel de la grande image (poser_une), avec les deux boutons
+    # de boutique ; puis la section complète de l'application juste après
     # « Un colis suivi, un client rassuré » — assez haut pour que le visiteur la
     # voie sans avoir à chercher.
     if out == 'index.html':
-        body = replace_once(
-            body,
-            '<div style="margin-top:46px;display:grid;grid-template-columns:'
-            'repeat(auto-fit,minmax(min(150px,100%),1fr));gap:20px;max-width:620px">',
-            f'''<div class="gs-hero-app">
-        <span class="gs-hero-app__mot">Application mobile</span>
-        <div class="gs-stores gs-stores--mini">
-        {poser_icones(boutons_stores(mini=True))}
-        </div>
-      </div>
-      <div style="margin-top:46px;display:grid;grid-template-columns:'''
-            '''repeat(auto-fit,minmax(min(150px,100%),1fr));gap:20px;max-width:620px">''',
-            page)
+        body = poser_une(body, page)
         ancre = '\n<section id="pourquoi"'
         body = replace_once(body, ancre, section_application() + ancre, page)
         body = poser_noel(body, page)
@@ -1973,6 +1971,8 @@ def convert(src, out, title=None, desc=None):
     jsonld = out in ('index.html', 'contacts.html')
     scripts = ('api',) if 'data-form="track"' in body else ()
     scripts += scripts_estimation(body)
+    if 'data-une' in body:
+        scripts += ('carrousel',)   # la grande image de l'accueil (voir poser_une)
     if out == 'index.html':
         scripts += ('noel',)   # les fêtes de fin d'année (voir poser_noel)
     # GoShip AI, Phase 5 : l'assistant des clients (bouton « Une question ? ») sur toutes les pages
