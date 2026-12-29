@@ -805,6 +805,35 @@
   <p data-t="etapes">{n} étapes</p>
 </template>
 
+<!-- « Une question ? Nous sommes là. » : comment joindre l'équipe (accueil, juste avant le pied de
+     page ; demande du propriétaire du 29/12/2026). Posée par build.py (poser_joindre). Les
+     coordonnées sont celles de la page Contacts : un numéro, une adresse ou un lieu qui change
+     là se change aussi ici. Photo fournie par le propriétaire (assets/img/photos/contact-conseillere-*). -->
+<section class="gs-joindre" id="joindre" aria-labelledby="joindre-titre">
+  <div class="gs-joindre__wrap">
+    <div class="gs-joindre__texte">
+      <h2 id="joindre-titre">Une question&nbsp;?<br>Nous sommes là.</h2>
+      <p class="gs-joindre__intro">Notre équipe vous répond par téléphone, sur WhatsApp et par e-mail&nbsp;:</p>
+      <div class="gs-joindre__actions">
+        <a class="gs-joindre__btn gs-joindre__btn--plein" href="tel:+18495386262"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg><span translate="no">+1 849 538-6262</span></a>
+        <a class="gs-joindre__btn" href="https://wa.me/18495386262" target="_blank" rel="noopener"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.5l1-1.2 2 .8c-.2 1.2-1.1 1.9-2.3 1.7-2.7-.4-4.9-2.6-5.3-5.3-.2-1.2.5-2.1 1.7-2.3l.8 2Z"/></svg><span>WhatsApp</span></a>
+        <a class="gs-joindre__mail" href="mailto:infos@goshipexpress.net"><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span translate="no">infos@goshipexpress.net</span></a>
+      </div>
+      <ul class="gs-joindre__lieux">
+        <li><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 8.4V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8.4a1 1 0 0 1 .6-.9l9-4.4a1 1 0 0 1 .8 0l9 4.4a1 1 0 0 1 .6.9Z"/><path d="M6 21v-8h12v8M6 17h12"/></svg><span><strong>Entrepôt de réception</strong><span translate="no">8140 NW 74th Ave, Unit 3, ABX-46780, Medley, Florida 33166</span></span></li>
+        <li><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span><strong>Santo Domingo</strong><span>Hub &amp; redistribution</span></span></li>
+        <li><svg class="gs-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span><strong>Port-au-Prince</strong><span>Agence &amp; livraison</span></span></li>
+      </ul>
+    </div>
+    <div class="gs-joindre__photo">
+      <img src="assets/img/photos/contact-conseillere-690.webp"
+           srcset="assets/img/photos/contact-conseillere-460.webp 460w, assets/img/photos/contact-conseillere-690.webp 690w, assets/img/photos/contact-conseillere-916.webp 916w"
+           sizes="(max-width: 1100px) min(92vw, 520px), 640px" width="916" height="842" loading="lazy" decoding="async"
+           alt="Une conseillère Goship Express répond au téléphone">
+    </div>
+  </div>
+</section>
+
 <template data-textes>
   <p data-t="assistant-bouton">Une question ?</p>
   <p data-t="assistant-titre">Assistant GoShip</p>
