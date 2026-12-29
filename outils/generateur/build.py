@@ -230,6 +230,8 @@ ICONES = {
     'chart': '<path d="M3 3v18h18"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>',
     'phone': '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
     'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
+    'mail': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+    'entrepot': '<path d="M22 8.4V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8.4a1 1 0 0 1 .6-.9l9-4.4a1 1 0 0 1 .8 0l9 4.4a1 1 0 0 1 .6.9Z"/><path d="M6 21v-8h12v8M6 17h12"/>',
 }
 
 
@@ -1796,6 +1798,16 @@ def poser_estimation(body, page):
     return body[:suite] + '\n\n' + section_estimation() + '\n' + body[suite:]
 
 
+def poser_joindre(body, page):
+    """La section « Une question ? Nous sommes là. » (pages/joindre.html, demande du propriétaire du
+    29/12/2026), à la fin de l'accueil, juste avant le pied de page. Coordonnées de la page Contacts."""
+    section = open(os.path.join(PAGES, 'joindre.html'), encoding='utf-8').read().strip('\n')
+    fin = body.find('\n\n</main>')
+    if fin < 0:
+        fail(f'{page}: fin du contenu introuvable pour poser « Une question ? »')
+    return body[:fin] + '\n\n' + poser_icones(section) + body[fin:]
+
+
 def poser_noel(body, page):
     # La neige et la guirlande, derrière le texte de la grande image : après ses photos,
     # avant son contenu (qui est en position relative, donc dessus) ; les vœux au-dessus
@@ -1876,6 +1888,7 @@ def convert(src, out, title=None, desc=None):
     body = poser_traces(body, page)
     if out == 'index.html':
         body = poser_estimation(body, page)
+        body = poser_joindre(body, page)
     body = liens_du_pied(body, page)
 
     # Le numéro de la maquette (GSE-4821-HT : champ de suivi, étiquette de l'accueil,

@@ -1714,3 +1714,43 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 @keyframes gs-une-zoom{from{scale:1.07}to{scale:1}}
 @keyframes gs-une-barre{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes gs-une-monte{from{opacity:0;translate:0 18px}}
+
+/* ---- « Une question ? Nous sommes là. » : joindre l'équipe (#joindre, fin de l'accueil) --------
+   Pages/joindre.html, posée par build.py (poser_joindre). La photo porte son propre fond blanc et
+   son cadre orange : la section reste blanche pour qu'elle s'y fonde. */
+.gs-joindre{background:#fff;padding:clamp(64px,8vw,120px) 28px 0}
+.gs-joindre__wrap{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(28px,4vw,56px);align-items:end}
+.gs-joindre__texte{padding-bottom:clamp(32px,4vw,56px)}
+.gs-joindre h2{font-family:'Archivo','Manrope',sans-serif;font-size:clamp(34px,4vw,56px);font-weight:900;line-height:1.04;letter-spacing:-.03em;color:var(--ink)}
+.gs-joindre h2::after{content:"";display:block;width:68px;height:5px;margin-top:22px;border-radius:3px;background:var(--accent-vif)}
+.gs-joindre__intro{margin-top:24px;max-width:46ch;font-size:clamp(16.5px,1.4vw,19px);line-height:1.6;color:#55607a}
+.gs-joindre__actions{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px}
+.gs-joindre__btn{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px;border-radius:999px;border:1.5px solid #c9d3e6;color:var(--ink);font-size:17px;font-weight:600;text-decoration:none;transition:border-color .2s,background-color .2s,transform .2s}
+.gs-joindre__btn:hover{border-color:var(--ink);transform:translateY(-1px)}
+.gs-joindre__btn--plein{background:var(--ink);border-color:var(--ink);color:#fff}
+.gs-joindre__btn--plein:hover{background:var(--ink2);border-color:var(--ink2)}
+.gs-joindre__mail{display:inline-flex;align-items:center;gap:10px;color:var(--ink3);font-size:17px;font-weight:600;text-decoration:none}
+.gs-joindre__mail:hover span{text-decoration:underline;text-underline-offset:3px}
+.gs-joindre__btn:focus-visible,.gs-joindre__mail:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+.gs-joindre__lieux{margin-top:34px;list-style:none;padding:0;display:grid;gap:20px}
+.gs-joindre__lieux li{display:flex;gap:14px;align-items:flex-start;color:var(--ink3)}
+.gs-joindre__lieux li .gs-ico{flex:none;margin-top:2px}
+.gs-joindre__lieux li > span{display:flex;flex-direction:column;gap:3px;color:#3e4a66;font-size:16px;line-height:1.45}
+.gs-joindre__lieux strong{color:var(--ink);font-size:16.5px;font-weight:700}
+/* Le blanc de la photo se fond dans la page (le quadrillage de points reste visible autour de la conseillère) */
+.gs-joindre__photo img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+/* Entre la tablette et le petit ordinateur, la colonne de texte s'allonge : la photo prend plus de place
+   pour que le haut de la tête reste à la hauteur du titre ; plus étroit, la photo passe sous le texte. */
+@media (min-width:1101px) and (max-width:1240px){
+  .gs-joindre__wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px}
+  .gs-joindre__lieux{gap:16px}
+}
+@media (max-width:1100px){
+  .gs-joindre__wrap{grid-template-columns:1fr}
+  .gs-joindre__texte{padding-bottom:0}
+  .gs-joindre__photo{max-width:520px;margin:0 auto;width:100%}
+}
+@media (max-width:520px){
+  .gs-joindre{padding:52px 20px 0}
+  .gs-joindre__btn{flex:1 1 100%;justify-content:center}
+}
