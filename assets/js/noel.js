@@ -18,10 +18,10 @@
    - qui demande moins d'animation à son appareil (prefers-reduced-motion)
      voit la guirlande et les vœux, immobiles, sans neige.
 
-   Deux messages sont écrits dans la page : « Joyeuses fêtes ! » en décembre,
-   « Bonne année 2027 ! » du 1er au 6 janvier 2027 (demande du propriétaire du
-   31/12/2026). Le second porte son année : les années suivantes, c'est le
-   premier qui reste, jusqu'à ce que les vœux de la nouvelle année soient écrits.
+   Le bandeau de texte des vœux a été retiré de la page (demande du propriétaire du
+   31/12/2026 : les vœux passent par la diapositive vidéo du carrousel) ; le choix du
+   message ci-dessous ne trouve donc plus rien à montrer ou cacher, et ne fait rien.
+   Reste le lien « Arrêter les animations ».
 
    Pour voir les effets hors saison (ou les cacher pendant), l'adresse
    accepte ?noel=1 (ou ?noel=0) ; ?voeux=1 montre le message de la nouvelle

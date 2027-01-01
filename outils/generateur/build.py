@@ -1824,10 +1824,10 @@ def poser_noel(body, page):
     body = replace_once(body, '[[noel-fond]]',
                         '<canvas class="gs-noel-neige" data-noel data-noel-neige hidden aria-hidden="true"></canvas>'
                         '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>', page)
+    # Le bandeau de texte des vœux est retiré (demande du propriétaire du 31/12/2026 : les vœux
+    # passent par la diapositive vidéo) ; reste le lien qui arrête ou remet la neige et la
+    # guirlande, qu'un visiteur doit toujours pouvoir couper.
     voeux = f'''<p class="gs-noel-voeux" data-noel hidden>
-      {NOEL_ETOILE}
-      <span class="gs-noel-voeux__texte" data-noel-message="noel"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
-      <span class="gs-noel-voeux__texte" data-noel-message="annee" hidden><strong>Bonne année 2027 !</strong> <span>Merci de faire partie de la famille Goship Express.</span></span>
       <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
       <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
     </p>'''

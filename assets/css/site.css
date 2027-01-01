@@ -1551,7 +1551,8 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-noel-ampoule--vert{--c:#4ade80}
 .gs-noel-ampoule--bleu{--c:#60a5fa}
 @keyframes gs-noel-clignote{0%,100%{opacity:1}50%{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
-.gs-noel-voeux{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 22px;padding:11px 18px;max-width:560px;border:1px solid rgba(255,210,74,.35);border-radius:16px;background:linear-gradient(100deg,rgba(194,65,12,.24),rgba(255,255,255,.06));color:#f3f6fd;font-size:14.5px;line-height:1.5}
+/* Plus de texte dans le bandeau des vœux : seul le lien des animations reste, sans cadre */
+.gs-noel-voeux{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;color:#f3f6fd;font-size:14.5px;line-height:1.5}
 .gs-noel-voeux strong{color:#ffd24a;font-weight:800}
 .gs-noel-voeux__texte{flex:1 1 240px;min-width:0}
 .gs-noel-etoile{color:#ffd24a;flex:none;animation:gs-noel-scintille 2.6s ease-in-out infinite}
