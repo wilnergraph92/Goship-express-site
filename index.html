@@ -25,15 +25,15 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/material-symbols-outlined-sous-ensemble.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=cbe5ea0cb5">
+<link rel="stylesheet" href="assets/css/site.css?v=bfa9be6682">
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
 <script src="assets/js/site.js?v=fc371bfd97" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="assets/js/api.js?v=ed8fde9af5" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
 <script src="assets/js/estimation.js?v=316c30c08f" defer></script>
-<script src="assets/js/carrousel.js?v=4fbfb9e332" defer></script>
-<script src="assets/js/noel.js?v=ecb2364739" defer></script>
+<script src="assets/js/carrousel.js?v=5e20422ca5" defer></script>
+<script src="assets/js/noel.js?v=c6317e7bab" defer></script>
 <script src="assets/js/assistant-client.js?v=75ea80edfd" defer></script>
 <script src="assets/js/mesure.js?v=4ad33e7870" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://goshipexpress.net/#entreprise", "name": "Goship Express SRL", "alternateName": "Goship Express", "url": "https://goshipexpress.net/", "logo": {"@type": "ImageObject", "url": "https://goshipexpress.net/assets/img/logo-goship-grand.png", "width": 640, "height": 214}, "image": "https://goshipexpress.net/assets/img/logo-goship-grand.png", "description": "Réception, consolidation, transport et livraison de colis entre les États-Unis, Santo Domingo et Haïti.", "telephone": "+1-849-538-6262", "email": "infos@goshipexpress.net", "address": {"@type": "PostalAddress", "streetAddress": "8140 NW 74th Ave, Unit 3, ABX-46780", "addressLocality": "Medley", "addressRegion": "FL", "postalCode": "33166", "addressCountry": "US"}, "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "08:00", "closes": "18:00"}], "areaServed": ["US", "HT", "DO"], "sameAs": ["https://www.facebook.com/goshipexpress", "https://www.instagram.com/goshipexpressllc", "https://www.tiktok.com/@goshipexpress.net"], "contactPoint": [{"@type": "ContactPoint", "contactType": "customer service", "telephone": "+1-849-538-6262", "email": "infos@goshipexpress.net", "hoursAvailable": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "08:00", "closes": "18:00"}]}, {"@type": "ContactPoint", "contactType": "customer service", "telephone": "+1-809-317-6686", "areaServed": "DO"}]}</script>
@@ -130,8 +130,18 @@
      première vers « Où est mon colis ? », plus bas : aucune requête ici. Sans script, la
      première diapositive reste affichée et les deux autres sont cachées.
      Rien n'est promis que le site ne dise ailleurs : entrepôt en Floride, Haïti et
-     République dominicaine, estimation au poids, retrait en agence ou livraison à domicile. -->
+     République dominicaine, estimation au poids, retrait en agence ou livraison à domicile.
+     Une diapositive de saison peut s'y ajouter (data-une-du / data-une-au, dates de Santo
+     Domingo) : cachée dans la page, carrousel.js la montre en premier pendant ses dates et la
+     retire le reste du temps. Les vœux 2027 (vidéo faite d'après l'affiche du propriétaire,
+     demandes du 31/12/2026) passent du 1er au 15 janvier 2027 : une boucle courte, muette, sans
+     adresse dans la page (data-src) pour que rien ne se télécharge hors saison ; carrousel.js la
+     branche pendant les dates et ne montre que l'image fixe si le visiteur demande moins
+     d'animation ou économise ses données. « Regarder la vidéo » ouvre la vidéo complète (50 s). -->
 <section id="top" class="gs-une" data-une aria-label="À la une">
+  <div class="gs-une__photo gs-une__photo--voeux" data-une-photo data-une-du="2027-01-01" data-une-au="2027-01-15" hidden>
+    <video class="gs-une__video" data-une-video data-src="assets/video/voeux-2027-boucle.mp4" data-poster="assets/img/photos/voeux-2027-video.jpg" muted loop playsinline preload="none" width="960" height="540" aria-label="Vidéo de vœux Goship Express : Happy New Year 2027"></video>
+  </div>
   <div class="gs-une__photo is-active" data-une-photo>
     <img fetchpriority="high" src="assets/img/photos/accueil-livreuse-1416.webp" srcset="assets/img/photos/accueil-livreuse-640.webp 640w, assets/img/photos/accueil-livreuse-960.webp 960w, assets/img/photos/accueil-livreuse-1280.webp 1280w, assets/img/photos/accueil-livreuse-1416.webp 1416w" sizes="100vw" width="1416" height="704" alt="Livreuse Goship Express tenant un colis devant une camionnette" style="--pos:72% 30%">
   </div>
@@ -146,12 +156,15 @@
 
   <div class="gs-une__cadre">
     <p class="gs-noel-voeux" data-noel hidden>
-      <svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
-      <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
       <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
       <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
     </p>
     <div class="gs-une__textes">
+      <div class="gs-une__diapo gs-une__diapo--voeux" data-une-diapo data-une-du="2027-01-01" data-une-au="2027-01-15" role="group" aria-label="1 / 4" data-une-duree="9600" hidden>
+        <h2 class="gs-une__titre">Une nouvelle année à vos côtés.</h2>
+        <p class="gs-une__texte">Toute l'équipe Goship Express vous remercie de votre confiance et vous souhaite une excellente année 2027.</p>
+        <a class="gs-une__bouton" href="assets/video/voeux-2027.mp4" target="_blank" rel="noopener" data-une-video-complete>Regarder la vidéo <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg></a>
+      </div>
       <div class="gs-une__diapo is-active" data-une-diapo role="group" aria-label="1 / 3">
         <h1 class="gs-une__titre">Des États-Unis jusqu'en Haïti et en République dominicaine.</h1>
         <p class="gs-une__texte">Suivez votre colis de notre entrepôt en Floride jusqu'à sa livraison, en Haïti et en République dominicaine.</p>
@@ -183,6 +196,7 @@
 
     <div class="gs-une__commandes" data-une-commandes hidden>
       <div class="gs-une__points">
+        <button type="button" class="gs-une__point" data-une-point data-une-du="2027-01-01" data-une-au="2027-01-15" aria-label="Diapositive 1" hidden><span></span></button>
         <button type="button" class="gs-une__point is-active" data-une-point aria-label="Diapositive 1" aria-current="true"><span></span></button>
         <button type="button" class="gs-une__point" data-une-point aria-label="Diapositive 2"><span></span></button>
         <button type="button" class="gs-une__point" data-une-point aria-label="Diapositive 3"><span></span></button>
