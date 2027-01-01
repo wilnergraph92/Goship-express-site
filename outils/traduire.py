@@ -846,7 +846,8 @@ def montants_locaux(src, langue):
 
 def adapter_sous_dossier(src, langue):
     """Chemins relatifs vers assets/ et favicon.ico, langue du document et locale."""
-    src = re.sub(r'(\s(?:href|src)=")(assets/|favicon\.ico)', r'\1../\2', src)
+    # data-src et data-poster : la vidéo de saison de l'accueil, branchée par carrousel.js
+    src = re.sub(r'(\s(?:href|src|data-src|data-poster)=")(assets/|favicon\.ico)', r'\1../\2', src)
     # Les srcset des photos servies par le site (photo de l'accueil) : chaque adresse
     src = re.sub(r'(\s(?:srcset|imagesrcset)=")([^"]*)"',
                  lambda m: m.group(1) + re.sub(r'(^|,\s*)assets/', r'\1../assets/', m.group(2)) + '"', src)

@@ -1769,6 +1769,10 @@ def build_head(title, desc, og_image, uses_icons, jsonld, prefix='', scripts=(),
 # sont traduits avec la page (outils/traductions/*.json), et assets/js/noel.js ne
 # les montre que du 1er décembre au 6 janvier (calendrier de Santo Domingo). Le
 # reste de l'année, la page s'affiche comme si rien de tout cela n'existait.
+# Deux messages sont écrits (demande du propriétaire du 31/12/2026) : « Joyeuses
+# fêtes ! » en décembre, « Bonne année 2027 ! » du 1er au 6 janvier 2027. Le second
+# porte son année : noel.js ne le montre qu'en janvier 2027, et reprend le premier
+# les années suivantes, tant que personne n'a écrit les vœux de la nouvelle année.
 NOEL_ETOILE = ('<svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
                'focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 '
                '9.2l7.1-.6z" fill="currentColor"/></svg>')
@@ -1822,7 +1826,8 @@ def poser_noel(body, page):
                         '\n  <div class="gs-noel-guirlande" data-noel data-noel-guirlande hidden aria-hidden="true"></div>', page)
     voeux = f'''<p class="gs-noel-voeux" data-noel hidden>
       {NOEL_ETOILE}
-      <span class="gs-noel-voeux__texte"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+      <span class="gs-noel-voeux__texte" data-noel-message="noel"><strong>Joyeuses fêtes !</strong> <span>L'équipe Goship Express vous souhaite un joyeux Noël et une bonne année.</span></span>
+      <span class="gs-noel-voeux__texte" data-noel-message="annee" hidden><strong>Bonne année 2027 !</strong> <span>Merci de faire partie de la famille Goship Express.</span></span>
       <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Arrêter les animations</button>
       <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Remettre les animations</button>
     </p>'''

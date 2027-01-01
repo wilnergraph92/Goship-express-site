@@ -130,8 +130,18 @@
      première vers « Où est mon colis ? », plus bas : aucune requête ici. Sans script, la
      première diapositive reste affichée et les deux autres sont cachées.
      Rien n'est promis que le site ne dise ailleurs : entrepôt en Floride, Haïti et
-     République dominicaine, estimation au poids, retrait en agence ou livraison à domicile. -->
+     République dominicaine, estimation au poids, retrait en agence ou livraison à domicile.
+     Une diapositive de saison peut s'y ajouter (data-une-du / data-une-au, dates de Santo
+     Domingo) : cachée dans la page, carrousel.js la montre en premier pendant ses dates et la
+     retire le reste du temps. Les vœux 2027 (vidéo faite d'après l'affiche du propriétaire,
+     demandes du 31/12/2026) passent du 1er au 15 janvier 2027 : une boucle courte, muette, sans
+     adresse dans la page (data-src) pour que rien ne se télécharge hors saison ; carrousel.js la
+     branche pendant les dates et ne montre que l'image fixe si le visiteur demande moins
+     d'animation ou économise ses données. « Regarder la vidéo » ouvre la vidéo complète (50 s). -->
 <section id="top" class="gs-une" data-une aria-label="Featured">
+  <div class="gs-une__photo gs-une__photo--voeux" data-une-photo data-une-du="2027-01-01" data-une-au="2027-01-15" hidden>
+    <video class="gs-une__video" data-une-video data-src="../assets/video/voeux-2027-boucle.mp4" data-poster="../assets/img/photos/voeux-2027-video.jpg" muted loop playsinline preload="none" width="960" height="540" aria-label="Goship Express greeting video: Happy New Year 2027"></video>
+  </div>
   <div class="gs-une__photo is-active" data-une-photo>
     <img fetchpriority="high" src="../assets/img/photos/accueil-livreuse-1416.webp" srcset="../assets/img/photos/accueil-livreuse-640.webp 640w, ../assets/img/photos/accueil-livreuse-960.webp 960w, ../assets/img/photos/accueil-livreuse-1280.webp 1280w, ../assets/img/photos/accueil-livreuse-1416.webp 1416w" sizes="100vw" width="1416" height="704" alt="Goship Express delivery driver holding a package in front of a van" style="--pos:72% 30%">
   </div>
@@ -147,11 +157,17 @@
   <div class="gs-une__cadre">
     <p class="gs-noel-voeux" data-noel hidden>
       <svg class="gs-noel-etoile" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
-      <span class="gs-noel-voeux__texte"><strong>Happy holidays!</strong> <span>The Goship Express team wishes you a merry Christmas and a happy New Year.</span></span>
+      <span class="gs-noel-voeux__texte" data-noel-message="noel"><strong>Happy holidays!</strong> <span>The Goship Express team wishes you a merry Christmas and a happy New Year.</span></span>
+      <span class="gs-noel-voeux__texte" data-noel-message="annee" hidden><strong>Happy New Year 2027!</strong> <span>Thank you for being part of the Goship Express family.</span></span>
       <button type="button" class="gs-noel-bouton" data-noel-arret hidden>Stop the animations</button>
       <button type="button" class="gs-noel-bouton" data-noel-reprise hidden>Turn the animations back on</button>
     </p>
     <div class="gs-une__textes">
+      <div class="gs-une__diapo gs-une__diapo--voeux" data-une-diapo data-une-du="2027-01-01" data-une-au="2027-01-15" role="group" aria-label="1 / 4" data-une-duree="9600" hidden>
+        <h2 class="gs-une__titre">Another year by your side.</h2>
+        <p class="gs-une__texte">The whole Goship Express team thanks you for your trust and wishes you a wonderful 2027.</p>
+        <a class="gs-une__bouton" href="../assets/video/voeux-2027.mp4" target="_blank" rel="noopener" data-une-video-complete>Watch the video <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg></a>
+      </div>
       <div class="gs-une__diapo is-active" data-une-diapo role="group" aria-label="1 / 3">
         <h1 class="gs-une__titre">From the United States to Haiti and the Dominican Republic.</h1>
         <p class="gs-une__texte">Track your package from our Florida warehouse to its delivery, in Haiti and the Dominican Republic.</p>
@@ -183,6 +199,7 @@
 
     <div class="gs-une__commandes" data-une-commandes hidden>
       <div class="gs-une__points">
+        <button type="button" class="gs-une__point" data-une-point data-une-du="2027-01-01" data-une-au="2027-01-15" aria-label="Slide 1" hidden><span></span></button>
         <button type="button" class="gs-une__point is-active" data-une-point aria-label="Slide 1" aria-current="true"><span></span></button>
         <button type="button" class="gs-une__point" data-une-point aria-label="Slide 2"><span></span></button>
         <button type="button" class="gs-une__point" data-une-point aria-label="Slide 3"><span></span></button>

@@ -18,8 +18,14 @@
    - qui demande moins d'animation à son appareil (prefers-reduced-motion)
      voit la guirlande et les vœux, immobiles, sans neige.
 
+   Deux messages sont écrits dans la page : « Joyeuses fêtes ! » en décembre,
+   « Bonne année 2027 ! » du 1er au 6 janvier 2027 (demande du propriétaire du
+   31/12/2026). Le second porte son année : les années suivantes, c'est le
+   premier qui reste, jusqu'à ce que les vœux de la nouvelle année soient écrits.
+
    Pour voir les effets hors saison (ou les cacher pendant), l'adresse
-   accepte ?noel=1 (ou ?noel=0).
+   accepte ?noel=1 (ou ?noel=0) ; ?voeux=1 montre le message de la nouvelle
+   année (et la diapositive des vœux du carrousel, carrousel.js).
    ========================================================================== */
 (function () {
   'use strict';
@@ -29,21 +35,24 @@
   var elements = document.querySelectorAll('[data-noel]');
   if (!section || !elements.length) return;
 
-  // Le jour et le mois à Santo Domingo, quel que soit le fuseau de l'appareil
+  // Le jour, le mois et l'année à Santo Domingo, quel que soit le fuseau de l'appareil
   function aujourdhui() {
     try {
       var parties = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Santo_Domingo', month: 'numeric', day: 'numeric'
+        timeZone: 'America/Santo_Domingo', year: 'numeric', month: 'numeric', day: 'numeric'
       }).formatToParts(new Date());
       var r = {};
       for (var i = 0; i < parties.length; i++) r[parties[i].type] = parseInt(parties[i].value, 10);
-      if (r.month && r.day) return { mois: r.month, jour: r.day };
+      if (r.year && r.month && r.day) return { annee: r.year, mois: r.month, jour: r.day };
     } catch (e) { /* navigateur sans fuseaux : l'heure de l'appareil suffit */ }
     var d = new Date();
-    return { mois: d.getMonth() + 1, jour: d.getDate() };
+    return { annee: d.getFullYear(), mois: d.getMonth() + 1, jour: d.getDate() };
   }
 
+  var VOEUX_FORCES = /[?&]voeux=1(?:&|$)/.test(window.location.search);
+
   function enSaison() {
+    if (VOEUX_FORCES) return true;
     var force = /[?&]noel=([01])(?:&|$)/.exec(window.location.search);
     if (force) return force[1] === '1';
     var j = aujourdhui();
@@ -51,6 +60,14 @@
   }
 
   if (!enSaison()) return;
+
+  // Le message du jour : la nouvelle année en janvier 2027, les fêtes sinon
+  var j0 = aujourdhui();
+  var messageVoulu = VOEUX_FORCES || (j0.annee === 2027 && j0.mois === 1) ? 'annee' : 'noel';
+  var messages = document.querySelectorAll('[data-noel-message]');
+  for (var m = 0; m < messages.length; m++) {
+    messages[m].hidden = messages[m].getAttribute('data-noel-message') !== messageVoulu;
+  }
 
   function lirePreference() {
     try { return window.localStorage.getItem(PREFERENCE); } catch (e) { return null; }
