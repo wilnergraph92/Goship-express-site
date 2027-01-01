@@ -173,7 +173,9 @@ async function inscrire(nom, options) {
   var jour = await P.anniversaires({ debut: aujourdhui(0) });
   var bebe = jour.elements.filter(function (e) { return e.client_id === ne.id; })[0];
   verifier('l\'anniversaire du jour est listé, préparé une fois, jamais « envoyé » (aucun canal réel en démonstration)',
-           [jour.total >= 1, bebe.age, bebe.statut, bebe.envois.map(function (e) { return e.statut; })], [true, new Date().getFullYear() - 2000, 'prepare', ['attente']]);
+           [jour.total >= 1, bebe.age, bebe.statut, bebe.envois.map(function (e) { return e.statut; })], // l'âge se compte au jour de Santo Domingo, comme la base : l'année de l'horloge UTC
+           // aurait un an d'avance entre minuit et 4 h UTC le 1er janvier
+           [true, Number(aujourdhui(0).slice(0, 4)) - 2000, 'prepare', ['attente']]);
   var jour2 = await P.anniversaires({ debut: aujourdhui(0) });
   verifier('relancé : toujours un seul message pour ce client cette année', (await P.anniversairesMessages({})).elements.filter(function (e) { return e.client_id === ne.id; }).length, 1);
   verifier('filtre de statut inconnu : refusé', await code(P.anniversairesMessages({ statut: 'envoye' })), 'INVALID_FILTER');
