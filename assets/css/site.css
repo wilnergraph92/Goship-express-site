@@ -1551,7 +1551,8 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-noel-ampoule--vert{--c:#4ade80}
 .gs-noel-ampoule--bleu{--c:#60a5fa}
 @keyframes gs-noel-clignote{0%,100%{opacity:1}50%{opacity:.35;box-shadow:0 0 2px 0 var(--c)}}
-.gs-noel-voeux{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 22px;padding:11px 18px;max-width:560px;border:1px solid rgba(255,210,74,.35);border-radius:16px;background:linear-gradient(100deg,rgba(194,65,12,.24),rgba(255,255,255,.06));color:#f3f6fd;font-size:14.5px;line-height:1.5}
+/* Plus de texte dans le bandeau des vœux : seul le lien des animations reste, sans cadre */
+.gs-noel-voeux{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;color:#f3f6fd;font-size:14.5px;line-height:1.5}
 .gs-noel-voeux strong{color:#ffd24a;font-weight:800}
 .gs-noel-voeux__texte{flex:1 1 240px;min-width:0}
 .gs-noel-etoile{color:#ffd24a;flex:none;animation:gs-noel-scintille 2.6s ease-in-out infinite}
@@ -1663,6 +1664,19 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-une__icone-lecture{fill:currentColor !important;stroke:none !important;display:none}
 .gs-une__fleche.is-arrete .gs-une__icone-pause{display:none}
 .gs-une__fleche.is-arrete .gs-une__icone-lecture{display:block}
+/* La diapositive de saison des vœux 2027 (carrousel.js la montre du 1er au 15 janvier 2027) :
+   l'affiche du propriétaire posée comme une carte sur le bleu nuit, à droite, entière (elle porte
+   du texte : jamais rognée ni assombrie) ; le titre et la phrase à gauche. */
+.gs-une__photo--voeux{background:radial-gradient(640px 420px at 76% 46%,rgba(255,210,74,.2),transparent 70%),radial-gradient(520px 380px at 8% 100%,rgba(244,96,13,.16),transparent 70%),var(--ink)}
+.gs-une__photo--voeux::after{display:none}
+.gs-une__photo--voeux .gs-une__video{background:#0d0803;position:absolute;top:46%;right:max(28px,calc((100% - 1200px) / 2 + 28px));width:min(44%,560px);height:auto;aspect-ratio:16/9;object-fit:contain;translate:0 -50%;border-radius:18px;box-shadow:0 0 0 1px rgba(255,210,74,.4),0 44px 80px -34px rgba(0,0,0,.8)}
+.gs-une__diapo--voeux{max-width:min(560px,48%)}
+@media (max-width:760px){
+  .gs-une__photo--voeux{background:radial-gradient(380px 260px at 50% 45%,rgba(255,210,74,.18),transparent 72%)}
+  .gs-une__photo--voeux .gs-une__video{top:22px;right:auto;left:50%;width:min(calc(100% - 40px),400px);translate:-50% 0;border-radius:14px}
+  .gs-une__diapo--voeux{max-width:none}
+}
+
 /* La carte des quatre accès rapides, posée à cheval sur le bas de la grande image */
 .gs-raccourcis{position:relative;z-index:2;margin-top:-64px;padding:0 28px;background:linear-gradient(transparent 64px,var(--cream) 64px)}
 /* « Où est mon colis ? » remonte de 52 px sur ce qui le précède (son style dans la page) : la place lui est faite */
@@ -1705,7 +1719,7 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 @media (prefers-reduced-motion:no-preference){
   /* La photo active avance très lentement, et la barre du point actif se remplit pendant l'affichage */
   .gs-une__photo.is-active img{animation:gs-une-zoom 9s ease-out both}
-  .gs-une[data-une-lecture="oui"].is-relance .gs-une__point.is-active span::after{animation:gs-une-barre 7s linear both}
+  .gs-une[data-une-lecture="oui"].is-relance .gs-une__point.is-active span::after{animation:gs-une-barre var(--une-duree,7s) linear both}
   .gs-une[data-une-lecture="non"] .gs-une__point.is-active span::after{animation:none;transform:scaleX(1)}
   .gs-une__diapo.is-active .gs-une__titre,.gs-une__diapo.is-active .gs-une__texte,.gs-une__diapo.is-active .gs-une__bouton,.gs-une__diapo.is-active .gs-une__suivi{animation:gs-une-monte .7s cubic-bezier(.2,.7,.3,1) both}
   .gs-une__diapo.is-active .gs-une__texte{animation-delay:.1s}
