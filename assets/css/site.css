@@ -1867,3 +1867,40 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
 .gs-aurore::before{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(34% 40% at 24% 32%,rgba(244,96,13,.2),rgba(244,96,13,0) 70%),radial-gradient(30% 36% at 76% 68%,rgba(96,140,255,.16),rgba(96,140,255,0) 70%),radial-gradient(26% 30% at 58% 18%,rgba(255,255,255,.07),rgba(255,255,255,0) 70%);animation:gs-aurore 26s ease-in-out infinite alternate;animation-play-state:paused}
 .gs-aurore--active::before{animation-play-state:running}
 @keyframes gs-aurore{0%{transform:translate3d(-4%,-3%,0) rotate(0deg)}50%{transform:translate3d(5%,2%,0) rotate(8deg)}100%{transform:translate3d(-2%,5%,0) rotate(-6deg)}}
+
+/* Étape 4 du plan d'animation (02/01/2027), effets refaits sans bibliothèque */
+
+/* Copie réussie (site.js, marquerCopie) : le bouton passe au vert ; celui de l'adresse entière
+   remplace sa flèche par une coche qui se dessine */
+@keyframes gs-copie-pop{40%{scale:1.06}100%{scale:1}}
+@keyframes gs-coche{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.gs-copie-faite{animation:gs-copie-pop .45s cubic-bezier(.2,.9,.3,1.3)}
+[data-action="copy-address"].gs-copie-faite{background:#15803d !important}
+[data-action="copy-address"].gs-copie-faite>span{display:none !important}
+[data-action="copy-address"].gs-copie-faite::after{content:"";display:block;width:12px;height:6px;margin:-4px 0 0 2px;border-left:2px solid #fff;border-bottom:2px solid #fff;rotate:-45deg;animation:gs-coche .35s ease-out .1s backwards}
+.gs-adresse__copier.gs-copie-faite{color:#15803d !important}
+
+/* Champs des pages publiques (ceux du générateur, écrits avec un style en ligne) : anneau orange
+   au focus et léger tremblement quand le navigateur refuse la saisie (site.js, secouer) */
+html.gs-vif main input[style],html.gs-vif main select[style],html.gs-vif main textarea[style]{transition:border-color .2s,box-shadow .25s}
+html.gs-vif main input[style]:focus,html.gs-vif main select[style]:focus,html.gs-vif main textarea[style]:focus{outline:none;border-color:var(--accent-vif) !important;box-shadow:0 0 0 4px rgba(244,96,13,.22)}
+@keyframes gs-secoue{20%{translate:-6px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+.gs-secoue{animation:gs-secoue .42s ease-in-out}
+
+/* Icônes des liens : petit mouvement au survol (site.js pose gs-icones-vives : souris seulement) */
+@keyframes gs-ico-vive{25%{rotate:-12deg;scale:1.12}55%{rotate:9deg}80%{rotate:-4deg}100%{rotate:0deg;scale:1}}
+html.gs-icones-vives a:hover>.gs-ico{animation:gs-ico-vive .6s ease-in-out}
+
+/* Frise du suivi : le trait se remplit d'une étape à l'autre, puis le point s'allume */
+.gs-etapes li::after,.gs-etapes li.is-fait::after{background:linear-gradient(var(--accent),var(--accent)) 0 0/0 100% no-repeat #dfe5f0}
+.gs-etapes li.is-fait::after{background-size:100% 100%}
+@media (prefers-reduced-motion:no-preference){
+  html.gs-vif .gs-etapes li::after{transition:background-size .32s ease-out var(--gs-d,0s)}
+  html.gs-vif .gs-etapes li::before{transition-delay:calc(var(--gs-d,0s) + .22s)}
+}
+.gs-etapes li:nth-child(2){--gs-d:.2s}
+.gs-etapes li:nth-child(3){--gs-d:.4s}
+.gs-etapes li:nth-child(4){--gs-d:.6s}
+.gs-etapes li:nth-child(5){--gs-d:.8s}
+.gs-etapes li:nth-child(6){--gs-d:1s}
+.gs-etapes li:nth-child(7){--gs-d:1.2s}

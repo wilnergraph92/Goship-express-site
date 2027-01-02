@@ -3,7 +3,10 @@
 // lecture des pages guides. Étape 2 : le trajet du colis sur l'accueil (route dessinée au
 // défilement, colis qui avance, étapes qui s'allument) et les cartes de services empilées.
 // Étape 3 : les cartes qui suivent la souris (reflet et inclinaison), le flou progressif sous
-// l'en-tête et le fond animé de la section « Entreprises », arrêté hors de l'écran.
+// l'en-tête et le fond animé de la section « Entreprises », arrêté hors de l'écran. Étape 4 : le
+// bouton « Copier l'adresse » qui passe au vert avec une coche, l'anneau orange des champs et leur
+// tremblement quand la saisie est refusée, les icônes qui bougent au survol, la frise du suivi qui
+// se remplit étape par étape.
 //
 // Il vérifie que chaque effet se pose là où il doit, qu'un titre reprend exactement son contenu
 // d'origine après l'animation, que rien ne bouge quand le visiteur demande moins d'animation
@@ -38,6 +41,7 @@ async function ouvrir(page, options = {}) {
     viewport: options.taille || { width: 1440, height: 900 },
     reducedMotion: options.calme ? 'reduce' : 'no-preference',
     hasTouch: !!options.tactile, isMobile: !!options.tactile,
+    permissions: ['clipboard-read', 'clipboard-write'],
   });
   // Économie de données demandée par le visiteur (navigator.connection.saveData)
   if (options.economie) await ctx.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
@@ -280,6 +284,65 @@ verifier(!(await aurore()).pose, 'moins d\'animation : la section garde son fond
 p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true, economie: true });
 const eco = await p.evaluate(() => ({ aurore: document.getElementById('entreprises').classList.contains('gs-aurore'), pile: !!document.querySelector('.gs-pile'), colis: !!document.querySelector('.gs-trajet__route--colis') }));
 verifier(!eco.aurore && !eco.pile && !eco.colis, 'économie de données : ni fond animé, ni cartes empilées, ni colis sur la route');
+
+console.log('\n13. Étape 4 : le bouton « Copier l\'adresse »');
+p = await ouvrir('index.html');
+await p.evaluate(() => document.querySelector('[data-action="copy-address"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
+await p.click('[data-action="copy-address"]');
+// Le fond change par une transition : on attend sa couleur finale
+await p.waitForFunction(() => { const b = document.querySelector('[data-action="copy-address"]'); return b.classList.contains('gs-copie-faite') && getComputedStyle(b).backgroundColor === 'rgb(21, 128, 61)'; }, null, { timeout: 3000 }).catch(() => {});
+const copie = await p.evaluate(() => { const b = document.querySelector('[data-action="copy-address"]'); return { fait: b.classList.contains('gs-copie-faite'), fond: getComputedStyle(b).backgroundColor, coche: getComputedStyle(b, '::after').content, fleche: getComputedStyle(b.querySelector('span')).display }; });
+verifier(copie.fait && copie.fond === 'rgb(21, 128, 61)' && copie.coche === '""' && copie.fleche === 'none', 'la copie réussie, le bouton passe au vert et sa flèche devient une coche');
+await p.waitForFunction(() => !document.querySelector('[data-action="copy-address"]').classList.contains('gs-copie-faite'), null, { timeout: 4000 }).catch(() => {});
+verifier(await p.evaluate(() => !document.querySelector('[data-action="copy-address"]').classList.contains('gs-copie-faite')), 'moins de deux secondes après, il reprend son aspect');
+
+console.log('\n14. Étape 4 : les champs de formulaire');
+const anneau = (sel) => p.evaluate((s) => { const i = document.querySelector(s); i.focus(); return new Promise((ok) => setTimeout(() => ok(getComputedStyle(i).boxShadow), 400)); }, sel);
+verifier(/rgba\(244, 96, 13, 0\.22\) 0px 0px 0px 4px/.test(await anneau('#suivi input[name="ref"]')), 'le champ du suivi reçoit un anneau orange quand on y écrit');
+verifier(await p.evaluate(() => document.documentElement.classList.contains('gs-vif')), 'la page porte la classe gs-vif (jamais le tableau de bord, qui ne charge pas site.js)');
+await p.evaluate(() => { document.querySelector('#suivi input[name="ref"]').value = ''; document.querySelector('#suivi form[data-form="track"]').requestSubmit(); });
+verifier(await p.evaluate(() => document.querySelector('#suivi input[name="ref"]').classList.contains('gs-secoue')), 'suivi envoyé vide : le champ tremble');
+p = await ouvrir('contacts.html');
+await p.evaluate(() => document.querySelector('form[data-form="quote"]').requestSubmit());
+verifier(await p.evaluate(() => !!document.querySelector('form[data-form="quote"] .gs-secoue')) && p.erreurs.length === 0, 'devis envoyé incomplet : le champ refusé par le navigateur tremble');
+p = await ouvrir('contacts.html', { calme: true });
+await p.evaluate(() => document.querySelector('form[data-form="quote"]').requestSubmit());
+verifier(await p.evaluate(() => !document.querySelector('.gs-secoue')) && /rgba\(244, 96, 13/.test(await anneau('form[data-form="quote"] input[name="nom"]')),
+  'moins d\'animation : pas de tremblement, mais l\'anneau reste (il dit où l\'on écrit)');
+
+console.log('\n15. Étape 4 : les icônes des liens');
+p = await ouvrir('index.html');
+await p.evaluate(() => document.querySelector('.gs-joindre__btn').scrollIntoView({ block: 'center', behavior: 'instant' }));
+await p.hover('.gs-joindre__btn');
+verifier(await p.evaluate(() => document.documentElement.classList.contains('gs-icones-vives') && getComputedStyle(document.querySelector('.gs-joindre__btn > .gs-ico')).animationName === 'gs-ico-vive'),
+  'au survol du bouton « Appeler », son icône bouge');
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true });
+const telIco = await p.evaluate(() => document.documentElement.classList.contains('gs-icones-vives'));
+p = await ouvrir('index.html', { calme: true });
+verifier(!telIco && !(await p.evaluate(() => document.documentElement.classList.contains('gs-icones-vives'))), 'téléphone ou moins d\'animation : les icônes restent immobiles');
+
+console.log('\n16. Étape 4 : la frise du suivi se remplit');
+const suivreFaux = () => p.evaluate(() => {
+  const h = (s) => ({ statut: s, cree_le: new Date().toISOString(), lieu: 'Miami' });
+  window.GoshipAPI.suivre = () => Promise.resolve({ numero: 'GSX-2027-0001', statut: 'distribution', maj_le: new Date().toISOString(), historique: [h('recu'), h('emballe'), h('embarque'), h('distribution')] });
+  const f = document.querySelector('#suivi form[data-form="track"]');
+  f.elements.ref.value = 'GSX-2027-0001';
+  f.requestSubmit();
+});
+const frise = () => p.evaluate(() => Array.from(document.querySelectorAll('#suivi [data-track-etapes] li')).map((li) => ({ fait: li.classList.contains('is-fait'), trait: getComputedStyle(li, '::after').backgroundSize, delai: getComputedStyle(li, '::after').transitionDelay })));
+p = await ouvrir('index.html');
+await suivreFaux();
+await p.waitForFunction(() => document.querySelectorAll('#suivi [data-track-etapes] li.is-fait').length === 4, null, { timeout: 4000 }).catch(() => {});
+let fr = await frise();
+verifier(fr.filter((e) => e.fait).length === 4 && fr[3].delai === '0.6s' && fr[3].trait !== '100% 100%', `le colis au centre de distribution : 4 étapes, la 4e attend encore son tour (${fr[3].trait}, délai ${fr[3].delai})`);
+await p.waitForFunction(() => getComputedStyle(document.querySelectorAll('#suivi [data-track-etapes] li')[3], '::after').backgroundSize === '100% 100%', null, { timeout: 4000 }).catch(() => {});
+fr = await frise();
+verifier(fr.slice(1, 4).every((e) => e.trait === '100% 100%') && fr.slice(4).every((e) => e.trait !== '100% 100%'), 'le trait est rempli jusqu\'à la 4e étape, pas au-delà');
+p = await ouvrir('index.html', { calme: true });
+await suivreFaux();
+await p.waitForFunction(() => document.querySelectorAll('#suivi [data-track-etapes] li.is-fait').length === 4, null, { timeout: 4000 }).catch(() => {});
+fr = await frise();
+verifier(fr[3].delai === '0s' && p.erreurs.length === 0, 'moins d\'animation : la frise s\'affiche remplie, sans délai ni erreur');
 
 await navigateur.close();
 console.log(`\n${total} vérifications, ${total - ratees} réussies.`);
