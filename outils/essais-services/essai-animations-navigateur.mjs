@@ -2,6 +2,8 @@
 // section découpés en mots, reflet des boutons principaux, texte qui roule dans le menu, barre de
 // lecture des pages guides. Étape 2 : le trajet du colis sur l'accueil (route dessinée au
 // défilement, colis qui avance, étapes qui s'allument) et les cartes de services empilées.
+// Étape 3 : les cartes qui suivent la souris (reflet et inclinaison), le flou progressif sous
+// l'en-tête et le fond animé de la section « Entreprises », arrêté hors de l'écran.
 //
 // Il vérifie que chaque effet se pose là où il doit, qu'un titre reprend exactement son contenu
 // d'origine après l'animation, que rien ne bouge quand le visiteur demande moins d'animation
@@ -37,6 +39,8 @@ async function ouvrir(page, options = {}) {
     reducedMotion: options.calme ? 'reduce' : 'no-preference',
     hasTouch: !!options.tactile, isMobile: !!options.tactile,
   });
+  // Économie de données demandée par le visiteur (navigator.connection.saveData)
+  if (options.economie) await ctx.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
   await ctx.route('**/assets/js/config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.GOSHIP_CONFIG = {};' }));
   await ctx.route(/supabase\.co|googletagmanager|google-analytics|challenges\.cloudflare/, (r) => r.abort());
   const p = await ctx.newPage();
@@ -214,6 +218,68 @@ verifier(!pl.pile, 'moins d\'animation : pas d\'empilement');
 p = await ouvrir('nos-services.html', { taille: { width: 390, height: 844 }, tactile: true });
 pl = await pile();
 verifier(pl.pile && p.erreurs.length === 0, 'même empilement sur la page Nos services, sans erreur');
+
+console.log('\n10. Étape 3 : les cartes suivent la souris');
+const carte = () => p.evaluate(() => {
+  const c = document.querySelector('#services .hv-card');
+  return { actif: c.classList.contains('gs-projecteur--actif'), rotate: c.style.rotate, sx: c.style.getPropertyValue('--gs-sx'), parent: c.parentElement.classList.contains('gs-perspective'),
+    transition: c.style.transition, reflet: getComputedStyle(c, '::after').opacity };
+});
+p = await ouvrir('index.html');
+await p.evaluate(() => { const g = document.querySelector('#services .hv-card'); scrollTo({ top: g.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }); });
+let boite = await (await p.$('#services .hv-card')).boundingBox();
+await p.mouse.move(boite.x + boite.width * 0.85, boite.y + boite.height * 0.2, { steps: 6 });
+await p.waitForFunction(() => !!document.querySelector('#services .hv-card').style.rotate, null, { timeout: 4000 }).catch(() => {});
+let ca = await carte();
+const degres = parseFloat((ca.rotate.match(/([\d.]+)deg/) || [])[1]);
+verifier(ca.actif && ca.sx === '85.0%' && degres > 0 && degres <= 4, `sous la souris, la carte reçoit le reflet et s'incline de ${degres}° (4° au plus)`);
+verifier(ca.parent && /transform/.test(ca.transition) && /rotate/.test(ca.transition), 'la profondeur vient du parent et la transition d\'origine (survol) est gardée');
+await p.mouse.move(5, 300, { steps: 4 });
+await p.waitForFunction(() => !document.querySelector('#services .hv-card').classList.contains('gs-projecteur--actif'), null, { timeout: 4000 }).catch(() => {});
+ca = await carte();
+verifier(!ca.actif && ca.rotate === '', 'la souris partie, la carte se remet droite et le reflet s\'éteint');
+const autres = async (page, classe) => { p = await ouvrir(page); return p.evaluate((k) => document.querySelectorAll('.' + k).length > 0 && Array.from(document.querySelectorAll('.' + k)).every((c) => c.classList.contains('gs-projecteur')), classe); };
+verifier(await autres('a-propos.html', 'hv-card-accent') && await autres('blog.html', 'hv-card-soft'), 'les cartes d\'À propos et du Blog suivent aussi la souris');
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true });
+verifier(await p.evaluate(() => !document.querySelector('.gs-projecteur')), 'téléphone (pas de souris) : aucune carte ne suit le doigt');
+p = await ouvrir('index.html', { calme: true });
+verifier(await p.evaluate(() => !document.querySelector('.gs-projecteur')), 'moins d\'animation : aucune carte ne bouge');
+
+console.log('\n11. Étape 3 : le flou progressif sous l\'en-tête');
+const entete = () => p.evaluate(() => {
+  const h = document.querySelector('.gs-header');
+  return { defile: h.classList.contains('is-scrolled'), bande: getComputedStyle(h, '::after').opacity, flouBande: getComputedStyle(h, '::after').backdropFilter,
+    flouBarre: getComputedStyle(h, '::before').backdropFilter, propre: getComputedStyle(h).backdropFilter };
+});
+p = await ouvrir('index.html');
+let en = await entete();
+verifier(!en.defile && en.bande === '0', 'en haut de page, pas de bande floue');
+verifier(en.propre === 'none' && /blur\(16px\)/.test(en.flouBarre), 'la barre garde son flou, porté par son calque ::before');
+await p.evaluate(() => scrollTo({ top: 1200, behavior: 'instant' }));
+await p.waitForFunction(() => getComputedStyle(document.querySelector('.gs-header'), '::after').opacity === '1', null, { timeout: 4000 }).catch(() => {});
+en = await entete();
+verifier(en.defile && en.bande === '1' && /blur/.test(en.flouBande), 'après défilement, une bande floue s\'efface sous la barre');
+
+console.log('\n12. Étape 3 : le fond animé de la section « Entreprises »');
+const aurore = () => p.evaluate(() => {
+  const z = document.getElementById('entreprises');
+  return { pose: z.classList.contains('gs-aurore'), active: z.classList.contains('gs-aurore--active'), nom: getComputedStyle(z, '::before').animationName, etat: getComputedStyle(z, '::before').animationPlayState };
+});
+p = await ouvrir('index.html');
+let au = await aurore();
+verifier(au.pose && !au.active && au.etat === 'paused', 'hors de l\'écran, les lueurs sont à l\'arrêt');
+await p.evaluate(() => document.getElementById('entreprises').scrollIntoView({ behavior: 'instant' }));
+await p.waitForFunction(() => document.getElementById('entreprises').classList.contains('gs-aurore--active'), null, { timeout: 4000 }).catch(() => {});
+au = await aurore();
+verifier(au.active && au.nom === 'gs-aurore' && au.etat === 'running', 'la section à l\'écran, les lueurs dérivent');
+await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+await p.waitForFunction(() => !document.getElementById('entreprises').classList.contains('gs-aurore--active'), null, { timeout: 4000 }).catch(() => {});
+verifier(!(await aurore()).active && p.erreurs.length === 0, 'la section quittée, elles s\'arrêtent, sans erreur de page');
+p = await ouvrir('index.html', { calme: true });
+verifier(!(await aurore()).pose, 'moins d\'animation : la section garde son fond uni');
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true, economie: true });
+const eco = await p.evaluate(() => ({ aurore: document.getElementById('entreprises').classList.contains('gs-aurore'), pile: !!document.querySelector('.gs-pile'), colis: !!document.querySelector('.gs-trajet__route--colis') }));
+verifier(!eco.aurore && !eco.pile && !eco.colis, 'économie de données : ni fond animé, ni cartes empilées, ni colis sur la route');
 
 await navigateur.close();
 console.log(`\n${total} vérifications, ${total - ratees} réussies.`);
