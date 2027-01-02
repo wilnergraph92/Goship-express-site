@@ -18,6 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const HORS_SAISON = new Date('2026-11-15T12:00:00-04:00');
 let total = 0, ratees = 0;
 function verifier(ok, libelle) {
   total += 1;
@@ -31,7 +32,10 @@ async function ouvrir(page, options = {}) {
   await ctx.route('**/assets/js/config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.GOSHIP_CONFIG = {};' }));
   await ctx.route(/supabase\.co|googletagmanager|google-analytics|challenges\.cloudflare/, (r) => r.abort());
   const p = await ctx.newPage();
-  if (options.horloge) await p.clock.install();
+  // Une date hors des saisons (fêtes, vœux du 1er au 15 janvier) : le banc compte les trois
+  // diapositives ordinaires, quel que soit le jour où il tourne
+  if (options.horloge) await p.clock.install({ time: HORS_SAISON });
+  else await p.clock.setFixedTime(HORS_SAISON);
   p.erreurs = [];
   p.on('pageerror', (e) => p.erreurs.push(e.message));
   await p.goto(SITE + '/' + page, { waitUntil: 'load' });

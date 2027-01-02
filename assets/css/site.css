@@ -286,6 +286,35 @@ a [style*="rotate(45deg)"][style*="border-right:2px"],button [style*="rotate(45d
   .gs-nav a:hover::after,.gs-nav a:focus-visible::after{transform:scaleX(1)}
 }
 
+/* Titres de section découpés en mots (site.js) : chaque mot monte et se précise,
+   l'un après l'autre, juste après l'apparition de son bloc */
+@keyframes gs-mot{from{opacity:0;translate:0 .45em;filter:blur(8px)}}
+.gs-mot{display:inline-block}
+.gs-mots:not(.gs-mots--in) .gs-mot{opacity:0}
+.gs-mots--in .gs-mot{animation:gs-mot .75s cubic-bezier(.2,.7,.3,1) calc(var(--gs-delai,0s) + .12s + var(--i,0) * 55ms) backwards}
+
+/* Boutons principaux : un reflet balaie le bouton au survol (souris seulement).
+   Le reflet passe sous le texte (isolation) et ne revient pas à rebours. Pas dans
+   le tableau de bord, qui charge aussi cette feuille. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  body:not(.gs-admin-body) :is(.gs-cta,.hv-fill-cta,.hv-fill-cta-lift,.gs-une__bouton,.gs-bouton--plein){position:relative;overflow:hidden;isolation:isolate}
+  body:not(.gs-admin-body) :is(.gs-cta,.hv-fill-cta,.hv-fill-cta-lift,.gs-une__bouton,.gs-bouton--plein)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.38) 48%,rgba(255,255,255,.1) 56%,transparent 70%);translate:-110% 0}
+  body:not(.gs-admin-body) :is(.gs-cta,.hv-fill-cta,.hv-fill-cta-lift,.gs-une__bouton,.gs-bouton--plein):hover::before{translate:110% 0;transition:translate .8s cubic-bezier(.2,.7,.3,1)}
+}
+.gs-une__bouton{transition:background-color .2s ease,scale .15s ease}
+.gs-une__bouton:active{scale:.97}
+
+/* Menu principal : le mot roule vers le haut au survol, sa copie le remplace (site.js) */
+@media (min-width:1024px) and (hover:hover) and (prefers-reduced-motion:no-preference){
+  .gs-roule{display:inline-block;overflow:hidden;vertical-align:top;height:1.35em;line-height:1.35}
+  .gs-roule__t{display:block;position:relative;transition:translate .45s cubic-bezier(.2,.7,.3,1)}
+  .gs-roule__t::after{content:attr(data-texte);content:attr(data-texte) / "";position:absolute;left:0;top:100%;white-space:nowrap}
+  .gs-nav a:hover .gs-roule__t,.gs-nav a:focus-visible .gs-roule__t{translate:0 -100%}
+}
+
+/* Pages guides : barre de lecture sous l'en-tête (site.js) */
+.gs-lecture{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;background:linear-gradient(90deg,var(--accent-vif),#ffb347);transform-origin:left center;transform:scaleX(var(--gs-lecture,0))}
+
 /* Halo orange qui suit le curseur sur les bandeaux sombres */
 .gs-halo::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(520px circle at var(--gs-x,50%) var(--gs-y,50%),rgba(244,96,13,.17),rgba(244,96,13,.05) 45%,transparent 70%);mix-blend-mode:screen;opacity:0;transition:opacity .6s ease}
 .gs-halo.gs-halo--actif::after{opacity:1}

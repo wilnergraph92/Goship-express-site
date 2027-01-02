@@ -483,6 +483,52 @@
     window.addEventListener('scroll', majEntete, { passive: true });
   }
 
+  // Titres de section : les mots montent un à un quand le titre arrive à l'écran
+  // (idée reprise des « textes découpés » des bibliothèques d'animation, refaite ici
+  // sans dépendance). À la fin, le titre reprend son contenu d'origine : lecteurs
+  // d'écran et recherche dans la page le lisent d'un seul tenant, comme avant.
+  function decouperTitre(titre) {
+    if (titre.hasAttribute('data-mots')) return;
+    var original = titre.innerHTML, n = 0, refus = false;
+    var parcourir = function (noeud) {
+      Array.prototype.slice.call(noeud.childNodes).forEach(function (enfant) {
+        if (refus) return;
+        if (enfant.nodeType === 3) {
+          if (!/\S/.test(enfant.nodeValue)) return;
+          var frag = document.createDocumentFragment();
+          enfant.nodeValue.split(/(\s+)/).forEach(function (m) {
+            if (!m) return;
+            if (!/\S/.test(m)) { frag.appendChild(document.createTextNode(m)); return; }
+            var mot = document.createElement('span');
+            mot.className = 'gs-mot';
+            mot.style.setProperty('--i', n++);
+            mot.textContent = m;
+            frag.appendChild(mot);
+          });
+          noeud.replaceChild(frag, enfant);
+        } else if (enfant.nodeType === 1) {
+          // un texte en dégradé ou une image dans le titre : on ne le découpe pas
+          var st = getComputedStyle(enfant);
+          if (/text/.test(st.webkitBackgroundClip || st.backgroundClip || '') || /^(IMG|SVG|PICTURE|VIDEO)$/i.test(enfant.tagName)) refus = true;
+          else if (enfant.tagName !== 'BR') parcourir(enfant);
+        }
+      });
+    };
+    parcourir(titre);
+    if (refus || !n || n > 24) { titre.innerHTML = original; return; }
+    titre.setAttribute('data-mots', '');
+    titre.classList.add('gs-mots');
+    var finis = 0;
+    titre.addEventListener('animationend', function fin(ev) {
+      if (!ev.target.classList || !ev.target.classList.contains('gs-mot')) return;
+      if (++finis < n) return;
+      titre.removeEventListener('animationend', fin);
+      titre.innerHTML = original;
+      titre.classList.remove('gs-mots', 'gs-mots--in');
+      titre.removeAttribute('data-mots');
+    });
+  }
+
   // Apparition au défilement : titres de section, colonnes et cartes
   function initApparitions() {
     var main = document.querySelector('main');
@@ -500,6 +546,9 @@
       });
     };
     var ajouter = function (el) { if (!marque(el) && !dansCible(el)) cibles.push(el); };
+    var titresDe = function (el) {
+      return el.tagName === 'H2' ? [el] : Array.prototype.slice.call(el.querySelectorAll('h2'));
+    };
 
     Array.prototype.forEach.call(main.children, function (bloc) {
       if (bloc.id === 'top' || bloc.hasAttribute('data-no-reveal') || /^(TEMPLATE|SCRIPT)$/.test(bloc.tagName)) return;
@@ -529,6 +578,11 @@
         observateur.unobserve(el);
         el.style.setProperty('--gs-delai', Math.min(i * 90, 450) + 'ms');
         el.classList.add('gs-reveal--in');
+        titresDe(el).forEach(function (t) {
+          if (!t.classList.contains('gs-mots')) return;
+          t.style.setProperty('--gs-delai', Math.min(i * 90, 450) + 'ms');
+          t.classList.add('gs-mots--in');
+        });
         el.addEventListener('animationend', function fin(ev) {
           if (ev.target !== el) return;
           el.removeEventListener('animationend', fin);
@@ -544,6 +598,7 @@
       var r = el.getBoundingClientRect();
       if (r.top < hauteur * 0.92 && r.bottom > 0) return;
       el.classList.add('gs-reveal');
+      titresDe(el).forEach(decouperTitre);
       observateur.observe(el);
     });
   }
@@ -618,12 +673,55 @@
     });
   }
 
+  // Menu principal : au survol, le mot roule vers le haut et sa copie prend sa place
+  // (idée reprise du « texte qui roule » des menus animés). La copie n'est qu'un
+  // dessin en CSS (::after), que les lecteurs d'écran ne lisent pas deux fois.
+  function initRoulement() {
+    document.querySelectorAll('.gs-nav > a').forEach(function (lien) {
+      if (lien.children.length || !/\S/.test(lien.textContent)) return;
+      var texte = lien.textContent.trim();
+      var cadre = document.createElement('span');
+      var ligne = document.createElement('span');
+      cadre.className = 'gs-roule';
+      ligne.className = 'gs-roule__t';
+      ligne.setAttribute('data-texte', texte);
+      ligne.textContent = texte;
+      cadre.appendChild(ligne);
+      lien.textContent = '';
+      lien.appendChild(cadre);
+    });
+  }
+
+  // Pages guides (Tarifs, FAQ, Adresse Miami…) : une fine barre orange sous l'en-tête
+  // dit où l'on en est de la lecture. Elle suit seulement le défilement du visiteur ;
+  // elle reste donc aussi quand il demande moins d'animation (sans aucune transition).
+  function initLecture() {
+    if (!header || !document.querySelector('.gs-guide-tete')) return;
+    var barre = document.createElement('div');
+    barre.className = 'gs-lecture';
+    barre.setAttribute('aria-hidden', 'true');
+    header.appendChild(barre);
+    var prevu = false;
+    var maj = function () {
+      prevu = false;
+      var total = document.documentElement.scrollHeight - window.innerHeight;
+      var p = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      barre.style.setProperty('--gs-lecture', p.toFixed(4));
+    };
+    var demander = function () { if (!prevu) { prevu = true; requestAnimationFrame(maj); } };
+    window.addEventListener('scroll', demander, { passive: true });
+    window.addEventListener('resize', demander);
+    maj();
+  }
+
+  initLecture();
   if (!mouvementReduit) {
     initApparitions();
     initParallaxe();
     if (souris) {
       initHalo();
       initAimant();
+      initRoulement();
     }
   }
 })();
