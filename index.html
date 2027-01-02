@@ -25,9 +25,9 @@
 <link rel="preload" href="assets/fonts/manrope-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo-latin-400-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/material-symbols-outlined-sous-ensemble.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=4c1ad4c019">
+<link rel="stylesheet" href="assets/css/site.css?v=98749a3311">
 <script src="assets/js/config.js?v=799b3418cd" defer></script>
-<script src="assets/js/site.js?v=70ce5c5034" defer></script>
+<script src="assets/js/site.js?v=b5679971c8" defer></script>
 <script src="assets/js/fond.js?v=0b9ed39ea0" defer></script>
 <script src="assets/js/api.js?v=ed8fde9af5" defer></script>
 <script src="assets/js/lieux.js?v=271574e73b" defer></script>
@@ -544,6 +544,66 @@
     </div>
 
   </div>
+  </div>
+</section>
+
+<!-- Le trajet d'un colis (accueil, entre « Pourquoi choisir Goship Express » et « Nos services » ;
+     étape 2 du plan d'animation, demande du propriétaire du 02/01/2027). Posée par build.py
+     (poser_trajet), animée par assets/js/site.js (initTrajet) : une route se dessine au défilement
+     de Miami jusqu'en Haïti et en République dominicaine, un colis la parcourt et chaque étape
+     s'allume quand il l'atteint. Sans JavaScript, ou pour un visiteur qui demande moins d'animation
+     ou économise ses données, la liste se lit telle quelle, toutes les étapes allumées.
+     Les phrases ne disent que ce que le site dit déjà ailleurs (adresse en Floride à votre nom,
+     dépôt de Medley, avion ou bateau, retrait en agence ou livraison à domicile) : aucun délai ni
+     aucun chiffre ici, ils changent selon la destination et vivent dans les pages guides. -->
+<section class="gs-trajet" id="trajet" data-trajet aria-labelledby="trajet-titre">
+  <div class="gs-trajet__wrap">
+    <div class="gs-trajet__tete">
+      <span class="gs-trajet__surtitre"><span aria-hidden="true"></span>Le trajet de votre colis</span>
+      <h2 id="trajet-titre">De votre panier à votre porte</h2>
+      <p class="gs-trajet__intro">Cinq étapes, de votre achat en ligne jusqu'à la remise du colis, en Haïti ou en République dominicaine.</p>
+    </div>
+    <div class="gs-trajet__parcours" data-trajet-parcours>
+      <p class="gs-trajet__borne"><span class="gs-trajet__repere" data-trajet-repere aria-hidden="true"></span><span>Miami, Floride</span></p>
+      <ol class="gs-trajet__etapes">
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">1</span>
+          <div class="gs-trajet__carte">
+            <h3>Créez votre compte</h3>
+            <p>Vous recevez votre adresse en Floride, à votre nom.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">2</span>
+          <div class="gs-trajet__carte">
+            <h3>Achetez en ligne</h3>
+            <p>Sur vos boutiques habituelles, avec cette adresse comme adresse de livraison.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">3</span>
+          <div class="gs-trajet__carte">
+            <h3>Réception à Miami</h3>
+            <p>Au dépôt de Medley, votre colis est reçu, vérifié et photographié.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">4</span>
+          <div class="gs-trajet__carte">
+            <h3>Départ par avion ou par bateau</h3>
+            <p>Vers Haïti ou la République dominicaine, suivi étape par étape dans votre espace client.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">5</span>
+          <div class="gs-trajet__carte">
+            <h3>Retrait ou livraison</h3>
+            <p>Une fois votre colis disponible, retirez-le en agence ou recevez-le à domicile.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="gs-trajet__borne gs-trajet__borne--fin"><span class="gs-trajet__repere" data-trajet-repere aria-hidden="true"></span><span>Haïti · République dominicaine</span></p>
+    </div>
   </div>
 </section>
 
