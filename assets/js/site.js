@@ -229,13 +229,25 @@
     });
   }
 
+  // Étape 4 du plan d'animation (02/01/2027) : une copie réussie se voit sur le bouton même
+  // (il passe au vert et une coche se dessine, site.css .gs-copie-faite), pas seulement dans le
+  // message. La couleur reste quand le visiteur demande moins d'animation : c'est une information.
+  function marquerCopie(bouton) {
+    bouton.classList.remove('gs-copie-faite');
+    void bouton.offsetWidth; // relance l'animation sur un second clic rapproché
+    bouton.classList.add('gs-copie-faite');
+    clearTimeout(bouton.gsCopie);
+    bouton.gsCopie = setTimeout(function () { bouton.classList.remove('gs-copie-faite'); }, 1800);
+  }
+
   document.querySelectorAll('[data-action="copy-address"]').forEach(function (btn) {
     var scope = btn.closest('section, aside') || document;
     var table = scope.querySelector('[data-address-table]');
     var feedback = scope.querySelector('[data-copy-feedback]');
     if (!table) return;
     var timer;
-    function dire(texte, erreur) {
+    function dire(texte, erreur, bouton) {
+      if (bouton && !erreur) marquerCopie(bouton);
       if (!feedback) return;
       feedback.textContent = texte;
       feedback.hidden = false;
@@ -257,14 +269,14 @@
         }
         var valeur = rang.children[1].textContent.trim();
         if (!valeur) { dire(T.adresseManquante, true); return; }
-        copyText(valeur).then(function () { dire(T.copieChamp + ' ' + libelle); },
+        copyText(valeur).then(function () { dire(T.copieChamp + ' ' + libelle, false, b); },
                               function () { dire(T.copieEchec, true); });
       });
     });
     btn.addEventListener('click', function () {
       // Sans nom ni code client, l'adresse ne serait pas celle du client : on n'en compose pas.
       if (table.hasAttribute('data-incomplet')) { dire(T.adresseManquante, true); return; }
-      copyText(addressText(table)).then(function () { dire(T.copie); },
+      copyText(addressText(table)).then(function () { dire(T.copie, false, btn); },
                                         function () { dire(T.copieEchec, true); });
     });
   });
@@ -322,17 +334,22 @@
       badge.textContent = O.texte('statut-' + colis.statut);
       badge.className = 'gs-badge gs-badge--' + colis.statut;
       result.querySelector('[data-track-maj]').textContent = O.texte('maj', { date: O.date(colis.maj_le, true) });
-      O.remplirEtapes(result.querySelector('[data-track-etapes]'), colis.statut, colis.historique);
       O.remplirHistorique(result.querySelector('[data-track-historique]'), colis.historique);
       result.querySelectorAll('[data-track-ref]').forEach(function (el) { el.textContent = colis.numero; });
+      // Étape 4 : la frise part de zéro une fois à l'écran, puis se remplit étape par étape
+      // (délais dans site.css). Remplie pendant qu'elle était cachée, elle apparaîtrait d'un coup.
+      var frise = result.querySelector('[data-track-etapes]');
+      Array.prototype.forEach.call(frise.children, function (li) { li.classList.remove('is-fait', 'is-actuel'); });
       montrer('trouve');
+      void frise.offsetWidth;
+      O.remplirEtapes(frise, colis.statut, colis.historique);
     }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = form.elements.ref;
       var ref = String(input.value || '').trim().toUpperCase();
-      if (!ref) { input.focus(); return; }
+      if (!ref) { secouer(input); input.focus(); return; }
       result.querySelectorAll('[data-track-ref]').forEach(function (el) { el.textContent = ref; });
       result.querySelectorAll('[data-track-link]').forEach(function (a) { a.href = whatsappUrl(T.suivi + ref); });
 
@@ -907,8 +924,26 @@
     }).observe(zone);
   }
 
+  // Étape 4 : des champs de formulaire plus vivants. La classe gs-vif ne vit que sur les pages
+  // qui chargent site.js (jamais le tableau de bord) : un anneau orange entoure le champ en cours
+  // (site.css), même avec moins d'animation, car il dit seulement où l'on écrit.
+  document.documentElement.classList.add('gs-vif');
+
+  // Un champ refusé par le navigateur (obligatoire vide, adresse mal formée…) tremble un instant
+  function secouer(champ) {
+    if (mouvementReduit || !champ || !champ.classList) return;
+    champ.classList.remove('gs-secoue');
+    void champ.offsetWidth;
+    champ.classList.add('gs-secoue');
+    setTimeout(function () { champ.classList.remove('gs-secoue'); }, 500);
+  }
+  document.addEventListener('invalid', function (e) { secouer(e.target); }, true);
+
   initLecture();
   initTrajet();
+  // Étape 4 : les icônes des liens (téléphone, WhatsApp, e-mail, « Se connecter »…) bougent un
+  // peu au survol (site.css, .gs-icones-vives). Souris seulement, jamais avec moins d'animation.
+  if (souris && !mouvementReduit) document.documentElement.classList.add('gs-icones-vives');
   if (!mouvementReduit && !economie) initAurore();
   if (!mouvementReduit && !economie) initPile();
   if (!mouvementReduit) {
