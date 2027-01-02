@@ -1,6 +1,7 @@
-// Banc d'essai des animations de l'étape 1 (site.js et site.css, demande du propriétaire du
-// 02/01/2027) : titres de section découpés en mots, reflet des boutons principaux, texte qui
-// roule dans le menu, barre de lecture des pages guides.
+// Banc d'essai des animations du plan du 02/01/2027 (site.js et site.css). Étape 1 : titres de
+// section découpés en mots, reflet des boutons principaux, texte qui roule dans le menu, barre de
+// lecture des pages guides. Étape 2 : le trajet du colis sur l'accueil (route dessinée au
+// défilement, colis qui avance, étapes qui s'allument) et les cartes de services empilées.
 //
 // Il vérifie que chaque effet se pose là où il doit, qu'un titre reprend exactement son contenu
 // d'origine après l'animation, que rien ne bouge quand le visiteur demande moins d'animation
@@ -25,8 +26,13 @@ function verifier(ok, libelle) {
 }
 
 const navigateur = await chromium.launch();
+// Une seule page d'essai ouverte à la fois : avec une vingtaine de pages laissées ouvertes, le
+// navigateur ne dessine plus que quelques images par seconde et les contrôles liés au
+// défilement deviennent aléatoires
+let contexteOuvert = null;
 async function ouvrir(page, options = {}) {
-  const ctx = await navigateur.newContext({
+  if (contexteOuvert) await contexteOuvert.close();
+  const ctx = contexteOuvert = await navigateur.newContext({
     viewport: options.taille || { width: 1440, height: 900 },
     reducedMotion: options.calme ? 'reduce' : 'no-preference',
     hasTouch: !!options.tactile, isMobile: !!options.tactile,
@@ -133,6 +139,81 @@ for (const langue of ['en', 'es', 'ht']) {
   verifier(!!t && t.mots >= 2, `${langue} : les titres se découpent en mots`);
   verifier(p.erreurs.length === 0, `${langue} : aucune erreur`);
 }
+
+console.log('\n8. Étape 2 : le trajet du colis (accueil)');
+p = await ouvrir('index.html');
+const trajet = () => p.evaluate(() => {
+  const t = document.querySelector('[data-trajet-parcours] .gs-trajet__route-trace');
+  const c = document.querySelector('.gs-trajet__colis');
+  return {
+    vivant: !!document.querySelector('.gs-trajet--vivant'),
+    d: t ? t.getAttribute('d') : '', longueur: t ? t.getTotalLength() : 0,
+    decalage: t ? parseFloat(t.style.strokeDashoffset) : NaN,
+    colis: c ? c.getAttribute('transform') : null,
+    allumees: document.querySelectorAll('[data-trajet-etape].is-atteinte').length,
+    etapes: document.querySelectorAll('[data-trajet-etape]').length,
+    ordre: Array.from(document.querySelectorAll('main > section')).map((x) => x.id).join(','),
+  };
+});
+let tr = await trajet();
+verifier(tr.etapes === 5 && /pourquoi,trajet,services/.test(tr.ordre), 'la section est posée entre « Pourquoi choisir » et « Nos services », avec ses 5 étapes');
+verifier(tr.vivant && (tr.d.match(/C/g) || []).length === 6 && tr.longueur > 300, `la route passe par les 7 repères (Miami, 5 étapes, arrivée) : ${Math.round(tr.longueur)} px`);
+verifier(tr.allumees === 0 && Math.abs(tr.decalage - tr.longueur) < 2, 'avant la section, rien n\'est dessiné ni allumé');
+// On attend que la route ait suivi le défilement (une image du navigateur au moins), sans délai fixe
+const attendre = (condition) => p.waitForFunction(condition, null, { timeout: 5000 }).catch(() => {});
+await p.evaluate(() => { const r = document.querySelector('[data-trajet-parcours]').getBoundingClientRect(); scrollTo({ top: r.top + scrollY + r.height * 0.45 - innerHeight * 0.62, behavior: 'instant' }); });
+await attendre(() => document.querySelectorAll('[data-trajet-etape].is-atteinte').length > 0);
+const milieu = await trajet();
+verifier(milieu.allumees >= 2 && milieu.allumees <= 3 && milieu.decalage > 0 && milieu.decalage < milieu.longueur, `à mi-lecture, la route est à moitié dessinée et ${milieu.allumees} étapes sont allumées`);
+verifier(milieu.colis && milieu.colis !== tr.colis, 'le colis a avancé sur la route (' + milieu.colis + ')');
+// Le calque du colis ne prend pas la souris (pointer-events: none) : on compare les calques
+const dessus = await p.evaluate(() => {
+  const z = (s) => parseInt(getComputedStyle(document.querySelector(s)).zIndex, 10) || 0;
+  return z('.gs-trajet__route--colis') > z('.gs-trajet__point') && z('.gs-trajet__point') > z('.gs-trajet__route:not(.gs-trajet__route--colis)');
+});
+verifier(dessus, 'le colis passe au-dessus des pastilles des étapes');
+await p.evaluate(() => { const r = document.querySelector('[data-trajet-parcours]').getBoundingClientRect(); scrollTo({ top: r.bottom + scrollY, behavior: 'instant' }); });
+await attendre(() => document.querySelectorAll('[data-trajet-etape].is-atteinte').length === 5);
+tr = await trajet();
+verifier(tr.allumees === 5 && tr.decalage < 1, 'la section lue, la route est entière et les 5 étapes allumées');
+verifier(p.erreurs.length === 0, 'aucune erreur');
+
+p = await ouvrir('index.html', { calme: true });
+tr = await trajet();
+verifier(tr.vivant && tr.allumees === 5 && tr.decalage < 1 && tr.colis === null, 'moins d\'animation : route entière dès l\'arrivée, étapes allumées, pas de colis');
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true });
+tr = await trajet();
+const gauche = await p.evaluate(() => { const r = document.querySelector('.gs-trajet__route').getBBox ? document.querySelector('.gs-trajet__route-fond').getBBox() : null; return r && r.x; });
+verifier(tr.vivant && tr.longueur > 300 && gauche >= 0, 'téléphone : la route reste dans l\'écran, à gauche des étapes');
+verifier(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'téléphone : aucun débordement horizontal');
+for (const [langue, titre] of [['en', 'From your cart to your door'], ['es', 'De su carrito a su puerta'], ['ht', 'Soti nan panye w rive devan pòt ou']]) {
+  p = await ouvrir(langue + '/index.html');
+  tr = await trajet();
+  const h = await p.evaluate(() => document.querySelector('#trajet-titre').textContent.trim());
+  verifier(h === titre && tr.vivant && tr.longueur > 300 && p.erreurs.length === 0, `${langue} : le trajet est traduit (« ${h} ») et se dessine`);
+}
+
+console.log('\n9. Étape 2 : les cartes de services empilées (téléphone)');
+const pile = () => p.evaluate(() => {
+  const g = document.querySelector('#services [style*="display:grid"]');
+  return { pile: g.classList.contains('gs-pile'), position: getComputedStyle(g.children[0]).position, tops: Array.from(g.children).map((c) => c.style.top) };
+});
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true });
+let pl = await pile();
+verifier(pl.pile && pl.position === 'sticky' && pl.tops.every((t, i) => i === 0 || parseFloat(t) > parseFloat(pl.tops[i - 1])), `sur une colonne, les cartes s'accrochent en escalier (${pl.tops.join(', ')})`);
+await p.evaluate(() => { const g = document.querySelector('#services [style*="display:grid"]'); scrollTo({ top: g.getBoundingClientRect().top + scrollY + 700, behavior: 'instant' }); });
+await p.waitForFunction(() => !!document.querySelector('#services [style*="display:grid"] > *').style.scale, null, { timeout: 5000 }).catch(() => {});
+const recul = await p.evaluate(() => Array.from(document.querySelectorAll('#services [style*="display:grid"] > *')).map((c) => c.style.scale));
+verifier(parseFloat(recul[0]) < 1 && parseFloat(recul[0]) >= 0.94, `la carte recouverte recule un peu (échelle ${recul[0]})`);
+p = await ouvrir('index.html');
+pl = await pile();
+verifier(!pl.pile && pl.position !== 'sticky', 'sur ordinateur (plusieurs colonnes), la grille ne change pas');
+p = await ouvrir('index.html', { taille: { width: 390, height: 844 }, tactile: true, calme: true });
+pl = await pile();
+verifier(!pl.pile, 'moins d\'animation : pas d\'empilement');
+p = await ouvrir('nos-services.html', { taille: { width: 390, height: 844 }, tactile: true });
+pl = await pile();
+verifier(pl.pile && p.erreurs.length === 0, 'même empilement sur la page Nos services, sans erreur');
 
 await navigateur.close();
 console.log(`\n${total} vérifications, ${total - ratees} réussies.`);

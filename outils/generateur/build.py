@@ -1802,6 +1802,18 @@ def poser_estimation(body, page):
     return body[:suite] + '\n\n' + section_estimation() + '\n' + body[suite:]
 
 
+def poser_trajet(body, page):
+    """Le trajet d'un colis (pages/trajet.html, étape 2 du plan d'animation, demande du
+    propriétaire du 02/01/2027) : sur l'accueil, juste avant « Nos services ». La route qui se
+    dessine au défilement est l'affaire de site.js (initTrajet) : la page n'en porte aucun dessin."""
+    section = open(os.path.join(PAGES, 'trajet.html'), encoding='utf-8').read().strip('\n')
+    debut = body.find('id="services"')
+    if debut < 0:
+        fail(f'{page}: section « Nos services » introuvable pour poser le trajet')
+    ouvrant = body.rfind('<section', 0, debut)
+    return body[:ouvrant] + section + '\n\n' + body[ouvrant:]
+
+
 def poser_joindre(body, page, out):
     """La section « Une question ? Nous sommes là. » (pages/joindre.html, demande du propriétaire du
     29/12/2026) : à la fin de l'accueil, juste avant le pied de page ; sur la page Contacts, après le
@@ -1898,6 +1910,7 @@ def convert(src, out, title=None, desc=None):
     body = poser_traces(body, page)
     if out == 'index.html':
         body = poser_estimation(body, page)
+        body = poser_trajet(body, page)
     if out in ('index.html', 'contacts.html'):
         body = poser_joindre(body, page, out)
     body = liens_du_pied(body, page)

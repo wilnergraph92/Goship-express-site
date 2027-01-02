@@ -471,6 +471,8 @@
   }
   var mouvementReduit = media('(prefers-reduced-motion: reduce)').matches;
   var souris = media('(hover: hover) and (pointer: fine)').matches;
+  // Le visiteur économise ses données (réglage du navigateur ou du téléphone)
+  var economie = !!(navigator.connection && navigator.connection.saveData);
 
   // En-tête : ombre plus marquée dès que la page défile
   if (header) {
@@ -714,7 +716,142 @@
     maj();
   }
 
+  // Accueil, « Le trajet de votre colis » (étape 2 du plan d'animation, idée reprise des routes
+  // SVG qui suivent le défilement) : la route passe par chaque repère de la liste (Miami, les cinq
+  // étapes, Haïti et la République dominicaine) ; la part dessinée suit la lecture de la section
+  // et un colis la parcourt, allumant chaque étape qu'il atteint. La route est recalculée d'après
+  // la place réelle des repères : elle suit la mise en page, quelle que soit la langue.
+  // Moins d'animation demandée ou économie de données : route entière, étapes allumées, pas de colis.
+  function initTrajet() {
+    var bloc = document.querySelector('[data-trajet]');
+    var parcours = bloc && bloc.querySelector('[data-trajet-parcours]');
+    if (!parcours || !document.createElementNS) return;
+    var reperes = Array.prototype.slice.call(parcours.querySelectorAll('[data-trajet-repere]'));
+    var etapes = Array.prototype.slice.call(parcours.querySelectorAll('[data-trajet-etape]'));
+    if (reperes.length < 2) return;
+    var calme = mouvementReduit || economie;
+    var NS = 'http://www.w3.org/2000/svg';
+    var creer = function (nom, attributs, parent) {
+      var el = document.createElementNS(NS, nom);
+      for (var k in attributs) el.setAttribute(k, attributs[k]);
+      if (parent) parent.appendChild(el);
+      return el;
+    };
+    var svg = creer('svg', { 'class': 'gs-trajet__route', 'aria-hidden': 'true', focusable: 'false' });
+    var fond = creer('path', { 'class': 'gs-trajet__route-fond' }, svg);
+    var trace = creer('path', { 'class': 'gs-trajet__route-trace' }, svg);
+    // Le colis a son propre calque, au-dessus des pastilles des étapes, que la route passe dessous
+    var calque = creer('svg', { 'class': 'gs-trajet__route gs-trajet__route--colis', 'aria-hidden': 'true', focusable: 'false' });
+    var colis = creer('g', { 'class': 'gs-trajet__colis' }, calque);
+    creer('circle', { 'class': 'gs-trajet__halo', r: '19' }, colis);
+    var boite = creer('g', { transform: 'translate(-11 -11)' }, colis);
+    creer('path', { 'class': 'gs-trajet__boite', d: 'M2 6.5 11 2l9 4.5v9L11 20l-9-4.5z' }, boite);
+    creer('path', { 'class': 'gs-trajet__ruban', d: 'M2 6.5 11 11l9-4.5M11 11v9' }, boite);
+    parcours.insertBefore(svg, parcours.firstChild);
+    if (!calme) parcours.appendChild(calque);
+    bloc.classList.add('gs-trajet--vivant');
+
+    var longueur = 0, seuils = [], prevu = false;
+    var dessiner = function () {
+      var cadre = parcours.getBoundingClientRect();
+      if (!cadre.width || !cadre.height) return;
+      [svg, calque].forEach(function (s) {
+        s.setAttribute('width', cadre.width);
+        s.setAttribute('height', cadre.height);
+        s.setAttribute('viewBox', '0 0 ' + cadre.width + ' ' + cadre.height);
+      });
+      var pts = reperes.map(function (r) {
+        var b = r.getBoundingClientRect();
+        return { x: b.left + b.width / 2 - cadre.left, y: b.top + b.height / 2 - cadre.top };
+      });
+      // Entre deux repères, la route s'écarte d'un côté puis de l'autre : une route qui serpente
+      var ampleur = Math.min(cadre.width * 0.09, 56);
+      if (cadre.width < 600) ampleur = Math.min(ampleur, pts[0].x - 4);
+      var d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i], dy = b.y - a.y, cote = i % 2 ? 1 : -1;
+        d += ' C' + (a.x + ampleur * cote).toFixed(1) + ' ' + (a.y + dy * 0.5).toFixed(1) +
+          ' ' + (b.x + ampleur * cote).toFixed(1) + ' ' + (b.y - dy * 0.5).toFixed(1) +
+          ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+      }
+      fond.setAttribute('d', d);
+      trace.setAttribute('d', d);
+      longueur = trace.getTotalLength();
+      trace.style.strokeDasharray = longueur + ' ' + longueur;
+      // La longueur de route où se trouve chaque repère : la route descend toujours, on la
+      // cherche donc par dichotomie sur la hauteur
+      seuils = pts.map(function (p) {
+        var bas = 0, haut = longueur;
+        for (var n = 0; n < 24; n++) {
+          var m = (bas + haut) / 2;
+          if (trace.getPointAtLength(m).y < p.y) bas = m; else haut = m;
+        }
+        return haut;
+      });
+      avancer();
+    };
+    var avancer = function () {
+      prevu = false;
+      if (!longueur) return;
+      var cadre = parcours.getBoundingClientRect();
+      var part = calme ? 1 : Math.min(1, Math.max(0, (window.innerHeight * 0.62 - cadre.top) / cadre.height));
+      var l = longueur * part;
+      trace.style.strokeDashoffset = (longueur - l).toFixed(1);
+      var pt = trace.getPointAtLength(l);
+      colis.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ')');
+      etapes.forEach(function (e, i) { e.classList.toggle('is-atteinte', l >= seuils[i + 1] - 2); });
+    };
+    var demander = function () { if (!prevu) { prevu = true; requestAnimationFrame(avancer); } };
+    dessiner();
+    if (!calme) window.addEventListener('scroll', demander, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(function () { dessiner(); }).observe(parcours);
+    else window.addEventListener('resize', dessiner);
+    window.addEventListener('load', dessiner);
+  }
+
+  // Accueil, « Nos services » sur une seule colonne (téléphone) : chaque carte reste accrochée
+  // sous l'en-tête et la suivante glisse par-dessus, la précédente reculant un peu (idée reprise
+  // des cartes empilées au défilement). Sur plusieurs colonnes, rien ne change. Une carte plus
+  // haute que l'écran ne s'accroche pas : on ne pourrait plus la lire en entier.
+  function initPile() {
+    var section = document.getElementById('services');
+    var grille = section && section.querySelector('[style*="display:grid"]');
+    if (!grille) return;
+    var cartes = Array.prototype.filter.call(grille.children, function (c) { return !c.hidden; });
+    if (cartes.length < 2) return;
+    var actif = false, prevu = false;
+    var maj = function () {
+      prevu = false;
+      if (!actif) return;
+      for (var i = 0; i < cartes.length - 1; i++) {
+        var r = cartes[i].getBoundingClientRect(), s = cartes[i + 1].getBoundingClientRect();
+        var p = Math.min(1, Math.max(0, (r.bottom - s.top) / r.height));
+        cartes[i].style.scale = p ? (1 - 0.06 * p).toFixed(4) : '';
+        cartes[i].style.filter = p ? 'brightness(' + (1 - 0.16 * p).toFixed(3) + ')' : '';
+      }
+    };
+    var mesurer = function () {
+      var entete = 0;
+      if (header && /sticky|fixed/.test(getComputedStyle(header).position)) entete = header.offsetHeight;
+      var colonne = cartes.every(function (c) { return c.offsetLeft === cartes[0].offsetLeft; });
+      var plusHaute = Math.max.apply(null, cartes.map(function (c) { return c.offsetHeight; }));
+      actif = colonne && plusHaute + entete + 16 + cartes.length * 14 < window.innerHeight;
+      grille.classList.toggle('gs-pile', actif);
+      cartes.forEach(function (c, i) {
+        c.style.top = actif ? (entete + 16 + i * 14) + 'px' : '';
+        if (!actif) { c.style.scale = ''; c.style.filter = ''; }
+      });
+      maj();
+    };
+    mesurer();
+    window.addEventListener('scroll', function () { if (actif && !prevu) { prevu = true; requestAnimationFrame(maj); } }, { passive: true });
+    window.addEventListener('resize', mesurer);
+    window.addEventListener('load', mesurer);
+  }
+
   initLecture();
+  initTrajet();
+  if (!mouvementReduit && !economie) initPile();
   if (!mouvementReduit) {
     initApparitions();
     initParallaxe();

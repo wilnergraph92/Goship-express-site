@@ -1797,3 +1797,49 @@ ol.gs-guide-liste li::before{content:counter(etape);top:.15em;width:26px;height:
   .gs-joindre{padding:52px 20px 0}
   .gs-joindre__btn{flex:1 1 100%;justify-content:center}
 }
+
+/* Le trajet d'un colis (accueil, outils/generateur/pages/trajet.html, site.js initTrajet) :
+   une route de Miami à Haïti et à la République dominicaine, dessinée au défilement. Sans
+   JavaScript (ou avec moins d'animation), un simple trait pointillé relie les étapes. */
+.gs-trajet{position:relative;overflow:hidden;padding:clamp(72px,8.5vw,130px) 24px;background:radial-gradient(640px 420px at 100% 0,rgba(244,96,13,.18),transparent 70%),radial-gradient(620px 460px at 0 100%,rgba(31,95,224,.26),transparent 68%),var(--ink);color:#fff}
+.gs-trajet__wrap{max-width:1120px;margin:0 auto}
+.gs-trajet__tete{max-width:660px;margin:0 auto;text-align:center}
+.gs-trajet__surtitre{display:inline-flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-vif)}
+.gs-trajet__surtitre>span{display:block;width:26px;height:2px;background:var(--accent-vif)}
+.gs-trajet h2{margin-top:20px;font-size:clamp(32px,4.2vw,56px);line-height:1;font-weight:800;color:#fff}
+.gs-trajet__intro{margin:20px auto 0;max-width:560px;font-size:17px;line-height:1.6;color:#c0cdea}
+.gs-trajet__parcours{position:relative;margin-top:clamp(44px,5.5vw,72px)}
+.gs-trajet__parcours::before{content:"";position:absolute;left:23px;top:10px;bottom:10px;border-left:2px dashed rgba(255,255,255,.22)}
+.gs-trajet--vivant .gs-trajet__parcours::before{display:none}
+.gs-trajet__route{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.gs-trajet__route--colis{z-index:2}
+.gs-trajet__route-fond{fill:none;stroke:rgba(255,255,255,.22);stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}
+.gs-trajet__route-trace{fill:none;stroke:var(--accent-vif);stroke-width:3;stroke-linecap:round}
+.gs-trajet__halo{fill:rgba(244,96,13,.3)}
+.gs-trajet__boite{fill:var(--accent-vif);stroke:#fff;stroke-width:1.4;stroke-linejoin:round}
+.gs-trajet__ruban{fill:none;stroke:#fff;stroke-width:1.4;stroke-linejoin:round}
+.gs-trajet__borne{position:relative;display:grid;grid-template-columns:48px 1fr;align-items:center;gap:16px;margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#aebcdd}
+.gs-trajet__repere{position:relative;z-index:1;justify-self:center;width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--accent-vif)}
+.gs-trajet__etapes{list-style:none;margin:26px 0;padding:0;display:grid;gap:20px}
+.gs-trajet__etape{position:relative;display:grid;grid-template-columns:48px 1fr;gap:16px;align-items:start}
+.gs-trajet__point{position:relative;z-index:1;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--accent-vif);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;box-shadow:0 0 0 6px var(--ink),0 12px 26px -12px rgba(244,96,13,.9);transition:background-color .45s,color .45s,box-shadow .45s}
+.gs-trajet__carte{padding:20px 22px;border-radius:var(--r);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);transition:opacity .55s,translate .55s cubic-bezier(.2,.7,.3,1),border-color .55s,background-color .55s}
+.gs-trajet__carte h3{font-size:19px;line-height:1.2;font-weight:800;color:#fff}
+.gs-trajet__carte p{margin-top:8px;font-size:15px;line-height:1.55;color:#c0cdea}
+.gs-trajet__etape.is-atteinte .gs-trajet__carte{border-color:rgba(244,96,13,.45);background:rgba(255,255,255,.07)}
+.gs-trajet--vivant .gs-trajet__etape:not(.is-atteinte) .gs-trajet__point{background:var(--ink);color:#aebcdd;box-shadow:0 0 0 6px var(--ink),inset 0 0 0 2px rgba(255,255,255,.28)}
+.gs-trajet--vivant .gs-trajet__etape:not(.is-atteinte) .gs-trajet__carte{opacity:.45;translate:0 10px}
+@media (min-width:900px){
+  .gs-trajet__parcours::before{left:50%}
+  .gs-trajet__borne{grid-template-columns:1fr;justify-items:center;text-align:center;gap:12px}
+  .gs-trajet__borne:not(.gs-trajet__borne--fin) .gs-trajet__repere{order:2}
+  .gs-trajet__etapes{gap:10px;margin:22px 0}
+  .gs-trajet__etape{grid-template-columns:1fr 64px 1fr;gap:30px;align-items:center}
+  .gs-trajet__point{grid-column:2;grid-row:1;justify-self:center;width:56px;height:56px;font-size:16px}
+  .gs-trajet__carte{grid-column:1;grid-row:1;text-align:right}
+  .gs-trajet__etape:nth-child(even) .gs-trajet__carte{grid-column:3;text-align:left}
+}
+
+/* « Nos services » sur une seule colonne (téléphone) : les cartes s'empilent au défilement,
+   la suivante glisse sur la précédente, qui recule un peu (site.js initPile). */
+.gs-pile>*{position:sticky;transform-origin:50% 0;box-shadow:0 -14px 34px -24px rgba(6,26,63,.45)}

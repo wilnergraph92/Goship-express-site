@@ -547,6 +547,66 @@
   </div>
 </section>
 
+<!-- Le trajet d'un colis (accueil, entre « Pourquoi choisir Goship Express » et « Nos services » ;
+     étape 2 du plan d'animation, demande du propriétaire du 02/01/2027). Posée par build.py
+     (poser_trajet), animée par assets/js/site.js (initTrajet) : une route se dessine au défilement
+     de Miami jusqu'en Haïti et en République dominicaine, un colis la parcourt et chaque étape
+     s'allume quand il l'atteint. Sans JavaScript, ou pour un visiteur qui demande moins d'animation
+     ou économise ses données, la liste se lit telle quelle, toutes les étapes allumées.
+     Les phrases ne disent que ce que le site dit déjà ailleurs (adresse en Floride à votre nom,
+     dépôt de Medley, avion ou bateau, retrait en agence ou livraison à domicile) : aucun délai ni
+     aucun chiffre ici, ils changent selon la destination et vivent dans les pages guides. -->
+<section class="gs-trajet" id="trajet" data-trajet aria-labelledby="trajet-titre">
+  <div class="gs-trajet__wrap">
+    <div class="gs-trajet__tete">
+      <span class="gs-trajet__surtitre"><span aria-hidden="true"></span>Your package's journey</span>
+      <h2 id="trajet-titre">From your cart to your door</h2>
+      <p class="gs-trajet__intro">Five steps, from your online purchase to the handover of your package, in Haiti or the Dominican Republic.</p>
+    </div>
+    <div class="gs-trajet__parcours" data-trajet-parcours>
+      <p class="gs-trajet__borne"><span class="gs-trajet__repere" data-trajet-repere aria-hidden="true"></span><span>Miami, Florida</span></p>
+      <ol class="gs-trajet__etapes">
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">1</span>
+          <div class="gs-trajet__carte">
+            <h3>Create your account</h3>
+            <p>You get your Florida address, in your name.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">2</span>
+          <div class="gs-trajet__carte">
+            <h3>Shop online</h3>
+            <p>At your usual stores, with this address as the shipping address.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">3</span>
+          <div class="gs-trajet__carte">
+            <h3>Received in Miami</h3>
+            <p>At our Medley warehouse, your package is received, checked and photographed.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">4</span>
+          <div class="gs-trajet__carte">
+            <h3>Shipped by air or by sea</h3>
+            <p>To Haiti or the Dominican Republic, tracked step by step in your customer area.</p>
+          </div>
+        </li>
+        <li class="gs-trajet__etape" data-trajet-etape>
+          <span class="gs-trajet__point" data-trajet-repere aria-hidden="true">5</span>
+          <div class="gs-trajet__carte">
+            <h3>Pickup or delivery</h3>
+            <p>Once your package is available, pick it up at an agency or have it delivered to your home.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="gs-trajet__borne gs-trajet__borne--fin"><span class="gs-trajet__repere" data-trajet-repere aria-hidden="true"></span><span>Haiti · Dominican Republic</span></p>
+    </div>
+  </div>
+</section>
+
 <section class="gs-trace--sombre" id="services" style="background:var(--cream);padding:clamp(84px,9.5vw,150px) 28px">
   <div style="max-width:1320px;margin:0 auto">
     <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;justify-content:space-between">
