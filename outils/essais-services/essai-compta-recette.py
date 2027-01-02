@@ -101,10 +101,14 @@ def main():
              [a['colis']['poids_lb'], a['colis']['prix_usd'], a['colis']['tarif_lb_usd']], [10.3, 51.5, 5.0])
 
     print('\n2. Le tarif et la limite de la promotion')
-    jsonq(db, ADMIN, "select public.regler_promotion(4.90, '2026-12-31', 'Promotion de fin d''année (recette)');")
+    # Le dernier jour ne peut pas être passé (INVALID_DATE) : il suit la date du jour de la
+    # recette plutôt qu'une date écrite en dur, comme dans essai-compta-tarifs.py
+    DERNIER = un(db, "select ('%s'::date + 10);" % AUJ)
+    LENDEMAIN = un(db, "select ('%s'::date + 11);" % AUJ)
+    jsonq(db, ADMIN, "select public.regler_promotion(4.90, '%s', 'Promotion de fin d''année (recette)');" % DERNIER)
     vig = lambda m: float(json.loads(un(db, "select public.tarif_client_en_vigueur(%s::timestamptz)::text;" % q(m)))['par_livre'])
-    verifier('promotion jusqu\'au 31/12/2026 INCLUS : 23:59:59 → 4,90 ; 01/01/2027 00:00 → 5,00 (heure de Santo Domingo)',
-             [vig('2026-12-31 23:59:59 America/Santo_Domingo'), vig('2027-01-01 00:00:00 America/Santo_Domingo')], [4.9, 5.0])
+    verifier('promotion jusqu\'au %s INCLUS : 23:59:59 → 4,90 ; le lendemain 00:00 → 5,00 (heure de Santo Domingo)' % DERNIER,
+             [vig(DERNIER + ' 23:59:59 America/Santo_Domingo'), vig(LENDEMAIN + ' 00:00:00 America/Santo_Domingo')], [4.9, 5.0])
     b = creer(db, ADMIN, dict(BASE_COLIS, poids_lb=10.3))
     fb = b['facture']['id']
     verifier('un colis enregistré pendant la promotion : 10,3 × 4,90 = 50,47 $ ; le premier garde 51,50 $',
