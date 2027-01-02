@@ -835,10 +835,10 @@
       if (header && /sticky|fixed/.test(getComputedStyle(header).position)) entete = header.offsetHeight;
       var colonne = cartes.every(function (c) { return c.offsetLeft === cartes[0].offsetLeft; });
       var plusHaute = Math.max.apply(null, cartes.map(function (c) { return c.offsetHeight; }));
-      actif = colonne && plusHaute + entete + 16 + cartes.length * 14 < window.innerHeight;
+      actif = colonne && plusHaute + entete + 24 + cartes.length * 14 < window.innerHeight;
       grille.classList.toggle('gs-pile', actif);
       cartes.forEach(function (c, i) {
-        c.style.top = actif ? (entete + 16 + i * 14) + 'px' : '';
+        c.style.top = actif ? (entete + 24 + i * 14) + 'px' : '';
         if (!actif) { c.style.scale = ''; c.style.filter = ''; }
       });
       maj();
@@ -849,8 +849,67 @@
     window.addEventListener('load', mesurer);
   }
 
+  // Étape 3 (02/01/2027) : les cartes suivent la souris. Un reflet orange très doux se pose
+  // sous le curseur (le « projecteur ») et la carte s'incline de quelques degrés vers lui.
+  // Souris seulement et jamais avec moins d'animation : l'appel est dans le bloc plus bas.
+  // L'inclinaison passe par la propriété rotate, qui s'ajoute aux transform (survol),
+  // translate (apparition) et scale (pile) déjà posés sans les remplacer.
+  function initCartes() {
+    var INCLINAISON_MAX = 4;
+    document.querySelectorAll('.hv-card, .hv-card-soft, .hv-card-accent').forEach(function (carte) {
+      var x = 0.5, y = 0.5, prevu = false;
+      carte.classList.add('gs-projecteur');
+      // La profondeur vient du parent : sans elle, une carte inclinée paraît seulement écrasée
+      if (carte.parentElement) carte.parentElement.classList.add('gs-perspective');
+      // La transition d'origine est écrite dans la page : on y ajoute celle de l'inclinaison
+      var origine = getComputedStyle(carte).transition;
+      carte.style.transition = (origine && origine !== 'all 0s ease 0s' ? origine + ', ' : '') + 'rotate .35s cubic-bezier(.2,.7,.3,1)';
+      carte.addEventListener('pointermove', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        var r = carte.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+        if (prevu) return;
+        prevu = true;
+        requestAnimationFrame(function () {
+          prevu = false;
+          var dx = x - 0.5, dy = y - 0.5;
+          var angle = Math.min(1, Math.sqrt(dx * dx + dy * dy) * 2) * INCLINAISON_MAX;
+          carte.style.setProperty('--gs-sx', (x * 100).toFixed(1) + '%');
+          carte.style.setProperty('--gs-sy', (y * 100).toFixed(1) + '%');
+          // Axe perpendiculaire au curseur : le bord qu'il survole s'enfonce un peu
+          carte.style.rotate = angle < 0.05 ? '' : (-dy).toFixed(3) + ' ' + dx.toFixed(3) + ' 0 ' + angle.toFixed(2) + 'deg';
+        });
+      }, { passive: true });
+      carte.addEventListener('pointerenter', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        carte.classList.add('gs-projecteur--actif');
+      });
+      carte.addEventListener('pointerleave', function () {
+        carte.classList.remove('gs-projecteur--actif');
+        carte.style.rotate = '';
+      });
+    });
+  }
+
+  // Étape 3 : un fond animé discret sur la section « Entreprises » (accueil), refait d'après
+  // les fonds animés de React Bits : trois lueurs qui dérivent lentement, dessinées en CSS
+  // (site.css, .gs-aurore). L'animation ne tourne que quand la section est à l'écran.
+  // Jamais avec moins d'animation ni en économie de données : la section garde alors son fond uni.
+  function initAurore() {
+    var zone = document.getElementById('entreprises');
+    if (!zone) return;
+    zone.classList.add('gs-aurore');
+    if (!('IntersectionObserver' in window)) { zone.classList.add('gs-aurore--active'); return; }
+    new IntersectionObserver(function (entrees) {
+      entrees.forEach(function (e) { zone.classList.toggle('gs-aurore--active', e.isIntersecting); });
+    }).observe(zone);
+  }
+
   initLecture();
   initTrajet();
+  if (!mouvementReduit && !economie) initAurore();
   if (!mouvementReduit && !economie) initPile();
   if (!mouvementReduit) {
     initApparitions();
@@ -859,6 +918,7 @@
       initHalo();
       initAimant();
       initRoulement();
+      initCartes();
     }
   }
 })();
